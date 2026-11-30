@@ -13,6 +13,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -37,6 +39,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,14 +90,20 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 }
 @Composable internal fun CatalogScreen(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit,
     artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, explore: () -> Unit) {
-    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics)
+    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics) { key ->
+        onArtist(key)
+        explore()
+    }
     else ExploreCatalogScreen(model, openSong, artistKey, onArtist, explorePager)
 }
 
-@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>) {
+@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
+    val homeArtists = remember(catalog, targetLanguage, home) {
+        if(home) exploreArtists(catalog.filter { it.s("language") == targetLanguage }) else emptyList()
+    }
     var query by rememberSaveable { mutableStateOf("") }
     var access by rememberSaveable { mutableIntStateOf(0) }
     val grid = rememberLazyGridState()
@@ -106,6 +118,11 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     }.let { if(home) latestSongs(it) else it } }
     LazyVerticalGrid(columns = GridCells.Fixed(2), state = grid, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp + LocalOverlayBottomInset.current), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        if(homeArtists.isNotEmpty()) {
+            item(key = "home-artists", span = { GridItemSpan(maxLineSpan) }) {
+                HomeArtistStrip(homeArtists, openArtist)
+            }
+        }
         if(home && reeTalkTopics.isNotEmpty()) {
             item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.padding(top = 6.dp)) { HomePager(reeTalkTopics, openDialogues) }
@@ -238,6 +255,43 @@ private val artistSpace = Regex("\\s+")
                 if(if(page == 0) visibleSongs.isEmpty() else visibleArtists.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Panel { Text(if(page == 0) tr("آهنگی پیدا نشد.", "No songs found.") else tr("آرتیستی پیدا نشد.", "No artists found.")) }
                 }
+            }
+        }
+    }
+}
+
+private val homeArtistColors = listOf(
+    Color(0xFFE98974), Color(0xFF9C8CE7), Color(0xFF79C7BB),
+    Color(0xFFE7B86A), Color(0xFF80AFE5), Color(0xFFE2A2C4)
+)
+
+internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
+    val number = count.coerceIn(0, 13).toString()
+    val digits = if(persian) number.map { "۰۱۲۳۴۵۶۷۸۹"[it - '0'] }.joinToString("") else number
+    return if(count > 13) "+$digits" else digits
+}
+
+@Composable private fun HomeArtistStrip(artists: List<ExploreArtist>, openArtist: (String) -> Unit) {
+    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(artists, key = { it.key }) { artist ->
+            val count = artist.songs.size
+            val countLabel = artistSongCount(count)
+            val background = homeArtistColors[Math.floorMod(artist.key.hashCode(), homeArtistColors.size)]
+            Column(Modifier.width(114.dp).clip(GroupedCardShape)
+                .clickable(role = Role.Button) { openArtist(artist.key) }
+                .semantics { contentDescription = countLabel },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth().clip(CircleShape).background(background).padding(4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    ArtistCover(artist, Modifier.size(51.dp))
+                    Box(Modifier.size(51.dp).background(Color(0xFFF7F4FC), CircleShape), contentAlignment = Alignment.Center) {
+                        Text(homeArtistCountBadge(count, LocalFa.current), style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold, color = Color(0xFF17141C),
+                            textAlign = TextAlign.Center)
+                    }
+                }
+                Text(artist.name, Modifier.padding(horizontal = 4.dp, vertical = 2.dp), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
             }
         }
     }
