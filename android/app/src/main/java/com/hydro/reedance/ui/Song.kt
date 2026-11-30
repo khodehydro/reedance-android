@@ -102,6 +102,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val shortcutLabel = tr("افزودن آهنگ به صفحهٔ اصلی گوشی", "Add song to home screen")
     val shortcutFailed = tr("افزودن میانبر ممکن نشد.", "Could not add the shortcut.")
     val shortcutTitle = lesson?.s("title").orEmpty().ifBlank { song.s("title") }
+    var preparingShortcut by remember(songId) { mutableStateOf(false) }
+    val shortcutPageActive by rememberUpdatedState(LocalPageActive.current)
     val showShortcut = available && supportsShortcut && shortcutTitle.isNotBlank()
     val wordsById = remember(lesson, access) { lesson?.teachingVocabulary().orEmpty().take(access.limit("vocabulary")).associateBy { it.s("lexemeId") } }
     Column(Modifier.fillMaxSize()) {
@@ -115,8 +117,18 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     }
                     if(showShortcut) {
                         PressIconButton({
-                            if(!SongShortcut.request(shortcutContext, songId, shortcutTitle)) model.message.value = shortcutFailed
-                        }) { AppIcon(UiIcons.AddToHome, shortcutLabel) }
+                            if(!preparingShortcut) {
+                                preparingShortcut = true
+                                scope.launch {
+                                    try {
+                                        val artwork = songShortcutArtwork(shortcutContext.applicationContext, songId, coverPath, song.s("coverUrl"))
+                                        if(shortcutPageActive && !SongShortcut.request(shortcutContext, songId, shortcutTitle, artwork)) {
+                                            model.message.value = shortcutFailed
+                                        }
+                                    } finally { preparingShortcut = false }
+                                }
+                            }
+                        }, enabled = !preparingShortcut) { AppIcon(UiIcons.AddToHome, shortcutLabel) }
                     }
                     BookmarkButton(bookmarks.any { it.songId == songId && it.itemType == "song" && it.itemId == songId }) {
                         model.toggleBookmark("song", songId, songId)

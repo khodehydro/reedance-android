@@ -3,6 +3,7 @@ package com.hydro.reedance
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -28,16 +29,20 @@ internal object SongShortcut {
             .setData(Uri.Builder().scheme(scheme).authority(host).appendPath(id).build())
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-    fun request(context: Context, id: String, title: String): Boolean {
+    fun request(context: Context, id: String, title: String, artwork: Bitmap?): Boolean {
         if(!validId.matches(id) || title.isBlank()) return false
         val shortcut = ShortcutInfoCompat.Builder(context, "song:$id")
             .setShortLabel(title.take(40))
             .setLongLabel(title)
-            .setIcon(IconCompat.createWithResource(context, R.drawable.reedance_logo))
+            .setIcon(artwork?.let { IconCompat.createWithBitmap(it) }
+                ?: IconCompat.createWithResource(context, R.drawable.reedance_logo))
             .setIntent(launchIntent(context, id))
             .build()
-        return try { ShortcutManagerCompat.requestPinShortcut(context, shortcut, null) }
-        catch(_: IllegalStateException) { false }
+        return try {
+            val pinned = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED)
+            if(pinned.any { it.id == shortcut.id }) ShortcutManagerCompat.updateShortcuts(context, listOf(shortcut))
+            else ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
+        } catch(_: IllegalStateException) { false }
         catch(_: IllegalArgumentException) { false }
         catch(_: SecurityException) { false }
     }
