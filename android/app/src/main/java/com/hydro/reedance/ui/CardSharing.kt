@@ -8,7 +8,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
@@ -221,10 +220,9 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
     }
     fun translucent(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
-    val latin = ResourcesCompat.getFont(context, R.font.manrope)
-    val latinBold = ResourcesCompat.getFont(context, R.font.manrope_bold)
-    val persian = ResourcesCompat.getFont(context, R.font.vazirmatn)
-    val persianBold = ResourcesCompat.getFont(context, R.font.vazirmatn_bold)
+    // Both preview and export use packaged fonts for every text run.
+    val regular = checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn))
+    val boldFace = checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn_bold))
     val ink = 0xFF19212D.toInt()
     val secondary = 0xFF526174.toInt()
     fun label(value: String, x: Float, y: Float, w: Int, size: Float, color: Int,
@@ -232,9 +230,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         if(value.isBlank()) return 0
         val style = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size; this.color = color
-            val usesPersian = rtl || value.any { it in '\u0600'..'\u06ff' }
-            typeface = (if(usesPersian) { if(bold) persianBold else persian } else { if(bold) latinBold else latin })
-                ?: Typeface.create("sans-serif", if(bold) Typeface.BOLD else Typeface.NORMAL)
+            typeface = if(bold) boldFace else regular
         }
         val layout = StaticLayout.Builder.obtain(value, 0, value.length, style, w)
             .setTextDirection(if(rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
@@ -262,7 +258,11 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         canvas.clipPath(android.graphics.Path().apply { addRoundRect(rect, 30f, 30f, android.graphics.Path.Direction.CW) })
         canvas.drawBitmap(cover, null, rect, paint)
         canvas.restore()
-    } else label("♫", 82f, 438f, 266, 76f, secondary, center = true)
+    } else ContextCompat.getDrawable(context, R.drawable.uicon_lyrics)?.mutate()?.apply {
+        setTint(secondary)
+        setBounds(174, 462, 256, 544)
+        draw(canvas)
+    }
     if(flag != 0) ContextCompat.getDrawable(context, flag)?.apply { setBounds(928, 356, 998, 426); draw(canvas) }
     label(title, 500f, 441f, 498, 43f, accent, maxLines = 2, bold = true)
     label(artist, 500f, 558f, 498, 32f, accent, maxLines = 2)
