@@ -36,7 +36,7 @@ class LessonTabsTest {
         compose.onNodeWithText("Lyrics").performClick()
         compose.onNodeWithText("Lyrics: Line by line").assertExists()
     }
-    @Test fun autoScrollIsAvailableInCompactLyricsListAndHiddenInSingleView() {
+    @Test fun autoScrollKeepsItsSlotButIsDisabledInSingleView() {
         var single by mutableStateOf(false)
         var autoScroll by mutableStateOf(true)
         compose.setContent {
@@ -51,8 +51,8 @@ class LessonTabsTest {
         toggle.assertIsOn().performClick()
         toggle.assertIsOff()
         compose.onNodeWithContentDescription("Show single lyric").performClick()
-        toggle.assertDoesNotExist()
+        toggle.assertIsNotEnabled()
         compose.onNodeWithContentDescription("Show lyrics list").performClick()
-        toggle.assertIsOff()
+        toggle.assertIsEnabled().assertIsOff()
     }
 }

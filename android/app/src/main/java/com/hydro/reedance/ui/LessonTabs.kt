@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,23 +50,40 @@ import androidx.compose.ui.unit.dp
                     action = true, compact = compact, onClick = onStory)
             }
         }
-        if(tab == 0 && (!compact || onAutoScroll != null)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val current = modes[mode]
-                if(compact) Spacer(Modifier.weight(1f))
-                else LessonTab(current.copy(label = tr("نمایش متن: ", "Lyrics: ") + current.label),
-                    false, Modifier.weight(1f), action = true) {
-                    onMode((mode + 1) % modes.size)
-                }
-                Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { LyricLayoutToggle(single, onLayout) }
-                if(!single && onAutoScroll != null) {
-                    val tint = if(autoScroll) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    IconToggleButton(checked = autoScroll, onCheckedChange = onAutoScroll) {
-                        AppIcon(com.hydro.reedance.R.drawable.uicon_lyric_autoscroll,
-                            tr("اسکرول خودکار لیریک", "Auto-scroll lyrics"), tint = tint)
-                    }
+        if(tab == 0) {
+            val current = modes[mode]
+            val layoutLabel = if(single) tr("تک‌خطی", "Single line") else tr("لیست خط‌ها", "Lyrics list")
+            val layoutAction = if(single) tr("نمایش لیستی لیریک", "Show lyrics list") else tr("نمایش تکی لیریک", "Show single lyric")
+            val autoLabel = tr("اسکرول خودکار", "Auto-scroll")
+            val autoAction = tr("اسکرول خودکار لیریک", "Auto-scroll lyrics")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val modeLabel = tr("نمایش متن: ", "Lyrics: ") + current.label
+                LyricControl(current.icon ?: UiIcons.Original, modeLabel, modeLabel, compact, Modifier.weight(1f)
+                    .clickable(role = Role.Button) { onMode((mode + 1) % modes.size) })
+                LyricControl(if(single) UiIcons.Lines else UiIcons.Notes, layoutLabel, layoutAction, compact,
+                    Modifier.weight(1f).semantics { stateDescription = layoutLabel }
+                        .clickable(role = Role.Button, onClick = onLayout))
+                if(onAutoScroll != null) {
+                    LyricControl(com.hydro.reedance.R.drawable.uicon_lyric_autoscroll, autoLabel, autoAction, compact,
+                        Modifier.weight(1f).toggleable(value = !single && autoScroll, enabled = !single,
+                            role = Role.Switch, onValueChange = onAutoScroll), enabled = !single, active = !single && autoScroll)
                 }
             }
+        }
+    }
+}
+
+@Composable private fun LyricControl(icon: Int, label: String, description: String, compact: Boolean,
+    modifier: Modifier, enabled: Boolean = true, active: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier.clip(InsetControlShape).semantics { contentDescription = description }, shape = InsetControlShape,
+        color = if(active) colors.surfaceContainerHigh else colors.surfaceContainerLow,
+        contentColor = if(enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = .55f)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = if(compact) 48.dp else 68.dp).padding(5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+            AppIcon(icon, null, Modifier.size(18.dp))
+            if(!compact) Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
 }
