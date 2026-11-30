@@ -174,7 +174,8 @@ private class LyricsOverlayWindow(private val context: Context) {
     private var unlockButton: ImageButton? = null
     private var unlockLayout: WindowManager.LayoutParams? = null
     private var rtlControls = false
-    private val baseFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+    private val baseFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_SECURE
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
 
     fun show(line: OverlayLyric, mode: Int, fa: Boolean, onMode: () -> Unit, onClose: () -> Unit): Boolean {
