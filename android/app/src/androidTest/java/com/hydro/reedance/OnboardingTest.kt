@@ -19,13 +19,18 @@ class OnboardingTest {
                 ReedanceTheme(Settings()) { OnboardingScreen { completed++ } }
             }
         }
+        val initialButtonBounds = compose.onNodeWithText("Continue").getUnclippedBoundsInRoot()
         for (step in 1..3) {
             compose.onNodeWithText("$step of 4").assertExists()
-            compose.onNodeWithText("Continue").performScrollTo().performClick()
+            val button = compose.onNodeWithText("Continue")
+            assertEquals(initialButtonBounds, button.getUnclippedBoundsInRoot())
+            button.performClick()
         }
         compose.onNodeWithText("4 of 4").assertExists()
         compose.runOnIdle { assertEquals(0, completed) }
-        compose.onNodeWithText("Start learning").performScrollTo().performClick()
+        val finalButton = compose.onNodeWithText("Start learning")
+        assertEquals(initialButtonBounds, finalButton.getUnclippedBoundsInRoot())
+        finalButton.performClick()
         compose.runOnIdle { assertEquals(1, completed) }
     }
 }

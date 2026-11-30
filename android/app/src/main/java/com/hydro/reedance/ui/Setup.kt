@@ -47,7 +47,8 @@ private data class IntroPage(val art: Int, val title: String, val detail: String
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val blue = Color(0xFF4C73B3)
-    val ink = Color(0xFF18191C)
+    val panel = Color(0xFF181A20)
+    val ink = Color(0xFFF4F5F8)
     val reducedMotion = LocalReducedMotion.current
     Column(Modifier.fillMaxSize().background(blue).statusBarsPadding().displayCutoutPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp),
@@ -57,53 +58,57 @@ private data class IntroPage(val art: Int, val title: String, val detail: String
                     Color.White.copy(alpha = if(index <= pager.currentPage) 1f else .35f), CircleShape))
             }
         }
-        HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
-            val page = pages[index]
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val artworkHeight = (maxHeight * .53f).coerceIn(100.dp, 480.dp)
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween) {
-                    Box(Modifier.fillMaxWidth().height(artworkHeight).padding(horizontal = 20.dp),
+        HorizontalPager(state = pager, modifier = Modifier.weight(.54f).fillMaxWidth()) { index ->
+            BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center) {
+                if(index == 0) {
+                    Image(painterResource(R.drawable.onboarding_music), null,
+                        Modifier.heightIn(max = 480.dp).fillMaxHeight().widthIn(max = 400.dp)
+                            .clip(RoundedCornerShape(32.dp)))
+                } else {
+                    val badgeSize = (minOf(maxHeight, maxWidth) * .65f).coerceAtMost(206.dp)
+                    Box(Modifier.size(badgeSize).background(Color(0xFFD7E8FF), CircleShape),
                         contentAlignment = Alignment.Center) {
-                        if(index == 0) {
-                            Image(painterResource(R.drawable.onboarding_music), null,
-                                Modifier.fillMaxHeight().widthIn(max = 400.dp).clip(RoundedCornerShape(32.dp)))
-                        } else {
-                            val badgeSize = (artworkHeight * .65f).coerceAtMost(206.dp)
-                            Box(Modifier.size(badgeSize).background(Color(0xFFD7E8FF), CircleShape),
-                                contentAlignment = Alignment.Center) {
-                                Icon(painterResource(page.art), null, Modifier.size(badgeSize * .47f), tint = Color(0xFF243E6E))
-                            }
+                        Icon(painterResource(pages[index].art), null, Modifier.size(badgeSize * .47f), tint = Color(0xFF243E6E))
+                    }
+                }
+            }
+        }
+
+        // Keep the panel and its CTA outside the pager and out of the text scroll area.
+        val stepIndex = pager.settledPage
+        val page = pages[stepIndex]
+        val last = stepIndex == pages.lastIndex
+        Surface(Modifier.fillMaxWidth().weight(.46f), shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+            color = panel, contentColor = ink) {
+            Column(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                key(stepIndex) {
+                    Column(Modifier.weight(1f).widthIn(max = 440.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                        val step = stepIndex + 1
+                        Text(tr("$step از ${pages.size}", "$step of ${pages.size}"),
+                            style = MaterialTheme.typography.labelMedium, color = Color(0xFFBCD5FF))
+                        Text(page.title, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(page.detail, style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center, color = Color(0xFFC5CAD6))
+                    }
+                }
+                PressButton(onClick = {
+                    if(!pager.isScrollInProgress) {
+                        if(last) onComplete()
+                        else scope.launch {
+                            if(reducedMotion) pager.scrollToPage(stepIndex + 1)
+                            else pager.animateScrollToPage(stepIndex + 1)
                         }
                     }
-                    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                        color = Color.White, contentColor = ink) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            val step = index + 1
-                            Text(tr("$step از ${pages.size}", "$step of ${pages.size}"),
-                                style = MaterialTheme.typography.labelMedium, color = Color(0xFF3A5888))
-                            Text(page.title, Modifier.widthIn(max = 440.dp), style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                            Text(page.detail, Modifier.widthIn(max = 440.dp), style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center, color = Color(0xFF535761))
-                            val last = index == pages.lastIndex
-                            PressButton(onClick = {
-                                if(last) onComplete()
-                                else scope.launch {
-                                    if(reducedMotion) pager.scrollToPage(index + 1)
-                                    else pager.animateScrollToPage(index + 1)
-                                }
-                            }, modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = 48.dp),
-                                enabled = index == pager.settledPage && !pager.isScrollInProgress,
-                                shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = Color.White)) {
-                                Text(if(last) tr("شروع یادگیری", "Start learning") else tr("ادامه", "Continue"))
-                            }
-                        }
-                    }
+                }, modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = 48.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = panel)) {
+                    Text(if(last) tr("شروع یادگیری", "Start learning") else tr("ادامه", "Continue"))
                 }
             }
         }
