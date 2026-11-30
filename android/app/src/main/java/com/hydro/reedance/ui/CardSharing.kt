@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -87,9 +88,12 @@ private val posterPalettes = listOf(
     PosterPalette("یاسی", "Lilac", 0xFFD7C5F6.toInt(), 0xFF503578.toInt()),
     PosterPalette("نعنایی", "Mint", 0xFFB6DBC8.toInt(), 0xFF1B5341.toInt()),
     PosterPalette("هلویی", "Peach", 0xFFFFCCB3.toInt(), 0xFF753D30.toInt()),
-    PosterPalette("زغالی", "Charcoal", 0xFF232936.toInt(), 0xFFCAD6F9.toInt())
+    PosterPalette("زغالی", "Charcoal", 0xFF232936.toInt(), 0xFFCAD6F9.toInt()),
+    PosterPalette("آبی ری‌دنس", "Reedance blue", Blue.toArgb(), 0xFFFFFFFF.toInt()),
+    PosterPalette("خاکستری تیره", "Dark gray", 0xFF272727.toInt(), 0xFFF4F4F4.toInt())
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun CardShareDialog(model: AppModel, lesson: JsonObject, card: JsonObject, type: String, close: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext
@@ -170,7 +174,9 @@ private val posterPalettes = listOf(
                     preview?.let { Image(it.asImageBitmap(), tr("پیش‌نمایش پوستر", "Poster preview"), Modifier.fillMaxSize()) }
                 }
                 Text(tr("رنگ پس‌زمینه", "Background color"), style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.fillMaxWidth().selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     posterPalettes.forEachIndexed { i, choice ->
                         val label = tr(choice.fa, choice.en)
                         Box(Modifier.size(40.dp).clip(CircleShape).selectable(i == index, enabled = !busy, role = Role.RadioButton) { index = i }
