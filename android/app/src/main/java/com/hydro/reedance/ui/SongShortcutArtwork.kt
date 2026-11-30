@@ -12,13 +12,13 @@ import kotlinx.coroutines.withContext
 private const val iconSize = 192
 
 /** Use installed art offline; fall back to bundled art or the shared remote artwork cache. */
-internal suspend fun songShortcutArtwork(context: Context, songId: String, path: String?, url: String): Bitmap? =
+internal suspend fun songShortcutArtwork(context: Context, songId: String, path: String?, url: String, size: Int = iconSize): Bitmap? =
     withContext(Dispatchers.IO) {
         val local = path?.let {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(it, bounds)
             if(bounds.outWidth <= 0 || bounds.outHeight <= 0) null else {
-                val sample = artworkSampleSize(bounds.outWidth, bounds.outHeight, iconSize, iconSize)
+                val sample = artworkSampleSize(bounds.outWidth, bounds.outHeight, size, size)
                 BitmapFactory.decodeFile(it, BitmapFactory.Options().apply { inSampleSize = sample })
             }
         }
@@ -28,8 +28,8 @@ internal suspend fun songShortcutArtwork(context: Context, songId: String, path:
         val side = minOf(artwork.width, artwork.height)
         val left = (artwork.width - side) / 2
         val top = (artwork.height - side) / 2
-        Bitmap.createBitmap(iconSize, iconSize, Bitmap.Config.ARGB_8888).also { icon ->
+        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { icon ->
             Canvas(icon).drawBitmap(artwork, Rect(left, top, left + side, top + side),
-                Rect(0, 0, iconSize, iconSize), Paint(Paint.FILTER_BITMAP_FLAG))
+                Rect(0, 0, size, size), Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }

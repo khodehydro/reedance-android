@@ -18,6 +18,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -42,6 +43,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
 import com.google.gson.JsonObject
 import com.hydro.reedance.BuildConfig
 import com.hydro.reedance.R
@@ -112,7 +114,7 @@ private val posterPalettes = listOf(
     val unavailable = tr("اینستاگرام در دسترس نیست. از «سایر برنامه‌ها» استفاده کنید.", "Instagram is unavailable. Try Other apps.")
     val failed = tr("اشتراک‌گذاری تصویر انجام نشد.", "Could not share the image.")
     val artwork by produceState<Pair<Boolean, Bitmap?>>(false to null, lesson, url) {
-        val bitmap = try { songShortcutArtwork(app, id, model.songCoverPath(id, lesson), url) }
+        val bitmap = try { songShortcutArtwork(app, id, model.songCoverPath(id, lesson), url, size = 320) }
             catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
         value = true to bitmap
     }
@@ -177,14 +179,33 @@ private val posterPalettes = listOf(
                     }
                 }
                 if(error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                PressButton({ share(true) }, Modifier.fillMaxWidth(), enabled = canExport) {
-                    if(busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Text(tr("استوری اینستاگرام", "Instagram Story"))
+                if(busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column {
+                        PosterShareAction(R.drawable.uicon_instagram, tr("استوری اینستاگرام", "Instagram Story"), canExport, featured = true) { share(true) }
+                        SettingsDivider()
+                        PosterShareAction(UiIcons.Share, tr("سایر برنامه‌ها", "Other apps"), canExport) { share(false) }
+                    }
                 }
-                PressOutlinedButton({ share(false) }, Modifier.fillMaxWidth(), enabled = canExport) { Text(tr("سایر برنامه‌ها", "Other apps")) }
-                PressTextButton(close, enabled = !busy) { Text(tr("لغو", "Cancel")) }
+                Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    PosterShareAction(null, tr("لغو", "Cancel"), !busy, onClick = close)
+                }
             }
         }
+    }
+}
+
+@Composable private fun PosterShareAction(@DrawableRes icon: Int?, title: String, enabled: Boolean,
+    featured: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val tint = (if(featured) colors.primary else colors.onSurface).copy(alpha = if(enabled) 1f else .4f)
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically) {
+        if(icon != null) AppIcon(icon, null, Modifier.size(18.dp), tint = tint)
+        Text(title, style = if(featured || icon == null) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+            color = tint)
     }
 }
 
@@ -199,6 +220,11 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         paint.color = color
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
     }
+    fun translucent(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
+    val latin = ResourcesCompat.getFont(context, R.font.manrope)
+    val latinBold = ResourcesCompat.getFont(context, R.font.manrope_bold)
+    val persian = ResourcesCompat.getFont(context, R.font.vazirmatn)
+    val persianBold = ResourcesCompat.getFont(context, R.font.vazirmatn_bold)
     val ink = 0xFF19212D.toInt()
     val secondary = 0xFF526174.toInt()
     fun label(value: String, x: Float, y: Float, w: Int, size: Float, color: Int,
@@ -206,7 +232,9 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         if(value.isBlank()) return 0
         val style = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size; this.color = color
-            typeface = Typeface.create("sans-serif", if(bold) Typeface.BOLD else Typeface.NORMAL)
+            val usesPersian = rtl || value.any { it in '\u0600'..'\u06ff' }
+            typeface = (if(usesPersian) { if(bold) persianBold else persian } else { if(bold) latinBold else latin })
+                ?: Typeface.create("sans-serif", if(bold) Typeface.BOLD else Typeface.NORMAL)
         }
         val layout = StaticLayout.Builder.obtain(value, 0, value.length, style, w)
             .setTextDirection(if(rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
@@ -215,26 +243,43 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         canvas.save(); canvas.translate(x, y); layout.draw(canvas); canvas.restore()
         return layout.height
     }
-    panel(68f, 296f, 1012f, 1508f, 60f, 0xFFFDFEFF.toInt())
-    panel(126f, 354f, 260f, 488f, 32f, 0xFFE2EAF4.toInt())
+    val accent = palette.accent
+    // An original record-sleeve layout: a music masthead, vinyl artwork and a clean editorial card.
+    label("REEDANCE  /  MUSIC LESSON", 82f, 235f, 780, 28f, accent, bold = true)
+    panel(82f, 290f, 998f, 293f, 1f, translucent(accent, 95))
+    paint.color = translucent(accent, 40)
+    canvas.drawCircle(311f, 508f, 163f, paint)
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 2f
+    paint.color = translucent(accent, 85)
+    for(radius in listOf(151f, 136f, 121f, 106f, 91f, 76f)) canvas.drawCircle(311f, 508f, radius, paint)
+    paint.style = Paint.Style.FILL
+    panel(89f, 381f, 355f, 647f, 30f, translucent(accent, 65))
+    panel(82f, 370f, 348f, 636f, 30f, 0xFFE2EAF4.toInt())
     if(cover != null) {
+        val rect = RectF(82f, 370f, 348f, 636f)
         canvas.save()
-        canvas.clipPath(android.graphics.Path().apply { addRoundRect(RectF(126f, 354f, 260f, 488f), 32f, 32f, android.graphics.Path.Direction.CW) })
-        canvas.drawBitmap(cover, null, RectF(126f, 354f, 260f, 488f), paint)
+        canvas.clipPath(android.graphics.Path().apply { addRoundRect(rect, 30f, 30f, android.graphics.Path.Direction.CW) })
+        canvas.drawBitmap(cover, null, rect, paint)
         canvas.restore()
-    } else label("♫", 126f, 384f, 134, 52f, secondary, center = true)
-    label(title, 287f, 361f, 540, 43f, ink, bold = true)
-    label(artist, 287f, 421f, 540, 34f, secondary)
-    if(flag != 0) ContextCompat.getDrawable(context, flag)?.apply { setBounds(866, 377, 938, 449); draw(canvas) }
-    panel(126f, 534f, 954f, 537f, 1f, 0xFFE4E9F1.toInt())
-    label(kind, 126f, 586f, 828, 33f, secondary, rtl = true)
-    val headingBottom = 662f + label(text.heading, 126f, 662f, 828, 57f, ink, 3, bold = true)
-    label(text.meaning, 126f, headingBottom + 26, 828, 41f, ink, 3, rtl = true)
+    } else label("♫", 82f, 438f, 266, 76f, secondary, center = true)
+    if(flag != 0) ContextCompat.getDrawable(context, flag)?.apply { setBounds(928, 356, 998, 426); draw(canvas) }
+    label(title, 500f, 441f, 498, 43f, accent, maxLines = 2, bold = true)
+    label(artist, 500f, 558f, 498, 32f, accent, maxLines = 2)
+
+    panel(88f, 738f, 1008f, 1520f, 52f, translucent(accent, 54))
+    panel(76f, 724f, 996f, 1506f, 52f, 0xFFFDFEFF.toInt())
+    panel(126f, 778f, 211f, 786f, 4f, 0xFF7288B0.toInt())
+    label(kind, 685f, 756f, 258, 31f, secondary, bold = true, rtl = true)
+    val headingBottom = 836f + label(text.heading, 126f, 836f, 816, 59f, ink, 2, bold = true)
+    label(text.meaning, 126f, headingBottom + 24, 816, 42f, ink, 3, rtl = true)
     if(text.example.isNotBlank()) {
-        panel(126f, 1190f, 954f, 1448f, 28f, 0xFFEDF2FA.toInt())
-        label(text.example, 155f, 1222f, 770, 35f, secondary, 3)
+        panel(126f, 1220f, 943f, 1448f, 26f, 0xFFEDF1F7.toInt())
+        panel(126f, 1262f, 133f, 1406f, 3f, 0xFF7288B0.toInt())
+        label("مثال", 160f, 1239f, 735, 27f, secondary, bold = true, rtl = true)
+        label(text.example, 160f, 1291f, 735, 34f, ink, 3)
     }
-    label("ری‌دنس · Reedance", 68f, 1600f, 944, 48f, palette.accent, bold = true, center = true)
-    label("آموزش زبان با آهنگ‌های معروف", 68f, 1680f, 944, 39f, palette.accent, rtl = true, center = true)
+    label("ری‌دنس · Reedance", 76f, 1579f, 928, 47f, accent, bold = true, center = true)
+    label("آموزش زبان با آهنگ‌های معروف", 76f, 1644f, 928, 36f, accent, rtl = true, center = true)
     return bitmap
 }
