@@ -14,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -118,12 +117,5 @@ internal fun currentPersianMonth(now: Long = System.currentTimeMillis()): Persia
                     if(selected) colors.onSurface else colors.outlineVariant, CircleShape))
             }
         }
-    }
-}
-
-@Composable internal fun WelcomeBackdrop(animate: Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.background(Brush.linearGradient(listOf(Blue, Deep)))) {
-        BannerGradient(animate, Modifier.matchParentSize())
-        content()
     }
 }

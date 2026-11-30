@@ -49,7 +49,7 @@ import com.hydro.reedance.domain.PremiumEntitlement
                     }
                     WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = lightBars
-                        isAppearanceLightNavigationBars = lightBars
+                        isAppearanceLightNavigationBars = (ready && !settings.onboardingComplete) || lightBars
                     }
                 }
             }
