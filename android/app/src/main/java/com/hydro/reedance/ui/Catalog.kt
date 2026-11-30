@@ -277,12 +277,12 @@ internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
             val count = artist.songs.size
             val countLabel = artistSongCount(count)
             val background = homeArtistColors[Math.floorMod(artist.key.hashCode(), homeArtistColors.size)]
-            Column(Modifier.width(104.dp).clip(GroupedCardShape)
+            Column(Modifier.width(100.dp).clip(GroupedCardShape)
                 .clickable(role = Role.Button) { openArtist(artist.key) }
                 .semantics { contentDescription = countLabel },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth().clip(CircleShape).background(background).padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy((-6).dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    horizontalArrangement = Arrangement.spacedBy((-10).dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     ArtistCover(artist, Modifier.size(51.dp))
                     Box(Modifier.size(51.dp).background(Color(0xFFF7F4FC), CircleShape), contentAlignment = Alignment.Center) {
                         Text(homeArtistCountBadge(count, LocalFa.current), style = MaterialTheme.typography.titleMedium,
