@@ -38,3 +38,14 @@ removes unreferenced Android resources, not files under `src/main/assets`.
 Review the base APK with APK Analyzer before publishing: the current app does
 bundle some referenced artwork, fonts, and a game sound in addition to icons
 and text, and dependencies also contribute to download size.
+
+### Educational card sharing
+
+Set the Gradle property or environment variable `REEDANCE_INSTAGRAM_APP_ID` to
+Reedance's registered **Meta App ID** before distributing builds that advertise
+Instagram Stories. The Android intent targets Instagram directly and includes
+that value as `source_application`. Without a registered ID, Instagram may
+reject the handoff; the Android system share chooser does not need this setting.
+Verify on a device with Instagram installed and without it. Educational posters
+are generated separately from the protected UI and exported through a read-only
+cache URI; screenshots remain disabled and premium previews cannot be exported.

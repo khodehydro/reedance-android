@@ -472,7 +472,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('SongWordLearningSheet(model, lesson, word', song)
         self.assertIn('WordLearningContent(word, showTables = !access.preview', cards)
         self.assertIn('PhraseLearningContent(item)', song)
-        self.assertIn('SaveAction(model, "vocabulary", word.s("lexemeId"))', song)
+        self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)', song)
 
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

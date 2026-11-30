@@ -39,18 +39,18 @@ import kotlinx.coroutines.launch
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)) {
                     when(page) {
-                        0 -> items(learning.grammar) { note -> LearningNote(note, audio = { SongCardAudio(model, lesson, note, "grammar", access, onUnlock, page == pager.currentPage) }) { SaveAction(model, "grammar", note.s("id")) } }
+                        0 -> items(learning.grammar) { note -> LearningNote(note, audio = { SongCardAudio(model, lesson, note, "grammar", access, onUnlock, page == pager.currentPage) }) { ShareableSaveAction(model, lesson, note, "grammar", note.s("id"), !access.preview) } }
                         1 -> items(learning.phrases) { (type, phrase) -> Panel {
                             PhraseLearningContent(phrase)
                             SongCardAudio(model, lesson, phrase, type, access, onUnlock, page == pager.currentPage)
-                            SaveAction(model, type, phrase.s("id"))
+                            ShareableSaveAction(model, lesson, phrase, type, phrase.s("id"), !access.preview)
                         } }
                         2 -> items(learning.words) { word -> Panel {
                             WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
                                 openRelatedSongWord(lesson, id, access, { dismiss(); onUnlock() }, onWord)
                             })
                             SongCardAudio(model, lesson, word, "vocabulary", access, onUnlock, page == pager.currentPage)
-                            if(word.s("lexemeId").isNotBlank()) SaveAction(model, "vocabulary", word.s("lexemeId"))
+                            if(word.s("lexemeId").isNotBlank()) ShareableSaveAction(model, lesson, word, "vocabulary", word.s("lexemeId"), !access.preview)
                         } }
                     }
                     val empty = when(page) {

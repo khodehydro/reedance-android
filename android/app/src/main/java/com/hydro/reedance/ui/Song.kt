@@ -213,7 +213,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         if(lines.size > access.limit("lyrics")) item(key = "lyrics-preview") { PremiumPreview() }
                     }
                     1 -> { itemsIndexed(data.a("grammar"), key = { _, it -> "grammar-${it.s("id")}" }, contentType = { _, _ -> "note" }) { index, note ->
-                            val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar")) }) { SaveAction(model, "grammar", note.s("id")) } }
+                            val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar")) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.preview) } }
                             if(index < access.limit("grammar")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
                         }
                         if(data.a("grammar").size > access.limit("grammar")) item(key = "grammar-preview") { PremiumPreview() }
@@ -226,7 +226,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     openRelatedSongWord(data, id, access, { subscriptionInfo = true }) { selectedWord = it }
                                 })
                                 SongCardAudio(model, data, word, "vocabulary", access, { subscriptionInfo = true }, index < access.limit("vocabulary"))
-                                SaveAction(model, "vocabulary", word.s("lexemeId"))
+                                ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)
                             } }
                             if(index < access.limit("vocabulary")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
                         }
@@ -240,7 +240,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             val content: @Composable () -> Unit = { Panel {
                                 PhraseLearningContent(item)
                                 SongCardAudio(model, data, item, type, access, { subscriptionInfo = true }, index < access.limit(type))
-                                SaveAction(model, type, item.s("id"))
+                                ShareableSaveAction(model, data, item, type, item.s("id"), !access.preview)
                             } }
                             if(index < access.limit(type)) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
                         }
@@ -268,7 +268,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     if(LocalPageActive.current) selectedWord?.let { word ->
         SongWordLearningSheet(model, lesson, word, access, onUnlock = { selectedWord = null; subscriptionInfo = true },
             onOpen = { selectedWord = it }, onDismiss = { selectedWord = null }) {
-            if(word.s("lexemeId").isNotEmpty()) SaveAction(model, "vocabulary", word.s("lexemeId"))
+            if(word.s("lexemeId").isNotEmpty()) ShareableSaveAction(model, lesson, word, "vocabulary", word.s("lexemeId"), !access.preview)
         }
     }
 }
@@ -282,11 +282,14 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     }
 }
 
-@Composable fun SaveAction(model: AppModel, type: String, id: String) {
+@Composable fun SaveAction(model: AppModel, type: String, id: String, share: (() -> Unit)? = null) {
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val lesson by model.lesson.collectAsStateWithLifecycle()
     val saved = bookmarks.any { it.songId == lesson?.s("songId") && it.itemType == type && it.itemId == id }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        if(share != null) PressIconButton(share) {
+            AppIcon(UiIcons.Share, tr("اشتراک‌گذاری کارت", "Share card"))
+        }
         ItemBookmarkButton(saved, { model.toggleBookmark(type, id) })
     }
 }
