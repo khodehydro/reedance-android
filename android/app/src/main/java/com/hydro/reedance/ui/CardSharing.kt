@@ -144,7 +144,7 @@ private val posterPalettes = listOf(
                     setDataAndType(uri, "image/png")
                     BuildConfig.INSTAGRAM_APP_ID.takeIf { it.isNotBlank() }?.let { putExtra("source_application", it) }
                 } else Intent(Intent.ACTION_SEND).apply {
-                    type = "image/png"
+                    setType("image/png")
                     putExtra(Intent.EXTRA_STREAM, uri)
                 }
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
