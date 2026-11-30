@@ -20,4 +20,12 @@ class PosterTextDirectionTest {
         assertTrue(mixedMeaning.getLineLeft(0) > 0f)
         assertEquals(620f, mixedMeaning.getLineRight(0), 0.1f)
     }
+    @Test fun educationalLayoutDoesNotEllipsizeLongGrammar() {
+        val text = "این یک توضیح گرامری طولانی است. ".repeat(24)
+        val layout = posterTextLayout(text, TextPaint().apply { textSize = 28f }, 300,
+            Int.MAX_VALUE, PosterTextDirection.PERSIAN)
+        assertTrue(layout.lineCount > 3)
+        assertEquals(text.length, layout.getLineEnd(layout.lineCount - 1))
+        assertTrue((0 until layout.lineCount).all { layout.getEllipsisCount(it) == 0 })
+    }
 }

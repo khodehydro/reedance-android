@@ -64,7 +64,7 @@ internal fun shareCardText(card: JsonObject, type: String): ShareCardText {
     val rawExample = card.get("example")
     return ShareCardText(
         if(grammar) card.tr("title", true) else card.s(if(type == "vocabulary") "lemma" else "text"),
-        if(grammar) card.tr("takeaway", true).ifBlank { card.tr("body", true).ifBlank { card.tr("tip", true) } }
+        if(grammar) card.tr("body", true).ifBlank { card.tr("tip", true).ifBlank { card.tr("takeaway", true) } }
         else card.tr("translation", true),
         when {
             rawExample?.isJsonObject == true -> rawExample.asJsonObject.s("text")
@@ -225,7 +225,7 @@ internal fun posterTextLayout(value: String, paint: TextPaint, width: Int, maxLi
         // source excerpts use their own first strong character, not the device locale.
         .setTextDirection(if(direction == PosterTextDirection.PERSIAN) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
         .setAlignment(if(centered) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
-        .setEllipsize(TextUtils.TruncateAt.END).setMaxLines(maxLines).build()
+        .apply { if(maxLines != Int.MAX_VALUE) setEllipsize(TextUtils.TruncateAt.END).setMaxLines(maxLines) }.build()
 
 private fun drawPoster(context: Context, width: Int, palette: PosterPalette, title: String, artist: String,
     @DrawableRes flag: Int, cover: Bitmap?, kind: String, text: ShareCardText): Bitmap {
@@ -288,14 +288,56 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     panel(76f, 724f, 996f, 1506f, 52f, 0xFFFDFEFF.toInt())
     panel(126f, 778f, 211f, 786f, 4f, 0xFF7288B0.toInt())
     label(kind, 685f, 756f, 258, 31f, secondary, bold = true, rtl = true)
-    val headingBottom = 836f + label(text.heading, 126f, 836f, 816, 59f, ink, 2, bold = true, rtl = text.persianHeading)
-    label(text.meaning, 126f, headingBottom + 24, 816, 42f, ink, 3, rtl = true)
-    if(text.example.isNotBlank()) {
-        panel(126f, 1220f, 943f, 1448f, 26f, 0xFFEDF1F7.toInt())
-        panel(126f, 1262f, 133f, 1406f, 3f, 0xFF7288B0.toInt())
-        label("مثال", 160f, 1239f, 735, 27f, secondary, bold = true, rtl = true)
-        label(text.example, 160f, 1291f, 735, 34f, ink, 3)
+    fun contentLayout(value: String, size: Float, w: Int, color: Int, bold: Boolean, rtl: Boolean): StaticLayout? {
+        if(value.isBlank()) return null
+        val style = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            this.color = color
+            typeface = if(bold) boldFace else regular
+        }
+        val direction = if(rtl) PosterTextDirection.PERSIAN else PosterTextDirection.SOURCE
+        return posterTextLayout(value, style, w, Int.MAX_VALUE, direction)
     }
+    fun contentAt(scale: Float) = listOfNotNull(
+        contentLayout(text.heading, 59f * scale, 816, ink, true, text.persianHeading)?.let { 0 to it },
+        contentLayout(text.meaning, 42f * scale, 816, ink, false, true)?.let { 1 to it },
+        contentLayout(text.example, 34f * scale, 735, ink, false, false)?.let { 2 to it }
+    )
+    fun contentHeight(layouts: List<Pair<Int, StaticLayout>>) = layouts.sumOf { (kind, layout) ->
+        layout.height + if(kind == 2) 88 else 20
+    }
+    val available = 616
+    var layouts = contentAt(1f)
+    if(contentHeight(layouts) > available) {
+        var low = .01f
+        var high = 1f
+        layouts = contentAt(low)
+        repeat(10) {
+            val middle = (low + high) / 2f
+            val candidate = contentAt(middle)
+            if(contentHeight(candidate) <= available) { low = middle; layouts = candidate } else high = middle
+        }
+    }
+    // Keep the original paragraph boundaries and avoid clipping even with unusually many newlines.
+    canvas.save()
+    canvas.translate(0f, 836f)
+    canvas.scale(1f, minOf(1f, available.toFloat() / contentHeight(layouts).coerceAtLeast(1)))
+    var y = 0f
+    for((section, layout) in layouts) {
+        val example = section == 2
+        if(example) {
+            val end = y + layout.height + 78f
+            panel(126f, y, 943f, end, 26f, 0xFFEDF1F7.toInt())
+            panel(126f, y + 20f, 133f, end - 20f, 3f, 0xFF7288B0.toInt())
+            label("مثال", 160f, y + 12f, 735, 27f, secondary, bold = true, rtl = true)
+        }
+        canvas.save()
+        canvas.translate(if(example) 160f else 126f, y + if(example) 50f else 0f)
+        layout.draw(canvas)
+        canvas.restore()
+        y += layout.height + if(example) 88 else 20
+    }
+    canvas.restore()
     label("ری‌دنس · Reedance", 76f, 1579f, 928, 47f, accent, bold = true, center = true)
     label("آموزش زبان با آهنگ‌های معروف", 76f, 1644f, 928, 36f, accent, rtl = true, center = true)
     return bitmap

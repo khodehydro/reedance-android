@@ -13,6 +13,6 @@ class CardSharingTest {
         assertEquals(ShareCardText("step", "قدم", "Take a step."), shareCardText(word, "vocabulary"))
         val grammar = JsonParser.parseString("""{"titleFa":"امر","takeawayFa":"فعل را اول بیاور.",
             "bodyFa":"توضیح طولانی","example":"Listen."}""").asJsonObject
-        assertEquals(ShareCardText("امر", "فعل را اول بیاور.", "Listen.", persianHeading = true), shareCardText(grammar, "grammar"))
+        assertEquals(ShareCardText("امر", "توضیح طولانی", "Listen.", persianHeading = true), shareCardText(grammar, "grammar"))
     }
 }
