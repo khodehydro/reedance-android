@@ -297,36 +297,34 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val repeat by model.repeat.collectAsStateWithLifecycle()
     val muted by model.muted.collectAsStateWithLifecycle()
     var dragging by remember(data.s("songId")) { mutableStateOf<Float?>(null) }
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = Color(0xFF01020A), contentColor = Color.White) {
-        Box {
-            BannerGradient(animate = playing, modifier = Modifier.matchParentSize())
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Foreign(data.s("title"), large = true)
-                Text(data.s("artist"), style = MaterialTheme.typography.bodySmall, color = Color.White)
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Column {
-                        WaveSeekBar(value = dragging ?: position.toFloat(), duration = duration.toFloat(), playing = playing,
-                            onValueChange = { dragging = it }, onValueChangeFinished = { dragging?.let { model.seek(it.toLong()) }; dragging = null })
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(clock(dragging?.toLong() ?: position), fontSize = 11.sp, color = Color.White)
-                            Text(clock(duration), fontSize = 11.sp, color = Color.White)
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface, contentColor = colors.onSurface) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Foreign(data.s("title"), large = true)
+            Text(data.s("artist"), style = MaterialTheme.typography.bodySmall, color = colors.onSurface)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column {
+                    WaveSeekBar(value = dragging ?: position.toFloat(), duration = duration.toFloat(), playing = playing, ink = colors.onSurface,
+                        onValueChange = { dragging = it }, onValueChangeFinished = { dragging?.let { model.seek(it.toLong()) }; dragging = null })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(clock(dragging?.toLong() ?: position), fontSize = 11.sp, color = colors.onSurface)
+                        Text(clock(duration), fontSize = 11.sp, color = colors.onSurface)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        PressIconButton(model::toggleRepeat, Modifier.size(48.dp).background(if(repeat) colors.surfaceContainerHigh else Color.Transparent, CircleShape)) {
+                            AppIcon(UiIcons.Repeat, tr("تکرار", "Repeat"), Modifier.size(18.dp), tint = colors.onSurface)
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            PressIconButton(model::toggleRepeat, Modifier.size(48.dp).background(if(repeat) Color.White.copy(alpha = .18f) else Color.Transparent, CircleShape)) {
-                                AppIcon(UiIcons.Repeat, tr("تکرار", "Repeat"), Modifier.size(18.dp), tint = Color.White)
-                            }
-                            PressIconButton({ model.seek(position - 10000) }, Modifier.size(48.dp)) {
-                                AppIcon(UiIcons.Replay10, tr("۱۰ ثانیه عقب", "Back 10 seconds"), Modifier.size(18.dp), tint = Color.White)
-                            }
-                            PressIconButton(model::togglePlay, Modifier.size(48.dp).background(Color.White.copy(alpha = .18f), CircleShape)) {
-                                AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, tr("پخش یا مکث", "Play or pause"), Modifier.size(24.dp), tint = Color.White)
-                            }
-                            PressIconButton({ model.seek(position + 10000) }, Modifier.size(48.dp)) {
-                                AppIcon(UiIcons.Forward10, tr("۱۰ ثانیه جلو", "Forward 10 seconds"), Modifier.size(18.dp), tint = Color.White)
-                            }
-                            PressIconButton(model::toggleMute, Modifier.size(48.dp)) {
-                                AppIcon(if(muted) UiIcons.Mute else UiIcons.Volume, tr("بی‌صدا", "Mute"), Modifier.size(18.dp), tint = Color.White)
-                            }
+                        PressIconButton({ model.seek(position - 10000) }, Modifier.size(48.dp)) {
+                            AppIcon(UiIcons.Replay10, tr("۱۰ ثانیه عقب", "Back 10 seconds"), Modifier.size(18.dp), tint = colors.onSurface)
+                        }
+                        PressIconButton(model::togglePlay, Modifier.size(48.dp).background(colors.surfaceContainerHigh, CircleShape)) {
+                            AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, tr("پخش یا مکث", "Play or pause"), Modifier.size(24.dp), tint = colors.onSurface)
+                        }
+                        PressIconButton({ model.seek(position + 10000) }, Modifier.size(48.dp)) {
+                            AppIcon(UiIcons.Forward10, tr("۱۰ ثانیه جلو", "Forward 10 seconds"), Modifier.size(18.dp), tint = colors.onSurface)
+                        }
+                        PressIconButton(model::toggleMute, Modifier.size(48.dp)) {
+                            AppIcon(if(muted) UiIcons.Mute else UiIcons.Volume, tr("بی‌صدا", "Mute"), Modifier.size(18.dp), tint = colors.onSurface)
                         }
                     }
                 }
