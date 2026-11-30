@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.painterResource
@@ -68,15 +69,16 @@ private val songLanguages = listOf(
             Text(tr("می‌خواهی با آهنگ‌های کدام زبان یاد بگیری؟", "Which language would you like to learn through music?"), style = MaterialTheme.typography.bodyMedium)
             songLanguages.forEach { language ->
                 val name = languageName(language.code)
-                Row(Modifier.fillMaxWidth().clip(CircleShape).selectable(
+                val comingSoon = language.code == "es" || language.code == "ko"
+                Row(Modifier.fillMaxWidth().alpha(if (comingSoon) 0.72f else 1f).clip(CircleShape).selectable(
                     selected = language.code == selected.code,
                     role = Role.RadioButton,
-                    enabled = language.code != "es" && language.code != "ko",
+                    enabled = !comingSoon,
                     onClick = { dismissSheet { onLanguage(language.code) } }
                 ).padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Image(painterResource(language.flag), null, Modifier.size(36.dp).clip(CircleShape))
                     Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    if (language.code == "es" || language.code == "ko") {
+                    if (comingSoon) {
                         Text(tr("به‌زودی", "Coming soon"), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
