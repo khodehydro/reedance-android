@@ -81,6 +81,14 @@ import kotlinx.coroutines.flow.collectLatest
     val word = selection?.third
     var subscriptionInfo by remember { mutableStateOf(false) }
     if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
+    val paid = catalog.any { it.s("id") == card?.songId && it.s("access") == "paid" } || reviewLesson?.s("access") == "paid"
+    val access = LessonAccess(paid, subscribed)
+    var relatedWord by remember(card) { mutableStateOf<com.google.gson.JsonObject?>(null) }
+    val unlockRelated = { relatedWord = null; subscriptionInfo = true }
+    if(pageActive && reviewLesson != null) relatedWord?.let { target ->
+        SongWordLearningSheet(model, reviewLesson, target, access, unlockRelated,
+            onOpen = { relatedWord = it }, onDismiss = { relatedWord = null })
+    }
     var reveal by remember(card?.songId, card?.lexemeId) { mutableStateOf(false) }
     var busy by remember(card) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -99,13 +107,16 @@ import kotlinx.coroutines.flow.collectLatest
                     Foreign(word.s("lemma"), large = true)
                     WrittenPronunciation(word)
                     if(reviewLesson != null) {
-                        val paid = catalog.any { it.s("id") == card.songId && it.s("access") == "paid" } || reviewLesson.s("access") == "paid"
-                        SongCardAudio(model, reviewLesson, word, "vocabulary", LessonAccess(paid, subscribed), { subscriptionInfo = true })
+                        SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true })
                     }
                     RevealButton(reveal, { reveal = !reveal }, meaning = true)
                     if(reveal) {
                         PersianText(word.tr("translation", fa), style = MaterialTheme.typography.titleLarge)
+                        RelatedWordSections(word, reviewLesson?.let { source ->
+                            { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
+                        })
                         Foreign(word.obj("example").s("text")); PersianText(word.obj("example").tr("translation", fa))
+                        if(!access.preview) word.a("tables").forEach { LearningTable(it) }
                         ReviewAnswerButtons(enabled = !busy) { remembered ->
                             if(!busy) {
                                 busy = true

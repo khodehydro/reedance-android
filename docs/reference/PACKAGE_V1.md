@@ -142,3 +142,9 @@ Android **0.1.1 (`versionCode` 2)** supports optional `grammar[].lineIds` in `le
 A word links to lines containing its `lexemeId`; an expression, sentence, or question links through its optional `lineId`; grammar uses `lineIds`. Android ignores missing references, foreign lines, and lines without a valid explicit start/end pair. Linked consecutive lyric indices produce one clipped span (earliest start to latest end); nonconsecutive indices play separately. The first clip has a play button, and multiple clips have up to eight numbered choices. Preview never plays locked lyric lines. Playback uses its own foreground-only player and pauses the main session without seeking it.
 
 A line with an alternate `lyrics[].language` still displays its language badge, translation, and lyric playback. Its token links do not contribute to Review, the word game, Gym, line-learning cards, or card playback. A word also linked from a target-language line remains teachable from that line.
+
+### Synonyms and antonyms (Android 0.1.2)
+
+Studio **1.0.13** publishes optional `vocabulary[].synonyms` and `vocabulary[].antonyms` for songs. Each is an ordered list of 1–8 strict `relatedWord` objects: `text`, `translationFa`, and `translationEn` are required; `faReading`, `noteFa`, `noteEn`, and `lexemeId` are optional. The linked ID must identify a different word in the same lesson and language. NFC/lowercase/trim comparisons reject the parent lemma, duplicates, and entries listed in both groups. Omit empty lists in published lessons. The draft schema still reuses the word definition; Studio's editor handles temporary empty lists.
+
+Android **0.1.2 (`versionCode` 3)** reads and displays these fields, plus existing per-word conjugation tables. Old packages remain valid. **Ship Android 0.1.2 before publishing packs with these keys**: older strict readers reject them. No container, manifest, cryptography, or ReeTalk contract changes are required.

@@ -1,15 +1,24 @@
 package com.hydro.reedance.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
+import com.hydro.reedance.domain.LessonAccess
+import com.hydro.reedance.domain.teachingVocabulary
 
 /** A low-noise hierarchy using theme roles rather than fixed light-only pastel backgrounds. */
 @Composable internal fun LearningSection(label: String, accent: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
@@ -26,7 +35,7 @@ import com.hydro.reedance.data.*
     }
 }
 
-@Composable internal fun WordLearningContent(word: JsonObject) {
+@Composable internal fun WordLearningContent(word: JsonObject, showTables: Boolean = true, onRelatedWord: ((String) -> Unit)? = null) {
     val fa = LearningLanguage.persian
     val part = word.tr("part", fa)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -42,7 +51,72 @@ import com.hydro.reedance.data.*
         if(listOf("ipa", "reading", "faReading").any { word.s(it).isNotBlank() }) {
             LearningSection("تلفظ نوشتاری") { WrittenPronunciation(word) }
         }
+        RelatedWordSections(word, onRelatedWord)
         LearningExample(word.obj("example"))
+        if(showTables) word.a("tables").forEach { LearningTable(it) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun RelatedWordSections(word: JsonObject, onOpen: ((String) -> Unit)? = null) {
+    for(kind in listOf("synonyms", "antonyms")) {
+        val entries = word.a(kind)
+        if(entries.isEmpty()) continue
+        val synonyms = kind == "synonyms"
+        LearningSection(if(synonyms) "مترادف‌ها" else "متضادها") {
+            val colors = MaterialTheme.colorScheme
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    entries.forEach { entry ->
+                        val id = entry.s("lexemeId")
+                        val action = if(id.isNotBlank() && onOpen != null) Modifier.clickable { onOpen(id) } else Modifier
+                        Surface(Modifier.widthIn(max = 184.dp), shape = InsetControlShape,
+                            color = if(synonyms) colors.secondaryContainer else colors.surface,
+                            contentColor = if(synonyms) colors.onSecondaryContainer else colors.onSurface,
+                            border = if(synonyms) null else BorderStroke(1.dp, colors.outlineVariant)) {
+                            Column(action.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    Foreign(entry.s("text"))
+                                }
+                                PersianText(entry.s("translationFa"))
+                                for(field in listOf("faReading", "noteFa")) {
+                                    entry.s(field).takeIf { it.isNotBlank() }?.let {
+                                        PersianText(it, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun openRelatedSongWord(source: JsonObject, id: String, access: LessonAccess,
+    onUnlock: () -> Unit, onOpen: (JsonObject) -> Unit) {
+    val words = source.teachingVocabulary()
+    val index = words.indexOfFirst { it.s("lexemeId") == id }
+    if(index < 0) return
+    if(index < access.limit("vocabulary")) onOpen(words[index]) else onUnlock()
+}
+
+@Composable internal fun SongWordLearningSheet(model: AppModel, source: JsonObject?, word: JsonObject,
+    access: LessonAccess, onUnlock: () -> Unit, onOpen: (JsonObject) -> Unit, onDismiss: () -> Unit,
+    save: @Composable () -> Unit = {}) {
+    ReedanceBottomSheet(onDismissRequest = onDismiss) {
+        key(word) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                WordLearningContent(word, showTables = !access.preview, onRelatedWord = source?.let { lesson ->
+                    { id -> openRelatedSongWord(lesson, id, access, onUnlock, onOpen) }
+                })
+                if(source != null) SongCardAudio(model, source, word, "vocabulary", access, onUnlock)
+                save()
+                Spacer(Modifier.height(24.dp))
+            }
+        }
     }
 }
 

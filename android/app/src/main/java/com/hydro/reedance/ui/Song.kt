@@ -222,7 +222,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         if(!access.preview) items(data.a("vocabularyTables"), contentType = { "table" }) { Panel { LearningTable(it) } }
                         itemsIndexed(data.teachingVocabulary(), key = { _, it -> "word-${it.s("lexemeId")}" }, contentType = { _, _ -> "word" }) { index, word ->
                             val content: @Composable () -> Unit = { Panel {
-                                WordLearningContent(word)
+                                WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
+                                    openRelatedSongWord(data, id, access, { subscriptionInfo = true }) { selectedWord = it }
+                                })
                                 SongCardAudio(model, data, word, "vocabulary", access, { subscriptionInfo = true }, index < access.limit("vocabulary"))
                                 SaveAction(model, "vocabulary", word.s("lexemeId"))
                             } }
@@ -258,17 +260,17 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     )
     if(LocalPageActive.current && lesson != null) {
         lines.take(access.limit("lyrics")).firstOrNull { it.s("id") == selectedLineId }?.let { line ->
-            key(songId, selectedLineId) { LineLearningSheet(model, lesson, line, access, onUnlock = { subscriptionInfo = true }) { selectedLineId = null } }
+            key(songId, selectedLineId) { LineLearningSheet(model, lesson, line, access, onUnlock = { subscriptionInfo = true }, onWord = {
+                selectedLineId = null; selectedWord = it
+            }) { selectedLineId = null } }
         }
     }
-    selectedWord?.let { word -> ReedanceBottomSheet(onDismissRequest = { selectedWord = null }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            WordLearningContent(word)
-            lesson?.let { SongCardAudio(model, it, word, "vocabulary", access, { subscriptionInfo = true }) }
+    if(LocalPageActive.current) selectedWord?.let { word ->
+        SongWordLearningSheet(model, lesson, word, access, onUnlock = { selectedWord = null; subscriptionInfo = true },
+            onOpen = { selectedWord = it }, onDismiss = { selectedWord = null }) {
             if(word.s("lexemeId").isNotEmpty()) SaveAction(model, "vocabulary", word.s("lexemeId"))
-            Spacer(Modifier.height(24.dp))
         }
-    } }
+    }
 }
 @Composable private fun LockedLessonItem(onUnlock: () -> Unit, content: @Composable () -> Unit) {
     val hasNativeBlur = android.os.Build.VERSION.SDK_INT >= 31

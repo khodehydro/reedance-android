@@ -40,6 +40,13 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
     val access = LessonAccess(catalogSong?.s("access") == "paid" || data?.lesson?.s("access") == "paid", subscribed)
     var subscriptionInfo by remember(mark) { mutableStateOf(false) }
     if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
+    val lesson = data?.lesson?.takeIf { it.s("songId") == mark.songId }
+    var relatedWord by remember(mark, lesson) { mutableStateOf<JsonObject?>(null) }
+    val unlockRelated = { relatedWord = null; subscriptionInfo = true }
+    if(audioEnabled && LocalPageActive.current && lesson != null) relatedWord?.let { word ->
+        SongWordLearningSheet(model, lesson, word, access, unlockRelated,
+            onOpen = { relatedWord = it }, onDismiss = { relatedWord = null })
+    }
     val audio: @Composable () -> Unit = {
         val lesson = data?.lesson
         if(item != null && lesson?.s("songId") == mark.songId) {
@@ -79,7 +86,10 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                 Text(mark.itemId)
                 PersianText("برای دیدن این مورد، بستهٔ آهنگ را نصب کن. نشان و پیشرفتت حفظ شده‌اند.")
             }
-            mark.itemType == "vocabulary" -> WordLearningContent(item)
+            mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.preview,
+                onRelatedWord = lesson?.let { source ->
+                    { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
+                })
             mark.itemType in listOf("idioms", "sentences") -> PhraseLearningContent(item)
         }
         audio()

@@ -467,7 +467,9 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, cards)
         self.assertNotIn('Color(0x', cards)
         song = (ui / 'Song.kt').read_text()
-        self.assertEqual(2, song.count('WordLearningContent(word)'))
+        self.assertIn('WordLearningContent(word, showTables = !access.preview', song)
+        self.assertIn('SongWordLearningSheet(model, lesson, word', song)
+        self.assertIn('WordLearningContent(word, showTables = !access.preview', cards)
         self.assertIn('PhraseLearningContent(item)', song)
         self.assertIn('SaveAction(model, "vocabulary", word.s("lexemeId"))', song)
 
@@ -1127,10 +1129,11 @@ class AssetTests(unittest.TestCase):
         sheet = (ui / 'ReedanceBottomSheet.kt').read_text()
         for token in ['val colors = MaterialTheme.colorScheme', 'containerColor = colors.surfaceContainerLow', 'contentColor = colors.onSurface', 'color = colors.onSurfaceVariant', 'tonalElevation = 0.dp']:
             self.assertIn(token, sheet)
-        for name in ['MainHeader.kt', 'StarterDestination.kt', 'Song.kt']:
+        for name in ['MainHeader.kt', 'StarterDestination.kt', 'LearningCards.kt']:
             source = (ui / name).read_text()
             self.assertIn('ReedanceBottomSheet(', source)
             self.assertNotIn('ModalBottomSheet(', source)
+        self.assertNotIn('ModalBottomSheet(', (ui / 'Song.kt').read_text())
 
     def test_sheets_animate_before_removal_and_pause_background_motion(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

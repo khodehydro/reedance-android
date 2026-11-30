@@ -75,6 +75,27 @@ class LessonValidation(private val root: JsonObject) {
         }
         val words = lesson.a("vocabulary").map { it.s("lexemeId") }
         require(words.toSet().size == words.size && words.all { it.startsWith("$lang:") })
+        val knownWords = words.toSet()
+        fun relationKey(text: String) = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC)
+            .lowercase(java.util.Locale.ROOT).trim()
+        lesson.a("vocabulary").forEach { word ->
+            val own = relationKey(word.s("lemma"))
+            val seen = hashSetOf<String>()
+            for(kind in listOf("synonyms", "antonyms")) {
+                val relatedWords = word.a(kind)
+                if(word.has(kind)) require(relatedWords.size in 1..8)
+                relatedWords.forEach { related ->
+                    val key = relationKey(related.s("text"))
+                    require(key.isNotBlank() && key != own && seen.add(key)) { "Invalid or repeated $kind entry" }
+                    if(related.has("lexemeId")) {
+                        val id = related.s("lexemeId")
+                        require(id.startsWith("$lang:") && id != word.s("lexemeId") && id in knownWords) {
+                            "Invalid $kind vocabulary link"
+                        }
+                    }
+                }
+            }
+        }
         val lineIds = lesson.a("lyrics").map { it.s("id") }.toSet()
         val foreignIds = lesson.a("lyrics").filter {
             com.hydro.reedance.domain.alternateLyricLanguage(lang, it.s("language")) != null

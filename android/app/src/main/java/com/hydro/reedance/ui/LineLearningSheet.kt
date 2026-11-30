@@ -15,7 +15,7 @@ import com.hydro.reedance.domain.LessonAccess
 import com.hydro.reedance.domain.lineLearning
 import kotlinx.coroutines.launch
 
-@Composable internal fun LineLearningSheet(model: AppModel, lesson: JsonObject, line: JsonObject, access: LessonAccess, onUnlock: () -> Unit, dismiss: () -> Unit) {
+@Composable internal fun LineLearningSheet(model: AppModel, lesson: JsonObject, line: JsonObject, access: LessonAccess, onUnlock: () -> Unit, onWord: (JsonObject) -> Unit, dismiss: () -> Unit) {
     val learning = remember(lesson, line, access) { lineLearning(lesson, line, access) }
     val labels = listOf(tr("گرامر", "Grammar"), tr("نکات", "Notes"), tr("لغات", "Words"))
     val first = when {
@@ -46,7 +46,9 @@ import kotlinx.coroutines.launch
                             SaveAction(model, type, phrase.s("id"))
                         } }
                         2 -> items(learning.words) { word -> Panel {
-                            WordLearningContent(word)
+                            WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
+                                openRelatedSongWord(lesson, id, access, { dismiss(); onUnlock() }, onWord)
+                            })
                             SongCardAudio(model, lesson, word, "vocabulary", access, onUnlock, page == pager.currentPage)
                             if(word.s("lexemeId").isNotBlank()) SaveAction(model, "vocabulary", word.s("lexemeId"))
                         } }
