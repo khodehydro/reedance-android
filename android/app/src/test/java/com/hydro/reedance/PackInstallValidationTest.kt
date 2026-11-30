@@ -84,6 +84,32 @@ class PackInstallValidationTest {
         reject { validator.validate(lesson) }
     }
 
+    @Test fun storyTimingAcceptsCompleteAndLegacyNarrationButRejectsInvalidRanges() {
+        val validator = LessonValidation(JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject)
+        val lesson = V.strictJson(bytes("lesson.json"), 4194304)
+        lesson.obj("media").add("storyAudio", lesson.obj("media").obj("audio").deepCopy().apply {
+            addProperty("path", "story.wav")
+            addProperty("durationMs", 500)
+        })
+        lesson.add("story", JsonParser.parseString("""{"title":"Story","pages":[
+          {"lines":[{"text":"One","startMs":20,"endMs":100}]},
+          {"lines":[{"text":"Two","startMs":120,"endMs":500}]}]}"""))
+        fun check(candidate: com.google.gson.JsonObject) { validator.validate(candidate); validator.semantics(candidate) }
+        fun edit(change: (com.google.gson.JsonObject, com.google.gson.JsonArray, List<com.google.gson.JsonObject>) -> Unit) =
+            lesson.deepCopy().apply {
+                val pages = obj("story").getAsJsonArray("pages")
+                change(this, pages, pages.flatMap { it.asJsonObject.a("lines") })
+            }
+        check(lesson)
+        check(edit { _, _, lines -> lines.forEach { it.remove("startMs"); it.remove("endMs") } })
+        assertThrows(IllegalArgumentException::class.java) { check(edit { value, _, _ -> value.obj("media").remove("storyAudio") }) }
+        assertThrows(IllegalArgumentException::class.java) { check(edit { _, pages, _ -> pages.add("Untimed prose") }) }
+        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.last().remove("endMs") }) }
+        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.last().addProperty("startMs", 10) }) }
+        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.first().addProperty("endMs", 121) }) }
+        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.last().addProperty("endMs", 501) }) }
+    }
+
     @Test fun schemaAndSemanticChecksRejectBadReferencesAndTimeline() {
         val schema = JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject
         val validator = LessonValidation(schema)

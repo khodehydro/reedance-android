@@ -1,10 +1,14 @@
 package com.hydro.reedance.ui
 
 import android.app.Activity
-import android.content.Context
 import android.media.MediaPlayer
 import android.media.PlaybackParams
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -35,13 +39,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.google.gson.JsonObject
 import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.data.LearningLanguage
 import com.hydro.reedance.data.obj
 import com.hydro.reedance.data.s
-import com.hydro.reedance.data.a
-import com.hydro.reedance.data.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -50,61 +51,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.util.Locale
-import java.text.BreakIterator
-
-internal data class StoryGloss(val text: String, val meaningFa: String, val meaningEn: String) {
-    fun meaning(fa: Boolean) = if(fa) meaningFa.ifBlank { meaningEn } else meaningEn.ifBlank { meaningFa }
-}
-internal data class StoryLine(val text: String, val meaningFa: String = "", val meaningEn: String = "", val words: List<StoryGloss> = emptyList()) {
-    fun meaning(fa: Boolean) = if(fa) meaningFa.ifBlank { meaningEn } else meaningEn.ifBlank { meaningFa }
-}
-internal data class LessonStory(val title: String, val locale: String, val pages: List<List<StoryLine>>)
-
-private fun storyProse(text: String, locale: String): List<StoryLine> {
-    val sentences = BreakIterator.getSentenceInstance(Locale.forLanguageTag(locale))
-    return text.lineSequence().flatMap { paragraph ->
-        sentences.setText(paragraph)
-        buildList {
-            var start = sentences.first()
-            var end = sentences.next()
-            while(end != BreakIterator.DONE) {
-                val sentence = paragraph.substring(start, end).trim()
-                if(sentence.isNotEmpty()) {
-                    var remainder = sentence
-                    while(remainder.length > 220) {
-                        val split = remainder.lastIndexOf(' ', 220).takeIf { it > 0 } ?: break
-                        add(StoryLine(remainder.substring(0, split)))
-                        remainder = remainder.substring(split + 1).trimStart()
-                    }
-                    add(StoryLine(remainder))
-                }
-                start = end
-                end = sentences.next()
-            }
-        }.asSequence()
-    }.toList()
-}
-
-internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
-    if(lesson == null || lesson.s("songId") != songId) return null
-    val story = lesson.get("story")?.takeIf { it.isJsonObject }?.asJsonObject
-    val title = story?.s("title").orEmpty()
-    val locale = lesson.s("locale").ifBlank { lesson.s("targetLanguage") }
-    val pages = story?.get("pages")?.takeIf { it.isJsonArray }?.asJsonArray
-        ?.mapNotNull { page ->
-            when {
-                page.isJsonPrimitive && page.asJsonPrimitive.isString -> storyProse(page.asString, locale)
-                page.isJsonObject -> page.asJsonObject.a("lines").map { line ->
-                    StoryLine(line.s("text"), line.tr("meaning", true), line.tr("meaning", false),
-                        line.a("words").map { StoryGloss(it.s("text"), it.tr("meaning", true), it.tr("meaning", false)) })
-                }
-                else -> emptyList()
-            }.filter { it.text.isNotBlank() }.takeIf { it.isNotEmpty() }
-        }.orEmpty().ifEmpty { listOf(storyProse(story?.s("text").orEmpty(), locale)).filter { it.isNotEmpty() } }
-    return if(title.isNotBlank() && pages.isNotEmpty() && locale.isNotBlank()) LessonStory(title, locale, pages)
-    else null
-}
 
 @Composable internal fun SongStoryScreen(model: AppModel, songId: String, back: () -> Unit) {
     val lesson by produceState(model.cachedLesson(songId), model, songId) {
@@ -142,18 +88,21 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
     val nextPaper = (paperIndex + 1) % papers.size
     val paperNames = listOf(tr("سفید", "White"), tr("کاهی", "Sepia"), tr("خاکستری تیره", "Dark gray"))
     val lines = remember(story) { story.pages.flatten() }
+    val synced = hasAudio && lines.isNotEmpty() && lines.all { it.startMs != null && it.endMs != null }
     var pageStarts by remember(story) { mutableStateOf(listOf(0)) }
     var readingAnchor by rememberSaveable { mutableIntStateOf(0) }
     val pager = rememberPagerState { pageStarts.size }
     fun applyPagination(starts: List<Int>) {
         if(pageStarts == starts) return
-        val target = starts.indexOfLast { it <= readingAnchor }.coerceAtLeast(0)
+        val target = storyPageForLine(starts, readingAnchor).coerceAtLeast(0)
         pageStarts = starts
         pager.requestScrollToPage(target)
     }
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.drop(1).collect { settled ->
-            if(!pager.isScrollInProgress) pageStarts.getOrNull(settled)?.let { readingAnchor = it }
+            if(!pager.isScrollInProgress && storyPageForLine(pageStarts, readingAnchor) != settled) {
+                pageStarts.getOrNull(settled)?.let { readingAnchor = it }
+            }
         }
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -177,11 +126,16 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
     var position by remember { mutableIntStateOf(0) }
     var duration by remember { mutableIntStateOf(0) }
     var dragging by remember { mutableStateOf<Float?>(null) }
+    var pendingSeek by remember { mutableStateOf<Int?>(null) }
+    var seeking by remember { mutableStateOf(false) }
+    var resumeAfterSeek by remember { mutableStateOf(false) }
     fun pause() {
+        resumeAfterSeek = false
+        pendingSeek = null
         val current = player
         if(current == null) request = false else if(playing) {
             current.pause()
-            position = current.currentPosition
+            if(!seeking) position = current.currentPosition
         }
         playing = false
     }
@@ -197,12 +151,41 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
             playing = false
         }
     }
+    fun seek(current: MediaPlayer, target: Int) {
+        position = target
+        if(seeking) { pendingSeek = target; return }
+        seeking = true
+        current.seekTo(target.toLong(), MediaPlayer.SEEK_CLOSEST)
+    }
+    fun playLine(target: Int) {
+        failed = false
+        resumeAfterSeek = true
+        position = target
+        val current = player
+        if(current == null) {
+            pendingSeek = target
+            request = true
+        } else seek(current, target)
+    }
+    val active = if(synced) activeStoryLine(lines, position) else -1
+    LaunchedEffect(pager, synced, reduced) {
+        if(!synced) return@LaunchedEffect
+        snapshotFlow { if(playing) activeStoryLine(lines, position) else -1 }.collect { line ->
+            if(line < 0 || pager.isScrollInProgress) return@collect
+            val target = storyPageForLine(pageStarts, line)
+            if(target < 0) return@collect
+            readingAnchor = line
+            if(target != pager.settledPage) {
+                if(reduced) pager.scrollToPage(target) else pager.animateScrollToPage(target)
+            }
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { pause() }
     LaunchedEffect(player, playing) {
         val current = player ?: return@LaunchedEffect
         while(playing && player === current) {
-            position = current.currentPosition
-            delay(100)
+            if(!seeking) position = current.currentPosition
+            delay(if(synced) 50 else 100)
         }
     }
     LaunchedEffect(speedIndex) { if(playing) player?.let(::play) }
@@ -228,8 +211,21 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
                 position = duration
                 playing = false
             }
+            prepared.setOnSeekCompleteListener { current ->
+                seeking = false
+                val next = pendingSeek
+                pendingSeek = null
+                if(next != null) seek(current, next)
+                else {
+                    position = current.currentPosition
+                    if(resumeAfterSeek && !playing) play(current)
+                    resumeAfterSeek = false
+                }
+            }
             player = prepared
-            play(prepared)
+            val target = pendingSeek
+            pendingSeek = null
+            if(target != null) seek(prepared, target) else play(prepared)
             awaitCancellation()
         } catch(cancelled: CancellationException) {
             throw cancelled
@@ -242,6 +238,9 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
             position = 0
             duration = 0
             dragging = null
+            pendingSeek = null
+            seeking = false
+            resumeAfterSeek = false
             audio?.release()
         }
     }
@@ -283,7 +282,9 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
                                 Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(StoryPagePadding),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(StoryLineSpacing)) {
                                     StoryPageText(lines.subList(pageStarts[index], pageStarts.getOrElse(index + 1) { lines.size }),
-                                        meaningMode, fontIndex, fa, ink)
+                                        meaningMode, fontIndex, fa, ink, active - pageStarts[index], reduced,
+                                        if(paperIndex == 2) Color(0xFFA8C7FF) else Color(0xFF345C9C),
+                                        if(synced) ::playLine else null)
                                 }
                             }
                         }
@@ -303,12 +304,13 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
                 if(hasAudio) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     PressIconButton({
                         when {
-                            playing || (request && player == null) -> pause()
+                            playing || resumeAfterSeek || (request && player == null) -> pause()
+                            seeking -> resumeAfterSeek = true
                             player != null -> player?.let(::play)
                             else -> { failed = false; request = true }
                         }
                     }) {
-                        val stop = playing || (request && player == null)
+                        val stop = playing || resumeAfterSeek || (request && player == null)
                         if(request && player == null) CircularProgressIndicator(Modifier.size(20.dp), color = ink, strokeWidth = 2.dp)
                         else AppIcon(if(stop) UiIcons.PauseFilled else UiIcons.PlayFilled,
                             if(stop) tr("مکث روایت", "Pause narration") else tr("پخش روایت", "Play narration"), tint = ink)
@@ -320,8 +322,7 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
                                 onValueChange = { dragging = it },
                                 onValueChangeFinished = {
                                     dragging?.toInt()?.coerceIn(0, duration)?.let { target ->
-                                        player?.seekTo(target)
-                                        position = target
+                                        player?.let { seek(it, target) }
                                     }
                                     dragging = null
                                 },
@@ -399,12 +400,19 @@ internal fun storyPageStarts(heights: List<Int>, availableHeight: Int, spacing: 
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun StoryPageText(lines: List<StoryLine>, mode: Int, size: Int, fa: Boolean, ink: Color) {
+@Composable private fun StoryPageText(lines: List<StoryLine>, mode: Int, size: Int, fa: Boolean, ink: Color,
+    activeIndex: Int = -1, reduced: Boolean = true, accent: Color = Color.Transparent, onPlayLine: ((Int) -> Unit)? = null) {
     val font = listOf(17, 21, 26)[size].sp
     val lineHeight = listOf(26, 32, 39)[size].sp
     val glossSize = listOf(13, 15, 18)[size].sp
-    lines.forEach { line ->
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+    val playLabel = tr("پخش از این سطر", "Play from this line")
+    lines.forEachIndexed { index, line ->
+        val target = accent.copy(alpha = if(index == activeIndex) .18f else 0f)
+        val highlight = if(reduced) target else animateColorAsState(target, tween(180), label = "Narration line").value
+        val start = line.startMs
+        val interaction = if(start != null && onPlayLine != null) Modifier.clickable(
+            role = Role.Button, onClickLabel = playLabel) { onPlayLine(start) } else Modifier
+        Column(Modifier.fillMaxWidth().background(highlight, RoundedCornerShape(8.dp)).then(interaction), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if(mode == 2 && line.words.isNotEmpty()) {
                 // The supported story source languages are left-to-right, even in the Persian UI.

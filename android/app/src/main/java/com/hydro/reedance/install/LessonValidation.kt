@@ -56,7 +56,26 @@ class LessonValidation(private val root: JsonObject) {
         }
         return evaluated
     }
+    private fun validateStoryTiming(lesson: JsonObject) {
+        val pages = lesson.obj("story").getAsJsonArray("pages") ?: return
+        val lines = pages.filter { it.isJsonObject }.flatMap { it.asJsonObject.a("lines") }
+        if(lines.none { it.has("startMs") || it.has("endMs") }) return // Legacy narration.
+        val media = lesson.obj("media")
+        require(media.has("storyAudio")) { "Story timing requires narration" }
+        require(pages.all { it.isJsonObject }) { "Timed story requires line pages" }
+        val duration = media.obj("storyAudio").n("durationMs").toBigDecimal()
+        var previousEnd = java.math.BigDecimal.ZERO
+        for(line in lines) {
+            require(line.has("startMs") && line.has("endMs")) { "Incomplete story timing" }
+            val start = line.get("startMs").asBigDecimal
+            val end = line.get("endMs").asBigDecimal
+            require(start >= previousEnd && start < end && end <= duration) { "Invalid story timing range or order" }
+            previousEnd = end
+        }
+    }
+
     fun semantics(lesson: JsonObject) {
+        validateStoryTiming(lesson)
         val lang = lesson.s("targetLanguage")
         require(lesson.s("locale").startsWith("$lang-"))
         // Do not silently reinterpret learning history without a migration implementation.
