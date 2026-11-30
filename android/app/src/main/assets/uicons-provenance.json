@@ -370,8 +370,8 @@
       "style": "Solid Rounded"
     },
     "AddToHome": {
-      "glyph": "square-plus",
-      "codepoint": "0xfcc1",
+      "glyph": "house-medical",
+      "codepoint": "0xf7e2",
       "drawable": "uicon_add_to_home",
       "style": "Regular Rounded"
     }
