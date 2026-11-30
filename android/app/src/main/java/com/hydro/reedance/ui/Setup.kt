@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import kotlinx.coroutines.launch
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,11 +44,9 @@ private data class IntroPage(val art: Int, val title: String, val detail: String
             tr("بعضی ترانه‌ها عبارت‌های رکیک دارند. معنی و لحن اصلی را یاد بگیر تا بدانی کجا نباید از آن‌ها استفاده کنی.", "Some songs use crude language. Learn what it means and how it sounds so you know when not to use it."))
     )
     val pager = rememberPagerState { pages.size }
-    val scope = rememberCoroutineScope()
     val blue = Color(0xFF4C73B3)
     val panel = Color(0xFF181A20)
     val ink = Color(0xFFF4F5F8)
-    val reducedMotion = LocalReducedMotion.current
     Column(Modifier.fillMaxSize().background(blue).statusBarsPadding().displayCutoutPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -78,7 +75,6 @@ private data class IntroPage(val art: Int, val title: String, val detail: String
         // Keep the panel and its CTA outside the pager and out of the text scroll area.
         val stepIndex = pager.settledPage
         val page = pages[stepIndex]
-        val last = stepIndex == pages.lastIndex
         Surface(Modifier.fillMaxWidth().weight(.46f), shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
             color = panel, contentColor = ink) {
             Column(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
@@ -97,18 +93,11 @@ private data class IntroPage(val art: Int, val title: String, val detail: String
                             textAlign = TextAlign.Center, color = Color(0xFFC5CAD6))
                     }
                 }
-                PressButton(onClick = {
-                    if(!pager.isScrollInProgress) {
-                        if(last) onComplete()
-                        else scope.launch {
-                            if(reducedMotion) pager.scrollToPage(stepIndex + 1)
-                            else pager.animateScrollToPage(stepIndex + 1)
-                        }
-                    }
-                }, modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = 48.dp),
+                PressButton(onClick = onComplete,
+                    modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = 48.dp),
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = panel)) {
-                    Text(if(last) tr("شروع یادگیری", "Start learning") else tr("ادامه", "Continue"))
+                    Text(tr("شروع", "Start"))
                 }
             }
         }
