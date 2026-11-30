@@ -55,7 +55,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-internal data class ShareCardText(val heading: String, val meaning: String, val example: String)
+internal data class ShareCardText(val heading: String, val meaning: String, val example: String,
+    val persianHeading: Boolean = false)
 
 internal fun shareCardText(card: JsonObject, type: String): ShareCardText {
     val grammar = type == "grammar"
@@ -68,7 +69,8 @@ internal fun shareCardText(card: JsonObject, type: String): ShareCardText {
             rawExample?.isJsonObject == true -> rawExample.asJsonObject.s("text")
             rawExample?.isJsonPrimitive == true && rawExample.asJsonPrimitive.isString -> rawExample.asString
             else -> ""
-        }
+        },
+        persianHeading = grammar
     )
 }
 
@@ -208,6 +210,17 @@ private val posterPalettes = listOf(
     }
 }
 
+internal enum class PosterTextDirection { SOURCE, PERSIAN }
+
+internal fun posterTextLayout(value: String, paint: TextPaint, width: Int, maxLines: Int,
+    direction: PosterTextDirection, centered: Boolean = false): StaticLayout =
+    StaticLayout.Builder.obtain(value, 0, value.length, paint, width)
+        // Keep a Persian paragraph RTL even if it opens with a Latin term. Metadata and
+        // source excerpts use their own first strong character, not the device locale.
+        .setTextDirection(if(direction == PosterTextDirection.PERSIAN) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
+        .setAlignment(if(centered) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
+        .setEllipsize(TextUtils.TruncateAt.END).setMaxLines(maxLines).build()
+
 private fun drawPoster(context: Context, width: Int, palette: PosterPalette, title: String, artist: String,
     @DrawableRes flag: Int, cover: Bitmap?, kind: String, text: ShareCardText): Bitmap {
     val bitmap = Bitmap.createBitmap(width, width * 16 / 9, Bitmap.Config.ARGB_8888)
@@ -232,10 +245,8 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
             textSize = size; this.color = color
             typeface = if(bold) boldFace else regular
         }
-        val layout = StaticLayout.Builder.obtain(value, 0, value.length, style, w)
-            .setTextDirection(if(rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
-            .setAlignment(if(center) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
-            .setEllipsize(TextUtils.TruncateAt.END).setMaxLines(maxLines).build()
+        val direction = if(rtl) PosterTextDirection.PERSIAN else PosterTextDirection.SOURCE
+        val layout = posterTextLayout(value, style, w, maxLines, direction, center)
         canvas.save(); canvas.translate(x, y); layout.draw(canvas); canvas.restore()
         return layout.height
     }
@@ -271,7 +282,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     panel(76f, 724f, 996f, 1506f, 52f, 0xFFFDFEFF.toInt())
     panel(126f, 778f, 211f, 786f, 4f, 0xFF7288B0.toInt())
     label(kind, 685f, 756f, 258, 31f, secondary, bold = true, rtl = true)
-    val headingBottom = 836f + label(text.heading, 126f, 836f, 816, 59f, ink, 2, bold = true)
+    val headingBottom = 836f + label(text.heading, 126f, 836f, 816, 59f, ink, 2, bold = true, rtl = text.persianHeading)
     label(text.meaning, 126f, headingBottom + 24, 816, 42f, ink, 3, rtl = true)
     if(text.example.isNotBlank()) {
         panel(126f, 1220f, 943f, 1448f, 26f, 0xFFEDF1F7.toInt())
