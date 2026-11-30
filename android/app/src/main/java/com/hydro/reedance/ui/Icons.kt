@@ -48,6 +48,7 @@ object UiIcons {
     val LibraryFilled = R.drawable.uicon_library_filled
     val Back = R.drawable.uicon_back
     val Backspace = R.drawable.uicon_backspace
+    val AddToHome = R.drawable.uicon_add_to_home
     val Home = R.drawable.uicon_home
     val Explore = R.drawable.uicon_explore
     val Review = R.drawable.uicon_review

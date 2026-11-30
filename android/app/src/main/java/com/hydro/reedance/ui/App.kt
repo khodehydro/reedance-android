@@ -24,7 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.PremiumEntitlement
 
-@Composable fun ReedanceApp(model: AppModel, destination: (@Composable () -> Unit)? = null) {
+@Composable fun ReedanceApp(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {},
+    destination: (@Composable () -> Unit)? = null) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     // Keep app sizing independent of Android's font and display-size overrides.
@@ -57,13 +58,13 @@ import com.hydro.reedance.domain.PremiumEntitlement
                     !ready -> Box(Modifier.fillMaxSize()) // Covered by the single system splash.
                     !settings.permissionsSetup -> Setup(model)
                     destination != null -> destination()
-                    else -> MainShell(model)
+                    else -> MainShell(model, shortcutSong, onShortcutHandled)
                 }
             } }
         }
     }
 }
-@Composable internal fun MainShell(model: AppModel) {
+@Composable internal fun MainShell(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {}) {
     var page by rememberSaveable { mutableStateOf("home") }
     var storyReturnPage by rememberSaveable { mutableStateOf("song-playback") }
     var songReturnPage by rememberSaveable { mutableStateOf("home") }
@@ -133,6 +134,21 @@ import com.hydro.reedance.domain.PremiumEntitlement
         if(page !in songPageTypes) songReturnPage = page
         songId = id
         navigate(if(id in installedIds) "song-playback" else "song-download")
+    }
+    val shortcutUnavailable = tr("این آهنگ دیگر در دسترس نیست.", "This song is no longer available.")
+    LaunchedEffect(shortcutSong) {
+        val id = shortcutSong ?: return@LaunchedEffect
+        // Query Room directly: the collected installed IDs may still be empty on a cold start.
+        val installed = try { model.dao.installed(id) != null }
+        catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+        catch(_: Exception) { false }
+        if(installed || model.catalog.value.any { it.s("id") == id }) {
+            songReturnPage = "home"
+            if(songId != id || page != "song-playback") songTab = 0
+            songId = id
+            navigate(if(installed) "song-playback" else "song-download")
+        } else model.message.value = shortcutUnavailable
+        onShortcutHandled(id)
     }
     val navigateLatest = rememberUpdatedState<(String) -> Unit>({ destination -> navigate(destination) })
     val navigateAction = remember { { destination: String -> navigateLatest.value(destination) } }

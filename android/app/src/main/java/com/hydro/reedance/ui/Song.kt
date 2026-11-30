@@ -3,6 +3,8 @@ package com.hydro.reedance.ui
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import com.hydro.reedance.SongShortcut
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.*
@@ -95,14 +97,26 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 item.size > layout.viewportEndOffset - layout.viewportStartOffset)) return@LaunchedEffect
         if(reducedMotion) scroll.scrollToItem(index) else scroll.animateScrollToItem(index)
     }
+    val shortcutContext = LocalContext.current
+    val supportsShortcut = remember(shortcutContext) { SongShortcut.supported(shortcutContext) }
+    val shortcutLabel = tr("افزودن آهنگ به صفحهٔ اصلی گوشی", "Add song to home screen")
+    val shortcutFailed = tr("افزودن میانبر ممکن نشد.", "Could not add the shortcut.")
+    val shortcutTitle = lesson?.s("title").orEmpty().ifBlank { song.s("title") }
+    val showShortcut = available && supportsShortcut && shortcutTitle.isNotBlank()
     val wordsById = remember(lesson, access) { lesson?.teachingVocabulary().orEmpty().take(access.limit("vocabulary")).associateBy { it.s("lexemeId") } }
     Column(Modifier.fillMaxSize()) {
         HeaderSurface {
             Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+                    if(showShortcut) Spacer(Modifier.width(48.dp))
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         SongArtwork(songId, song.s("title"), coverPath, Modifier.size(40.dp).clip(CircleShape), coverUrl = song.s("coverUrl"))
+                    }
+                    if(showShortcut) {
+                        PressIconButton({
+                            if(!SongShortcut.request(shortcutContext, songId, shortcutTitle)) model.message.value = shortcutFailed
+                        }) { AppIcon(UiIcons.AddToHome, shortcutLabel) }
                     }
                     BookmarkButton(bookmarks.any { it.songId == songId && it.itemType == "song" && it.itemId == songId }) {
                         model.toggleBookmark("song", songId, songId)

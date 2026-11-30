@@ -1,6 +1,8 @@
 package com.hydro.reedance
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.compose.runtime.mutableStateOf
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +14,7 @@ import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.ui.ReedanceApp
 class MainActivity: ComponentActivity() {
     private lateinit var appModel: AppModel
+    private val pendingSong = mutableStateOf<String?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -27,7 +30,22 @@ class MainActivity: ComponentActivity() {
         val model = ViewModelProvider(this)[AppModel::class.java]
         appModel = model
         splash.setKeepOnScreenCondition { !model.ready.value }
-        setContent { ReedanceApp(model) }
+        pendingSong.value = if(savedInstanceState == null) SongShortcut.songId(intent)
+            else savedInstanceState.getString("pendingShortcutSong")
+        setContent {
+            ReedanceApp(model, shortcutSong = pendingSong.value, onShortcutHandled = { id ->
+                if(pendingSong.value == id) pendingSong.value = null
+            })
+        }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        SongShortcut.songId(intent)?.let { pendingSong.value = it }
+    }
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingShortcutSong", pendingSong.value)
+        super.onSaveInstanceState(outState)
     }
     override fun onResume() {
         super.onResume()

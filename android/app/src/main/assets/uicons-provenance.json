@@ -368,6 +368,12 @@
       "codepoint": "0xf962",
       "drawable": "uicon_dark_filled",
       "style": "Solid Rounded"
+    },
+    "AddToHome": {
+      "glyph": "square-plus",
+      "codepoint": "0xfcc1",
+      "drawable": "uicon_add_to_home",
+      "style": "Regular Rounded"
     }
   }
 }
