@@ -31,9 +31,9 @@ import kotlinx.coroutines.isActive
 private data class SongLanguage(val code: String, val flag: Int)
 private val songLanguages = listOf(
     SongLanguage("en", R.drawable.flag_gb_circle),
+    SongLanguage("tr", R.drawable.flag_tr_circle),
     SongLanguage("es", R.drawable.flag_es_circle),
-    SongLanguage("ko", R.drawable.flag_kr_circle),
-    SongLanguage("tr", R.drawable.flag_tr_circle)
+    SongLanguage("ko", R.drawable.flag_kr_circle)
 )
 
 @Composable private fun languageName(code: String): String = when(code) {
@@ -71,11 +71,17 @@ private val songLanguages = listOf(
                 Row(Modifier.fillMaxWidth().clip(CircleShape).selectable(
                     selected = language.code == selected.code,
                     role = Role.RadioButton,
+                    enabled = language.code != "es" && language.code != "ko",
                     onClick = { dismissSheet { onLanguage(language.code) } }
                 ).padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Image(painterResource(language.flag), null, Modifier.size(36.dp).clip(CircleShape))
                     Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    PressRadioButton(language.code == selected.code, null)
+                    if (language.code == "es" || language.code == "ko") {
+                        Text(tr("به‌زودی", "Coming soon"), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        PressRadioButton(language.code == selected.code, null)
+                    }
                 }
             }
         }
