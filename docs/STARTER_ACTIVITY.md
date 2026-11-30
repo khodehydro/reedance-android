@@ -26,7 +26,7 @@ controls remain reachable.
 
 The activity owns its own lifecycle AppModel, with the existing singleton Room and
 shared application DataStores. Pronunciation is lazy and released with its model.
-Resumed activity time and reminder visit timestamps are recorded from its lifecycle;
+Resumed activity time is recorded from its lifecycle;
 MainActivity stops its activity timer while paused. The foreground-only activity
 ledger therefore continues to include actual Starter time rather than treating
 Starter as app inactivity. Main observes progress changes through Room on return.

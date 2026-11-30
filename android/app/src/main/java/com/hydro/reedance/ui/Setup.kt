@@ -70,7 +70,7 @@ private data class IntroPage(val art: Int, val title: String, val detail: String
             Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) {
                 if(last) {
                     PressButton(
-                        onClick = model::completePermissionSetup,
+                        onClick = model::completeOnboarding,
                         modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
                     ) {

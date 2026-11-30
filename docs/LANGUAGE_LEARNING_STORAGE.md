@@ -1,7 +1,7 @@
 # Language-scoped library and reviews
 
 The selected **target language**, not the UI language, scopes library bookmarks,
-review cards, answer counts, installed-library rows and reminder counts. Song IDs
+review cards, answer counts and installed-library rows. Song IDs
 are linked to target languages through bundled/imported catalog metadata. Switching
 language changes the visible scope; it never deletes another language's records.
 

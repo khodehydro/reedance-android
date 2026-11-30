@@ -47,9 +47,7 @@ import com.hydro.reedance.data.*
             SettingsDivider()
             SettingsAction(UiIcons.WordMode, tr("اندازهٔ نوشته", "Text size"), sizes[sizeIndex]) { picker = "size" }
         }
-        SettingsSection(tr("پخش و یادآوری", "Playback & reminders")) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { ReminderControls(model) }
-            SettingsDivider()
+        SettingsSection(tr("پخش", "Playback")) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { LyricsOverlayControls(model, premium) }
         }
         SettingsSection(tr("فضای من", "My space")) {

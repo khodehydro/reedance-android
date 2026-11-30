@@ -951,46 +951,34 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, hearts)
         app = (ui / 'App.kt').read_text()
         self.assertIn('HeartOverlay {', app)
-        self.assertIn('!settings.permissionsSetup -> Setup(model)', app)
+        self.assertIn('!settings.onboardingComplete -> Setup(model)', app)
         manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
-        self.assertIn('android.permission.POST_NOTIFICATIONS', manifest)
         for permission in ['WRITE_EXTERNAL_STORAGE', 'READ_EXTERNAL_STORAGE', 'MANAGE_EXTERNAL_STORAGE', 'SCHEDULE_EXACT_ALARM']:
             self.assertNotIn(permission, manifest)
-        worker = (ASSETS / 'main/java/com/hydro/reedance/notifications/LearningReminders.kt').read_text()
-        for token in ['enqueueUniqueWork', 'ExistingWorkPolicy.APPEND_OR_REPLACE', 'cancelUniqueWork', 'ReminderPolicy.eligible', 'dueReviews(now)', 'it.targetLanguage == settings.targetLanguage', 'FLAG_IMMUTABLE', 'catch(_: SecurityException)']:
-            self.assertIn(token, worker)
-        self.assertNotIn('http', worker)
-        self.assertIn('ReminderControls(model)', (ui / 'Profile.kt').read_text())
-        self.assertIn('OneTimeWorkRequestBuilder<LearningReminderWorker>()', worker)
-        self.assertNotIn('PeriodicWorkRequestBuilder<', worker)
-        self.assertNotIn('12 hours', (ui / 'PermissionSetup.kt').read_text())
-        self.assertNotIn('۱۲ ساعت', (ui / 'PermissionSetup.kt').read_text())
-        setup = (ui / 'PermissionSetup.kt').read_text()
-        self.assertNotIn('Downloads and offline storage', setup)
-        self.assertIn('Panel { ReminderControls(model) }', setup)
 
-    def test_supplied_header_and_notification_icons(self):
+    def test_learning_reminders_are_removed(self):
+        source = ASSETS / 'main/java/com/hydro/reedance'
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        self.assertNotIn('android.permission.POST_NOTIFICATIONS', manifest)
+        self.assertFalse((source / 'notifications/LearningReminders.kt').exists())
+        self.assertFalse((source / 'ui/PermissionSetup.kt').exists())
+        self.assertNotIn('ReminderControls', (source / 'ui/Profile.kt').read_text())
+        model = (source / 'data/AppModel.kt').read_text()
+        for token in ['cancelUniqueWork("learning-reminders")', 'cancelUniqueWork("learning-reminder-stages")', 'deleteNotificationChannel("learning_reminders")']:
+            self.assertIn(token, model)
+
+    def test_supplied_header_icon(self):
         header = (ASSETS / 'main/java/com/hydro/reedance/ui/MainHeader.kt').read_text()
         self.assertIn('R.drawable.reedance_header', header)
         self.assertNotIn('R.drawable.reedance_logo', header)
-        for name in ['reedance_header', 'ic_learning_reminder']:
-            png = (ASSETS / ('main/res/drawable-nodpi/' + name + '.png')).read_bytes()
-            self.assertEqual(b'\x89PNG\r\n\x1a\n', png[:8])
-            self.assertEqual(6, png[25])
-        self.assertFalse((ASSETS / 'main/res/drawable/ic_learning_reminder.xml').exists())
+        png = (ASSETS / 'main/res/drawable-nodpi/reedance_header.png').read_bytes()
+        self.assertEqual(b'\x89PNG\r\n\x1a\n', png[:8])
+        self.assertEqual(6, png[25])
         provenance = load(ASSETS / 'main/assets/brand-icons-provenance.json')
         self.assertTrue(provenance['ico_header']['source'].endswith('/ico_header.png'))
-        self.assertTrue(provenance['ico_notif']['source'].endswith('/ico_notif.png'))
 
-    def test_real_reminder_timing_and_search_dismissal(self):
+    def test_search_dismissal(self):
         source = ASSETS / 'main/java/com/hydro/reedance'
-        policy = (source / 'domain/ReminderPolicy.kt').read_text()
-        worker = (source / 'notifications/LearningReminders.kt').read_text()
-        self.assertIn('const val UNIT_MILLIS = 12 * 60 * 60 * 1000L', policy)
-        for text in [policy, worker]:
-            self.assertNotIn('testMode', text)
-            self.assertNotIn('BuildConfig.DEBUG', text)
-            self.assertNotIn('10_000L', text)
         search = (source / 'ui/SearchDismiss.kt').read_text()
         for token in ['BackHandler(session.focused)', 'PointerEventPass.Initial', '!session.bounds.contains', 'focus.clearFocus(force = true)', 'keyboard?.hide()']:
             self.assertIn(token, search)

@@ -1,6 +1,6 @@
-# Supplied header and notification artwork
+# Supplied header artwork
 
-Sources: `khodehydro/reedance` main branch `ico_header.png` and `ico_notif.png`.
+Sources: `khodehydro/reedance` main branch `ico_header.png`.
 Source URLs and SHA-256 hashes are recorded in
 `android/app/src/main/assets/brand-icons-provenance.json`.
 
@@ -8,16 +8,6 @@ Source URLs and SHA-256 hashes are recorded in
   proportional downsample of the supplied transparent 909×976 image, displayed
   within the existing 40dp slot. The wordmark, animation, launcher, setup and
   splash artwork are unchanged.
-- Reminder small icons use `drawable-nodpi/ic_learning_reminder.png`, derived
-  from the supplied 45×49 notification PNG. Its alpha mask is preserved exactly;
-  RGB is white, as required for Android's system-tinted status-bar small icons.
-  The old musical-note vector is removed. Android renders this as a monochrome
-  silhouette rather than a full-color image; color/detail belongs in a large icon,
-  not a status-bar small icon.
-
-No notification schedule, debug timing, message or permission behavior is changed.
-The subsequent reminder-timing revision removed the temporary test scale; all builds now use real inactivity milestones. Actual status-bar
-rendering and header appearance still need Android device validation.
 
 ## Starter illustration
 

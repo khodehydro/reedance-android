@@ -36,7 +36,7 @@ import com.hydro.reedance.domain.PremiumEntitlement
     CompositionLocalProvider(LocalFa provides fa, LocalReducedMotion provides false, LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
         LocalDensity provides Density(appDensity, listOf(.9f, 1f, 1.15f)[settings.textSize.coerceIn(0,2)])) {
         ReedanceTheme(settings) {
-            val lightBars = settings.permissionsSetup && MaterialTheme.colorScheme.background.luminance() > .5f
+            val lightBars = settings.onboardingComplete && MaterialTheme.colorScheme.background.luminance() > .5f
             SideEffect {
                 (context as? android.app.Activity)?.window?.let { window ->
                     @Suppress("DEPRECATION")
@@ -56,7 +56,7 @@ import com.hydro.reedance.domain.PremiumEntitlement
             HeartOverlay { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 when {
                     !ready -> Box(Modifier.fillMaxSize()) // Covered by the single system splash.
-                    !settings.permissionsSetup -> Setup(model)
+                    !settings.onboardingComplete -> Setup(model)
                     destination != null -> destination()
                     else -> MainShell(model, shortcutSong, onShortcutHandled)
                 }

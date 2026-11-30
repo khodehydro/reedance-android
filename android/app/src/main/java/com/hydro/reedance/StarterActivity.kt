@@ -43,13 +43,4 @@ class StarterActivity: ComponentActivity() {
         model.foregroundActivity(false)
         super.onPause()
     }
-    override fun onStart() {
-        super.onStart()
-        model.recordVisit()
-        androidx.core.app.NotificationManagerCompat.from(this).cancel(com.hydro.reedance.notifications.LearningReminders.NOTIFICATION)
-    }
-    override fun onStop() {
-        model.recordVisit()
-        super.onStop()
-    }
 }

@@ -104,10 +104,14 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     private val checkpoints = Channel<SongPlayback>(Channel.CONFLATED)
 
     init {
-        viewModelScope.launch {
-            preferences.flow.map { it.reminders }.distinctUntilChanged().collect { enabled ->
-                com.hydro.reedance.notifications.LearningReminders.schedule(app, enabled)
-            }
+        // Retire work and notifications already scheduled by older installations.
+        WorkManager.getInstance(app).apply {
+            cancelUniqueWork("learning-reminders")
+            cancelUniqueWork("learning-reminder-stages")
+        }
+        app.getSystemService(android.app.NotificationManager::class.java)?.apply {
+            cancel(2401)
+            deleteNotificationChannel("learning_reminders")
         }
         viewModelScope.launch {
             try {
@@ -305,9 +309,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         }
     }
     fun lyricsOverlay(enabled: Boolean) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.lyricsOverlay(enabled) } }
-    fun reminders(enabled: Boolean) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.reminders(enabled) } }
-    fun completePermissionSetup() { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.completeSetup() } }
-    fun recordVisit() { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.visited(); com.hydro.reedance.notifications.LearningReminders.schedule(getApplication(), preferences.flow.first().reminders) } }
+    fun completeOnboarding() { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.completeOnboarding() } }
     fun targetLanguage(value: String) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.targetLanguage(value) } }
     fun language(value: String) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.language(value) } }
     fun theme(value: String) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.theme(value) } }

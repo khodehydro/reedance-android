@@ -55,15 +55,8 @@ class MainActivity: ComponentActivity() {
         if(::appModel.isInitialized) appModel.foregroundActivity(false)
         super.onPause()
     }
-    override fun onStart() {
-        super.onStart()
-        if(::appModel.isInitialized) {
-            appModel.recordVisit()
-            androidx.core.app.NotificationManagerCompat.from(this).cancel(com.hydro.reedance.notifications.LearningReminders.NOTIFICATION)
-        }
-    }
     override fun onStop() {
-        if(::appModel.isInitialized) { appModel.onBackground(); appModel.recordVisit() }
+        if(::appModel.isInitialized) appModel.onBackground()
         super.onStop()
     }
 
