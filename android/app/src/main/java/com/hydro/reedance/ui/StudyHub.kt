@@ -34,13 +34,14 @@ internal val studySectionRoutes = setOf("review", "gym", "game", "library", Stor
 
 private data class StudyTile(val route: String, val icon: Int, val backdrop: Int, val color: Color)
 
+// Bright, saturated tiles matching the Review flashcard blue; all keep white text legible.
 private val studyTiles = listOf(
-    StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, Color(0xFF245198)),
-    StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, Color(0xFF17634F)),
-    StudyTile("game", UiIcons.Game, UiIcons.GameFilled, Color(0xFF603C91)),
-    StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, Color(0xFF814B20)),
-    StudyTile(StoriesRoute, UiIcons.HeadphonesFilled, UiIcons.HeadphonesFilled, Color(0xFF903D5B)),
-    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, Color(0xFF24616E))
+    StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, ReviewBlue),
+    StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, Color(0xFF12A150)),
+    StudyTile("game", UiIcons.Game, UiIcons.GameFilled, Color(0xFF8B3DF5)),
+    StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, Color(0xFFE8590C)),
+    StudyTile(StoriesRoute, UiIcons.HeadphonesFilled, UiIcons.HeadphonesFilled, Color(0xFFE83E8C)),
+    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, Color(0xFF0891B2))
 )
 
 @Composable internal fun StudyHubScreen(open: (String) -> Unit) {
