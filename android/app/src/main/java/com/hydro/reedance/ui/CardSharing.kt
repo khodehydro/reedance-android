@@ -5,9 +5,11 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
@@ -239,17 +241,32 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
     }
     fun translucent(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
+    fun roundedBitmap(image: Bitmap, rect: RectF, radius: Float) {
+        canvas.save()
+        canvas.clipPath(android.graphics.Path().apply { addRoundRect(rect, radius, radius, android.graphics.Path.Direction.CW) })
+        canvas.drawBitmap(image, null, rect, paint)
+        canvas.restore()
+    }
+    fun icon(@DrawableRes id: Int, left: Int, top: Int, size: Int, tint: Int) {
+        ContextCompat.getDrawable(context, id)?.mutate()?.apply {
+            setTint(tint); setBounds(left, top, left + size, top + size); draw(canvas)
+        }
+    }
     // Both preview and export use packaged fonts for every text run.
     val regular = checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn))
     val boldFace = checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn_bold))
+    val latinBold = ResourcesCompat.getFont(context, R.font.manrope_bold) ?: boldFace
     val ink = 0xFF19212D.toInt()
-    val secondary = 0xFF526174.toInt()
+    val secondary = 0xFF5B6575.toInt()
+    val brandBlue = 0xFF3557F5.toInt()
+    val cardColor = 0xFFFFF8E1.toInt()
     fun label(value: String, x: Float, y: Float, w: Int, size: Float, color: Int,
-        maxLines: Int = 1, bold: Boolean = false, rtl: Boolean = false, center: Boolean = false): Int {
+        maxLines: Int = 1, bold: Boolean = false, rtl: Boolean = false, center: Boolean = false,
+        face: Typeface? = null): Int {
         if(value.isBlank()) return 0
         val style = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size; this.color = color
-            typeface = if(bold) boldFace else regular
+            typeface = face ?: if(bold) boldFace else regular
         }
         val direction = if(rtl) PosterTextDirection.PERSIAN else PosterTextDirection.SOURCE
         val layout = posterTextLayout(value, style, w, maxLines, direction, center)
@@ -257,56 +274,71 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         return layout.height
     }
     val accent = palette.accent
-    // An original record-sleeve layout: a music masthead, vinyl artwork and a clean editorial card.
-    label("REEDANCE  /  MUSIC LESSON", 82f, 235f, 780, 28f, accent, bold = true)
-    panel(82f, 290f, 998f, 293f, 1f, translucent(accent, 95))
-    paint.color = translucent(accent, 40)
-    canvas.drawCircle(311f, 508f, 163f, paint)
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = 2f
-    paint.color = translucent(accent, 85)
-    for(radius in listOf(151f, 136f, 121f, 106f, 91f, 76f)) canvas.drawCircle(311f, 508f, radius, paint)
-    paint.style = Paint.Style.FILL
-    panel(89f, 381f, 355f, 647f, 30f, translucent(accent, 65))
-    panel(82f, 370f, 348f, 636f, 30f, 0xFFE2EAF4.toInt())
-    if(cover != null) {
-        val rect = RectF(82f, 370f, 348f, 636f)
-        canvas.save()
-        canvas.clipPath(android.graphics.Path().apply { addRoundRect(rect, 30f, 30f, android.graphics.Path.Direction.CW) })
-        canvas.drawBitmap(cover, null, rect, paint)
-        canvas.restore()
-    } else ContextCompat.getDrawable(context, R.drawable.uicon_lyrics)?.mutate()?.apply {
-        setTint(secondary)
-        setBounds(174, 462, 256, 544)
+
+    // Masthead: English name on the left, the logo in the middle, the Persian name on the right.
+    label("Reedance", 72f, 144f, 380, 52f, accent, face = latinBold)
+    label("ری‌دنس", 628f, 136f, 380, 52f, accent, bold = true, rtl = true)
+    BitmapFactory.decodeResource(context.resources, R.drawable.reedance_logo)?.let { logo ->
+        roundedBitmap(logo, RectF(474f, 116f, 606f, 248f), 36f)
+        logo.recycle()
+    }
+
+    // Content card, with a second sheet peeking out behind it like a stacked feed.
+    val cardLeft = 64f
+    val cardTop = 310f
+    val cardRight = 984f
+    val cardBottom = 1680f
+    panel(cardLeft + 72f, cardTop + 44f, cardRight + 52f, cardBottom - 44f, 64f, translucent(accent, 70))
+    panel(cardLeft, cardTop, cardRight, cardBottom, 64f, cardColor)
+    val inner = 58f
+    val left = cardLeft + inner
+    val right = cardRight - inner
+
+    // Song header at the top of the card: cover, title, artist and the lesson language flag.
+    val coverRect = RectF(left, cardTop + inner, left + 148f, cardTop + inner + 148f)
+    panel(coverRect.left, coverRect.top, coverRect.right, coverRect.bottom, 32f, 0xFFEDE4C6.toInt())
+    if(cover != null) roundedBitmap(cover, coverRect, 32f)
+    else icon(R.drawable.uicon_lyrics, (coverRect.left + 37f).toInt(), (coverRect.top + 37f).toInt(), 74, secondary)
+    val textLeft = coverRect.right + 30f
+    val flagSize = 60
+    val textWidth = (right - textLeft - if(flag != 0) flagSize + 20 else 0).toInt()
+    val titleHeight = label(title, textLeft, coverRect.top + 4f, textWidth, 44f, ink, maxLines = 2, bold = true)
+    label(artist, textLeft, coverRect.top + 14f + titleHeight, textWidth, 32f, secondary)
+    if(flag != 0) ContextCompat.getDrawable(context, flag)?.apply {
+        setBounds((right - flagSize).toInt(), (coverRect.top + 8f).toInt(), right.toInt(), (coverRect.top + 8f).toInt() + flagSize)
         draw(canvas)
     }
-    if(flag != 0) ContextCompat.getDrawable(context, flag)?.apply { setBounds(928, 356, 998, 426); draw(canvas) }
-    label(title, 500f, 441f, 498, 43f, accent, maxLines = 2, bold = true)
-    label(artist, 500f, 558f, 498, 32f, accent, maxLines = 2)
 
-    panel(88f, 738f, 1008f, 1520f, 52f, translucent(accent, 54))
-    panel(76f, 724f, 996f, 1506f, 52f, 0xFFFDFEFF.toInt())
-    panel(126f, 778f, 211f, 786f, 4f, 0xFF7288B0.toInt())
-    label(kind, 685f, 756f, 258, 31f, secondary, bold = true, rtl = true)
-    fun contentLayout(value: String, size: Float, w: Int, color: Int, bold: Boolean, rtl: Boolean): StaticLayout? {
+    // Content-type pill, like a feed card's badge.
+    val pillTop = coverRect.bottom + 42f
+    val pillPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 30f; typeface = boldFace }
+    val pillWidth = pillPaint.measureText(kind) + 60f
+    panel(left, pillTop, left + pillWidth, pillTop + 58f, 29f, brandBlue)
+    label(kind, left, pillTop + 6f, pillWidth.toInt(), 30f, 0xFFFFFFFF.toInt(), bold = true, rtl = true, center = true)
+
+    fun contentLayout(value: String, size: Float, w: Int, bold: Boolean, rtl: Boolean): StaticLayout? {
         if(value.isBlank()) return null
         val style = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size
-            this.color = color
+            color = ink
             typeface = if(bold) boldFace else regular
         }
         val direction = if(rtl) PosterTextDirection.PERSIAN else PosterTextDirection.SOURCE
         return posterTextLayout(value, style, w, Int.MAX_VALUE, direction)
     }
+    val contentWidth = (right - left).toInt()
     fun contentAt(scale: Float) = listOfNotNull(
-        contentLayout(text.heading, 59f * scale, 816, ink, true, text.persianHeading)?.let { 0 to it },
-        contentLayout(text.meaning, 42f * scale, 816, ink, false, true)?.let { 1 to it },
-        contentLayout(text.example, 34f * scale, 735, ink, false, false)?.let { 2 to it }
+        contentLayout(text.heading, 66f * scale, contentWidth, true, text.persianHeading)?.let { 0 to it },
+        contentLayout(text.meaning, 42f * scale, contentWidth, false, true)?.let { 1 to it },
+        contentLayout(text.example, 34f * scale, contentWidth - 68, false, false)?.let { 2 to it }
     )
-    fun contentHeight(layouts: List<Pair<Int, StaticLayout>>) = layouts.sumOf { (kind, layout) ->
-        layout.height + if(kind == 2) 88 else 20
+    fun contentHeight(layouts: List<Pair<Int, StaticLayout>>) = layouts.sumOf { (section, layout) ->
+        layout.height + if(section == 2) 88 else 24
     }
-    val available = 616
+    val button = 92f
+    val contentTop = pillTop + 58f + 42f
+    val actionsTop = cardBottom - inner - button
+    val available = (actionsTop - 36f - contentTop).toInt()
     var layouts = contentAt(1f)
     if(contentHeight(layouts) > available) {
         var low = .01f
@@ -320,25 +352,35 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     }
     // Keep the original paragraph boundaries and avoid clipping even with unusually many newlines.
     canvas.save()
-    canvas.translate(0f, 836f)
+    canvas.translate(0f, contentTop)
     canvas.scale(1f, minOf(1f, available.toFloat() / contentHeight(layouts).coerceAtLeast(1)))
     var y = 0f
     for((section, layout) in layouts) {
         val example = section == 2
         if(example) {
             val end = y + layout.height + 78f
-            panel(126f, y, 943f, end, 26f, 0xFFEDF1F7.toInt())
-            panel(126f, y + 20f, 133f, end - 20f, 3f, 0xFF7288B0.toInt())
-            label("مثال", 160f, y + 12f, 735, 27f, secondary, bold = true, rtl = true)
+            panel(left, y, right, end, 28f, 0xFFF4EBCB.toInt())
+            panel(left, y + 20f, left + 7f, end - 20f, 3f, brandBlue)
+            label("مثال", left + 34f, y + 12f, contentWidth - 68, 27f, secondary, bold = true, rtl = true)
         }
         canvas.save()
-        canvas.translate(if(example) 160f else 126f, y + if(example) 50f else 0f)
+        canvas.translate(if(example) left + 34f else left, y + if(example) 50f else 0f)
         layout.draw(canvas)
         canvas.restore()
-        y += layout.height + if(example) 88 else 20
+        y += layout.height + if(example) 88 else 24
     }
     canvas.restore()
-    label("ری‌دنس · Reedance", 76f, 1579f, 928, 47f, accent, bold = true, center = true)
-    label("آموزش زبان با آهنگ‌های معروف", 76f, 1644f, 928, 36f, accent, rtl = true, center = true)
+
+    // Save and share actions inside the card's bottom edge.
+    val shareLeft = right - button
+    val saveLeft = shareLeft - button - 22f
+    for((x, id) in listOf(saveLeft to R.drawable.uicon_bookmark, shareLeft to R.drawable.uicon_share)) {
+        paint.color = translucent(ink, 22)
+        canvas.drawCircle(x + button / 2f, actionsTop + button / 2f, button / 2f, paint)
+        icon(id, (x + 24f).toInt(), (actionsTop + 24f).toInt(), 44, ink)
+    }
+
+    // Call to action beneath the card.
+    label("ری‌دنس را از بازار دریافت کنید", 64f, 1738f, 952, 44f, accent, bold = true, rtl = true, center = true)
     return bitmap
 }
