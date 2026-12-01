@@ -68,9 +68,10 @@ private class PressNode(private val source: InteractionSource, private val enabl
     val source = remember { MutableInteractionSource() }
     IconButton(onClick, modifier.pressFeedback(source), enabled = enabled && LocalDeckInteractive.current, interactionSource = source, content = content)
 }
-@Composable fun PressFilledIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+@Composable fun PressFilledIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    colors: IconButtonColors = IconButtonDefaults.filledIconButtonColors(), content: @Composable () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    FilledIconButton(onClick, modifier.pressFeedback(source), enabled = enabled && LocalDeckInteractive.current, interactionSource = source, content = content)
+    FilledIconButton(onClick, modifier.pressFeedback(source), enabled = enabled && LocalDeckInteractive.current, colors = colors, interactionSource = source, content = content)
 }
 @Composable fun PressRadioButton(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val source = remember { MutableInteractionSource() }

@@ -6,10 +6,18 @@ import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
 
 data class Schedule(val stage: Int, val dueAt: Long)
-fun schedule(stage: Int, remembered: Boolean, now: Long): Schedule {
-    val next = if (remembered) (stage + 1).coerceIn(2, 5) else 1
-    val delay = if (remembered) longArrayOf(0, 1, 2, 4, 8, 16)[next] * 86_400_000 else 60_000
-    return Schedule(next, now + delay)
+private val reviewIntervalDays = longArrayOf(0, 1, 2, 4, 8, 16)
+
+fun schedule(stage: Int, remembered: Boolean, now: Long): Schedule =
+    schedule(stage, if (remembered) ReviewGrade.Easy else ReviewGrade.Hard, now)
+
+/** How the learner rated a review card: Hard resets, Medium holds the stage, Easy advances. */
+enum class ReviewGrade { Hard, Medium, Easy }
+
+fun schedule(stage: Int, grade: ReviewGrade, now: Long): Schedule = when (grade) {
+    ReviewGrade.Hard -> Schedule(1, now + 60_000)
+    ReviewGrade.Medium -> stage.coerceIn(1, 5).let { same -> Schedule(same, now + reviewIntervalDays[same] * 86_400_000) }
+    ReviewGrade.Easy -> (stage + 1).coerceIn(2, 5).let { next -> Schedule(next, now + reviewIntervalDays[next] * 86_400_000) }
 }
 fun normalizeAnswer(value: String, locale: String = "en-GB"): String =
     Normalizer.normalize(value, Normalizer.Form.NFC).trim().lowercase(Locale.forLanguageTag(locale))

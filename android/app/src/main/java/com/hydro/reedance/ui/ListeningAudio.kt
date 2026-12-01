@@ -41,7 +41,7 @@ internal object ClipPlaybackOwner {
 }
 
 @Composable internal fun SongCardAudio(model: AppModel, source: JsonObject, card: JsonObject, section: String,
-    access: LessonAccess, onUnlock: (() -> Unit)? = null, enabled: Boolean = true) {
+    access: LessonAccess, onUnlock: (() -> Unit)? = null, enabled: Boolean = true, compact: Boolean = false) {
     if(!enabled) return
     val clips = remember(source, card, section, access) {
         val ids = when(section) {
@@ -51,11 +51,12 @@ internal object ClipPlaybackOwner {
         }
         songCardClips(source, ids, access)
     }
-    SongClipButton(model, source, clips, onUnlock)
+    SongClipButton(model, source, clips, onUnlock, compact = compact)
 }
 
 @Composable private fun SongClipButton(model: AppModel, source: JsonObject, clips: SongCardClips,
-    onUnlock: (() -> Unit)? = null, label: String = tr("شنیدن در آهنگ", "Hear it in the song"), gymStyle: Boolean = false) {
+    onUnlock: (() -> Unit)? = null, label: String = tr("شنیدن در آهنگ", "Hear it in the song"), gymStyle: Boolean = false,
+    compact: Boolean = false) {
     if(clips.playable.isEmpty() && !(clips.locked && onUnlock != null)) return
     val installed by model.installedIds.collectAsState()
     val songId = source.s("songId")
@@ -66,12 +67,12 @@ internal object ClipPlaybackOwner {
     }
     val audio = file?.takeIf { it.first === source && songId in installed }?.second ?: return
     key(source, audio, clips) {
-        ForegroundClipButtons(audio, clips.playable, label, onUnlock = onUnlock.takeIf { clips.locked }, beforePlay = model::pause, gymStyle = gymStyle)
+        ForegroundClipButtons(audio, clips.playable, label, onUnlock = onUnlock.takeIf { clips.locked }, beforePlay = model::pause, gymStyle = gymStyle, compact = compact)
     }
 }
 
 @Composable private fun ForegroundClipButtons(audio: File, clips: List<CardClip>, label: String,
-    onUnlock: (() -> Unit)?, beforePlay: () -> Unit, gymStyle: Boolean) {
+    onUnlock: (() -> Unit)?, beforePlay: () -> Unit, gymStyle: Boolean, compact: Boolean = false) {
     val active = LocalPageActive.current && LocalDeckInteractive.current
     var selected by remember(active) { mutableIntStateOf(-1) }
     var failed by remember(active) { mutableStateOf(false) }
@@ -80,11 +81,15 @@ internal object ClipPlaybackOwner {
         ClippedPlayback(audio, clip, music = true, beforePlay = beforePlay,
             onEnd = { selected = -1 }, onError = { failed = true; selected = -1 })
     }
-    ClipButtons(clips.size, selected, label, active, gymStyle) { index ->
+    val select: (Int) -> Unit = { index ->
         if(clips.isEmpty()) onUnlock?.invoke()
         else { failed = false; selected = if(selected == index) -1 else index }
     }
-    if(failed) ClipPlaybackError()
+    if(compact) CompactClipButton(selected >= 0, label, active) { select(if(selected >= 0) selected else 0) }
+    else {
+        ClipButtons(clips.size, selected, label, active, gymStyle, select)
+        if(failed) ClipPlaybackError()
+    }
 }
 
 /** A single, foreground-only player; the shared song session is never sought. */
@@ -151,6 +156,17 @@ internal object ClipPlaybackOwner {
             FilterChip(selected = index == selected, enabled = enabled, onClick = { select(index) },
                 label = { Text(tr(number.map { "۰۱۲۳۴۵۶۷۸۹"[it - '0'] }.joinToString(""), number)) })
         }
+    }
+}
+
+/** A round speaker control for coloured flashcards; it plays the first clip and toggles it off. */
+@Composable internal fun CompactClipButton(playing: Boolean, label: String, enabled: Boolean, onClick: () -> Unit) {
+    PressFilledIconButton(onClick, Modifier.size(44.dp), enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.White.copy(alpha = .2f),
+            contentColor = Color.White, disabledContainerColor = Color.White.copy(alpha = .1f),
+            disabledContentColor = Color.White.copy(alpha = .5f))) {
+        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.VolumeFilled,
+            if(playing) tr("توقف صدا", "Stop audio") else label, Modifier.size(20.dp))
     }
 }
 

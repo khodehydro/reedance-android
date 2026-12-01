@@ -27,114 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.data.*
-import com.hydro.reedance.domain.LessonAccess
-import com.hydro.reedance.domain.PremiumEntitlement
-import com.hydro.reedance.domain.teachingVocabulary
-import com.hydro.reedance.domain.foreignOnlyLexemes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 
-@Composable fun ReviewScreen(model: AppModel) {
-    val reviews by model.reviews.collectAsStateWithLifecycle()
-    val pageActive = LocalPageActive.current
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(pageActive) {
-        if(pageActive) while(true) { delay(1000); now = System.currentTimeMillis() }
-    }
-    val installed by model.installedIds.collectAsStateWithLifecycle()
-    val catalog by model.catalog.collectAsStateWithLifecycle()
-    val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
-    val foreignWords by produceState<Map<String, Set<String>>>(emptyMap(), reviews.map { it.songId }.toSet(), installed) {
-        value = buildMap {
-            for(songId in reviews.map { it.songId }.distinct().filter { it in installed }) {
-                val source = try { model.lessonForReview(songId) }
-                catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { null }
-                if(source != null) put(songId, source.foreignOnlyLexemes())
-            }
-        }
-    }
-    val teachableReviews = remember(reviews, foreignWords) {
-        reviews.filterNot { it.lexemeId in foreignWords[it.songId].orEmpty() }
-    }
-    val due = teachableReviews.filter { it.dueAt <= now }
-    val candidates = remember(due, installed) { due.filter { it.songId in installed } }
-    val ready by produceState<Triple<ReviewCard, com.google.gson.JsonObject, com.google.gson.JsonObject>?>(null, candidates) {
-        value = null
-        val lessons = mutableMapOf<String, com.google.gson.JsonObject?>()
-        for(candidate in candidates) {
-            if(!lessons.containsKey(candidate.songId)) {
-                lessons[candidate.songId] = try { model.lessonForReview(candidate.songId) }
-                catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { null }
-            }
-            val source = lessons[candidate.songId] ?: continue
-            val word = source.teachingVocabulary().find { it.s("lexemeId") == candidate.lexemeId } ?: continue
-            value = Triple(candidate, source, word)
-            break
-        }
-    }
-    val selection = ready?.takeIf { it.first in candidates }
-    val card = selection?.first
-    val reviewLesson = selection?.second
-    val word = selection?.third
-    var subscriptionInfo by remember { mutableStateOf(false) }
-    if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
-    val paid = catalog.any { it.s("id") == card?.songId && it.s("access") == "paid" } || reviewLesson?.s("access") == "paid"
-    val access = LessonAccess(paid, subscribed)
-    var relatedWord by remember(card) { mutableStateOf<com.google.gson.JsonObject?>(null) }
-    val unlockRelated = { relatedWord = null; subscriptionInfo = true }
-    if(pageActive && reviewLesson != null) relatedWord?.let { target ->
-        SongWordLearningSheet(model, reviewLesson, target, access, unlockRelated,
-            onOpen = { relatedWord = it }, onDismiss = { relatedWord = null })
-    }
-    var reveal by remember(card?.songId, card?.lexemeId) { mutableStateOf(false) }
-    var busy by remember(card) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val fa = LearningLanguage.persian
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        Heading(tr("جعبهٔ لایتنر", "Words that stay"), tr("یادگیری، یک مرور کوتاه در هر روز.", "A little practice. A lasting memory."))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { (1..5).forEach { stage -> Column {
-            Text("$stage", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-            Text("${teachableReviews.count { it.stage == stage }}", style = MaterialTheme.typography.bodySmall)
-        } } }
-        Text(tr("${due.size} واژه آمادهٔ مرور", "${due.size} words ready to review"))
-        if(card != null && word != null) {
-            Deck("${card.songId}:${card.lexemeId}") {
-                Panel(tone = MaterialTheme.colorScheme.secondaryContainer) {
-                    Text(tr("کارت واژه · خانهٔ ${card.stage}", "WORD CARD · STAGE ${card.stage}"), style = MaterialTheme.typography.labelMedium)
-                    Foreign(word.s("lemma"), large = true)
-                    WrittenPronunciation(word)
-                    if(reviewLesson != null) {
-                        SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true })
-                    }
-                    RevealButton(reveal, { reveal = !reveal }, meaning = true)
-                    if(reveal) {
-                        PersianText(word.tr("translation", fa), style = MaterialTheme.typography.titleLarge)
-                        RelatedWordSections(word, reviewLesson?.let { source ->
-                            { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
-                        })
-                        Foreign(word.obj("example").s("text")); PersianText(word.obj("example").tr("translation", fa))
-                        if(!access.preview) word.a("tables").forEach { LearningTable(it) }
-                        ReviewAnswerButtons(enabled = !busy) { remembered ->
-                            if(!busy) {
-                                busy = true
-                                scope.launch {
-                                    try { model.review(card, remembered).join() }
-                                    finally { busy = false }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else Panel {
-            Text(if(reviews.isEmpty()) tr("در تب لغت‌های آهنگ، واژه‌ای را نشان کن تا به جعبه‌ات بیاید.", "Save a word in the song lesson to start your collection.") else if(due.any { it.songId !in installed }) tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.") else tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due."))
-        }
-        Text(tr("پاسخ درست: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز. فراموشی: خانهٔ اول، یک دقیقهٔ دیگر.", "Remembered: next stage in 2, 4, 8 or 16 days. Forgotten: stage one, due in one minute."), style = MaterialTheme.typography.bodySmall)
-    }
-}
 @OptIn(ExperimentalFoundationApi::class)
 @Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit) {
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
