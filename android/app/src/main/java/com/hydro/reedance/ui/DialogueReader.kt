@@ -619,16 +619,28 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
 
 @Composable private fun DialogueQuestionCard(question: DialogueQuestion, listening: Boolean, onEvidence: (() -> Unit)?) {
     var answer by rememberSaveable { mutableIntStateOf(-1) }
+    val appPersian = LocalFa.current
+    var languageOverride by rememberSaveable(appPersian) { mutableStateOf<Boolean?>(null) }
+    val persian = languageOverride ?: appPersian
+    val content = question.text(persian)
+    fun localized(fa: String, en: String) = if(persian) fa else en
     Panel {
         val stage = when(question.stage) {
-            "gist" -> tr("برداشت کلی", "Gist")
-            "detail" -> tr("جزئیات", "Detail")
-            "review" -> tr("مرور", "Review")
+            "gist" -> localized("برداشت کلی", "Gist")
+            "detail" -> localized("جزئیات", "Detail")
+            "review" -> localized("مرور", "Review")
             else -> null
         }
-        if(stage != null) PersianText(stage, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        PersianText(question.prompt, style = MaterialTheme.typography.titleLarge)
-        question.options.forEachIndexed { index, text ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                if(stage != null) PersianText(stage, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            if(question.english != null) PressTextButton({ languageOverride = !persian }) {
+                Text(if(persian) "English" else "فارسی")
+            }
+        }
+        PersianText(content.prompt, style = MaterialTheme.typography.titleLarge)
+        content.options.forEachIndexed { index, text ->
             val correct = answer >= 0 && index == question.correct
             val wrong = index == answer && !correct
             val marker = if(correct) "✓" else if(wrong) "✕" else "○"
@@ -661,7 +673,7 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
         }
         if(answer >= 0) {
             SettingsDivider()
-            PersianText(question.explanation, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            PersianText(content.explanation, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if(onEvidence != null) PressOutlinedButton(onEvidence, Modifier.fillMaxWidth(), shape = InsetControlShape) {
                 AppIcon(if(listening) UiIcons.PauseFilled else UiIcons.PlayFilled, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

@@ -8,7 +8,12 @@ internal data class DialogueLearning(val words: List<JsonObject>, val wordTable:
     val grammar: List<JsonObject>, val phrases: List<JsonObject>, val phraseTable: JsonObject,
     val questions: List<DialogueQuestion>)
 internal data class DialogueQuestion(val prompt: String, val options: List<String>, val correct: Int, val explanation: String,
-    val stage: String = "", val evidenceTurnIds: List<String> = emptyList())
+    val stage: String = "", val evidenceTurnIds: List<String> = emptyList(),
+    val english: DialogueQuestionText? = null) {
+    fun text(persian: Boolean): DialogueQuestionText = if(!persian && english != null) english
+        else DialogueQuestionText(prompt, options, explanation)
+}
+internal data class DialogueQuestionText(val prompt: String, val options: List<String>, val explanation: String)
 
 private fun JsonObject.localized(key: String, fa: String, en: String) {
     addProperty("${key}Fa", fa)
@@ -87,9 +92,9 @@ internal val cafeLearning = DialogueLearning(
         phrase("Teşekkür ederim.", "تِشِکّور اِدِریم", "ممنونم.", "Thank you.", "برای تشکر یا رد مؤدبانهٔ پیشنهاد.", "Use it to thank someone or politely decline an offer.", example("Hayır, teşekkür ederim.", "نه، ممنونم.", "No, thank you."))
     ), phraseTable = table("عبارت‌های کاربردی کافه", "Useful café phrases", phraseColumns,
         listOf("Afiyet olsun!", "نوش جان!", "سرو سفارش"), listOf("Teşekkür ederim.", "ممنونم.", "تشکر یا رد پیشنهاد")),
-    questions = listOf(DialogueQuestion("الیف چه چیزی سفارش داد؟", listOf("چای", "قهوه", "آب"), 0, "در «bir çay»، واژهٔ çay یعنی چای."),
+    questions = listOf(DialogueQuestion("الیف چه چیزی سفارش داد؟", listOf("چای", "قهوه", "آب"), 0, "در «bir çay»، واژهٔ çay یعنی چای.", english = DialogueQuestionText("What did Elif order?", listOf("Tea", "Coffee", "Water"), "In bir çay, çay means tea.")),
         DialogueQuestion("کدام عبارت برای پیشنهاد مؤدبانهٔ شکر است؟", listOf("Afiyet olsun!", "Şeker ister misiniz?", "Hayır, teşekkür ederim."), 1,
-            "واژهٔ şeker یعنی شکر و ister misiniz? یعنی «می‌خواهید؟»."))
+            "واژهٔ şeker یعنی شکر و ister misiniz? یعنی «می‌خواهید؟».", english = DialogueQuestionText("Which phrase politely offers sugar?", listOf("Afiyet olsun!", "Şeker ister misiniz?", "Hayır, teşekkür ederim."), "Şeker means sugar; ister misiniz? means would you like some?")))
 )
 
 internal val stationLearning = DialogueLearning(
@@ -114,8 +119,8 @@ internal val stationLearning = DialogueLearning(
         phrase("Hangi perondan?", "هانگی پِروندان", "از کدام سکو؟", "From which platform?", "وقتی مبدأ حرکت قطار را می‌پرسی.", "Use it to ask which platform a train leaves from.", trainPlatform)),
     phraseTable = table("عبارت‌های کاربردی ایستگاه", "Useful station phrases", phraseColumns,
         listOf("Affedersiniz", "ببخشید", "شروع سؤال"), listOf("Hangi perondan?", "از کدام سکو؟", "پرسیدن مبدأ حرکت")),
-    questions = listOf(DialogueQuestion("قطار چه ساعتی حرکت می‌کند؟", listOf("ساعت دو", "ساعت سه", "ساعت چهار"), 1, "Saat üçte یعنی ساعت سه."),
-        DialogueQuestion("پسوند ‎-dan در perondan چه معنایی می‌دهد؟", listOf("در", "به", "از"), 2, "‎-dan پسوند مبدأ است؛ perondan یعنی «از سکو»."))
+    questions = listOf(DialogueQuestion("قطار چه ساعتی حرکت می‌کند؟", listOf("ساعت دو", "ساعت سه", "ساعت چهار"), 1, "Saat üçte یعنی ساعت سه.", english = DialogueQuestionText("When does the train leave?", listOf("At two", "At three", "At four"), "Saat üçte means at three o’clock.")),
+        DialogueQuestion("پسوند ‎-dan در perondan چه معنایی می‌دهد؟", listOf("در", "به", "از"), 2, "‎-dan پسوند مبدأ است؛ perondan یعنی «از سکو».", english = DialogueQuestionText("What does the suffix -dan mean in perondan?", listOf("In", "To", "From"), "The suffix -dan marks the origin; perondan means from the platform.")))
 )
 
 /** Map validated package data into the existing chat and learning cards. */
@@ -177,9 +182,10 @@ internal fun com.hydro.reedance.install.InstalledReeTalk.toReader(): DialogueDem
     } }
     val questions = learning.a("questions").map { q ->
         val options = q.a("options")
-        DialogueQuestion(q.obj("prompt").s(selectedLanguage), options.map { it.obj("text").s(selectedLanguage) },
-            options.indexOfFirst { it.s("id") == q.s("correctOptionId") }, q.obj("explanation").s(selectedLanguage),
-            q.s("stage"), q.strings("evidenceTurnIds"))
+        DialogueQuestion(q.obj("prompt").s("fa"), options.map { it.obj("text").s("fa") },
+            options.indexOfFirst { it.s("id") == q.s("correctOptionId") }, q.obj("explanation").s("fa"),
+            q.s("stage"), q.strings("evidenceTurnIds"),
+            DialogueQuestionText(q.obj("prompt").s("en"), options.map { it.obj("text").s("en") }, q.obj("explanation").s("en")))
     }
     return DialogueDemo(d.obj("title").s("en"), d.obj("title").s("fa"), speakers.map {
         DialogueSpeaker(it.s("name"), if(it.s("gender") == "woman") DialogueGender.WOMAN else DialogueGender.MAN)

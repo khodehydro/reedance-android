@@ -33,6 +33,11 @@ class DialogueLearningTest {
         assertEquals("چه گفت؟", question.prompt)
         assertEquals(listOf("سلام"), question.options)
         assertEquals("سلام کرد", question.explanation)
+        assertEquals("چه گفت؟", question.text(persian = true).prompt)
+        assertEquals("What did she say?", question.text(persian = false).prompt)
+        assertEquals(listOf("Hello"), question.text(persian = false).options)
+        assertEquals("She greeted him", question.text(persian = false).explanation)
+        assertEquals(0, question.correct)
     }
 
     private fun checkTable(table: JsonObject) {
