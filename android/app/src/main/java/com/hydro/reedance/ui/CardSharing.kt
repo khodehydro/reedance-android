@@ -8,6 +8,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.Layout
@@ -251,6 +253,19 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         canvas.drawBitmap(image, null, rect, paint)
         canvas.restore()
     }
+    // Single-colour marks: the bitmap's alpha is kept and filled with the call-to-action ink.
+    fun tinted(@DrawableRes id: Int, box: RectF, tint: Int) {
+        val mark = BitmapFactory.decodeResource(context.resources, id) ?: return
+        val scale = minOf(box.width() / mark.width, box.height() / mark.height)
+        val w = mark.width * scale
+        val h = mark.height * scale
+        val target = RectF(box.centerX() - w / 2f, box.centerY() - h / 2f, box.centerX() + w / 2f, box.centerY() + h / 2f)
+        val markPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN)
+        }
+        canvas.drawBitmap(mark, null, target, markPaint)
+        mark.recycle()
+    }
     fun icon(@DrawableRes id: Int, left: Int, top: Int, size: Int, tint: Int) {
         ContextCompat.getDrawable(context, id)?.mutate()?.apply {
             setTint(tint); setBounds(left, top, left + size, top + size); draw(canvas)
@@ -281,19 +296,21 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     val accent = palette.accent
 
     // Masthead: English name on the left, the logo in the middle, the Persian name on the right.
-    label("Reedance", 72f, 144f, 380, 52f, accent, face = latinBold)
-    label("ری‌دنس", 628f, 136f, 380, 52f, accent, bold = true, rtl = true)
+    label("Reedance", 72f, 122f, 380, 52f, accent, face = latinBold)
+    label("ری‌دنس", 628f, 114f, 380, 52f, accent, bold = true, rtl = true)
     // The same outlined mascot as the Home header, kept at its own aspect ratio.
     BitmapFactory.decodeResource(context.resources, R.drawable.reedance_header)?.let { logo ->
         val height = 136f
         val logoWidth = height * logo.width / logo.height
-        canvas.drawBitmap(logo, null, RectF(540f - logoWidth / 2f, 114f, 540f + logoWidth / 2f, 114f + height), paint)
+        canvas.drawBitmap(logo, null, RectF(540f - logoWidth / 2f, 92f, 540f + logoWidth / 2f, 92f + height), paint)
         logo.recycle()
     }
+    // What Reedance is, for people who meet the app through this image.
+    label("آموزش زبان با موسیقی و مکالمه", 64f, 250f, 952, 32f, translucent(accent, 225), rtl = true, center = true)
 
     // Content card, with a second sheet peeking out behind it like a stacked feed.
     val cardLeft = 64f
-    val cardTop = 310f
+    val cardTop = 336f
     val cardRight = 984f
     val cardBottom = 1680f
     panel(cardLeft + 72f, cardTop + 44f, cardRight + 52f, cardBottom - 44f, 64f, translucent(accent, 70))
@@ -391,11 +408,11 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         icon(id, (x + 24f).toInt(), (actionsTop + 24f).toInt(), 44, ink)
     }
 
-    // Call to action beneath the card: Bazaar icon, the line itself, then the app icon, in one capsule.
+    // Call to action beneath the card: monochrome Bazaar bag, the line itself, then the Reedance mascot.
     val cta = "ری‌دنس را از بازار دریافت کنید"
     val ctaSize = 38f
     val ctaWidth = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = ctaSize; typeface = boldFace }.measureText(cta) + 8f
-    val iconSize = 64f
+    val iconSize = 70f
     val gap = 20f
     val capsulePadding = 22f
     val capsuleWidth = capsulePadding * 2 + iconSize * 2 + gap * 2 + ctaWidth
@@ -405,15 +422,9 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     panel(capsuleLeft, capsuleTop, capsuleLeft + capsuleWidth, capsuleTop + capsuleHeight, capsuleHeight / 2f, translucent(accent, 34))
     val iconTop = capsuleTop + (capsuleHeight - iconSize) / 2f
     val bazaarLeft = capsuleLeft + capsulePadding
-    BitmapFactory.decodeResource(context.resources, R.drawable.bazaar_icon)?.let { bazaar ->
-        canvas.drawBitmap(bazaar, null, RectF(bazaarLeft, iconTop, bazaarLeft + iconSize, iconTop + iconSize), paint)
-        bazaar.recycle()
-    }
+    tinted(R.drawable.bazaar_icon, RectF(bazaarLeft, iconTop, bazaarLeft + iconSize, iconTop + iconSize), accent)
     label(cta, bazaarLeft + iconSize + gap, capsuleTop + 26f, ctaWidth.toInt(), ctaSize, accent, bold = true, rtl = true, center = true)
     val appLeft = capsuleLeft + capsuleWidth - capsulePadding - iconSize
-    BitmapFactory.decodeResource(context.resources, R.drawable.reedance_logo)?.let { logo ->
-        roundedBitmap(logo, RectF(appLeft, iconTop, appLeft + iconSize, iconTop + iconSize), 18f)
-        logo.recycle()
-    }
+    tinted(R.drawable.reedance_mark_mono, RectF(appLeft, iconTop, appLeft + iconSize, iconTop + iconSize), accent)
     return bitmap
 }
