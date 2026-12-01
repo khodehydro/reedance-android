@@ -343,8 +343,12 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     }
     val usedContent = minOf(contentHeight(layouts), available).toFloat()
     val cardHeight = headerHeight + usedContent + footerHeight
-    // Centre masthead, card and call to action together on the canvas.
-    val top = (canvasHeight - (mastheadHeight + cardHeight + ctaGap + capsuleHeight)) / 2f
+    // Masthead stays pinned to the top and the call to action to the bottom;
+    // the card sits centred in the space between them.
+    val top = 92f
+    val capsuleTop = canvasHeight - 92f - capsuleHeight
+    val cardSpaceTop = top + mastheadHeight
+    val cardSpaceBottom = capsuleTop - ctaGap
 
     // Masthead: English name on the left, the logo in the middle, the Persian name on the right.
     label("Reedance", 72f, top + 30f, 380, 52f, accent, face = latinBold)
@@ -360,7 +364,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     label("آموزش زبان با موسیقی و مکالمه", 64f, top + 158f, 952, 32f, translucent(accent, 225), rtl = true, center = true)
 
     // Content card, with a second sheet peeking out behind it like a stacked feed.
-    val cardTop = top + mastheadHeight
+    val cardTop = cardSpaceTop + (cardSpaceBottom - cardSpaceTop - cardHeight) / 2f
     val cardBottom = cardTop + cardHeight
     panel(cardLeft + 72f, cardTop + 44f, cardRight + 52f, cardBottom - 44f, 64f, translucent(accent, 70))
     panel(cardLeft, cardTop, cardRight, cardBottom, 64f, cardColor)
@@ -423,7 +427,6 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     val capsulePadding = 22f
     val capsuleWidth = capsulePadding * 2 + bazaarSize + mascotSize + gap * 2 + ctaWidth
     val capsuleLeft = 540f - capsuleWidth / 2f
-    val capsuleTop = cardBottom + ctaGap
     val capsuleMiddle = capsuleTop + capsuleHeight / 2f
     panel(capsuleLeft, capsuleTop, capsuleLeft + capsuleWidth, capsuleTop + capsuleHeight, capsuleHeight / 2f, translucent(accent, 34))
     val bazaarLeft = capsuleLeft + capsulePadding
