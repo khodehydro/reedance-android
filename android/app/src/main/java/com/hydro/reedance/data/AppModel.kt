@@ -348,7 +348,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         if(dao.hasStep(lang, step)) { dao.deleteStep(lang, step); false }
         else { dao.saveStep(StarterProgress(lang, step)); true }
     } }
-    fun review(card: ReviewCard, remembered: Boolean): Job = review(card, if(remembered) ReviewGrade.Easy else ReviewGrade.Hard)
+    fun review(card: ReviewCard, remembered: Boolean): Job = review(card, if(remembered) ReviewGrade.Know else ReviewGrade.DontKnow)
     fun review(card: ReviewCard, grade: ReviewGrade): Job = learningMutation {
         val current = dao.review(card.lexemeId, card.songId) ?: return@learningMutation false
         if(current.stage != card.stage || current.dueAt != card.dueAt) return@learningMutation false

@@ -21,12 +21,9 @@ class LearningTest {
         assertEquals(0..6, com.hydro.reedance.ui.exampleHighlightRange("Studies are hard", "study"))
         assertNull(com.hydro.reedance.ui.exampleHighlightRange("Nothing here", "quiet"))
     }
-    @Test fun mediumReviewKeepsStageAndWaitsItsInterval() {
-        assertEquals(Schedule(1, 1000 + day), schedule(1, ReviewGrade.Medium, 1000))
-        assertEquals(Schedule(3, 1000 + 4 * day), schedule(3, ReviewGrade.Medium, 1000))
-        assertEquals(Schedule(5, 1000 + 16 * day), schedule(5, ReviewGrade.Medium, 1000))
-        assertEquals(Schedule(1, 61000), schedule(3, ReviewGrade.Hard, 1000))
-        assertEquals(Schedule(4, 1000 + 8 * day), schedule(3, ReviewGrade.Easy, 1000))
+    @Test fun reviewGradesMatchRememberedSchedule() {
+        assertEquals(Schedule(1, 61000), schedule(3, ReviewGrade.DontKnow, 1000))
+        assertEquals(Schedule(4, 1000 + 8 * day), schedule(3, ReviewGrade.Know, 1000))
     }
     @Test fun unicodeAndAccentsArePreserved() {
         assertEquals("sí", normalizeAnswer("  SI\u0301! ", "es-ES"))

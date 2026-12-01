@@ -30,12 +30,11 @@ internal val ReviewGreen = Color(0xFF2DBE4E)
 private data class GradeOption(val grade: ReviewGrade, val emoji: String, val fa: String, val en: String)
 
 private val gradeOptions = listOf(
-    GradeOption(ReviewGrade.Hard, "😞", "سخت", "Hard"),
-    GradeOption(ReviewGrade.Medium, "🙂", "متوسط", "Medium"),
-    GradeOption(ReviewGrade.Easy, "😆", "آسان", "Easy")
+    GradeOption(ReviewGrade.DontKnow, "😞", "بلد نیستم", "Don't know"),
+    GradeOption(ReviewGrade.Know, "😆", "بلدم", "I know it")
 )
 
-/** Three emoji grades; [selected] keeps a green ring on the chosen face while the answer is saved. */
+/** Two emoji answers; [selected] keeps a green ring on the chosen face while the answer is saved. */
 @Composable internal fun ReviewAnswerButtons(enabled: Boolean, selected: ReviewGrade? = null, onAnswer: (ReviewGrade) -> Unit) {
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.Top) {

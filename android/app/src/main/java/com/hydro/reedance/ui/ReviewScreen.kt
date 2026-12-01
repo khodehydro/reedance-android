@@ -162,7 +162,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
                         }
                     }
                 }
-                if(!reveal) Text(tr("اول معنی را ببین، بعد بگو چقدر برایت آسان بود.", "Check the meaning first, then rate how it felt."),
+                if(!reveal) Text(tr("اول معنی را ببین، بعد بگو بلد بودی یا نه.", "Check the meaning first, then say whether you knew it."),
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
@@ -173,9 +173,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
         }, celebrate = reviews.isNotEmpty() && due.isEmpty())
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                tr("😞 سخت: خانهٔ اول، یک دقیقهٔ دیگر.", "😞 Hard: stage one, due in one minute."),
-                tr("🙂 متوسط: همین خانه، با فاصلهٔ همان خانه.", "🙂 Medium: same stage, same interval."),
-                tr("😆 آسان: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "😆 Easy: next stage in 2, 4, 8 or 16 days.")
+                tr("😞 بلد نیستم: خانهٔ اول، یک دقیقهٔ دیگر.", "😞 Don't know: stage one, due in one minute."),
+                tr("😆 بلدم: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "😆 I know it: next stage in 2, 4, 8 or 16 days.")
             ).forEach { line ->
                 Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

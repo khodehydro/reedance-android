@@ -12,36 +12,33 @@ import org.junit.Test
 
 class ReviewAnswerButtonsTest {
     @get:Rule val compose = createComposeRule()
-    @Test fun emojiGradesShareRowAndSizeAndKeepIndependentActions() {
+    @Test fun knowAndDontKnowShareRowAndSizeAndKeepIndependentActions() {
         val answers = mutableListOf<ReviewGrade>()
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
                 ReedanceTheme(Settings(language = "en")) { ReviewAnswerButtons(true) { answers.add(it) } }
             }
         }
-        val hard = compose.onNodeWithText("Hard")
-        val medium = compose.onNodeWithText("Medium")
-        val easy = compose.onNodeWithText("Easy")
-        val bounds = listOf(hard, medium, easy).map { it.fetchSemanticsNode().boundsInRoot }
-        bounds.zipWithNext().forEach { (first, second) ->
-            assertEquals(first.top, second.top, 1f)
-            assertEquals(first.width, second.width, 1f)
-            assertTrue(first.right <= second.left)
-        }
-        hard.performClick()
-        medium.performClick()
-        easy.performClick()
-        compose.runOnIdle { assertEquals(listOf(ReviewGrade.Hard, ReviewGrade.Medium, ReviewGrade.Easy), answers) }
+        val dontKnow = compose.onNodeWithText("Don't know")
+        val know = compose.onNodeWithText("I know it")
+        val first = dontKnow.fetchSemanticsNode().boundsInRoot
+        val second = know.fetchSemanticsNode().boundsInRoot
+        assertEquals(first.top, second.top, 1f)
+        assertEquals(first.width, second.width, 1f)
+        assertTrue(first.right <= second.left)
+        dontKnow.performClick()
+        know.performClick()
+        compose.runOnIdle { assertEquals(listOf(ReviewGrade.DontKnow, ReviewGrade.Know), answers) }
     }
 
-    @Test fun disabledGradesIgnoreTaps() {
+    @Test fun disabledAnswersIgnoreTaps() {
         val answers = mutableListOf<ReviewGrade>()
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
                 ReedanceTheme(Settings(language = "en")) { ReviewAnswerButtons(false) { answers.add(it) } }
             }
         }
-        compose.onNodeWithText("Easy").assertIsNotEnabled().performClick()
+        compose.onNodeWithText("I know it").assertIsNotEnabled().performClick()
         compose.runOnIdle { assertTrue(answers.isEmpty()) }
     }
 }
