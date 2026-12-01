@@ -623,12 +623,11 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
     var languageOverride by rememberSaveable(appPersian) { mutableStateOf<Boolean?>(null) }
     val persian = languageOverride ?: appPersian
     val content = question.text(persian)
-    fun localized(fa: String, en: String) = if(persian) fa else en
     Panel {
         val stage = when(question.stage) {
-            "gist" -> localized("برداشت کلی", "Gist")
-            "detail" -> localized("جزئیات", "Detail")
-            "review" -> localized("مرور", "Review")
+            "gist" -> tr("برداشت کلی", "Gist")
+            "detail" -> tr("جزئیات", "Detail")
+            "review" -> tr("مرور", "Review")
             else -> null
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
