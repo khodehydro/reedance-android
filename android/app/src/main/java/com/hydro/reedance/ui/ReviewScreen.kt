@@ -95,6 +95,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val candidates = remember(due, installed) { due.filter { it.songId in installed } }
     // Keep the answered card on screen until the next one is loaded, so the deck animates
     // between them instead of collapsing to the empty state and rebuilding the page.
+    var loadedFor by remember { mutableStateOf<List<ReviewCard>?>(null) }
     val ready by produceState<Triple<ReviewCard, JsonObject, JsonObject>?>(null, candidates) {
         var next: Triple<ReviewCard, JsonObject, JsonObject>? = null
         val lessons = mutableMapOf<String, JsonObject?>()
@@ -109,6 +110,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
             break
         }
         value = next
+        loadedFor = candidates
     }
     val selection = ready?.takeIf { candidates.isNotEmpty() }
     val card = selection?.first
@@ -165,7 +167,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
-        } else if(candidates.isEmpty()) ReviewEmptyState(when {
+        } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(when {
             reviews.isEmpty() -> tr("در تب لغت‌های آهنگ، واژه‌ای را نشان کن تا به جعبه‌ات بیاید.", "Save a word in the song lesson to start your collection.")
             due.any { it.songId !in installed } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.")
             else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due.")
