@@ -635,9 +635,7 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
             Box(Modifier.weight(1f)) {
                 if(stage != null) PersianText(stage, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
-            if(question.english != null) PressTextButton({ languageOverride = !persian }) {
-                Text(if(persian) "English" else "فارسی")
-            }
+            if(question.english != null) QuestionLanguageSwitch(persian) { languageOverride = it }
         }
         PersianText(content.prompt, style = MaterialTheme.typography.titleLarge)
         content.options.forEachIndexed { index, text ->
