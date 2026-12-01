@@ -1,6 +1,19 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -9,6 +22,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -35,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,8 +93,10 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }
     val due = teachableReviews.filter { it.dueAt <= now }
     val candidates = remember(due, installed) { due.filter { it.songId in installed } }
+    // Keep the answered card on screen until the next one is loaded, so the deck animates
+    // between them instead of collapsing to the empty state and rebuilding the page.
     val ready by produceState<Triple<ReviewCard, JsonObject, JsonObject>?>(null, candidates) {
-        value = null
+        var next: Triple<ReviewCard, JsonObject, JsonObject>? = null
         val lessons = mutableMapOf<String, JsonObject?>()
         for(candidate in candidates) {
             if(!lessons.containsKey(candidate.songId)) {
@@ -87,11 +105,12 @@ internal val ReviewBlue = Color(0xFF3557F5)
             }
             val source = lessons[candidate.songId] ?: continue
             val word = source.teachingVocabulary().find { it.s("lexemeId") == candidate.lexemeId } ?: continue
-            value = Triple(candidate, source, word)
+            next = Triple(candidate, source, word)
             break
         }
+        value = next
     }
-    val selection = ready?.takeIf { it.first in candidates }
+    val selection = ready?.takeIf { candidates.isNotEmpty() }
     val card = selection?.first
     val reviewLesson = selection?.second
     val word = selection?.third
@@ -113,7 +132,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         ReviewProgressHeader(card?.stage, elapsedSeconds, reviewedThisSession, due.size)
         if(card != null && word != null) {
-            Deck("${card.songId}:${card.lexemeId}", sheetColor = ReviewBlue) {
+            ReviewDeck("${card.songId}:${card.lexemeId}") {
                 ReviewFlashcard(word, card.stage, reveal, { reveal = !reveal }) {
                     if(reviewLesson != null) {
                         SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, compact = true)
@@ -133,8 +152,12 @@ internal val ReviewBlue = Color(0xFF3557F5)
                     if(chosen == null) {
                         chosen = grade
                         scope.launch {
-                            try { model.review(card, grade).join(); reviewedThisSession++ }
-                            finally { chosen = null }
+                            try {
+                                model.review(card, grade).join()
+                                reviewedThisSession++
+                                // The next card normally replaces this state first; re-enable only if it never arrives.
+                                delay(1_500)
+                            } finally { chosen = null }
                         }
                     }
                 }
@@ -142,7 +165,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
-        } else ReviewEmptyState(when {
+        } else if(candidates.isEmpty()) ReviewEmptyState(when {
             reviews.isEmpty() -> tr("در تب لغت‌های آهنگ، واژه‌ای را نشان کن تا به جعبه‌ات بیاید.", "Save a word in the song lesson to start your collection.")
             due.any { it.songId !in installed } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.")
             else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due.")
@@ -176,6 +199,52 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 gapSize = 0.dp, drawStopIndicator = {})
             if(stage != null) Text(tr("$remaining واژه آمادهٔ مرور", "$remaining words ready to review"),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * The answered card is tossed aside (sliding off and tilting) while the next card rises from the
+ * back of the stack — from where the peeking sheets sit — and settles in front.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable private fun ReviewDeck(cardKey: String, content: @Composable () -> Unit) {
+    val reduced = LocalReducedMotion.current
+    val sign = if(LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val sheets = remember { mutableMapOf<String, @Composable () -> Unit>() }
+    sheets[cardKey] = content
+    // Each newer card is drawn beneath the previous one, so it emerges from behind it.
+    val zOrder = remember { mutableMapOf<String, Float>() }
+    val counter = remember { intArrayOf(0) }
+    if(cardKey !in zOrder) zOrder[cardKey] = -(++counter[0]).toFloat()
+    val settle = CubicBezierEasing(.2f, .8f, .25f, 1f)
+    Box(Modifier.fillMaxWidth().padding(top = 22.dp)) {
+        Box(Modifier.matchParentSize().padding(horizontal = 18.dp).graphicsLayer {
+            translationY = -22.dp.toPx(); rotationZ = 3.5f * sign; scaleX = .96f
+        }.clip(LargePanelShape).background(ReviewBlue.copy(alpha = .28f)))
+        Box(Modifier.matchParentSize().padding(horizontal = 10.dp).graphicsLayer {
+            translationY = -12.dp.toPx(); rotationZ = 1f * sign; scaleX = .985f
+        }.clip(LargePanelShape).background(ReviewBlue.copy(alpha = .5f)))
+        AnimatedContent(cardKey, transitionSpec = {
+            if(reduced) (EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform(clip = false))
+            else (fadeIn(tween(220, delayMillis = 60)) +
+                scaleIn(tween(520, easing = settle), initialScale = .92f) +
+                slideIn(tween(520, easing = settle)) { size -> IntOffset(0, -(size.height * .09f).toInt()) })
+                .togetherWith(fadeOut(tween(260, delayMillis = 140)) +
+                    slideOut(tween(420, easing = FastOutLinearInEasing)) { size -> IntOffset(sign * (size.width * 1.15f).toInt(), (size.height * .06f).toInt()) })
+                .apply { targetContentZIndex = zOrder[targetState] ?: 0f } // the outgoing card stays on top while it leaves
+                .using(SizeTransform(clip = false))
+        }, label = "Review deck") { key ->
+            DisposableEffect(key) { onDispose { sheets.remove(key); zOrder.remove(key) } }
+            val tilt by transition.animateFloat({ tween(if(reduced) 0 else 420) }, label = "Review card tilt") { state ->
+                if(state == EnterExitState.PostExit) 14f * sign else 0f
+            }
+            val active = key == cardKey
+            CompositionLocalProvider(LocalDeckInteractive provides (active && LocalDeckInteractive.current)) {
+                Box((if(active) Modifier else Modifier.clearAndSetSemantics {}).graphicsLayer { rotationZ = tilt }) {
+                    sheets[key]?.invoke()
+                }
+            }
         }
     }
 }
