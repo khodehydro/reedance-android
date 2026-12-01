@@ -220,7 +220,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val counter = remember { intArrayOf(0) }
     if(cardKey !in zOrder) zOrder[cardKey] = -(++counter[0]).toFloat()
     val settle = CubicBezierEasing(.2f, .8f, .25f, 1f)
-    Box(Modifier.fillMaxWidth().padding(top = 22.dp)) {
+    // Bottom room keeps the tilted card's corner clear of the "Word in use" header below.
+    Box(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp)) {
         Box(Modifier.matchParentSize().padding(horizontal = 18.dp).graphicsLayer {
             translationY = -22.dp.toPx(); rotationZ = 3.5f * sign; scaleX = .96f
         }.clip(LargePanelShape).background(ReviewBlue.copy(alpha = .28f)))
@@ -309,22 +310,20 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val original = example.s("text")
     val translation = example.tr("translation", LearningLanguage.persian)
     if(original.isBlank() && !revealed) return
-    var expanded by rememberSaveable { mutableStateOf(true) }
+    var expanded by rememberSaveable(word.s("lexemeId")) { mutableStateOf(false) }
     val highlight = if(colors.surface.luminance() < .5f) Color(0xFF9DB0FF) else ReviewBlue
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .4f))) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth().clip(InsetControlShape)
-                .clickable(role = Role.Button, onClickLabel = if(expanded) tr("بستن", "Collapse") else tr("باز کردن", "Expand")) { expanded = !expanded }
+                .clickable(role = Role.Button, onClickLabel = if(expanded) tr("پنهان کردن مثال", "Hide example") else tr("نمایش مثال", "Show example")) { expanded = !expanded }
                 .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("💡", fontSize = 18.sp)
                 Spacer(Modifier.width(8.dp))
                 Text(tr("کاربرد واژه", "Word in use"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold)
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    AppIcon(UiIcons.Back, null, Modifier.size(18.dp).graphicsLayer { rotationZ = if(expanded) 90f else -90f },
-                        tint = colors.onSurfaceVariant)
-                }
+                AppIcon(if(expanded) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(20.dp),
+                    tint = colors.onSurfaceVariant)
             }
             AnimatedVisibility(expanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
