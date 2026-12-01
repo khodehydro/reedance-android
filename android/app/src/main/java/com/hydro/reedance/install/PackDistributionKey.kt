@@ -12,7 +12,7 @@ import com.hydro.reedance.BuildConfig
 object PackDistributionKey {
     fun load(keyId: String): ByteArray {
         require(keyId == "enc-main") { "App update required: unknown encryption key '$keyId'" }
-        check(!BuildConfig.PACK_ENC_TEST_KEY || BuildConfig.DEBUG) {
+        check(!BuildConfig.PACK_ENC_TEST_KEY || BuildConfig.DEMO_BUILD) {
             "Test distribution key cannot be used in a production build"
         }
         val encoded = BuildConfig.PACK_ENC_MAIN_KEY

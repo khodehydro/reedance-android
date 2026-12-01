@@ -52,7 +52,7 @@ internal class ReeTalkInstaller(context: Context) {
             val payload = JsonObject().apply { add("package", JsonObject().apply { addProperty("encryptionKeyId", "enc-main") }) }
             val zip = File(stage, "authenticated.zip")
             progress("decrypt", 0, 0)
-            val qaKey = if(BuildConfig.DEBUG && spec.studioQa) transport.studioDebugConfig()?.let {
+            val qaKey = if(BuildConfig.DEMO_BUILD && spec.studioQa) transport.studioDebugConfig()?.let {
                 PackVerifier.base64(it.s("packKey")).also { key -> require(key.size == 32) }
             } else null
             transport.decrypt(pack, zip, payload, qaKey)

@@ -44,12 +44,28 @@ android {
             versionNameSuffix = "-demo"
             buildConfigField("String", "PACK_ENC_MAIN_KEY", buildConfigString(configuredPackKey.ifBlank { debugTestPackKey }))
             buildConfigField("boolean", "PACK_ENC_TEST_KEY", configuredPackKey.isBlank().toString())
+            buildConfigField("boolean", "DEMO_BUILD", "true")
+        }
+        // TEST ONLY: the debug demo (same test key, assets and package, so it updates the
+        // debug install in place) but not debuggable, so ART optimises it and Compose's
+        // bundled baseline profiles apply. Use it to judge how the app actually feels.
+        create("fastDemo") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+            isJniDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("debug")
+            buildConfigField("String", "PACK_ENC_MAIN_KEY", buildConfigString(configuredPackKey.ifBlank { debugTestPackKey }))
+            buildConfigField("boolean", "PACK_ENC_TEST_KEY", configuredPackKey.isBlank().toString())
+            buildConfigField("boolean", "DEMO_BUILD", "true")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             buildConfigField("String", "PACK_ENC_MAIN_KEY", buildConfigString(configuredPackKey))
             buildConfigField("boolean", "PACK_ENC_TEST_KEY", "false")
+            buildConfigField("boolean", "DEMO_BUILD", "false")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -57,6 +73,8 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     sourceSets["test"].resources.srcDir("../../contracts/v1/fixtures")
+    sourceSets["fastDemo"].assets.srcDir("src/debug/assets")
+    sourceSets["fastDemo"].res.srcDir("src/debug/res")
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1,versions/9/OSGI-INF/MANIFEST.MF}" }
 }
 // No test distribution keys or invented endpoints may reach a release APK.

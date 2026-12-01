@@ -41,11 +41,11 @@ class PackInstaller(private val context: Context) {
     }
     // Studio publishes the matching signing seed. Trust this profile for QA only.
     internal fun studioDebugConfig(): JsonObject? {
-        if(!BuildConfig.DEBUG) return null
+        if(!BuildConfig.DEMO_BUILD) return null
         return context.assets.open("studio_embedded_pack.json").use { PackVerifier.strictJson(it.readBytes(), 4096) }
     }
     private fun directTestEntry(song: String): JsonObject? {
-        if(!BuildConfig.DEBUG || !BuildConfig.PACK_ENC_TEST_KEY) return null
+        if(!BuildConfig.DEMO_BUILD || !BuildConfig.PACK_ENC_TEST_KEY) return null
         val index = try {
             context.assets.open("pack_direct_test.json").use { PackVerifier.strictJson(it.readBytes(), 65536) }
         } catch(_: java.io.FileNotFoundException) { return null }
@@ -203,7 +203,7 @@ class PackInstaller(private val context: Context) {
     /** Debug-only direct-link smoke test. The APK pins size and SHA-256; no publisher signature is claimed. */
     private suspend fun installDirectTestPack(song: String, entry: JsonObject,
         progress: suspend (String, Long, Long) -> Unit): JsonObject {
-        require(BuildConfig.DEBUG && BuildConfig.PACK_ENC_TEST_KEY) { "Direct test downloads are only available in an unprovisioned debug build" }
+        require(BuildConfig.DEMO_BUILD && BuildConfig.PACK_ENC_TEST_KEY) { "Direct test downloads are only available in an unprovisioned debug build" }
         require(entry.s("songId") == song)
         val language = entry.s("language"); require(language in listOf("en", "es", "ko", "tr"))
         val name = entry.s("fileName")

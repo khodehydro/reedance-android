@@ -21,4 +21,4 @@ object PremiumEntitlement {
 }
 
 /** Temporary device testing gate: does not grant Premium or unlock paid content. */
-internal fun backgroundPlaybackAllowed(verifiedPremium: Boolean): Boolean = BuildConfig.DEBUG || verifiedPremium
+internal fun backgroundPlaybackAllowed(verifiedPremium: Boolean): Boolean = BuildConfig.DEMO_BUILD || verifiedPremium
