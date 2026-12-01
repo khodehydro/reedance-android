@@ -1,5 +1,7 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -30,41 +32,55 @@ import kotlinx.coroutines.delay
     OnboardingScreen(model::completeOnboarding)
 }
 
+// The splash artwork is a 512px canvas whose visible tile covers only 224px in the middle.
+private const val SplashTileFraction = 224f / 512f
+
 @Composable internal fun OnboardingScreen(onComplete: () -> Unit) {
     val reduced = LocalReducedMotion.current
+    // 0 hidden, 1 logo appears, 2 logo rises, 3 welcome title, 4 description + Start.
     var stage by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(reduced) {
-        if(reduced) stage = 3
+        if(reduced) stage = 4
         else {
-            if(stage < 1) { delay(1_000); stage = 1 }
-            if(stage < 2) { delay(650); stage = 2 }
-            if(stage < 3) { delay(250); stage = 3 }
+            if(stage < 1) { stage = 1; delay(600) }
+            if(stage < 2) { delay(1_000); stage = 2 }
+            if(stage < 3) { delay(1_000); stage = 3 }
+            if(stage < 4) { delay(700); stage = 4 }
         }
     }
-    val logoProgress by animateFloatAsState(if(stage >= 1 || reduced) 1f else 0f,
-        tween(if(reduced) 0 else 750), label = "Welcome logo")
-    val titleAlpha by animateFloatAsState(if(stage >= 2 || reduced) 1f else 0f,
-        tween(if(reduced) 0 else 320), label = "Welcome title")
-    val detailsAlpha by animateFloatAsState(if(stage >= 3 || reduced) 1f else 0f,
-        tween(if(reduced) 0 else 360), label = "Welcome details")
+    val logoAlpha by animateFloatAsState(if(stage >= 1) 1f else 0f,
+        tween(if(reduced) 0 else 600, easing = LinearOutSlowInEasing), label = "Welcome logo alpha")
+    val logoProgress by animateFloatAsState(if(stage >= 2) 1f else 0f,
+        tween(if(reduced) 0 else 1_600, easing = FastOutSlowInEasing), label = "Welcome logo rise")
+    val titleAlpha by animateFloatAsState(if(stage >= 3) 1f else 0f,
+        tween(if(reduced) 0 else 600, easing = LinearOutSlowInEasing), label = "Welcome title")
+    val detailsAlpha by animateFloatAsState(if(stage >= 4) 1f else 0f,
+        tween(if(reduced) 0 else 600, easing = LinearOutSlowInEasing), label = "Welcome details")
     var detailsHeight by remember { mutableIntStateOf(0) }
     var footerHeight by remember { mutableIntStateOf(0) }
     val blue = colorResource(R.color.reedance_splash_background)
     Column(Modifier.fillMaxSize().background(blue).safeDrawingPadding().padding(horizontal = 24.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val logoSize = minOf(248.dp, maxWidth, (maxHeight * .68f).coerceAtLeast(96.dp))
+            val tileSize = minOf(208.dp, maxWidth * .62f, (maxHeight * .38f).coerceAtLeast(72.dp))
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Image(painterResource(R.drawable.reedance_splash_icon), null,
-                    Modifier.size(logoSize).graphicsLayer {
-                        translationY = (detailsHeight + footerHeight) * .5f * (1f - logoProgress)
-                    })
+                // Lay out by the visible tile so the transparent canvas padding does not push the text away.
+                Box(Modifier.size(tileSize).graphicsLayer {
+                    alpha = logoAlpha
+                    val scale = .88f + .12f * logoAlpha
+                    scaleX = scale; scaleY = scale
+                    translationY = (detailsHeight + footerHeight) * .5f * (1f - logoProgress)
+                }, contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.reedance_splash_icon), null,
+                        Modifier.requiredSize(tileSize / SplashTileFraction))
+                }
                 Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().onSizeChanged { detailsHeight = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(32.dp))
                     Text(tr("به ری‌دنس خوش آمدید", "Welcome to Reedance"), Modifier.revealWelcome(titleAlpha),
                         color = Color.White, style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(tr("با آهنگ‌های معروف زبان یاد بگیر. متن و معنی ترانه‌ها را دنبال کن و واژه‌های تازه را تمرین کن.",
                         "Learn a language with songs you love. Follow the lyrics and practice new words as you listen."),
                         Modifier.revealWelcome(detailsAlpha), color = Color.White.copy(alpha = .92f),
@@ -72,16 +88,20 @@ import kotlinx.coroutines.delay
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }.padding(top = 12.dp, bottom = 20.dp),
+        // Start stays pinned to the bottom edge, above the navigation bar.
+        Box(Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }.padding(top = 12.dp, bottom = 16.dp),
             contentAlignment = Alignment.Center) {
-            PressButton(onComplete, Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 52.dp)
+            PressButton(onComplete, Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 54.dp)
                 .revealWelcome(detailsAlpha), enabled = detailsAlpha > 0f, shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = blue)) {
-                Text(tr("شروع", "Start"))
+                Text(tr("شروع", "Start"), fontWeight = FontWeight.Bold)
             }
         }
     }
 }
 
-private fun Modifier.revealWelcome(opacity: Float): Modifier = graphicsLayer { alpha = opacity }
+private fun Modifier.revealWelcome(opacity: Float): Modifier = graphicsLayer {
+    alpha = opacity
+    translationY = (1f - opacity) * 14.dp.toPx()
+}
     .then(if(opacity == 0f) Modifier.clearAndSetSemantics { } else Modifier)
