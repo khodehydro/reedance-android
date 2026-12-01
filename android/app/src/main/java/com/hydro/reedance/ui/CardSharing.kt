@@ -86,7 +86,7 @@ internal fun shareCardText(card: JsonObject, type: String): ShareCardText {
     if(show && canShare && lesson != null) CardShareDialog(model, lesson, card, type) { show = false }
 }
 
-/** [card] is the content card paired with each background; [soft] tints its inner panels; [badge] fills its pill. */
+/** [card] is the content card paired with each background; [soft] tints its inner panels; [badge] colours the example bar. */
 private data class PosterPalette(val fa: String, val en: String, val color: Int, val accent: Int,
     val card: Int, val soft: Int, val badge: Int)
 private val PosterCream = 0xFFFFF8E1.toInt()
@@ -119,7 +119,6 @@ private val posterPalettes = listOf(
         "ko" -> R.drawable.flag_kr_circle
         else -> 0
     }
-    val kind = when(type) { "vocabulary" -> "واژه"; "grammar" -> "گرامر"; "idioms" -> "اصطلاح"; else -> "جمله" }
     val text = remember(card, type) { shareCardText(card, type) }
     var index by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -134,9 +133,9 @@ private val posterPalettes = listOf(
     val cover = artwork.second
     val canExport = artwork.first && !busy
     val palette = posterPalettes[index]
-    val preview by produceState<Bitmap?>(null, palette, cover, title, artist, flag, kind, text) {
+    val preview by produceState<Bitmap?>(null, palette, cover, title, artist, flag, text) {
         // Preview and export use the same drawing code and aspect ratio.
-        value = withContext(Dispatchers.Default) { drawPoster(app, 360, palette, title, artist, flag, cover, kind, text) }
+        value = withContext(Dispatchers.Default) { drawPoster(app, 360, palette, title, artist, flag, cover, text) }
     }
     fun share(instagram: Boolean) {
         if(!canExport) return
@@ -149,7 +148,7 @@ private val posterPalettes = listOf(
                     val cutoff = System.currentTimeMillis() - 86_400_000L
                     dir.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
                     val file = File.createTempFile("reedance-card-", ".png", dir)
-                    val bitmap = drawPoster(app, 1080, palette, title, artist, flag, cover, kind, text)
+                    val bitmap = drawPoster(app, 1080, palette, title, artist, flag, cover, text)
                     try { file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } }
                     finally { bitmap.recycle() }
                     FileProvider.getUriForFile(app, "${app.packageName}.sharedcards", file)
@@ -236,7 +235,7 @@ internal fun posterTextLayout(value: String, paint: TextPaint, width: Int, maxLi
         .apply { if(maxLines != Int.MAX_VALUE) setEllipsize(TextUtils.TruncateAt.END).setMaxLines(maxLines) }.build()
 
 private fun drawPoster(context: Context, width: Int, palette: PosterPalette, title: String, artist: String,
-    @DrawableRes flag: Int, cover: Bitmap?, kind: String, text: ShareCardText): Bitmap {
+    @DrawableRes flag: Int, cover: Bitmap?, text: ShareCardText): Bitmap {
     val bitmap = Bitmap.createBitmap(width, width * 16 / 9, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     canvas.scale(width / 1080f, width / 1080f)
@@ -277,7 +276,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     val latinBold = ResourcesCompat.getFont(context, R.font.manrope_bold) ?: boldFace
     val ink = 0xFF19212D.toInt()
     val secondary = 0xFF5B6575.toInt()
-    val badgeColor = palette.badge
+    val barColor = palette.badge
     val cardColor = palette.card
     val softColor = palette.soft
     fun label(value: String, x: Float, y: Float, w: Int, size: Float, color: Int,
@@ -295,54 +294,21 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     }
     val accent = palette.accent
 
-    // Masthead: English name on the left, the logo in the middle, the Persian name on the right.
-    label("Reedance", 72f, 122f, 380, 52f, accent, face = latinBold)
-    label("ری‌دنس", 628f, 114f, 380, 52f, accent, bold = true, rtl = true)
-    // The same outlined mascot as the Home header, kept at its own aspect ratio.
-    BitmapFactory.decodeResource(context.resources, R.drawable.reedance_header)?.let { logo ->
-        val height = 136f
-        val logoWidth = height * logo.width / logo.height
-        canvas.drawBitmap(logo, null, RectF(540f - logoWidth / 2f, 92f, 540f + logoWidth / 2f, 92f + height), paint)
-        logo.recycle()
-    }
-    // What Reedance is, for people who meet the app through this image.
-    label("آموزش زبان با موسیقی و مکالمه", 64f, 250f, 952, 32f, translucent(accent, 225), rtl = true, center = true)
-
-    // Content card, with a second sheet peeking out behind it like a stacked feed.
+    // Fixed geometry; only the card's height follows its content.
+    val canvasHeight = 1920f
     val cardLeft = 64f
-    val cardTop = 336f
     val cardRight = 984f
-    val cardBottom = 1680f
-    panel(cardLeft + 72f, cardTop + 44f, cardRight + 52f, cardBottom - 44f, 64f, translucent(accent, 70))
-    panel(cardLeft, cardTop, cardRight, cardBottom, 64f, cardColor)
     val inner = 58f
+    val coverSize = 148f
+    val button = 92f
     val left = cardLeft + inner
     val right = cardRight - inner
-
-    // Song header at the top of the card: cover, title, artist and the lesson language flag.
-    val coverRect = RectF(left, cardTop + inner, left + 148f, cardTop + inner + 148f)
-    panel(coverRect.left, coverRect.top, coverRect.right, coverRect.bottom, 32f, softColor)
-    if(cover != null) roundedBitmap(cover, coverRect, 32f)
-    else icon(R.drawable.uicon_lyrics, (coverRect.left + 37f).toInt(), (coverRect.top + 37f).toInt(), 74, secondary)
-    // Language flag with a small content-type badge right beneath it.
-    val flagSize = 60
-    val pillPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 24f; typeface = boldFace }
-    val pillWidth = pillPaint.measureText(kind) + 36f
-    val pillHeight = 44f
-    val sideWidth = maxOf(if(flag != 0) flagSize.toFloat() else 0f, pillWidth)
-    var sideTop = coverRect.top + 8f
-    if(flag != 0) ContextCompat.getDrawable(context, flag)?.apply {
-        setBounds((right - flagSize).toInt(), sideTop.toInt(), right.toInt(), sideTop.toInt() + flagSize)
-        draw(canvas)
-        sideTop += flagSize + 14f
-    }
-    panel(right - pillWidth, sideTop, right, sideTop + pillHeight, pillHeight / 2f, badgeColor)
-    label(kind, right - pillWidth, sideTop + 5f, pillWidth.toInt(), 24f, 0xFFFFFFFF.toInt(), bold = true, rtl = true, center = true)
-
-    val textLeft = coverRect.right + 30f
-    val textWidth = (right - textLeft - sideWidth - 20f).toInt()
-    val titleHeight = label(title, textLeft, coverRect.top + 4f, textWidth, 44f, ink, maxLines = 2, bold = true)
-    label(artist, textLeft, coverRect.top + 14f + titleHeight, textWidth, 32f, secondary)
+    val mastheadHeight = 244f       // logo top to card top, including the tagline
+    val ctaGap = 40f
+    val capsuleHeight = 84f
+    val headerHeight = inner + coverSize + 52f
+    val footerHeight = 36f + button + inner
+    val maxCardHeight = canvasHeight - 2 * 92f - mastheadHeight - ctaGap - capsuleHeight
 
     fun contentLayout(value: String, size: Float, w: Int, bold: Boolean, rtl: Boolean): StaticLayout? {
         if(value.isBlank()) return null
@@ -363,10 +329,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     fun contentHeight(layouts: List<Pair<Int, StaticLayout>>) = layouts.sumOf { (section, layout) ->
         layout.height + if(section == 2) 88 else 24
     }
-    val button = 92f
-    val contentTop = coverRect.bottom + 52f
-    val actionsTop = cardBottom - inner - button
-    val available = (actionsTop - 36f - contentTop).toInt()
+    val available = (maxCardHeight - headerHeight - footerHeight).toInt()
     var layouts = contentAt(1f)
     if(contentHeight(layouts) > available) {
         var low = .01f
@@ -378,7 +341,48 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
             if(contentHeight(candidate) <= available) { low = middle; layouts = candidate } else high = middle
         }
     }
+    val usedContent = minOf(contentHeight(layouts), available).toFloat()
+    val cardHeight = headerHeight + usedContent + footerHeight
+    // Centre masthead, card and call to action together on the canvas.
+    val top = (canvasHeight - (mastheadHeight + cardHeight + ctaGap + capsuleHeight)) / 2f
+
+    // Masthead: English name on the left, the logo in the middle, the Persian name on the right.
+    label("Reedance", 72f, top + 30f, 380, 52f, accent, face = latinBold)
+    label("ری‌دنس", 628f, top + 22f, 380, 52f, accent, bold = true, rtl = true)
+    // The same outlined mascot as the Home header, kept at its own aspect ratio.
+    BitmapFactory.decodeResource(context.resources, R.drawable.reedance_header)?.let { logo ->
+        val height = 136f
+        val logoWidth = height * logo.width / logo.height
+        canvas.drawBitmap(logo, null, RectF(540f - logoWidth / 2f, top, 540f + logoWidth / 2f, top + height), paint)
+        logo.recycle()
+    }
+    // What Reedance is, for people who meet the app through this image.
+    label("آموزش زبان با موسیقی و مکالمه", 64f, top + 158f, 952, 32f, translucent(accent, 225), rtl = true, center = true)
+
+    // Content card, with a second sheet peeking out behind it like a stacked feed.
+    val cardTop = top + mastheadHeight
+    val cardBottom = cardTop + cardHeight
+    panel(cardLeft + 72f, cardTop + 44f, cardRight + 52f, cardBottom - 44f, 64f, translucent(accent, 70))
+    panel(cardLeft, cardTop, cardRight, cardBottom, 64f, cardColor)
+
+    // Song header at the top of the card: cover, title, artist and the lesson language flag.
+    val coverRect = RectF(left, cardTop + inner, left + coverSize, cardTop + inner + coverSize)
+    panel(coverRect.left, coverRect.top, coverRect.right, coverRect.bottom, 32f, softColor)
+    if(cover != null) roundedBitmap(cover, coverRect, 32f)
+    else icon(R.drawable.uicon_lyrics, (coverRect.left + 37f).toInt(), (coverRect.top + 37f).toInt(), 74, secondary)
+    val flagSize = 60
+    if(flag != 0) ContextCompat.getDrawable(context, flag)?.apply {
+        val flagTop = (coverRect.top + 8f).toInt()
+        setBounds((right - flagSize).toInt(), flagTop, right.toInt(), flagTop + flagSize)
+        draw(canvas)
+    }
+    val textLeft = coverRect.right + 30f
+    val textWidth = (right - textLeft - if(flag != 0) flagSize + 20f else 0f).toInt()
+    val titleHeight = label(title, textLeft, coverRect.top + 4f, textWidth, 44f, ink, maxLines = 2, bold = true)
+    label(artist, textLeft, coverRect.top + 14f + titleHeight, textWidth, 32f, secondary)
+
     // Keep the original paragraph boundaries and avoid clipping even with unusually many newlines.
+    val contentTop = cardTop + headerHeight
     canvas.save()
     canvas.translate(0f, contentTop)
     canvas.scale(1f, minOf(1f, available.toFloat() / contentHeight(layouts).coerceAtLeast(1)))
@@ -388,7 +392,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         if(example) {
             val end = y + layout.height + 78f
             panel(left, y, right, end, 28f, softColor)
-            panel(left, y + 20f, left + 7f, end - 20f, 3f, badgeColor)
+            panel(left, y + 20f, left + 7f, end - 20f, 3f, barColor)
             label("مثال", left + 34f, y + 12f, contentWidth - 68, 27f, secondary, bold = true, rtl = true)
         }
         canvas.save()
@@ -400,6 +404,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     canvas.restore()
 
     // Save and share actions inside the card's bottom edge.
+    val actionsTop = cardBottom - inner - button
     val shareLeft = right - button
     val saveLeft = shareLeft - button - 22f
     for((x, id) in listOf(saveLeft to R.drawable.uicon_bookmark, shareLeft to R.drawable.uicon_share)) {
@@ -410,21 +415,21 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
 
     // Call to action beneath the card: monochrome Bazaar bag, the line itself, then the Reedance mascot.
     val cta = "ری‌دنس را از بازار دریافت کنید"
-    val ctaSize = 38f
+    val ctaSize = 32f
     val ctaWidth = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = ctaSize; typeface = boldFace }.measureText(cta) + 8f
-    val iconSize = 54f
-    val gap = 20f
+    val bazaarSize = 38f
+    val mascotSize = 46f
+    val gap = 14f
     val capsulePadding = 22f
-    val capsuleWidth = capsulePadding * 2 + iconSize * 2 + gap * 2 + ctaWidth
+    val capsuleWidth = capsulePadding * 2 + bazaarSize + mascotSize + gap * 2 + ctaWidth
     val capsuleLeft = 540f - capsuleWidth / 2f
-    val capsuleTop = 1726f
-    val capsuleHeight = 104f
+    val capsuleTop = cardBottom + ctaGap
+    val capsuleMiddle = capsuleTop + capsuleHeight / 2f
     panel(capsuleLeft, capsuleTop, capsuleLeft + capsuleWidth, capsuleTop + capsuleHeight, capsuleHeight / 2f, translucent(accent, 34))
-    val iconTop = capsuleTop + (capsuleHeight - iconSize) / 2f
     val bazaarLeft = capsuleLeft + capsulePadding
-    tinted(R.drawable.bazaar_icon, RectF(bazaarLeft, iconTop, bazaarLeft + iconSize, iconTop + iconSize), accent)
-    label(cta, bazaarLeft + iconSize + gap, capsuleTop + 26f, ctaWidth.toInt(), ctaSize, accent, bold = true, rtl = true, center = true)
-    val appLeft = capsuleLeft + capsuleWidth - capsulePadding - iconSize
-    tinted(R.drawable.reedance_mark_mono, RectF(appLeft, iconTop, appLeft + iconSize, iconTop + iconSize), accent)
+    tinted(R.drawable.bazaar_icon, RectF(bazaarLeft, capsuleMiddle - bazaarSize / 2f, bazaarLeft + bazaarSize, capsuleMiddle + bazaarSize / 2f), accent)
+    label(cta, bazaarLeft + bazaarSize + gap, capsuleTop + 20f, ctaWidth.toInt(), ctaSize, accent, bold = true, rtl = true, center = true)
+    val appLeft = capsuleLeft + capsuleWidth - capsulePadding - mascotSize
+    tinted(R.drawable.reedance_mark_mono, RectF(appLeft, capsuleMiddle - mascotSize / 2f, appLeft + mascotSize, capsuleMiddle + mascotSize / 2f), accent)
     return bitmap
 }
