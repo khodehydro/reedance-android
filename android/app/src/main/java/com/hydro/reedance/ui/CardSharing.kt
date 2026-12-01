@@ -412,7 +412,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     val cta = "ری‌دنس را از بازار دریافت کنید"
     val ctaSize = 38f
     val ctaWidth = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = ctaSize; typeface = boldFace }.measureText(cta) + 8f
-    val iconSize = 70f
+    val iconSize = 54f
     val gap = 20f
     val capsulePadding = 22f
     val capsuleWidth = capsulePadding * 2 + iconSize * 2 + gap * 2 + ctaWidth
