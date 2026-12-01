@@ -13,7 +13,9 @@ class LearningTest {
         assertEquals(Schedule(4, 1000 + 8 * day), schedule(3, true, 1000))
         assertEquals(Schedule(5, 1000 + 16 * day), schedule(4, true, 1000))
         assertEquals(Schedule(5, 1000 + 16 * day), schedule(5, true, 1000))
-        assertEquals(Schedule(1, 61000), schedule(5, false, 1000))
+        assertEquals(Schedule(5, 61000), schedule(5, false, 1000))
+        assertEquals(Schedule(2, 61000), schedule(2, false, 1000))
+        assertEquals(Schedule(1, 61000), schedule(1, false, 1000))
     }
     @Test fun reviewExampleHighlightsExactOrInflectedWord() {
         assertEquals(4..13, com.hydro.reedance.ui.exampleHighlightRange("The bestemming van de trein", "bestemming"))
@@ -22,7 +24,7 @@ class LearningTest {
         assertNull(com.hydro.reedance.ui.exampleHighlightRange("Nothing here", "quiet"))
     }
     @Test fun reviewGradesMatchRememberedSchedule() {
-        assertEquals(Schedule(1, 61000), schedule(3, ReviewGrade.DontKnow, 1000))
+        assertEquals(Schedule(3, 61000), schedule(3, ReviewGrade.DontKnow, 1000))
         assertEquals(Schedule(4, 1000 + 8 * day), schedule(3, ReviewGrade.Know, 1000))
     }
     @Test fun unicodeAndAccentsArePreserved() {

@@ -11,11 +11,11 @@ private val reviewIntervalDays = longArrayOf(0, 1, 2, 4, 8, 16)
 fun schedule(stage: Int, remembered: Boolean, now: Long): Schedule =
     schedule(stage, if (remembered) ReviewGrade.Know else ReviewGrade.DontKnow, now)
 
-/** The learner's answer on a review card: "I don't know" resets it, "I know it" advances it. */
+/** The learner's answer: "I don't know" keeps the card in its box for a retry soon, "I know it" advances it. */
 enum class ReviewGrade { DontKnow, Know }
 
 fun schedule(stage: Int, grade: ReviewGrade, now: Long): Schedule = when (grade) {
-    ReviewGrade.DontKnow -> Schedule(1, now + 60_000)
+    ReviewGrade.DontKnow -> Schedule(stage.coerceIn(1, 5), now + 60_000)
     ReviewGrade.Know -> (stage + 1).coerceIn(2, 5).let { next -> Schedule(next, now + reviewIntervalDays[next] * 86_400_000) }
 }
 fun normalizeAnswer(value: String, locale: String = "en-GB"): String =
