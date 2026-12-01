@@ -71,10 +71,9 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val reviews by model.reviews.collectAsStateWithLifecycle()
     val pageActive = LocalPageActive.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var elapsedSeconds by rememberSaveable { mutableLongStateOf(0L) }
     var reviewedThisSession by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(pageActive) {
-        if(pageActive) while(true) { delay(1000); now = System.currentTimeMillis(); elapsedSeconds++ }
+        if(pageActive) while(true) { delay(1000); now = System.currentTimeMillis() }
     }
     val installed by model.installedIds.collectAsStateWithLifecycle()
     val catalog by model.catalog.collectAsStateWithLifecycle()
@@ -132,7 +131,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        ReviewProgressHeader(card?.stage, elapsedSeconds, reviewedThisSession, due.size)
+        ReviewProgressHeader(card?.stage, reviewedThisSession, due.size)
         if(card != null && word != null) {
             ReviewDeck("${card.songId}:${card.lexemeId}") {
                 ReviewFlashcard(word, card.stage, reveal, { reveal = !reveal }) {
@@ -172,14 +171,20 @@ internal val ReviewBlue = Color(0xFF3557F5)
             due.any { it.songId !in installed } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.")
             else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due.")
         }, celebrate = reviews.isNotEmpty() && due.isEmpty())
-        Text(tr("😞 سخت: خانهٔ اول، یک دقیقهٔ دیگر.  🙂 متوسط: همین خانه، با فاصلهٔ همان خانه.  😆 آسان: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.",
-            "😞 Hard: stage one, due in one minute.  🙂 Medium: same stage, same interval.  😆 Easy: next stage in 2, 4, 8 or 16 days."),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                tr("😞 سخت: خانهٔ اول، یک دقیقهٔ دیگر.", "😞 Hard: stage one, due in one minute."),
+                tr("🙂 متوسط: همین خانه، با فاصلهٔ همان خانه.", "🙂 Medium: same stage, same interval."),
+                tr("😆 آسان: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "😆 Easy: next stage in 2, 4, 8 or 16 days.")
+            ).forEach { line ->
+                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
-/** Stage, session timer and a green bar for the cards answered in this visit. */
-@Composable private fun ReviewProgressHeader(stage: Int?, elapsedSeconds: Long, reviewed: Int, remaining: Int) {
+/** Stage and a green bar for the cards answered in this visit. */
+@Composable private fun ReviewProgressHeader(stage: Int?, reviewed: Int, remaining: Int) {
     val colors = MaterialTheme.colorScheme
     val total = reviewed + remaining
     val target = if(total == 0) 0f else reviewed.toFloat() / total
@@ -193,8 +198,6 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 Spacer(Modifier.width(6.dp))
                 Text(if(stage != null) tr("خانهٔ $stage از 5", "Stage $stage of 5") else tr("$remaining واژه آمادهٔ مرور", "$remaining words ready"),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-                Text("⏱  " + "%02d:%02d".format(elapsedSeconds / 60, elapsedSeconds % 60),
-                    style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
             }
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                 color = ReviewGreen, trackColor = colors.surfaceVariant, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
