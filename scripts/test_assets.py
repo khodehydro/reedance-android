@@ -168,7 +168,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Slider(value = value.coerceIn', wave)
         self.assertIn('Offset(end, center), Offset(size.width, center)', wave)
         self.assertIn('drawPath(path, ink', wave)
-        self.assertIn('if(playing && !reduced && !paused)', wave)
+        self.assertIn('if(playing && !reduced && !paused && pageActive)', wave)
         self.assertIn('contentDescription = description', wave)
         self.assertIn('repeatOnLifecycle(Lifecycle.State.STARTED)', wave)
 

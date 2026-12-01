@@ -26,10 +26,12 @@ import kotlin.math.sin
     onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit, ink: Color = Color.White, enabled: Boolean = true) {
     val reduced = LocalReducedMotion.current
     val paused = LocalBackgroundMotion.current.paused
+    // A retained but hidden song page must not keep requesting frames while music plays.
+    val pageActive = LocalPageActive.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var phase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(playing, reduced, paused, lifecycle) {
-        if(playing && !reduced && !paused) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+    LaunchedEffect(playing, reduced, paused, pageActive, lifecycle) {
+        if(playing && !reduced && !paused && pageActive) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var previous = 0L
             while(isActive) withFrameNanos { frame ->
                 if(previous == 0L) previous = frame

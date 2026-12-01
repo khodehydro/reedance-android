@@ -62,6 +62,9 @@ import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.ReviewGrade
 import com.hydro.reedance.domain.foreignOnlyLexemes
 import com.hydro.reedance.domain.teachingVocabulary
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -72,9 +75,6 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val pageActive = LocalPageActive.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var reviewedThisSession by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(pageActive) {
-        if(pageActive) while(true) { delay(1000); now = System.currentTimeMillis() }
-    }
     val installed by model.installedIds.collectAsStateWithLifecycle()
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
@@ -90,7 +90,22 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val teachableReviews = remember(reviews, foreignWords) {
         reviews.filterNot { it.lexemeId in foreignWords[it.songId].orEmpty() }
     }
-    val due = teachableReviews.filter { it.dueAt <= now }
+    // Wake only when the next card actually falls due, instead of recomposing the whole
+    // screen every second (that steady churn competes with taps and the deck animation).
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(pageActive, teachableReviews, lifecycle) {
+        if(!pageActive) return@LaunchedEffect
+        // Restarted on every resume, so time spent asleep or in the background is caught up at once.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            now = System.currentTimeMillis()
+            while(true) {
+                val next = teachableReviews.filter { it.dueAt > now }.minOfOrNull { it.dueAt } ?: break
+                delay((next - System.currentTimeMillis()).coerceIn(250L, 60_000L))
+                now = System.currentTimeMillis()
+            }
+        }
+    }
+    val due = remember(teachableReviews, now) { teachableReviews.filter { it.dueAt <= now } }
     val candidates = remember(due, installed) { due.filter { it.songId in installed } }
     // Keep the answered card on screen until the next one is loaded, so the deck animates
     // between them instead of collapsing to the empty state and rebuilding the page.
