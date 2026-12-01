@@ -11,11 +11,14 @@ private val reviewIntervalDays = longArrayOf(0, 1, 2, 4, 8, 16)
 fun schedule(stage: Int, remembered: Boolean, now: Long): Schedule =
     schedule(stage, if (remembered) ReviewGrade.Know else ReviewGrade.DontKnow, now)
 
-/** The learner's answer: "I don't know" keeps the card in its box for a retry soon, "I know it" advances it. */
+/**
+ * Classic Leitner box: "I know it" moves the card one box forward (2, 4, 8, 16 days);
+ * "I don't know" sends it back to box one, which is reviewed daily.
+ */
 enum class ReviewGrade { DontKnow, Know }
 
 fun schedule(stage: Int, grade: ReviewGrade, now: Long): Schedule = when (grade) {
-    ReviewGrade.DontKnow -> Schedule(stage.coerceIn(1, 5), now + 60_000)
+    ReviewGrade.DontKnow -> Schedule(1, now + reviewIntervalDays[1] * 86_400_000)
     ReviewGrade.Know -> (stage + 1).coerceIn(2, 5).let { next -> Schedule(next, now + reviewIntervalDays[next] * 86_400_000) }
 }
 fun normalizeAnswer(value: String, locale: String = "en-GB"): String =

@@ -173,7 +173,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
         }, celebrate = reviews.isNotEmpty() && due.isEmpty())
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                tr("😞 بلد نیستم: در همین خانه می‌ماند و یک دقیقهٔ دیگر دوباره می‌آید.", "😞 Don't know: stays in the same stage and returns in one minute."),
+                tr("😞 بلد نیستم: از هر خانه‌ای که باشد به خانهٔ اول برمی‌گردد و فردا دوباره می‌آید.", "😞 Don't know: back to stage one from any stage, due again tomorrow."),
                 tr("😆 بلدم: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "😆 I know it: next stage in 2, 4, 8 or 16 days.")
             ).forEach { line ->
                 Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
