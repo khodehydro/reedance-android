@@ -840,7 +840,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn('LocalOverlayBottomInset.current', (ASSETS / ('main/java/com/hydro/reedance/ui/' + name)).read_text())
         styles = ET.parse(ASSETS / 'main/res/values/styles.xml')
         items = {x.attrib['name']: x.text for x in styles.findall(".//style[@name='Theme.Reedance.Starting']/item")}
-        self.assertEqual('#002AFC', items['windowSplashScreenBackground'])
+        self.assertEqual('@color/reedance_splash_background', items['windowSplashScreenBackground'])
         self.assertEqual('@drawable/reedance_splash_icon', items['windowSplashScreenAnimatedIcon'])
         png = (ASSETS / 'main/res/drawable-nodpi/reedance_splash_icon.png').read_bytes()
         self.assertEqual((512,512), struct.unpack('>II', png[16:24]))

@@ -12,16 +12,16 @@ import org.junit.Test
 class OnboardingTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun startCompletesSetupFromFirstSlideWithoutAdvancing() {
+    @Test fun startCompletesWelcomeSetup() {
         var completed = 0
         compose.setContent {
-            CompositionLocalProvider(LocalFa provides false) {
+            CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
                 ReedanceTheme(Settings()) { OnboardingScreen { completed++ } }
             }
         }
-        compose.onNodeWithText("1 of 4").assertExists()
+        compose.onNodeWithText("Welcome to Reedance").assertExists()
         compose.onNodeWithText("Start").performClick()
         compose.runOnIdle { assertEquals(1, completed) }
-        compose.onNodeWithText("1 of 4").assertExists()
+        compose.onNodeWithText("Welcome to Reedance").assertExists()
     }
 }

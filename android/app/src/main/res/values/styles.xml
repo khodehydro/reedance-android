@@ -6,7 +6,7 @@
         <item name="android:windowActionModeOverlay">true</item>
     </style>
     <style name="Theme.Reedance.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#002AFC</item>
+        <item name="windowSplashScreenBackground">@color/reedance_splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/reedance_splash_icon</item>
         <item name="postSplashScreenTheme">@style/Theme.Reedance</item>
     </style>
