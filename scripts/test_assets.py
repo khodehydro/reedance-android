@@ -273,7 +273,7 @@ class AssetTests(unittest.TestCase):
     def test_no_demo_or_mock_catalog_ships_in_any_app_variant(self):
         catalog = load(ASSETS / 'main/assets/catalog_preview.json')
         distribution = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs']
-        self.assertEqual({'gulum-2', 'leke', 'selena-gomez-a-year-without-rain', 'selena-gomez-come-get-it', 'selena-gomez-it-ain-t-me-with-selena-gomez', 'selena-gomez-kill-em-with-kindness', 'selena-gomez-let-me-get-me'}, {song['id'] for song in catalog})
+        self.assertEqual({'gulum-2', 'leke', 'selena-gomez-a-year-without-rain', 'selena-gomez-come-get-it', 'selena-gomez-it-ain-t-me-with-selena-gomez', 'selena-gomez-kill-em-with-kindness', 'selena-gomez-let-me-get-me', 'selena-gomez-look-at-her-now'}, {song['id'] for song in catalog})
         self.assertTrue(all(not song.get('demo') and not song.get('bundledPack') for song in catalog))
         for song in catalog:
             source = distribution[song['id']]
@@ -296,7 +296,7 @@ class AssetTests(unittest.TestCase):
 
     def test_selena_gomez_manifest_ships_in_project_and_matches_catalog(self):
         # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.<image ext> and NN.rdpack.
-        for number, song in [(1, 'selena-gomez-a-year-without-rain'), (2, 'selena-gomez-come-get-it'), (3, 'selena-gomez-it-ain-t-me-with-selena-gomez'), (4, 'selena-gomez-kill-em-with-kindness'), (5, 'selena-gomez-let-me-get-me')]:
+        for number, song in [(1, 'selena-gomez-a-year-without-rain'), (2, 'selena-gomez-come-get-it'), (3, 'selena-gomez-it-ain-t-me-with-selena-gomez'), (4, 'selena-gomez-kill-em-with-kindness'), (5, 'selena-gomez-let-me-get-me'), (6, 'selena-gomez-look-at-her-now')]:
             with self.subTest(song=song):
                 self.check_bundled_selena_song(song, number)
 

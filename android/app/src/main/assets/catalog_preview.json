@@ -111,5 +111,23 @@
     "questionCount": 18,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/05/05.png"
+  },
+  {
+    "id": "selena-gomez-look-at-her-now",
+    "title": "Look At Her Now",
+    "artist": "Selena Gomez",
+    "language": "en",
+    "duration": "",
+    "level": "B2",
+    "access": "free",
+    "demo": false,
+    "distributionRef": "selena-gomez-look-at-her-now",
+    "vocabularyCount": 90,
+    "grammarCount": 30,
+    "idiomCount": 16,
+    "sentenceCount": 3,
+    "questionCount": 26,
+    "hasStory": true,
+    "coverUrl": "https://dl.reedance.ir/songs/en/01/06/06.png"
   }
 ]

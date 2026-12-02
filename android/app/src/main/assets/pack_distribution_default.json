@@ -37,6 +37,11 @@
       "manifestAsset": "packs/selena-gomez-let-me-get-me/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/05/05.rdpack"
+    },
+    "selena-gomez-look-at-her-now": {
+      "manifestAsset": "packs/selena-gomez-look-at-her-now/latest.json",
+      "language": "en",
+      "packageUrl": "https://dl.reedance.ir/songs/en/01/06/06.rdpack"
     }
   }
 }

@@ -61,3 +61,4 @@ Selena Gomez is artist `01` (photo `…/songs/en/01/01.jpg`). Current entries:
 | 03 It Ain't Me (with Selena Gomez) | `selena-gomez-it-ain-t-me-with-selena-gomez` | v1 | `…/songs/en/01/03/03.png` | `…/songs/en/01/03/03.rdpack` |
 | 04 Kill Em With Kindness | `selena-gomez-kill-em-with-kindness` | v1 | `…/songs/en/01/04/04.png` | `…/songs/en/01/04/04.rdpack` |
 | 05 Let Me Get Me | `selena-gomez-let-me-get-me` | v1 | `…/songs/en/01/05/05.png` | `…/songs/en/01/05/05.rdpack` |
+| 06 Look At Her Now | `selena-gomez-look-at-her-now` | v1 | `…/songs/en/01/06/06.png` | `…/songs/en/01/06/06.rdpack` |
