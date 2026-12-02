@@ -73,7 +73,8 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
                 BitmapFactory.Options().apply { inSampleSize = 2; inScaled = false })?.also { coverCache.put(resource, it) }
         }
     }
-    val online by produceState<Pair<String, Bitmap>?>(null, coverUrl) {
+    // Start from the in-memory copy so a scrolled-back tile doesn't flash its placeholder.
+    val online by produceState(cachedRemoteCover(coverUrl)?.let { coverUrl to it }, coverUrl) {
         value = remoteCover(context, coverUrl)?.let { coverUrl to it }
     }
     // Draw-time clipping is independent of lazy animateItem/retained graphics layers.
@@ -101,8 +102,12 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
-    val homeArtists = remember(catalog, targetLanguage, home) {
-        if(home) exploreArtists(catalog.filter { it.s("language") == targetLanguage }) else emptyList()
+    val registry by model.artists.collectAsStateWithLifecycle()
+    // Home lists only artists that already have songs; Explore also shows announced artists.
+    val homeArtists = remember(catalog, registry, targetLanguage, home) {
+        if(home) exploreArtists(catalog.filter { it.s("language") == targetLanguage },
+            registry.filter { it.s("language") == targetLanguage }).filter { it.songs.isNotEmpty() }
+        else emptyList()
     }
     var query by rememberSaveable { mutableStateOf("") }
     var access by rememberSaveable { mutableIntStateOf(0) }
@@ -163,13 +168,26 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
         }
     }
 }
-internal data class ExploreArtist(val key: String, val name: String, val songs: List<JsonObject>)
+internal data class ExploreArtist(val key: String, val name: String, val songs: List<JsonObject>,
+    val imageUrl: String = "", val nameFa: String = "")
 
-internal fun exploreArtists(songs: List<JsonObject>): List<ExploreArtist> = songs
-    .filter { it.s("artist").isNotBlank() }
-    .groupBy { it.s("artist").trim().replace(artistSpace, " ").lowercase(Locale.ROOT) }
-    .map { (key, songs) -> ExploreArtist(key, songs.first().s("artist").trim(), songs) }
-    .sortedBy { it.key }
+private fun artistKey(name: String) = name.trim().replace(artistSpace, " ").lowercase(Locale.ROOT)
+
+/**
+ * Songs grouped by artist, merged with the registered artists in assets/artists.json: a registered
+ * artist appears (with its profile image) before any song exists, and songs whose `artist` matches
+ * its name join it automatically.
+ */
+internal fun exploreArtists(songs: List<JsonObject>, registry: List<JsonObject> = emptyList()): List<ExploreArtist> {
+    val grouped = songs.filter { it.s("artist").isNotBlank() }.groupBy { artistKey(it.s("artist")) }
+    val registered = registry.filter { it.s("name").isNotBlank() }.associateBy { artistKey(it.s("name")) }
+    return (grouped.keys + registered.keys).map { key ->
+        val entry = registered[key]
+        val artistSongs = grouped[key].orEmpty()
+        ExploreArtist(key, entry?.s("name")?.trim() ?: artistSongs.first().s("artist").trim(), artistSongs,
+            entry?.s("imageUrl").orEmpty(), entry?.s("nameFa").orEmpty())
+    }.sortedBy { it.key }
+}
 
 private val artistSpace = Regex("\\s+")
 
@@ -178,8 +196,11 @@ private val artistSpace = Regex("\\s+")
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
+    val registry by model.artists.collectAsStateWithLifecycle()
     val songs = remember(catalog, targetLanguage) { catalog.filter { it.s("language") == targetLanguage } }
-    val artists = remember(songs) { exploreArtists(songs) }
+    val artists = remember(songs, registry, targetLanguage) {
+        exploreArtists(songs, registry.filter { it.s("language") == targetLanguage })
+    }
     var query by rememberSaveable { mutableStateOf("") }
     val selectedArtist = artists.firstOrNull { it.key == artistKey }
     val tabOptions = listOf(
@@ -227,7 +248,9 @@ private val artistSpace = Regex("\\s+")
         val visibleSongs = remember(songs, term) {
             songs.filter { term.isEmpty() || it.s("title").contains(term, true) || it.s("artist").contains(term, true) }
         }
-        val visibleArtists = remember(artists, term) { artists.filter { it.name.contains(term, true) } }
+        val visibleArtists = remember(artists, term) {
+            artists.filter { it.name.contains(term, true) || it.nameFa.contains(term, true) }
+        }
         // The shell sequences both Explore segments before moving to the next main tab.
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f), userScrollEnabled = false) { page ->
             val threshold = with(LocalDensity.current) { 40.dp.toPx() }
@@ -303,14 +326,16 @@ internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
         ArtistCover(artist, Modifier.fillMaxWidth(.86f).aspectRatio(1f))
         Text(artist.name, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleMedium)
-        Text(artistSongCount(artist.songs.size), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if(artist.songs.isEmpty()) tr("به‌زودی", "Coming soon") else artistSongCount(artist.songs.size),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable private fun ArtistCover(artist: ExploreArtist, modifier: Modifier) {
     val song = artist.songs.firstOrNull { it.s("coverUrl").isNotBlank() || cover(songCoverId(it)) != null }
-    if(song != null) CoverImage(songCoverId(song), "", modifier, shapeProgress = 1f, coverUrl = song.s("coverUrl"))
+    // A registered profile image wins over the first song's cover.
+    if(artist.imageUrl.isNotBlank()) CoverImage("", artist.name, modifier, shapeProgress = 1f, coverUrl = artist.imageUrl)
+    else if(song != null) CoverImage(songCoverId(song), "", modifier, shapeProgress = 1f, coverUrl = song.s("coverUrl"))
     else Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
         Text(artist.name.split(artistSpace).take(2).joinToString("") { it.take(1).uppercase(Locale.ROOT) },
             color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.headlineMedium)
@@ -334,6 +359,13 @@ internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
             }
         }
         if(artist == null) return@Column
+        if(artist.songs.isEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(20.dp)) {
+                Panel { Text(tr("آهنگ‌های ${artist.nameFa.ifBlank { artist.name }} به‌زودی اضافه می‌شوند.",
+                    "${artist.name}'s songs are coming soon.")) }
+            }
+            return@Column
+        }
         LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f).navigationBarsPadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {

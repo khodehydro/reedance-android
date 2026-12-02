@@ -66,6 +66,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     val ready = MutableStateFlow(preload != null)
     val steps = dao.starter().distinctUntilChanged().onEach { StarterPreload.steps = it; stepsLoaded = true }.stateIn(viewModelScope, SharingStarted.Eagerly, preload?.steps ?: emptyList())
     val catalog = MutableStateFlow<List<JsonObject>>(emptyList())
+    val artists = MutableStateFlow<List<JsonObject>>(emptyList())
     private val languageSongIds = combine(catalog, settings) { songs, prefs ->
         songs.filter { it.s("language") == prefs.targetLanguage }.map { it.s("id") }.toSet()
     }
@@ -128,11 +129,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
                         content.catalog()
                     }
                     val startersTask = async { content.starters() }
+                    val artistsTask = async { content.artists() }
                     val loadedSettings = preferences.flow.first()
                     val loadedSteps = dao.starter().first()
                     StarterPreload.settings = loadedSettings
                     StarterPreload.steps = loadedSteps
                     catalog.value = catalogTask.await()
+                    artists.value = artistsTask.await()
                     starters.value = startersTask.await()
                 }
             } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" } finally { ready.value = true }

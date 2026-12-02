@@ -65,6 +65,11 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         }
         installed + songs.filter { it.s("id") !in replacedPreviewIds }
     }
+    /** Registered artists: shown in Explore even before their first song is published. */
+    suspend fun artists(): List<JsonObject> = withContext(cpu) {
+        val text = try { assetText("artists.json") } catch(_: java.io.FileNotFoundException) { return@withContext emptyList() }
+        JsonParser.parseString(text).asJsonObject.a("artists").filter { it.s("name").isNotBlank() }
+    }
     suspend fun installedLesson(id: String): JsonObject? = withContext(io) {
         val row = dao.installed(id) ?: run { lessonCache.remove(id); return@withContext null }
         val file = File(row.activePath, "lesson.json")

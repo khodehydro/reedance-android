@@ -296,7 +296,7 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
 
 @Composable internal fun ReeTalkCatalogCover(url: String, modifier: Modifier, fallback: Int? = null) {
     val context = LocalContext.current.applicationContext
-    val image by produceState<Pair<String, android.graphics.Bitmap>?>(null, url) {
+    val image by produceState(cachedRemoteCover(url)?.let { url to it }, url) {
         value = remoteCover(context, url)?.let { url to it }
     }
     Surface(modifier, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {

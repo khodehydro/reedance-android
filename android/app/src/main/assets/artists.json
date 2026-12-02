@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "artists": [
+    {
+      "id": "selena-gomez",
+      "name": "Selena Gomez",
+      "nameFa": "سلنا گومز",
+      "language": "en",
+      "imageUrl": ""
+    }
+  ]
+}
