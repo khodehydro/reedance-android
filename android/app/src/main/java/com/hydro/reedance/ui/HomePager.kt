@@ -15,7 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -94,7 +96,7 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
     }
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // The supplied banners are 4:5: full width, height = width × 5/4 (at most 500dp), so the whole
+        // The supplied banners are 4:5: full width, height follows the artwork ratio, so the whole
         // artwork shows uncropped. A layout modifier sizes it without BoxWithConstraints' subcomposition.
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().bannerSize(),
             pageSpacing = 12.dp, key = { pages.getOrNull(it)?.id ?: "page-$it" }) { page ->
@@ -103,7 +105,8 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             val label = tr(banner.fa, banner.en) // tr() is composable: resolve it outside the semantics block.
             Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
                 shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
-                DialogueCover(banner.artwork, Modifier.fillMaxSize())
+                // The banner already has the artwork's ratio; FillBounds draws the whole picture (no cropping).
+                Image(painterResource(banner.artwork), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             }
         }
         if(pages.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
@@ -116,10 +119,14 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
     }
 }
 
-/** Width from the parent; height = width × 5/4, capped at 500dp (the banners are 4:5). */
+/** The banner artwork is 1089×1361 px; the banner uses that exact ratio so nothing is cut off. */
+private const val bannerHeightPerWidth = 1361f / 1089f
+
+/** Width from the parent; height follows the artwork ratio (rounded up), with only a generous 720dp ceiling. */
 private fun Modifier.bannerSize(): Modifier = layout { measurable, constraints ->
     val width = if(constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
-    val height = minOf(width * 5 / 4, 500.dp.roundToPx()).coerceIn(constraints.minHeight, constraints.maxHeight)
+    val height = minOf(kotlin.math.ceil(width * bannerHeightPerWidth).toInt(), 720.dp.roundToPx())
+        .coerceIn(constraints.minHeight, constraints.maxHeight)
     val placeable = measurable.measure(Constraints.fixed(width, height))
     layout(width, height) { placeable.place(0, 0) }
 }
