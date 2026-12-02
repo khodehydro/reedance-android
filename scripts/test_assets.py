@@ -651,7 +651,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('getSharedPreferences("practice_progress", Context.MODE_PRIVATE)', store)
         self.assertIn('prefs.edit().remove(key).apply()', store)
         quiz = (ui / 'Quiz.kt').read_text()
-        for token in ['restorePracticeOrder((questions + prepareListeningQuestions(data)).shuffled(), store.load(key))',
+        for token in ['restorePracticeOrder(mixPracticeQuestions(questions, prepareListeningQuestions(data)), store.load(key))',
                       'initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }',
                       'var index by remember { mutableIntStateOf(initial?.index ?: 0) }',
                       'save(if(index >= questionCount) null else PracticeProgress(order, index,',
@@ -660,6 +660,14 @@ class AssetTests(unittest.TestCase):
         # Gym rounds are random and are not resumed.
         gym = quiz.split('@Composable fun GymScreen')[1].split('@Composable private fun PracticeSession')[0]
         self.assertNotIn('onProgress', gym)
+
+    def test_song_practice_has_at_most_five_listening_questions_mixed_in(self):
+        domain = (ASSETS / 'main/java/com/hydro/reedance/domain/ListeningPractice.kt').read_text()
+        for token in ['internal const val MaxListeningQuestions = 5',
+                      'fun prepareListeningQuestions(source: JsonObject, limit: Int = MaxListeningQuestions)',
+                      'evenlySpread(usable, limit)', 'internal fun mixPracticeQuestions(']:
+            self.assertIn(token, domain)
+        self.assertNotIn('index % 3 == 1', domain)
 
     def test_mixed_persian_english_lines_lay_out_by_their_own_text(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

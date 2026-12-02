@@ -60,7 +60,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             val questions = preparePracticeQuestions(data)
             // Resume where the learner left this song's practice, in the same question order.
             val key = PracticeProgressStore.songKey(data.s("songId"), data.s("targetLanguage"))
-            val (ordered, progress) = restorePracticeOrder((questions + prepareListeningQuestions(data)).shuffled(), store.load(key))
+            val (ordered, progress) = restorePracticeOrder(mixPracticeQuestions(questions, prepareListeningQuestions(data)), store.load(key))
             QuizSessionData(ordered, source.size - questions.size, data, progress, key)
         }
     }
