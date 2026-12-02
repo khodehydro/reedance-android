@@ -32,6 +32,11 @@
       "manifestAsset": "packs/selena-gomez-kill-em-with-kindness/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/04/04.rdpack"
+    },
+    "selena-gomez-let-me-get-me": {
+      "manifestAsset": "packs/selena-gomez-let-me-get-me/latest.json",
+      "language": "en",
+      "packageUrl": "https://dl.reedance.ir/songs/en/01/05/05.rdpack"
     }
   }
 }

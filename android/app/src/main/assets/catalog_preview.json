@@ -93,5 +93,23 @@
     "questionCount": 26,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/04/04.png"
+  },
+  {
+    "id": "selena-gomez-let-me-get-me",
+    "title": "Let Me Get Me",
+    "artist": "Selena Gomez",
+    "language": "en",
+    "duration": "",
+    "level": "B2",
+    "access": "free",
+    "demo": false,
+    "distributionRef": "selena-gomez-let-me-get-me",
+    "vocabularyCount": 78,
+    "grammarCount": 19,
+    "idiomCount": 8,
+    "sentenceCount": 3,
+    "questionCount": 18,
+    "hasStory": true,
+    "coverUrl": "https://dl.reedance.ir/songs/en/01/05/05.png"
   }
 ]
