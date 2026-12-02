@@ -1,8 +1,11 @@
 package com.hydro.reedance.ui
 
+import com.hydro.reedance.domain.TARGET_LANGUAGES
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -29,26 +32,13 @@ import com.hydro.reedance.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-private data class SongLanguage(val code: String, val flag: Int)
-private val songLanguages = listOf(
-    SongLanguage("en", R.drawable.flag_gb_circle),
-    SongLanguage("tr", R.drawable.flag_tr_circle),
-    SongLanguage("es", R.drawable.flag_es_circle),
-    SongLanguage("ko", R.drawable.flag_kr_circle)
-)
-
-@Composable private fun languageName(code: String): String = when(code) {
-    "es" -> tr("اسپانیایی", "Spanish")
-    "tr" -> tr("ترکی", "Turkish")
-    "ko" -> tr("کره‌ای", "Korean")
-    else -> tr("انگلیسی", "English")
-}
+private val songLanguages = TARGET_LANGUAGES
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun MainHeader(targetLanguage: String, onLanguage: (String) -> Unit, profile: () -> Unit) {
     var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     val selected = songLanguages.firstOrNull { it.code == targetLanguage } ?: songLanguages.first()
-    val selectedName = languageName(selected.code)
+    val selectedName = languageDisplayName(selected.code)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         PressIconButton({ choosingLanguage = true }, Modifier.size(48.dp)) {
             Image(painterResource(selected.flag), tr("انتخاب زبان آهنگ: $selectedName", "Choose song language: $selectedName"), Modifier.size(32.dp).clip(CircleShape))
@@ -64,12 +54,13 @@ private val songLanguages = listOf(
     }
     if(choosingLanguage) ReedanceBottomSheet(onDismissRequest = { choosingLanguage = false }) {
         val dismissSheet = LocalSheetDismiss.current
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Seven languages: the list scrolls so the last row stays reachable on small screens and large fonts.
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("زبان آهنگ‌ها", "Song language"), style = MaterialTheme.typography.titleLarge)
             Text(tr("می‌خواهی با آهنگ‌های کدام زبان یاد بگیری؟", "Which language would you like to learn through music?"), style = MaterialTheme.typography.bodyMedium)
             songLanguages.forEach { language ->
-                val name = languageName(language.code)
-                val comingSoon = language.code == "es" || language.code == "ko"
+                val name = languageDisplayName(language.code)
+                val comingSoon = !language.launched
                 Row(Modifier.fillMaxWidth().alpha(if (comingSoon) 0.72f else 1f).clip(CircleShape).selectable(
                     selected = language.code == selected.code,
                     role = Role.RadioButton,

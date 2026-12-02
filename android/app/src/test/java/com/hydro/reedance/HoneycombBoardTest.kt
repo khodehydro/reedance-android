@@ -78,4 +78,45 @@ class HoneycombBoardTest {
             }
         }
     }
+
+    private fun spareLetters(language: String, vararg answers: String): List<Char> {
+        val defs = answers.mapIndexed { i, answer -> GameWordDefinition(language, "song-$i", "$language:w$i", "Song", answer, answer, "-", "-") }
+        val board = buildHoneycombBoard(defs)
+        val pathCells = board.wordPaths.values.flatten().toSet()
+        return board.letters.indices.filter { it !in pathCells }.map { board.letters[it] }
+    }
+
+    @Test fun russianBoardsUseOnlyCyrillicSpareLetters() {
+        val spare = spareLetters("ru", "любовь", "надежда", "шаг")
+        assertTrue(spare.isNotEmpty())
+        assertTrue(spare.joinToString(""), spare.all { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.CYRILLIC })
+    }
+
+    @Test fun germanSharpSAndUmlautsCountOnceAndKeepOneLetterPerCell() {
+        assertEquals('ß', 'ß'.uppercaseChar())
+        assertEquals('ß', 'ß'.uppercaseChar().lowercaseChar())
+        val alphabet = com.hydro.reedance.domain.targetLanguageOf("de")!!.alphabet
+        assertTrue(alphabet.toList().containsAll(listOf('ä', 'ö', 'ü', 'ß')))
+        assertEquals(alphabet.length, alphabet.map { it.uppercaseChar().lowercaseChar() }.toSet().size)
+        val word = GameWordDefinition("de", "song", "de:strasse", "Song", "Straße", "Straße", "خیابان", "street")
+        val board = buildHoneycombBoard(listOf(word))
+        val path = board.wordPaths.getValue(gameWordKey("song", "de:strasse"))
+        assertEquals("Straße", path.joinToString("") { board.letters[it].toString() })
+        val spare = board.letters.indices.filter { it !in path }.map { board.letters[it].uppercaseChar().lowercaseChar() }
+        // Spare letters come from the German alphabet, never repeat a letter of the answer, and do not repeat in a pass.
+        assertTrue(spare.all { it in alphabet && it !in "straße" })
+        assertEquals(spare.size, spare.toSet().size)
+    }
+
+    @Test fun frenchAccentedSpareLettersAreDistinct() {
+        val alphabet = com.hydro.reedance.domain.targetLanguageOf("fr")!!.alphabet
+        assertTrue(alphabet.toList().containsAll(listOf('é', 'è', 'ç', 'œ', 'à')))
+        assertEquals(alphabet.length, alphabet.map { it.uppercaseChar().lowercaseChar() }.toSet().size)
+        val spare = spareLetters("fr", "cœur", "été")
+        assertTrue(spare.all { it in alphabet && it !in "cœurét" })
+        assertEquals(spare.size, spare.toSet().size)
+        val russian = com.hydro.reedance.domain.targetLanguageOf("ru")!!.alphabet
+        assertEquals(33, russian.length)
+        assertEquals(33, russian.toSet().size)
+    }
 }

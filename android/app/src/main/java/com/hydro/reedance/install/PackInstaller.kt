@@ -1,5 +1,6 @@
 package com.hydro.reedance.install
 
+import com.hydro.reedance.domain.TARGET_LANGUAGE_CODES
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
@@ -162,7 +163,7 @@ class PackInstaller(private val context: Context) {
         }
         require(source.has("manifestUrl") || manifestAsset.isNotEmpty()) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
         require(manifestAsset.isEmpty() || manifestAsset == "packs/$song/latest.json") { "Invalid bundled manifest path" }
-        val language = source.s("language"); require(language in listOf("en", "es", "ko", "tr"))
+        val language = source.s("language"); require(language in TARGET_LANGUAGE_CODES)
         val hosts = config.strings("allowedHosts").toSet()
         val studio = studioDebugConfig()
         val embeddedSigner = "sig-studio-embedded"
@@ -216,7 +217,7 @@ class PackInstaller(private val context: Context) {
         progress: suspend (String, Long, Long) -> Unit): JsonObject {
         require(BuildConfig.DEMO_BUILD && BuildConfig.PACK_ENC_TEST_KEY) { "Direct test downloads are only available in an unprovisioned debug build" }
         require(entry.s("songId") == song)
-        val language = entry.s("language"); require(language in listOf("en", "es", "ko", "tr"))
+        val language = entry.s("language"); require(language in TARGET_LANGUAGE_CODES)
         val name = entry.s("fileName")
         val match = Regex("^v([0-9]{6,10})-([a-f0-9]{64})\\.rdpack$").matchEntire(name)
             ?: error("Invalid direct test package filename")
@@ -261,7 +262,7 @@ class PackInstaller(private val context: Context) {
         require(entry.get("requiresReexport")?.asBoolean != true) { "Bundled song must be re-exported with the current distribution key" }
         val name = entry.s("fileName")
         require(name.isNotEmpty()) { "No bundled song is available" }
-        val language = entry.s("language"); require(language in listOf("en", "es", "ko", "tr"))
+        val language = entry.s("language"); require(language in TARGET_LANGUAGE_CODES)
         importBundledPack(song, language, name, entry.n("sizeBytes").takeIf { it > 0 }, progress)
     } }
     private suspend fun importBundledPack(song: String, language: String, name: String, expectedSize: Long?,

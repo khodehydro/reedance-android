@@ -65,14 +65,12 @@ fun buildHoneycombBoard(words: List<GameWordDefinition>, columns: Int = 7): Hone
         }
     }
     val used = usableWords.flatMap { it.letterAnswer.toList() }.mapTo(mutableSetOf()) { it.uppercaseChar().lowercaseChar() }
-    val nativeAlphabet = when(usableWords.first().targetLanguage) {
-        "tr" -> "abcçdefgğhıijklmnoöprsştuüvyzqwx"
-        "es" -> "abcdefghijklmnñopqrstuvwxyzáéíóúü"
-        "ko" -> "가각간갈감강개거건게겨고공과구그기나남너노누다달더도두드라리마만머모무미바버보부비사서소수시아어오우이자저조주차카타파하해호후"
-        else -> "abcdefghijklmnopqrstuvwxyz"
-    }
+    val language = usableWords.first().targetLanguage
+    val nativeAlphabet = targetLanguageOf(language)?.alphabet ?: "abcdefghijklmnopqrstuvwxyz"
+    // Extra letters stay in the language's own script: Cyrillic games never get Latin fillers.
+    val extended = if(usesCyrillic(language)) ('Ѐ'..'ӿ') else ('À'..'ɏ')
     val spare = nativeAlphabet.toList().distinctBy { it.uppercaseChar().lowercaseChar() }.filter { it.uppercaseChar().lowercaseChar() !in used }
-        .ifEmpty { ('À'..'ɏ').filter { it.isLetter() && it.uppercaseChar().lowercaseChar() !in used }.distinctBy { it.uppercaseChar().lowercaseChar() } }
+        .ifEmpty { extended.filter { it.isLetter() && it.uppercaseChar().lowercaseChar() !in used }.distinctBy { it.uppercaseChar().lowercaseChar() } }
         .ifEmpty { listOf('·', '•', '◇') }
     // Deal shuffled passes rather than sampling with replacement, so no spare
     // letter repeats until the available alphabet has been used once.

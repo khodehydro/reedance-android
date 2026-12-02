@@ -7,7 +7,7 @@
 - Same Uicons Regular Rounded **3.3.1** geometry as `src/icons.jsx` in the reference web branch, drawn with native Android vectors. Back arrow auto-mirrors; playback icons do not. Removed the large Material extended-icons dependency.
 - Deleted the license paragraph from About. Original license remains bundled, with required **Uicons by Flaticon** linked attribution at the catalog footer. Removing that credit requires an appropriate license from the publisher.
 - Only Android's splash remains, kept until `AppModel.ready`; removed the second Compose branded splash. No extra timed splash. Setup is still a one-time language picker, not another splash.
-- 48dp circular country-flag images for GB/ES/KR (plus All), accessible with localized language descriptions. App UI language remains a separate setting.
+- 48dp circular country-flag images for GB/TR/ES/KR/DE/FR/RU (plus All); DE/FR/RU added in 0.1.4 as official tricolours (Germany #000/#D00/#FFCE00, France #002395/#FFF/#ED2939, Russia #FFF/#0039A6/#D52B1E per the Wikimedia Commons reference SVGs, public domain), RU with a hairline edge so its white stripe keeps the circle on light backgrounds, accessible with localized language descriptions. App UI language remains a separate setting.
 - Shared pill tabs replace basic filter chips: rounded shapes, selected tint/elevation/weight, 150ms color/scale changes, 48dp minimum touch height, Tab role/selected semantics. Reduced-motion changes are immediate. This also updates the song/starter/profile choice rows.
 
 ## Performance changes (not a measured benchmark)

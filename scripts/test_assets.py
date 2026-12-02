@@ -682,6 +682,35 @@ class AssetTests(unittest.TestCase):
                       'missingCovers[key] = System.currentTimeMillis()']:
             self.assertIn(token, remote)
 
+    def test_target_languages_have_one_source_matching_the_studio_schema(self):
+        lesson_bytes = (ASSETS / 'main/assets/lesson.schema.json').read_bytes()
+        self.assertEqual('19f7705b4199f33289e25004e7d84cbce8fa0e91dd5086e2e6b9d8d45ea6413a', hashlib.sha256(lesson_bytes).hexdigest())
+        self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
+        for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
+                             ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
+            self.assertEqual(digest, hashlib.sha256((ROOT / 'contracts/v1' / name).read_bytes()).hexdigest())
+        enum = load(ASSETS / 'main/assets/lesson.schema.json')['$defs']['language']['enum']
+        languages = (ASSETS / 'main/java/com/hydro/reedance/domain/TargetLanguages.kt').read_text()
+        codes = re.findall(r'TargetLanguage\("([a-z]{2})"', languages)
+        self.assertEqual(['en', 'tr', 'es', 'ko', 'de', 'fr', 'ru'], codes)
+        self.assertEqual(set(enum), set(codes))
+        self.assertEqual(['en', 'tr'], re.findall(r'TargetLanguage\("([a-z]{2})"[^\n]*\n[^\n]*launched = true', languages))
+        for path in (ASSETS / 'main/java').rglob('*.kt'):
+            text = path.read_text()
+            self.assertNotIn('listOf("en", "es", "ko", "tr")', text, path)
+            self.assertNotIn('else -> "🇬🇧"', text, path)
+        for code in ['de', 'fr', 'ru']:
+            png = (ASSETS / ('main/res/drawable-nodpi/flag_' + code + '_circle.png')).read_bytes()
+            self.assertEqual(b'\x89PNG\r\n\x1a\n', png[:8])
+            self.assertEqual((192, 192), struct.unpack('>II', png[16:24]))
+            self.assertEqual(6, png[25])
+        for path in ['install/PackInstaller.kt', 'data/Settings.kt']:
+            self.assertIn('TARGET_LANGUAGE_CODES', (ASSETS / 'main/java/com/hydro/reedance' / path).read_text())
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        self.assertIn('LocalTargetFont provides if(usesCyrillic(settings.targetLanguage)) ManropeFamily else null', (ui / 'Theme.kt').read_text())
+        self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
+        self.assertIn('versionName = "0.1.4"', (ASSETS.parent / 'build.gradle.kts').read_text())
+
     def test_mixed_persian_english_lines_lay_out_by_their_own_text(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         bidi = (ASSETS / 'main/java/com/hydro/reedance/domain/BidiText.kt').read_text()
@@ -1121,8 +1150,10 @@ class AssetTests(unittest.TestCase):
         header = (ui / 'MainHeader.kt').read_text()
         for token in ['ReedanceBottomSheet', 'Modifier.weight(1f)', 'slideInVertically', 'slideOutVertically', 'repeatOnLifecycle(Lifecycle.State.STARTED)', 'if(!reduced && !paused)', 'clearAndSetSemantics']:
             self.assertIn(token, header)
-        for code in ['en', 'es', 'ko']:
-            self.assertIn('SongLanguage("' + code + '"', header)
+        self.assertIn('private val songLanguages = TARGET_LANGUAGES', header)
+        languages = (ASSETS / 'main/java/com/hydro/reedance/domain/TargetLanguages.kt').read_text()
+        for code in ['en', 'tr', 'es', 'ko', 'de', 'fr', 'ru']:
+            self.assertIn('TargetLanguage("' + code + '"', languages)
         app = (ui / 'App.kt').read_text()
         self.assertIn('MainHeader(settings.targetLanguage, model::targetLanguage', app)
         self.assertNotIn('LocalFaValue', app)

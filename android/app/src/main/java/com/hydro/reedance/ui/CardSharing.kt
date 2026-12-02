@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import com.hydro.reedance.domain.targetLanguageOf
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
@@ -112,13 +113,7 @@ private val posterPalettes = listOf(
     val title = song?.s("title").orEmpty().ifBlank { lesson.s("title") }
     val artist = song?.s("artist").orEmpty().ifBlank { lesson.s("artist") }
     val url = song?.s("coverUrl").orEmpty()
-    val flag = when(lesson.s("targetLanguage")) {
-        "en" -> R.drawable.flag_gb_circle
-        "tr" -> R.drawable.flag_tr_circle
-        "es" -> R.drawable.flag_es_circle
-        "ko" -> R.drawable.flag_kr_circle
-        else -> 0
-    }
+    val flag = targetLanguageOf(lesson.s("targetLanguage"))?.flag ?: 0
     val text = remember(card, type) { shareCardText(card, type) }
     var index by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -271,8 +266,9 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         }
     }
     // Both preview and export use packaged fonts for every text run.
-    val regular = checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn))
-    val boldFace = checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn_bold))
+    // Vazirmatn has no Cyrillic: on API 29+ its missing glyphs come from the packaged Manrope instead of a system font.
+    val regular = withCyrillicFallback(context, R.font.vazirmatn, R.font.manrope) ?: checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn))
+    val boldFace = withCyrillicFallback(context, R.font.vazirmatn_bold, R.font.manrope_bold) ?: checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn_bold))
     val latinBold = ResourcesCompat.getFont(context, R.font.manrope_bold) ?: boldFace
     val ink = 0xFF19212D.toInt()
     val secondary = 0xFF5B6575.toInt()
@@ -435,4 +431,15 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     val appLeft = capsuleLeft + capsuleWidth - capsulePadding - mascotSize
     tinted(R.drawable.reedance_mark_mono, RectF(appLeft, capsuleMiddle - mascotSize / 2f, appLeft + mascotSize, capsuleMiddle + mascotSize / 2f), accent)
     return bitmap
+}
+
+/** [primary] with [fallback] for the glyphs it lacks (Typeface.CustomFallbackBuilder, API 29+); null below 29 or on error. */
+private fun withCyrillicFallback(context: Context, primary: Int, fallback: Int): Typeface? {
+    if(android.os.Build.VERSION.SDK_INT < 29) return null
+    return try {
+        val res = context.resources
+        val main = android.graphics.fonts.FontFamily.Builder(android.graphics.fonts.Font.Builder(res, primary).build()).build()
+        val extra = android.graphics.fonts.FontFamily.Builder(android.graphics.fonts.Font.Builder(res, fallback).build()).build()
+        Typeface.CustomFallbackBuilder(main).addCustomFallback(extra).build()
+    } catch(_: Exception) { null }
 }

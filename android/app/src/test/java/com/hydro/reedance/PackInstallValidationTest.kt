@@ -120,4 +120,65 @@ class PackInstallValidationTest {
         lesson.a("lyrics")[1].addProperty("startMs", 0)
         reject { validator.semantics(lesson) }
     }
+
+    // Studio 1.0.17 languages: the golden lesson retargeted to de/fr/ru with text in each language's own
+    // alphabet. Lexeme ids stay Latin slugs (ru:tikhiy, not ru:тихий).
+    private class Retarget(val locale: String, val words: Map<String, Pair<String, String>>, val text: String, val tokens: List<Pair<String, String?>>)
+    private val retargets = mapOf(
+        "ru" to Retarget("ru-RU", mapOf("quiet" to ("tikhiy" to "тихий"), "step" to ("shag" to "шаг"), "keep" to ("khranit" to "хранить"), "hope" to ("nadezhda" to "надежда")),
+            "Один тихий шаг.", listOf("Один" to null, "тихий" to "quiet", "шаг." to "step")),
+        "de" to Retarget("de-DE", mapOf("quiet" to ("leise" to "leise"), "step" to ("schritt" to "Schritt"), "keep" to ("halten" to "halten"), "hope" to ("hoffnung" to "Hoffnung")),
+            "Ein leiser Schritt.", listOf("Ein" to null, "leiser" to "quiet", "Schritt." to "step")),
+        "fr" to Retarget("fr-FR", mapOf("quiet" to ("tranquille" to "tranquille"), "step" to ("pas" to "pas"), "keep" to ("garder" to "garder"), "hope" to ("espoir" to "espoir")),
+            "Un pas tranquille, j'espère.", listOf("Un" to null, "pas" to "step", "tranquille," to "quiet", "j'espère." to "hope")),
+    )
+    private fun retargeted(lang: String): com.google.gson.JsonObject {
+        val spec = retargets.getValue(lang)
+        val text = String(bytes("lesson.json")).replace(Regex("\"en:([a-z0-9-]+)\"")) { match ->
+            "\"$lang:${spec.words[match.groupValues[1]]?.first ?: match.groupValues[1]}\""
+        }
+        return JsonParser.parseString(text).asJsonObject.apply {
+            addProperty("targetLanguage", lang)
+            addProperty("locale", spec.locale)
+            a("vocabulary").forEach { word ->
+                val slug = word.s("lexemeId").substringAfter(':')
+                spec.words.values.firstOrNull { it.first == slug }?.let { (_, lemma) ->
+                    word.addProperty("lemma", lemma)
+                    word.addProperty("normalizedKey", lemma.lowercase(java.util.Locale.forLanguageTag(spec.locale)))
+                }
+            }
+            a("lyrics").first().apply {
+                addProperty("text", spec.text)
+                add("tokens", com.google.gson.JsonArray().apply {
+                    spec.tokens.forEach { (surface, word) -> add(com.google.gson.JsonObject().apply {
+                        addProperty("surface", surface); addProperty("translationFa", "—"); addProperty("translationEn", "—")
+                        if(word != null) addProperty("lexemeId", "$lang:${spec.words.getValue(word).first}")
+                    }) }
+                })
+            }
+        }
+    }
+
+    @Test fun germanFrenchAndRussianLessonsAreAccepted() {
+        val validator = LessonValidation(JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject)
+        for(lang in listOf("de", "fr", "ru")) {
+            val lesson = retargeted(lang)
+            validator.validate(lesson); validator.semantics(lesson)
+            assertEquals(retargets.getValue(lang).text, lesson.a("lyrics").first().a("tokens").joinToString(" ") { it.s("surface") })
+        }
+        // A separable German verb: two tokens of one line may point at the same lexeme.
+        val separable = retargeted("de").apply {
+            a("lyrics").first().a("tokens").first().addProperty("lexemeId", "de:schritt")
+        }
+        validator.validate(separable); validator.semantics(separable)
+    }
+
+    @Test fun newLanguagesStillRejectCyrillicIdsMismatchedPrefixesBadLocalesAndUnknownLanguages() {
+        val validator = LessonValidation(JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject)
+        fun check(lesson: com.google.gson.JsonObject) { validator.validate(lesson); validator.semantics(lesson) }
+        reject { check(retargeted("ru").apply { a("vocabulary").first().addProperty("lexemeId", "ru:любовь") }) }
+        reject { check(retargeted("de").apply { a("vocabulary").first().addProperty("lexemeId", "fr:leise") }) }
+        reject { check(retargeted("ru").apply { addProperty("locale", "xx-RU") }) }
+        reject { check(retargeted("fr").apply { addProperty("targetLanguage", "it"); addProperty("locale", "it-IT") }) }
+    }
 }

@@ -49,7 +49,7 @@ import java.util.Locale
                         line.a("tokens").forEach { token ->
                             val action = if(onToken == null) Modifier else Modifier.clickable(onClickLabel = tr("معنی واژه", "Word meaning")) { onToken(token) }
                             Column(action.padding(horizontal = 3.dp, vertical = 8.dp), horizontalAlignment = if(single) Alignment.CenterHorizontally else Alignment.Start) {
-                                Text(token.s("surface"), style = MaterialTheme.typography.titleMedium)
+                                Text(token.s("surface"), style = MaterialTheme.typography.titleMedium.target())
                                 if(mode == 2) Text(token.tr("translation", fa), style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), color = MaterialTheme.colorScheme.primary)
                             }
                         }

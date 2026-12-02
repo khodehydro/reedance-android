@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.*
 import com.hydro.reedance.R
 import com.hydro.reedance.data.Settings
+import com.hydro.reedance.domain.usesCyrillic
+import androidx.compose.ui.text.TextStyle
 val Blue = Color(0xFF2E70DF)
 val BrandFont = FontFamily(Font(R.font.vazirmatn_black, FontWeight.Black))
 val Deep = Color(0xFF102D5C)
@@ -24,6 +26,11 @@ internal val LargePanelShape = RoundedCornerShape(24.dp)
 internal val HeroShape = RoundedCornerShape(28.dp)
 val LocalOverlayBottomInset = staticCompositionLocalOf { 0.dp }
 val LocalFa = staticCompositionLocalOf { true }
+/** Font for song-language text when the app font cannot draw it (Vazirmatn has no Cyrillic); null = theme font. */
+internal val LocalTargetFont = staticCompositionLocalOf<FontFamily?> { null }
+internal val ManropeFamily = FontFamily(Font(R.font.manrope, FontWeight.Normal), Font(R.font.manrope_bold, FontWeight.Bold))
+/** Song-language text style: Manrope for Cyrillic songs, otherwise unchanged. */
+@Composable internal fun TextStyle.target(): TextStyle = LocalTargetFont.current?.let { copy(fontFamily = it) } ?: this
 val LocalReducedMotion = staticCompositionLocalOf { false }
 @Stable internal class BackgroundMotion {
     var overlays by mutableIntStateOf(0)
@@ -83,7 +90,8 @@ internal val GroupedLightColors = lightColorScheme(
         headlineLarge = base.headlineLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold), headlineMedium = base.headlineMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold),
         labelLarge = base.labelLarge.copy(fontFamily = font), labelMedium = base.labelMedium.copy(fontFamily = font), labelSmall = base.labelSmall.copy(fontFamily = font)
     )) {
-        CompositionLocalProvider(LocalIndication provides rememberPressFeedback(), LocalRippleConfiguration provides null, LocalBackgroundMotion provides backgroundMotion, content = content)
+        CompositionLocalProvider(LocalIndication provides rememberPressFeedback(), LocalRippleConfiguration provides null, LocalBackgroundMotion provides backgroundMotion,
+            LocalTargetFont provides if(usesCyrillic(settings.targetLanguage)) ManropeFamily else null, content = content)
     }
 }
 

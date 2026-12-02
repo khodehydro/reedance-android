@@ -28,11 +28,33 @@ class LayoutTest {
             }
         }
         compose.onNodeWithContentDescription("Choose song language: English").performClick()
-        compose.onNodeWithText("Spanish").performClick()
-        compose.onNodeWithContentDescription("Choose song language: Spanish").assertIsDisplayed()
-        compose.runOnIdle { org.junit.Assert.assertEquals("es", selected) }
+        compose.onNodeWithText("Turkish").performClick()
+        compose.onNodeWithContentDescription("Choose song language: Turkish").assertIsDisplayed()
+        compose.runOnIdle { org.junit.Assert.assertEquals("tr", selected) }
         compose.onNodeWithContentDescription("My space and settings").performClick()
         compose.runOnIdle { org.junit.Assert.assertTrue(openedProfile) }
+    }
+
+    @Test fun languageSheetListsSevenLanguagesAndTheLastRowScrollsIntoViewAtLargestFont() {
+        var selected by mutableStateOf("en")
+        compose.setContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true,
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, fontScale = 2f)) {
+                ReedanceTheme(Settings(language = "en")) { MainHeader(selected, { selected = it }, {}) }
+            }
+        }
+        compose.onNodeWithContentDescription("Choose song language: English").performClick()
+        for(name in listOf("English", "Turkish", "Spanish", "Korean", "German", "French", "Russian")) {
+            compose.onNodeWithText(name).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithText("English").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Turkish").performScrollTo().assertIsEnabled()
+        for(name in listOf("Spanish", "Korean", "German", "French", "Russian")) {
+            compose.onNodeWithText(name).performScrollTo().assertIsNotEnabled()
+        }
+        compose.onNodeWithText("Russian").performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals("en", selected) }
     }
 
     @Test fun persianTableAndLatinTextRemainReadableInRtl() {

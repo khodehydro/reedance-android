@@ -1,5 +1,7 @@
 package com.hydro.reedance.ui
 
+import com.hydro.reedance.domain.targetLanguageOf
+import com.hydro.reedance.domain.TARGET_LANGUAGES
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -261,9 +263,7 @@ import kotlin.math.roundToInt
     }
 }
 
-@Composable internal fun languageDisplayName(code: String) = when(code) {
-    "es" -> tr("اسپانیایی", "Spanish")
-    "ko" -> tr("کره‌ای", "Korean")
-    "tr" -> tr("ترکی", "Turkish")
-    else -> tr("انگلیسی", "English")
+@Composable internal fun languageDisplayName(code: String): String {
+    val language = targetLanguageOf(code) ?: TARGET_LANGUAGES.first()
+    return tr(language.fa, language.en)
 }

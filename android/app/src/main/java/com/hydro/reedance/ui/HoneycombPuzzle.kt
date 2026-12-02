@@ -92,7 +92,7 @@ import kotlinx.coroutines.delay
             horizontalArrangement = Arrangement.Center
         ) {
             Text(
-                selected.map { board.letters[it].toString().uppercase() }.joinToString(" ").ifEmpty { "····" },
+                selected.map { board.letters[it].uppercaseChar().toString() }.joinToString(" ").ifEmpty { "····" },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -294,5 +294,5 @@ private val HexagonShape = GenericShape { size, _ ->
 
 // Only the changing glyph observes its foreground animation in composition.
 @Composable private fun HoneycombLetter(letter: Char, color: State<Color>) {
-    Text(letter.toString().uppercase(), color = color.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    Text(letter.uppercaseChar().toString(), color = color.value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 }
