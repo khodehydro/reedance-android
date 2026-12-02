@@ -1,5 +1,6 @@
 package com.hydro.reedance.media
 
+import com.hydro.reedance.domain.LyricClock
 import android.app.KeyguardManager
 import android.content.Context
 import android.graphics.Color
@@ -114,10 +115,14 @@ internal class PlaybackLyricsOverlay(private val context: Context, private val p
                         }.sortedBy { it.start }
                     }
                     if(lines.isEmpty()) return@collectLatest
+                    // Wake at the next line start/end rather than on a fixed 240 ms tick (see LyricClock).
+                    val boundaries = LyricClock.boundaries(lines.flatMap { listOfNotNull(it.start, it.end) })
                     var displayedLine: OverlayLyric? = null
+                    var clock = 0L
                     while(isActive) {
                         if(player.isPlaying || displayedLine == null) {
-                            displayedLine = timedOverlayLyric(lines, player.currentPosition)
+                            clock = player.currentPosition.coerceAtLeast(0) + LyricClock.LeadMs
+                            displayedLine = timedOverlayLyric(lines, clock)
                         }
                         val line = displayedLine?.takeIf {
                             power?.isInteractive == true && keyguard?.isKeyguardLocked == false &&
@@ -126,7 +131,7 @@ internal class PlaybackLyricsOverlay(private val context: Context, private val p
                         val shown = if(line == null) { window.hide(); true } else window.show(line, request.mode, request.fa,
                             onMode = { scope.launch { preferences.lyricsOverlayMode((request.mode + 1) % 3) } },
                             onClose = { dismissed.value = true; window.hide() })
-                        delay(if(shown) 240L else 1_200L)
+                        delay(if(!shown) 1_200L else if(player.isPlaying) LyricClock.waitMs(boundaries, clock) else LyricClock.MaxWaitMs)
                     }
                 } catch(cancelled: CancellationException) {
                     throw cancelled

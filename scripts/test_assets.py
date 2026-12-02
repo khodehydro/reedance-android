@@ -348,7 +348,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LessonTabs(tab, setTab, mode', song)
         self.assertIn('val visibleLines = lines.take(access.limit("lyrics"))', song)
         self.assertIn('item(key = "single-lyric"', song)
-        self.assertIn('TimedLyricBox(model, songId, visibleLines, renderLine)', song)
+        self.assertIn('TimedLyricBox(model, songId, lines, visibleLines, renderLine)', song)
         helper = (ui / 'LyricLayout.kt').read_text()
         self.assertIn('lines.lastOrNull { it.n("startMs") <= positionMs } ?: lines.firstOrNull()', helper)
         self.assertNotIn('delay(', helper)
@@ -598,6 +598,26 @@ class AssetTests(unittest.TestCase):
         self.assertIn(b'tRNS', art[:200])
         app = (ui / 'App.kt').read_text()
         self.assertIn('{ setPremiumReturnPage("home"); navigate("premium") }) { navigate("explore") }', app)
+
+    def test_lyrics_follow_the_media_clock_at_line_boundaries(self):
+        src = ASSETS / 'main/java/com/hydro/reedance'
+        clock = (src / 'domain/LyricClock.kt').read_text()
+        for token in ['const val LeadMs = 90L', 'const val MaxWaitMs = 250L', 'fun waitMs(boundaries: LongArray, positionMs: Long): Long']:
+            self.assertIn(token, clock)
+        model = (src / 'data/AppModel.kt').read_text()
+        for token in ['activeLine.subscriptionCount.map { it > 0 }', 'val ahead = clock + LyricClock.LeadMs',
+                      'delay(LyricClock.waitMs(boundaries, ahead))', 'else -> position.collect { ms -> activeLine.value = lineAt(ms) }']:
+            self.assertIn(token, model)
+        self.assertNotIn('.combine(position) { lines, ms ->', model)
+        layout = (src / 'ui/LyricLayout.kt').read_text()
+        self.assertIn('model.activeLineId.collectAsStateWithLifecycle()', layout)
+        self.assertNotIn('model.position.collectAsStateWithLifecycle()', layout)
+        overlay = (src / 'media/PlaybackLyricsOverlay.kt').read_text()
+        self.assertIn('LyricClock.waitMs(boundaries, clock)', overlay)
+        self.assertNotIn('delay(if(shown) 240L else 1_200L)', overlay)
+        seek = (src / 'ui/WaveSeekBar.kt').read_text()
+        self.assertIn('((frameNanos - sampleNanos) / 1_000_000f).coerceAtMost(550f)', seek)
+        self.assertIn('interpolate = dragging == null', (src / 'ui/Song.kt').read_text())
 
     def test_card_share_and_bookmark_use_the_round_play_button_style(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

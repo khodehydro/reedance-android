@@ -23,13 +23,19 @@ import kotlin.math.sin
 /** Native Slider retains touch, keyboard and accessibility seeking; only its track is custom. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun WaveSeekBar(value: Float, duration: Float, playing: Boolean,
-    onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit, ink: Color = Color.White, enabled: Boolean = true) {
+    onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit, ink: Color = Color.White, enabled: Boolean = true,
+    interpolate: Boolean = false) {
     val reduced = LocalReducedMotion.current
     val paused = LocalBackgroundMotion.current.paused
     // A retained but hidden song page must not keep requesting frames while music plays.
     val pageActive = LocalPageActive.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var phase by remember { mutableFloatStateOf(0f) }
+    // The player clock is sampled twice a second; between samples the drawn progress advances with
+    // the frame clock so the bar glides with the music instead of stepping (draw-only, no recomposition).
+    var frameNanos by remember { mutableLongStateOf(0L) }
+    var sampleNanos by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(value) { sampleNanos = System.nanoTime() }
     LaunchedEffect(playing, reduced, paused, pageActive, lifecycle) {
         if(playing && !reduced && !paused && pageActive) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var previous = 0L
@@ -38,6 +44,7 @@ import kotlin.math.sin
                 if(frame - previous >= 32_000_000L) {
                     phase = (phase + (frame - previous) / 1_000_000_000f * 3f) % (2f * PI.toFloat())
                     previous = frame
+                    frameNanos = System.nanoTime()
                 }
             }
         }
@@ -52,7 +59,9 @@ import kotlin.math.sin
         track = { state ->
             val path = remember { Path() }
             Canvas(Modifier.fillMaxWidth().height(24.dp)) {
-                val end = size.width * (state.value / maximum).coerceIn(0f, 1f)
+                val glide = if(interpolate && playing && frameNanos > sampleNanos)
+                    ((frameNanos - sampleNanos) / 1_000_000f).coerceAtMost(550f) else 0f
+                val end = size.width * ((state.value + glide) / maximum).coerceIn(0f, 1f)
                 val center = size.height / 2f
                 val stroke = 2.dp.toPx()
                 drawLine(ink.copy(alpha = if(enabled) .45f else .22f), Offset(end, center), Offset(size.width, center), stroke, StrokeCap.Round)

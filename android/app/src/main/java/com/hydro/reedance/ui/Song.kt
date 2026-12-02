@@ -199,7 +199,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         }
                         if(singleLyric) {
                             item(key = "single-lyric", contentType = "single-lyric") {
-                                TimedLyricBox(model, songId, visibleLines, renderLine)
+                                TimedLyricBox(model, songId, lines, visibleLines, renderLine)
                             }
                             items(lines.drop(access.limit("lyrics")), key = { "locked-lyric-${it.s("id")}" }, contentType = { "lyric" }) { line ->
                                 LockedLessonItem(onUnlock = { subscriptionInfo = true }) { renderLine(line) }
@@ -311,7 +311,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column {
                     WaveSeekBar(value = dragging ?: position.toFloat(), duration = duration.toFloat(), playing = playing, ink = colors.onSurface,
-                        onValueChange = { dragging = it }, onValueChangeFinished = { dragging?.let { model.seek(it.toLong()) }; dragging = null })
+                        interpolate = dragging == null, onValueChange = { dragging = it }, onValueChangeFinished = { dragging?.let { model.seek(it.toLong()) }; dragging = null })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(clock(dragging?.toLong() ?: position), fontSize = 11.sp, color = colors.onSurface)
                         Text(clock(duration), fontSize = 11.sp, color = colors.onSurface)

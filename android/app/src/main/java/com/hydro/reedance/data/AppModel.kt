@@ -89,11 +89,10 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     val started = MutableStateFlow(false)
     val repeat = MutableStateFlow(false)
     val muted = MutableStateFlow(false)
-    // Song content re-renders only at a lyric boundary, not at every progress tick.
-    val activeLineId = lesson.map { it?.a("lyrics").orEmpty() }.combine(position) { lines, ms ->
-        lines.lastOrNull { ms >= it.n("startMs") }?.s("id")
-    }.distinctUntilChanged().flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    // Song content re-renders only at a lyric boundary, not at every progress tick. While playing,
+    // a follower wakes exactly at the next line start (see LyricClock) instead of every 500 ms.
+    private val activeLine = MutableStateFlow<String?>(null)
+    val activeLineId: StateFlow<String?> = activeLine.asStateFlow()
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var speech: Speech? = null
@@ -146,6 +145,32 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
                 .distinctUntilChanged().collectLatest { needsProgress ->
                     if(needsProgress) while(isActive) { updateProgress(); delay(500) }
                 }
+        }
+        // Lyric follower. Media3 is main-looper confined and this runs on Main, so reading the
+        // controller clock here is safe and cheap (no thread hop between the clock and the UI).
+        viewModelScope.launch {
+            combine(lesson, playing, activeLine.subscriptionCount.map { it > 0 }.distinctUntilChanged()) { data, active, observed ->
+                Triple(data, active, observed)
+            }.collectLatest { (data, active, observed) ->
+                val lines = data?.a("lyrics").orEmpty().map { it.n("startMs") to it.s("id") }
+                fun lineAt(ms: Long) = lines.lastOrNull { ms >= it.first }?.second
+                if(lines.isEmpty()) { activeLine.value = null; return@collectLatest }
+                when {
+                    active && observed -> {
+                        val boundaries = LyricClock.boundaries(lines.map { it.first })
+                        while(isActive) {
+                            val clock = controller?.takeIf { it.mediaItemCount > 0 }?.currentPosition?.coerceAtLeast(0) ?: position.value
+                            val ahead = clock + LyricClock.LeadMs
+                            activeLine.value = lineAt(ahead)
+                            delay(LyricClock.waitMs(boundaries, ahead))
+                        }
+                    }
+                    // Playing with no song screen observing: do nothing (and keep progress sampling off).
+                    active -> Unit
+                    // Paused: follow seeks and the final position.
+                    else -> position.collect { ms -> activeLine.value = lineAt(ms) }
+                }
+            }
         }
         viewModelScope.launch {
             playing.collectLatest { active ->
