@@ -589,6 +589,13 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, catalog)
         banner = (ui / 'HomePremiumBanner.kt').read_text()
         self.assertIn('Surface(onClick = openPremium', banner)
+        # Gold card; the crowned mascot (fetched from khodehydro/Drop) stands in the bottom-right corner.
+        for token in ['painterResource(R.drawable.premium_char)', 'AbsoluteAlignment.BottomRight', 'listOf(GoldLight, Gold, GoldDeep)']:
+            self.assertIn(token, banner)
+        art = (ASSETS / 'main/res/drawable-nodpi/premium_char.png').read_bytes()
+        self.assertEqual(b'\x89PNG', art[:4])
+        self.assertEqual((1003, 898), struct.unpack('>II', art[16:24]))
+        self.assertIn(b'tRNS', art[:200])
         app = (ui / 'App.kt').read_text()
         self.assertIn('{ setPremiumReturnPage("home"); navigate("premium") }) { navigate("explore") }', app)
 
