@@ -8,8 +8,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -34,23 +32,6 @@ private val diskLock = Mutex()
 @Volatile private var legacyCacheMoved = false
 private val coverClient = OkHttpClient.Builder().followRedirects(false)
     .callTimeout(15, TimeUnit.SECONDS).build()
-
-private val imagePath = Regex("[A-Za-z0-9_-]+[.](png|jpe?g|webp)")
-private val reeTalkPath = Regex("/reetalk/[a-z]{2}/[0-9]{2}/[0-9]{2,6}[.](png|jpe?g|webp)")
-private val artistPath = Regex("/artists/[a-z0-9-]+[.](png|jpe?g|webp)")
-// Song catalog: /songs/<lang>/<artist NN>.jpg for the artist photo, /songs/<lang>/<artist>/<song NN>.png for covers.
-private val songPath = Regex("/songs/[a-z]{2}/[0-9]{2}(/[0-9]{2}){1,2}[.](png|jpe?g|webp)")
-
-private fun allowedCoverUrl(link: String): HttpUrl? {
-    val url = link.toHttpUrlOrNull() ?: return null
-    val allowed = url.host == "raw.githubusercontent.com" ||
-        // Reedance CDN: ReeTalk topic/season/dialogue covers, song covers and artist profile images.
-        (url.host == "dl.reedance.ir" && (url.encodedPath.matches(reeTalkPath) || url.encodedPath.matches(artistPath) ||
-            url.encodedPath.matches(songPath)))
-    if(!url.isHttps || !allowed || url.port != 443 ||
-        url.username.isNotEmpty() || url.password.isNotEmpty() || url.query != null || url.fragment != null) return null
-    return url
-}
 
 /** Already-decoded image for [link], if any; lets a tile draw its image on the first frame. */
 internal fun cachedRemoteCover(link: String): Bitmap? =
@@ -80,19 +61,19 @@ internal suspend fun remoteCover(context: Context, link: String): Bitmap? {
                         remoteCovers.put(key, bitmap)
                         return@withLock bitmap
                     }
-                    val bytes = try {
-                        coverClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                            val body = response.body ?: return@use null
-                            if(!response.isSuccessful || body.contentLength() > coverByteLimit) return@use null
-                            val source = body.source()
-                            if(source.request(coverByteLimit + 1)) return@use null
-                            source.readByteArray()
-                        }
-                    } catch(_: IOException) { null } ?: return@withLock null
-                    decodeRemoteCover(bytes)?.also { bitmap ->
+                    // A missing link was checked recently: do not probe the CDN again on every screen.
+                    missingCovers[key]?.let { if(System.currentTimeMillis() - it < missingRetryMs) return@withLock null }
+                    for(candidate in coverUrlCandidates(key)) {
+                        val bytes = downloadCover(candidate) ?: continue
+                        // Whatever the extension says, the bytes decide the format; undecodable files try the next link.
+                        val bitmap = decodeRemoteCover(bytes) ?: continue
+                        missingCovers.remove(key)
                         remoteCovers.put(key, bitmap)
                         diskLock.withLock { cacheCover(dir, file, bytes) }
+                        return@withLock bitmap
                     }
+                    missingCovers[key] = System.currentTimeMillis()
+                    null
                 }
             }
         } finally {
@@ -100,6 +81,20 @@ internal suspend fun remoteCover(context: Context, link: String): Bitmap? {
         }
     }
 }
+
+private val missingCovers = ConcurrentHashMap<String, Long>()
+private const val missingRetryMs = 5 * 60 * 1000L
+
+private fun downloadCover(link: String): ByteArray? = try {
+    val url = allowedCoverUrl(link) ?: throw IOException("not allowed")
+    coverClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
+        val body = response.body ?: return@use null
+        if(!response.isSuccessful || body.contentLength() > coverByteLimit) return@use null
+        val source = body.source()
+        if(source.request(coverByteLimit + 1)) return@use null
+        source.readByteArray()
+    }
+} catch(_: IOException) { null }
 
 private fun artworkDir(context: Context): File {
     val dir = File(context.noBackupFilesDir, "remote-artwork")

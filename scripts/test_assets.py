@@ -2,6 +2,7 @@
 import hashlib
 import json
 import pathlib
+import re
 import unittest
 import wave
 import zipfile
@@ -294,7 +295,7 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('midnight-avenue', text)
 
     def test_selena_gomez_manifest_ships_in_project_and_matches_catalog(self):
-        # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.(png|rdpack).
+        # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.<image ext> and NN.rdpack.
         for number, song in [(1, 'selena-gomez-a-year-without-rain'), (2, 'selena-gomez-come-get-it'), (3, 'selena-gomez-it-ain-t-me-with-selena-gomez'), (4, 'selena-gomez-kill-em-with-kindness'), (5, 'selena-gomez-let-me-get-me')]:
             with self.subTest(song=song):
                 self.check_bundled_selena_song(song, number)
@@ -320,7 +321,8 @@ class AssetTests(unittest.TestCase):
         artists = load(ASSETS / 'main/assets/artists.json')['artists']
         self.assertIn(entry['artist'], [artist['name'] for artist in artists])
         base = 'https://dl.reedance.ir/songs/en/01/%02d/%02d' % (number, number)
-        self.assertEqual(base + '.png', entry['coverUrl'])
+        # The cover may be any image format; only the path (without extension) is fixed.
+        self.assertRegex(entry['coverUrl'], '^' + re.escape(base) + r'[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)$')
         source = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs'][song]
         self.assertEqual(('packs/%s/latest.json' % song, 'en', base + '.rdpack'),
                          (source['manifestAsset'], source['language'], source['packageUrl']))
@@ -668,6 +670,17 @@ class AssetTests(unittest.TestCase):
                       'evenlySpread(usable, limit)', 'internal fun mixPracticeQuestions(']:
             self.assertIn(token, domain)
         self.assertNotIn('index % 3 == 1', domain)
+
+    def test_cover_links_accept_any_image_format_and_fall_back_on_the_cdn(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        urls = (ui / 'CoverUrls.kt').read_text()
+        self.assertIn('private const val ext = "[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)"', urls)
+        self.assertIn('internal fun coverUrlCandidates(link: String): List<String>', urls)
+        self.assertNotIn('[.](png|jpe?g|webp)', urls)
+        remote = (ui / 'RemoteCover.kt').read_text()
+        for token in ['for(candidate in coverUrlCandidates(key))', 'val bitmap = decodeRemoteCover(bytes) ?: continue',
+                      'missingCovers[key] = System.currentTimeMillis()']:
+            self.assertIn(token, remote)
 
     def test_mixed_persian_english_lines_lay_out_by_their_own_text(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
