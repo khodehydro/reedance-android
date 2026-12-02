@@ -312,6 +312,11 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(64, len(b64(envelope['signature'])))
         entry = next(s for s in load(ASSETS / 'main/assets/catalog_preview.json') if s['id'] == song)
         self.assertEqual(('Selena Gomez', 'en'), (entry['artist'], entry['language']))
+        # The download screen's content counts come from the catalog entry (taken from the song's draft).
+        for key in ['vocabularyCount', 'grammarCount', 'idiomCount', 'sentenceCount', 'questionCount']:
+            self.assertIsInstance(entry[key], int)
+            self.assertGreater(entry[key], 0)
+        self.assertIs(True, entry['hasStory'])
         artists = load(ASSETS / 'main/assets/artists.json')['artists']
         self.assertIn(entry['artist'], [artist['name'] for artist in artists])
         base = 'https://dl.reedance.ir/songs/en/01/%02d/%02d' % (number, number)

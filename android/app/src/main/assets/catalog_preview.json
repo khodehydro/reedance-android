@@ -32,6 +32,12 @@
     "access": "free",
     "demo": false,
     "distributionRef": "selena-gomez-a-year-without-rain",
+    "vocabularyCount": 103,
+    "grammarCount": 27,
+    "idiomCount": 20,
+    "sentenceCount": 3,
+    "questionCount": 30,
+    "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/01/01.png"
   },
   {
@@ -44,6 +50,12 @@
     "access": "free",
     "demo": false,
     "distributionRef": "selena-gomez-come-get-it",
+    "vocabularyCount": 77,
+    "grammarCount": 25,
+    "idiomCount": 14,
+    "sentenceCount": 3,
+    "questionCount": 26,
+    "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/02/02.png"
   }
 ]
