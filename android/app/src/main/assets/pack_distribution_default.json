@@ -27,6 +27,11 @@
       "manifestAsset": "packs/selena-gomez-it-ain-t-me-with-selena-gomez/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/03/03.rdpack"
+    },
+    "selena-gomez-kill-em-with-kindness": {
+      "manifestAsset": "packs/selena-gomez-kill-em-with-kindness/latest.json",
+      "language": "en",
+      "packageUrl": "https://dl.reedance.ir/songs/en/01/04/04.rdpack"
     }
   }
 }

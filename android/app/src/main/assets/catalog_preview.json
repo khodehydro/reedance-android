@@ -75,5 +75,23 @@
     "questionCount": 22,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/03/03.png"
+  },
+  {
+    "id": "selena-gomez-kill-em-with-kindness",
+    "title": "Kill Em With Kindness",
+    "artist": "Selena Gomez",
+    "language": "en",
+    "duration": "",
+    "level": "B2",
+    "access": "free",
+    "demo": false,
+    "distributionRef": "selena-gomez-kill-em-with-kindness",
+    "vocabularyCount": 60,
+    "grammarCount": 22,
+    "idiomCount": 12,
+    "sentenceCount": 4,
+    "questionCount": 26,
+    "hasStory": true,
+    "coverUrl": "https://dl.reedance.ir/songs/en/01/04/04.png"
   }
 ]
