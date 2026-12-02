@@ -51,4 +51,10 @@ The song shows in the catalog right away; *Download* stays disabled until `packa
 then the package's size and SHA-256 against it before decrypting. Manifests signed with
 `sig-studio-embedded` (Studio QA key) only install in `debug`/`fastDemo` builds.
 
-Current entries: `selena-gomez-a-year-without-rain` (A Year Without Rain, v1) — package `https://dl.reedance.ir/songs/en/01/01/01.rdpack`, cover `…/songs/en/01/01/01.png`; Selena Gomez photo `…/songs/en/01/01.jpg`.
+Links follow `https://dl.reedance.ir/songs/<lang>/<artist NN>/<song NN>/<song NN>.(png|rdpack)`.
+Selena Gomez is artist `01` (photo `…/songs/en/01/01.jpg`). Current entries:
+
+| Song | songId | Version | Cover | Package |
+|---|---|---|---|---|
+| 01 A Year Without Rain | `selena-gomez-a-year-without-rain` | v1 | `…/songs/en/01/01/01.png` | `…/songs/en/01/01/01.rdpack` |
+| 02 Come & Get It | `selena-gomez-come-get-it` | v1 | `…/songs/en/01/02/02.png` | `…/songs/en/01/02/02.rdpack` |

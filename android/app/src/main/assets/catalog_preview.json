@@ -33,5 +33,17 @@
     "demo": false,
     "distributionRef": "selena-gomez-a-year-without-rain",
     "coverUrl": "https://dl.reedance.ir/songs/en/01/01/01.png"
+  },
+  {
+    "id": "selena-gomez-come-get-it",
+    "title": "Come & Get It",
+    "artist": "Selena Gomez",
+    "language": "en",
+    "duration": "",
+    "level": "B2",
+    "access": "free",
+    "demo": false,
+    "distributionRef": "selena-gomez-come-get-it",
+    "coverUrl": "https://dl.reedance.ir/songs/en/01/02/02.png"
   }
 ]

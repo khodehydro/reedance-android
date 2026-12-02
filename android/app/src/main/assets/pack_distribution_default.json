@@ -17,6 +17,11 @@
       "manifestAsset": "packs/selena-gomez-a-year-without-rain/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/01/01.rdpack"
+    },
+    "selena-gomez-come-get-it": {
+      "manifestAsset": "packs/selena-gomez-come-get-it/latest.json",
+      "language": "en",
+      "packageUrl": "https://dl.reedance.ir/songs/en/01/02/02.rdpack"
     }
   }
 }
