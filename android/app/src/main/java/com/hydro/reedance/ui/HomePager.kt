@@ -79,13 +79,13 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             }
         }
     }
-    LaunchedEffect(pager, active, dragging, reducedMotion, lifecycle) {
+    LaunchedEffect(pager, active, dragging, reducedMotion, lifecycle, pages.size) {
         if(!active || dragging || reducedMotion || pages.size < 2) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while(isActive) {
                 delay(5_000)
                 if(!pager.isScrollInProgress) {
-                    pager.animateScrollToPage((pager.currentPage + 1) % pages.size)
+                    pager.animateScrollToPage((pager.currentPage + 1) % pager.pageCount.coerceAtLeast(1))
                 }
             }
         }
@@ -96,8 +96,9 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             // The supplied banners are 4:5; matching it shows the whole artwork without cropping.
             val bannerHeight = (maxWidth * 5f / 4f).coerceAtMost(500.dp)
             HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight),
-                pageSpacing = 12.dp, key = { pages[it].id }) { page ->
-                val banner = pages[page]
+                pageSpacing = 12.dp, key = { pages.getOrNull(it)?.id ?: "page-$it" }) { page ->
+                // The page count can briefly lag behind the list when the ReeTalk banner appears or disappears.
+                val banner = pages.getOrNull(page) ?: return@HorizontalPager
                 val label = tr(banner.fa, banner.en) // tr() is composable: resolve it outside the semantics block.
                 Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
                     shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
