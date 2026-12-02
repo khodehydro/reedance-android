@@ -41,7 +41,10 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
             if(directTestEntry.has("url")) song.addProperty("directTestPack", true)
             val actualId = distribution.obj("catalogBindings").s(song.s("distributionRef"))
             val distributionId = actualId.ifEmpty { song.s("id") }
-            if(distribution.obj("songs").obj(distributionId).has("manifestUrl") || directTestEntry.has("url")) {
+            val source = distribution.obj("songs").obj(distributionId)
+            // An in-APK manifest is downloadable only once its package link is configured.
+            val bundledManifestReady = source.has("manifestAsset") && source.s("packageUrl").isNotBlank()
+            if(source.has("manifestUrl") || bundledManifestReady || directTestEntry.has("url")) {
                 song.addProperty("remotePackReady", true)
             }
             if(actualId.isNotEmpty()) song.addProperty("id", actualId)

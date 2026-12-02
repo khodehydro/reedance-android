@@ -11,6 +11,10 @@
     "leke": {
       "manifestUrl": "https://raw.githubusercontent.com/khodehydro/Drop/main/leke/latest.json",
       "language": "tr"
+    },
+    "selena-gomez-a-year-without-rain": {
+      "manifestAsset": "packs/selena-gomez-a-year-without-rain/latest.json",
+      "language": "en"
     }
   }
 }

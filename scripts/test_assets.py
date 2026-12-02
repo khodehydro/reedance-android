@@ -272,9 +272,16 @@ class AssetTests(unittest.TestCase):
     def test_no_demo_or_mock_catalog_ships_in_any_app_variant(self):
         catalog = load(ASSETS / 'main/assets/catalog_preview.json')
         distribution = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs']
-        self.assertEqual({'gulum-2', 'leke'}, {song['id'] for song in catalog})
+        self.assertEqual({'gulum-2', 'leke', 'selena-gomez-a-year-without-rain'}, {song['id'] for song in catalog})
         self.assertTrue(all(not song.get('demo') and not song.get('bundledPack') for song in catalog))
-        self.assertTrue(all(distribution[song['id']]['manifestUrl'].startswith('https://') for song in catalog))
+        for song in catalog:
+            source = distribution[song['id']]
+            if 'manifestAsset' in source:
+                self.assertEqual('packs/%s/latest.json' % song['id'], source['manifestAsset'])
+                self.assertTrue((ASSETS / 'main/assets' / source['manifestAsset']).is_file())
+                self.assertTrue(source.get('packageUrl', 'https://').startswith('https://'))
+            else:
+                self.assertTrue(source['manifestUrl'].startswith('https://'))
         self.assertTrue(next(song for song in catalog if song['id'] == 'leke')['coverUrl'].startswith('https://'))
         for variant in ['main', 'debug', 'release']:
             assets = ASSETS / variant / 'assets'
@@ -285,6 +292,23 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('installDemo', text)
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
+
+    def test_selena_gomez_manifest_ships_in_project_and_matches_catalog(self):
+        song = 'selena-gomez-a-year-without-rain'
+        root = ASSETS / 'main/assets/packs' / song
+        envelope = load(root / 'latest.json')
+        self.assertEqual('sig-studio-embedded', envelope['signatureKeyId'])
+        payload = json.loads(b64(envelope['payload']))
+        spec = payload['package']
+        self.assertEqual((payload['songId'], payload['targetLanguage'], payload['contentVersionCode']), (song, 'en', 1))
+        self.assertEqual('v%06d-%s.rdpack' % (payload['contentVersionCode'], spec['sha256']), spec['fileName'])
+        self.assertEqual('enc-main', spec['encryptionKeyId'])
+        self.assertEqual((root / 'latest.json').read_bytes(), (root / 'manifests' / spec['fileName'].replace('.rdpack', '.json')).read_bytes())
+        self.assertEqual(64, len(b64(envelope['signature'])))
+        entry = next(s for s in load(ASSETS / 'main/assets/catalog_preview.json') if s['id'] == song)
+        self.assertEqual(('Selena Gomez', 'en'), (entry['artist'], entry['language']))
+        artists = load(ASSETS / 'main/assets/artists.json')['artists']
+        self.assertIn(entry['artist'], [artist['name'] for artist in artists])
 
     def test_item_bookmarks_are_icon_only_at_trailing_edge_and_lyric_pause_is_scoped(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

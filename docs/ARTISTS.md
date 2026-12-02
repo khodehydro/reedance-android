@@ -29,3 +29,25 @@ Other URLs are ignored and the placeholder is shown.
 and decoded copies in memory. Song covers, artist photos and ReeTalk topic/season/dialogue
 covers all use it, so revisiting screens or restarting the app uses no data for images already
 seen. The cache is keyed by URL: to replace an image, publish it under a new file name.
+
+## Songs with an in-project manifest
+
+A Studio export's signed `latest.json` (plus its versioned copy) can ship inside the APK:
+
+```
+android/app/src/main/assets/packs/<songId>/latest.json
+android/app/src/main/assets/packs/<songId>/manifests/vNNNNNN-<sha256>.json
+```
+
+and be referenced from `pack_distribution_default.json`:
+
+```json
+"<songId>": { "manifestAsset": "packs/<songId>/latest.json", "language": "en", "packageUrl": "https://…/vNNNNNN-<sha256>.rdpack" }
+```
+
+The song shows in the catalog right away; *Download* stays disabled until `packageUrl` is set
+(its host must also be listed in `allowedHosts`). The installer verifies the manifest signature,
+then the package's size and SHA-256 against it before decrypting. Manifests signed with
+`sig-studio-embedded` (Studio QA key) only install in `debug`/`fastDemo` builds.
+
+Current entries: `selena-gomez-a-year-without-rain` (A Year Without Rain, v1, package link pending).

@@ -21,5 +21,16 @@
     "demo": false,
     "distributionRef": "leke",
     "coverUrl": "https://raw.githubusercontent.com/khodehydro/Drop/main/leke/https___images.genius.com_11ba36fde6b0717ae327a0b64df67310.1000x1000x1.png"
+  },
+  {
+    "id": "selena-gomez-a-year-without-rain",
+    "title": "A Year Without Rain",
+    "artist": "Selena Gomez",
+    "language": "en",
+    "duration": "",
+    "level": "B2",
+    "access": "free",
+    "demo": false,
+    "distributionRef": "selena-gomez-a-year-without-rain"
   }
 ]

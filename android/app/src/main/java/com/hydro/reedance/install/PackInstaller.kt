@@ -154,10 +154,14 @@ class PackInstaller(private val context: Context) {
         recoverLocked()
         val config = config()
         val source = config.obj("songs").obj(song)
-        if(!source.has("manifestUrl")) {
+        // A signed latest.json may ship inside the APK (assets/packs/<song>/latest.json); the
+        // package then comes from the configured packageUrl and is checked against that manifest.
+        val manifestAsset = source.s("manifestAsset")
+        if(!source.has("manifestUrl") && manifestAsset.isEmpty()) {
             directTestEntry(song)?.let { return@withContext installDirectTestPack(song, it, progress) }
         }
-        require(source.has("manifestUrl")) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
+        require(source.has("manifestUrl") || manifestAsset.isNotEmpty()) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
+        require(manifestAsset.isEmpty() || manifestAsset == "packs/$song/latest.json") { "Invalid bundled manifest path" }
         val language = source.s("language"); require(language in listOf("en", "es", "ko", "tr"))
         val hosts = config.strings("allowedHosts").toSet()
         val studio = studioDebugConfig()
@@ -176,7 +180,11 @@ class PackInstaller(private val context: Context) {
         try {
             val manifest = File(stage, "latest.json")
             progress("manifest", 0, 0)
-            download(source.s("manifestUrl"), manifest, 32768, hosts) { _, _ -> }
+            if(manifestAsset.isNotEmpty()) {
+                val bytes = context.assets.open(manifestAsset).use { it.readBytes() }
+                require(bytes.size <= 32768) { "Manifest is too large" }
+                manifest.writeBytes(bytes)
+            } else download(source.s("manifestUrl"), manifest, 32768, hosts) { _, _ -> }
             val seen = dao.seen(song)
             val envelope = manifest.readBytes()
             val payload = PackVerifier.manifest(envelope, publicKeys, song, language, seen?.highestVersionCode?.toLong() ?: 0, seen?.packageSha256 ?: "")
@@ -184,7 +192,10 @@ class PackInstaller(private val context: Context) {
             // Persist highest authenticated observation even if the subsequent transfer fails.
             dao.saveSeen(SeenManifest(song, payload.n("contentVersionCode").toInt(), spec.s("sha256")))
             require(spec.s("encryptionKeyId") == "enc-main") { "Re-export legacy pack with the new Studio" }
-            val url = source.s("manifestUrl").toHttpUrl().resolve(spec.s("fileName")) ?: error("Invalid package URL")
+            val url = if(manifestAsset.isNotEmpty()) {
+                source.s("packageUrl").takeIf { it.isNotBlank() }?.toHttpUrl()
+                    ?: error("لینک پکیج این آهنگ هنوز تنظیم نشده / Package link not configured yet")
+            } else source.s("manifestUrl").toHttpUrl().resolve(spec.s("fileName")) ?: error("Invalid package URL")
             val pack = File(stage, "download.part")
             require(root.usableSpace > spec.n("sizeBytes") * 3 + 32L * 1024 * 1024) { "فضای خالی کافی نیست / Insufficient storage" }
             progress("download", 0, spec.n("sizeBytes"))
