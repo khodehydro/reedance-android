@@ -15,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -92,18 +94,16 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
     }
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // The supplied banners are 4:5; matching it shows the whole artwork without cropping.
-            val bannerHeight = (maxWidth * 5f / 4f).coerceAtMost(500.dp)
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight),
-                pageSpacing = 12.dp, key = { pages.getOrNull(it)?.id ?: "page-$it" }) { page ->
-                // The page count can briefly lag behind the list when the ReeTalk banner appears or disappears.
-                val banner = pages.getOrNull(page) ?: return@HorizontalPager
-                val label = tr(banner.fa, banner.en) // tr() is composable: resolve it outside the semantics block.
-                Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
-                    shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
-                    DialogueCover(banner.artwork, Modifier.fillMaxSize())
-                }
+        // The supplied banners are 4:5: full width, height = width × 5/4 (at most 500dp), so the whole
+        // artwork shows uncropped. A layout modifier sizes it without BoxWithConstraints' subcomposition.
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().bannerSize(),
+            pageSpacing = 12.dp, key = { pages.getOrNull(it)?.id ?: "page-$it" }) { page ->
+            // The page count can briefly lag behind the list when the ReeTalk banner appears or disappears.
+            val banner = pages.getOrNull(page) ?: return@HorizontalPager
+            val label = tr(banner.fa, banner.en) // tr() is composable: resolve it outside the semantics block.
+            Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
+                shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
+                DialogueCover(banner.artwork, Modifier.fillMaxSize())
             }
         }
         if(pages.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
@@ -114,4 +114,12 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             }
         }
     }
+}
+
+/** Width from the parent; height = width × 5/4, capped at 500dp (the banners are 4:5). */
+private fun Modifier.bannerSize(): Modifier = layout { measurable, constraints ->
+    val width = if(constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+    val height = minOf(width * 5 / 4, 500.dp.roundToPx()).coerceIn(constraints.minHeight, constraints.maxHeight)
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(width, height) { placeable.place(0, 0) }
 }

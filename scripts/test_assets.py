@@ -533,7 +533,7 @@ class AssetTests(unittest.TestCase):
         pager = (ui / 'HomePager.kt').read_text()
         for token in ['fun HomePager(openSongs: () -> Unit, openReeTalk: (() -> Unit)?)',
                       'HomeBanner("songs", R.drawable.home_banner_songs', 'HomeBanner("reetalk", R.drawable.home_banner_reetalk',
-                      'val bannerHeight = (maxWidth * 5f / 4f).coerceAtMost(500.dp)', 'Surface(onClick = banner.open']:
+                      'minOf(width * 5 / 4, 500.dp.roundToPx())', 'Surface(onClick = banner.open']:
             self.assertIn(token, pager)
         catalog = (ui / 'Catalog.kt').read_text()
         self.assertIn('val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }', catalog)
