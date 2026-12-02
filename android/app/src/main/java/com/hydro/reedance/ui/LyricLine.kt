@@ -55,7 +55,7 @@ import java.util.Locale
                         }
                     }
                     if(mode == 1) CompositionLocalProvider(LocalLayoutDirection provides interfaceDirection) {
-                        Text(line.tr("translation", fa), Modifier.fillMaxWidth(), style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), textAlign = if(single) TextAlign.Center else if(fa) TextAlign.Right else TextAlign.Left)
+                        Text(com.hydro.reedance.domain.BidiText.anchorLatin(line.tr("translation", fa)), Modifier.fillMaxWidth(), style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), textAlign = if(single) TextAlign.Center else if(fa) TextAlign.Right else TextAlign.Left)
                     }
                 }
             }

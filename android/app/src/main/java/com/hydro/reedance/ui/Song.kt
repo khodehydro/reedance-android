@@ -288,9 +288,10 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val lesson by model.lesson.collectAsStateWithLifecycle()
     val saved = bookmarks.any { it.songId == lesson?.s("songId") && it.itemType == type && it.itemId == id }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        if(share != null) PressIconButton(share) {
-            AppIcon(UiIcons.Share, tr("اشتراک‌گذاری کارت", "Share card"))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically) {
+        if(share != null) RoundCardButton(share) {
+            AppIcon(UiIcons.Share, tr("اشتراک‌گذاری کارت", "Share card"), Modifier.size(20.dp))
         }
         ItemBookmarkButton(saved, { model.toggleBookmark(type, id) })
     }

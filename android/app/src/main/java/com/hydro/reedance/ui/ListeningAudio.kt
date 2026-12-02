@@ -171,24 +171,15 @@ internal object ClipPlaybackOwner {
  */
 @Composable internal fun CompactClipButton(playing: Boolean, label: String, enabled: Boolean,
     tonal: Boolean = false, failed: Boolean = false, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val container = when {
-        !tonal -> Color.White.copy(alpha = .2f)
-        failed -> colors.errorContainer
-        else -> colors.secondaryContainer
-    }
-    val content = when {
-        !tonal -> Color.White
-        failed -> colors.onErrorContainer
-        else -> colors.onSecondaryContainer
-    }
-    PressFilledIconButton(onClick, Modifier.size(44.dp), enabled = enabled,
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = container,
-            contentColor = content, disabledContainerColor = container.copy(alpha = container.alpha * .5f),
-            disabledContentColor = content.copy(alpha = .5f))) {
+    val icon: @Composable () -> Unit = {
         AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.VolumeFilled,
             if(playing) tr("توقف صدا", "Stop audio") else label, Modifier.size(20.dp))
     }
+    if(tonal) { RoundCardButton(onClick, enabled = enabled, failed = failed, content = icon); return }
+    PressFilledIconButton(onClick, Modifier.size(44.dp), enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.White.copy(alpha = .2f),
+            contentColor = Color.White, disabledContainerColor = Color.White.copy(alpha = .1f),
+            disabledContentColor = Color.White.copy(alpha = .5f)), content = icon)
 }
 
 @Composable internal fun ClipPlaybackError() {

@@ -314,7 +314,7 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         song = (ui / 'Song.kt').read_text()
         action = song.split('@Composable fun SaveAction')[1].split('@Composable private fun PlayerPanel')[0]
-        self.assertIn('horizontalArrangement = Arrangement.End', action)
+        self.assertIn('horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)', action)
         self.assertIn('ItemBookmarkButton(saved', action)
         self.assertNotIn('Text(', action)
         self.assertIn('playing && active && activePlayback?.songId == songId', song)
@@ -519,11 +519,58 @@ class AssetTests(unittest.TestCase):
         self.assertIn('PhraseLearningContent(item)', song)
         self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)', song)
 
+    def test_card_share_and_bookmark_use_the_round_play_button_style(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        components = (ui / 'Components.kt').read_text()
+        for token in ['fun RoundCardButton(', 'modifier.size(44.dp)', 'colors.secondaryContainer', 'colors.onSecondaryContainer', 'colors.errorContainer']:
+            self.assertIn(token, components)
+        action = (ui / 'Song.kt').read_text().split('@Composable fun SaveAction')[1].split('@Composable private fun PlayerPanel')[0]
+        self.assertIn('if(share != null) RoundCardButton(share)', action)
+        bookmark = (ui / 'BookmarkMotion.kt').read_text().split('fun ItemBookmarkButton')[1]
+        self.assertIn('RoundCardButton(onClick, Modifier.semantics', bookmark)
+        self.assertIn('tint = MaterialTheme.colorScheme.onSecondaryContainer', bookmark)
+
+    def test_song_practice_progress_is_saved_and_resumed(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        domain = (ASSETS / 'main/java/com/hydro/reedance/domain/PracticeProgress.kt').read_text()
+        for token in ['data class PracticeProgress(val order: List<String>, val index: Int, val grades: List<SavedGrade>',
+                      'fun PracticeProgress.toJson()', 'fun practiceProgressFrom(', 'fun restorePracticeOrder(',
+                      'saved.order.toSet() == byId.keys', 'saved.grades.size == saved.index']:
+            self.assertIn(token, domain)
+        store = (ui / 'PracticeProgressStore.kt').read_text()
+        self.assertIn('getSharedPreferences("practice_progress", Context.MODE_PRIVATE)', store)
+        self.assertIn('prefs.edit().remove(key).apply()', store)
+        quiz = (ui / 'Quiz.kt').read_text()
+        for token in ['restorePracticeOrder((questions + prepareListeningQuestions(data)).shuffled(), store.load(key))',
+                      'initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }',
+                      'var index by remember { mutableIntStateOf(initial?.index ?: 0) }',
+                      'save(if(index >= questionCount) null else PracticeProgress(order, index,',
+                      'tr("شروع دوباره از سؤال اول", "Start over from the first question")']:
+            self.assertIn(token, quiz)
+        # Gym rounds are random and are not resumed.
+        gym = quiz.split('@Composable fun GymScreen')[1].split('@Composable private fun PracticeSession')[0]
+        self.assertNotIn('onProgress', gym)
+
+    def test_mixed_persian_english_lines_lay_out_by_their_own_text(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        bidi = (ASSETS / 'main/java/com/hydro/reedance/domain/BidiText.kt').read_text()
+        for token in ["const val LRM = '\\u200E'", 'private const val SENTENCE_END = "?!.…"', 'fun anchorLatin(line: String)',
+                      "c == '_' ->", 'strongAfter(line, end) == true']:
+            self.assertIn(token, bidi)
+        text = (ui / 'LearningText.kt').read_text()
+        self.assertIn('val line = if(rtl) BidiText.anchorLatin(raw) else raw', text)
+        self.assertIn('val paragraphs = remember(text) { bidiParagraphs(text) }', text)
+        self.assertNotIn('if(!LocalReeTalkTextAlignment.current) {\n        Text(text, width', text)
+        self.assertIn('Text(if(rtl) BidiText.anchorLatin(text) else text', text)
+        self.assertIn('if(LocalReeTalkTextAlignment.current || learningCellRtl(text))', (ui / 'Components.kt').read_text())
+        self.assertIn('BidiText.anchorLatin(line.tr("translation", fa))', (ui / 'LyricLine.kt').read_text())
+        self.assertIn('if(BidiText.hasRtl(meaning)) " ← " else " → "', (ui / 'Quiz.kt').read_text())
+
     def test_learning_card_audio_is_the_review_round_speaker(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         audio = (ui / 'ListeningAudio.kt').read_text()
         for token in ['tonal: Boolean = false, failed: Boolean = false, onClick: () -> Unit)',
-                      'colors.secondaryContainer', 'colors.errorContainer', 'Modifier.size(44.dp)',
+                      'RoundCardButton(onClick, enabled = enabled, failed = failed, content = icon)', 'Modifier.size(44.dp)',
                       'UiIcons.VolumeFilled', 'last = (last + 1) % clips.size',
                       'compact = compact || tonal, tonal = tonal']:
             self.assertIn(token, audio)

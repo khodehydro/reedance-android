@@ -47,7 +47,8 @@ import com.hydro.reedance.data.*
     if(subtitle.isNotEmpty()) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 } }
 @Composable fun Foreign(text: String, modifier: Modifier = Modifier, large: Boolean = false) {
-    if(LocalReeTalkTextAlignment.current) {
+    // Song-language text is LTR; a line that also carries Persian is laid out by its own text instead.
+    if(LocalReeTalkTextAlignment.current || learningCellRtl(text)) {
         PersianText(text, modifier, style = if(large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge)
         return
     }
@@ -236,6 +237,17 @@ internal val LocalDeckInteractive = staticCompositionLocalOf { true }
         audio?.invoke()
         Box(Modifier.weight(1f)) { actions() }
     }
+}
+
+/** The round tonal button shared by a card's play, share and bookmark actions. */
+@Composable internal fun RoundCardButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    failed: Boolean = false, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val container = if(failed) colors.errorContainer else colors.secondaryContainer
+    val foreground = if(failed) colors.onErrorContainer else colors.onSecondaryContainer
+    PressFilledIconButton(onClick, modifier.size(44.dp), enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = container, contentColor = foreground,
+            disabledContainerColor = container.copy(alpha = .5f), disabledContentColor = foreground.copy(alpha = .5f)), content = content)
 }
 
 /** [audio] (the round speaker) and [save] share the bottom row via [CardFooter]. */

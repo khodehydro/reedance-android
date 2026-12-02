@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.gson.*
@@ -30,7 +31,11 @@ private fun bilingualQuestion(q: JsonObject) = q.s("promptFa").isNotBlank() && q
 private fun formattedAnswer(q: JsonObject, answer: List<String>, fa: Boolean, extras: Map<String, String> = emptyMap()): String = when(q.s("type")) {
     "choice" -> q.a("options").find { it.s("id") == answer.firstOrNull() }?.let { it.s(if(fa) "fa" else "en").ifBlank { it.s("fa") } } ?: "—"
     "order" -> answer.joinToString(" ") { id -> q.a("chunks").find { it.s("id") == id }?.s("text") ?: extras[id] ?: "—" }
-    "match" -> q.a("pairs").mapIndexed { i, pair -> pair.s("text") + " → " + (q.a("pairs").find { it.s("id") == answer.getOrNull(i) }?.s(if(fa) "fa" else "en") ?: "—") }.joinToString("\n")
+    // In a Persian (RTL) line the arrow must point from the English word to its meaning: use ←.
+    "match" -> q.a("pairs").mapIndexed { i, pair ->
+        val meaning = q.a("pairs").find { it.s("id") == answer.getOrNull(i) }?.s(if(fa) "fa" else "en") ?: "—"
+        pair.s("text") + (if(BidiText.hasRtl(meaning)) " ← " else " → ") + meaning
+    }.joinToString("\n")
     else -> answer.joinToString(" ")
 }
 private fun correctAnswer(q: JsonObject): List<String> = when(q.s("type")) {
@@ -39,25 +44,32 @@ private fun correctAnswer(q: JsonObject): List<String> = when(q.s("type")) {
     "match" -> q.a("pairs").map { it.s("id") }
     else -> listOf(q.strings("accepted").firstOrNull() ?: "")
 }
-private data class QuizSessionData(val questions: List<GymQuestion>, val skipped: Int, val source: JsonObject)
+private data class QuizSessionData(val questions: List<GymQuestion>, val skipped: Int, val source: JsonObject,
+    val progress: PracticeProgress?, val progressKey: String)
 
 @Composable fun QuizScreen(model: AppModel, done: () -> Unit, openReview: () -> Unit) {
     val lesson by model.lesson.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val data = lesson?.takeIf { it.s("targetLanguage") == settings.targetLanguage }
     if(data == null) { Column(Modifier.padding(24.dp)) { Text(tr("ابتدا بستهٔ آهنگ را نصب کن.", "Install a song lesson first.")); PressTextButton(done) { Text(tr("بازگشت", "Back")) } }; return }
+    val context = LocalContext.current
+    val store = remember(context) { PracticeProgressStore(context) }
     val session by produceState<QuizSessionData?>(null, data) {
-        value = withContext(Dispatchers.Default) {
+        value = withContext(Dispatchers.IO) {
             val source = data.a("questions")
             val questions = preparePracticeQuestions(data)
-            QuizSessionData((questions + prepareListeningQuestions(data)).shuffled(), source.size - questions.size, data)
+            // Resume where the learner left this song's practice, in the same question order.
+            val key = PracticeProgressStore.songKey(data.s("songId"), data.s("targetLanguage"))
+            val (ordered, progress) = restorePracticeOrder((questions + prepareListeningQuestions(data)).shuffled(), store.load(key))
+            QuizSessionData(ordered, source.size - questions.size, data, progress, key)
         }
     }
     val prepared = session?.takeIf { it.source === data }
     if(prepared == null) { QuizLoading(); return }
     key(prepared) {
         PracticeSession(model, prepared.questions, prepared.skipped,
-            onGrade = { entry, answer, result -> model.record(entry.question, answer, result) }) {
+            onGrade = { entry, answer, result -> model.record(entry.question, answer, result) },
+            initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }) {
             Action(tr("بازگشت", "Back"), onClick = done)
             PressOutlinedButton(openReview) { Text(tr("مرور واژه‌ها در لایتنر", "Review words in Leitner")) }
         }
@@ -102,6 +114,8 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
 @Composable private fun PracticeSession(
     model: AppModel, entries: List<GymQuestion>, skipped: Int, gym: Boolean = false,
     onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit,
+    initial: PracticeProgress? = null,
+    onProgress: ((PracticeProgress?) -> Unit)? = null,
     finish: @Composable () -> Unit
 ) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
@@ -113,10 +127,16 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         return LessonAccess(paid, subscribed)
     }
     val questionCount = entries.size
-    var index by remember { mutableIntStateOf(0) }
-    var answer by remember(index) { mutableStateOf<List<String>>(emptyList()) }
-    var checked by remember(index) { mutableStateOf<Grade?>(null) }
-    val grades = remember { mutableStateListOf<Pair<List<String>, Grade>>() }
+    var index by remember { mutableIntStateOf(initial?.index ?: 0) }
+    // A restored answer that was already graded (but not yet continued) is shown as graded, not re-recorded.
+    val restored = initial?.pending
+    var answer by remember(index) { mutableStateOf(if(restored != null && index == initial?.index) restored.answer else emptyList()) }
+    var checked by remember(index) { mutableStateOf(if(restored != null && index == initial?.index) Grade(restored.correct, restored.missed) else null) }
+    val grades = remember {
+        mutableStateListOf<Pair<List<String>, Grade>>().apply {
+            initial?.grades?.forEach { add(it.answer to Grade(it.correct, it.missed)) }
+        }
+    }
     var busy by remember { mutableStateOf(false) }
     var saveFailed by remember(index) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -124,6 +144,15 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     // Like ReeTalk question cards: wording follows the app language, with a per-card Fa/En switch.
     val appPersian = LocalFa.current
     var languageOverride by remember(index, appPersian) { mutableStateOf<Boolean?>(null) }
+    val order = remember(entries) { entries.map { it.question.s("id") } }
+    val saveProgress by rememberUpdatedState(onProgress)
+    // Save after every graded answer and every step; a finished session is cleared so the next visit starts anew.
+    LaunchedEffect(index, checked) {
+        val save = saveProgress ?: return@LaunchedEffect
+        save(if(index >= questionCount) null else PracticeProgress(order, index,
+            grades.map { (given, grade) -> SavedGrade(given, grade.correct, grade.missed) },
+            checked?.let { SavedGrade(answer, it.correct, it.missed) }))
+    }
     // This effect is cancelled when leaving the screen or changing the question/session.
     LaunchedEffect(index, checked) {
         val result = checked ?: return@LaunchedEffect
@@ -212,6 +241,16 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                 }
             }
             QuestionProgress(questionIndex, questionCount, data.s("title").takeIf { gym })
+            // Saved song practice resumes automatically; this lets the learner start the round over.
+            if(onProgress != null && (questionIndex > 0 || checked != null)) {
+                PressTextButton({
+                    if(!busy) { grades.clear(); answer = emptyList(); checked = null; index = 0 }
+                }, enabled = !busy) {
+                    AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tr("شروع دوباره از سؤال اول", "Start over from the first question"))
+                }
+            }
             if(saveFailed) Text(tr("پاسخ ذخیره نشد؛ دوباره امتحان کن.", "Could not save your answer. Try again."), color = MaterialTheme.colorScheme.error)
             Deck(questionIndex) {
                 // English and Persian wording each align by their own direction, as in ReeTalk.
