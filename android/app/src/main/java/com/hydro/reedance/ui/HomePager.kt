@@ -47,16 +47,20 @@ internal fun currentPersianMonth(now: Long = System.currentTimeMillis()): Persia
     return PersianMonth(year, month, today, offset, days)
 }
 
-@Composable internal fun HomePager(topics: List<ReeTalkTopic>, openDialogues: (Int) -> Unit) {
-    val pages = remember(topics) {
-        topics.mapIndexedNotNull { index, category ->
-            val artwork = when(category.id) {
-                "introductions" -> R.drawable.reetalk_home_cafe
-                "travel-airports" -> R.drawable.reetalk_home_travel
-                else -> null
-            }
-            artwork?.let { index to it }
-        }
+/** One Home banner: artwork (4:5), its accessible label, and where a tap leads. */
+internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes val artwork: Int,
+    val fa: String, val en: String, val open: () -> Unit)
+
+/** Banner 1 opens the song list; banner 2 (shown when ReeTalk topics exist) opens the ReeTalk seasons list. */
+@Composable internal fun HomePager(openSongs: () -> Unit, openReeTalk: (() -> Unit)?) {
+    val songs by rememberUpdatedState(openSongs)
+    val reeTalk by rememberUpdatedState(openReeTalk)
+    val hasReeTalk = openReeTalk != null
+    val pages = remember(hasReeTalk) {
+        listOfNotNull(
+            HomeBanner("songs", R.drawable.home_banner_songs, "آهنگ‌ها", "Songs") { songs() },
+            if(hasReeTalk) HomeBanner("reetalk", R.drawable.home_banner_reetalk, "فصل‌های ری‌تاک", "ReeTalk seasons") { reeTalk?.invoke() } else null
+        )
     }
     if(pages.isEmpty()) return
     val pager = rememberPagerState { pages.size }
@@ -89,24 +93,14 @@ internal fun currentPersianMonth(now: Long = System.currentTimeMillis()): Persia
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val bannerHeight = (maxWidth / .84f).coerceAtMost(500.dp)
+            // The supplied banners are 4:5; matching it shows the whole artwork without cropping.
+            val bannerHeight = (maxWidth * 5f / 4f).coerceAtMost(500.dp)
             HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight),
-                pageSpacing = 12.dp, key = { pages[it].first }) { page ->
-                val (index, artwork) = pages[page]
-                val category = topics[index]
-                val title = tr(category.fa, category.en)
-                val label = if(category.premium) tr("$title، پریمیوم", "$title, Premium") else title
-                Surface(onClick = { openDialogues(index) }, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
+                pageSpacing = 12.dp, key = { pages[it].id }) { page ->
+                val banner = pages[page]
+                Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = tr(banner.fa, banner.en) },
                     shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
-                    Box {
-                        ReeTalkCatalogCover(category.coverUrl, Modifier.matchParentSize(), fallback = artwork)
-                        if(category.premium) Surface(Modifier.align(Alignment.BottomEnd).padding(14.dp).size(44.dp),
-                            shape = CircleShape, color = Color.Black.copy(alpha = .54f), contentColor = Color.White) {
-                            Box(contentAlignment = Alignment.Center) {
-                                AppIcon(UiIcons.CrownFilled, null, Modifier.size(20.dp))
-                            }
-                        }
-                    }
+                    DialogueCover(banner.artwork, Modifier.fillMaxSize())
                 }
             }
         }

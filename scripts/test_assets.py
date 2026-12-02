@@ -519,6 +519,26 @@ class AssetTests(unittest.TestCase):
         self.assertIn('PhraseLearningContent(item)', song)
         self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)', song)
 
+    def test_home_banners_open_songs_and_reetalk_seasons(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        res = ASSETS / 'main/res/drawable-nodpi'
+        for name in ['home_banner_songs', 'home_banner_reetalk']:
+            data = (res / (name + '.webp')).read_bytes()[:30]
+            # Lossy WebP (VP8): 14-bit width and height follow the frame tag and start code.
+            self.assertEqual(b'VP8 ', data[12:16])
+            width = int.from_bytes(data[26:28], 'little') & 0x3FFF
+            height = int.from_bytes(data[28:30], 'little') & 0x3FFF
+            self.assertAlmostEqual(width / height, 0.8, places=2)
+        self.assertFalse((res / 'reetalk_home_cafe.webp').exists())
+        pager = (ui / 'HomePager.kt').read_text()
+        for token in ['fun HomePager(openSongs: () -> Unit, openReeTalk: (() -> Unit)?)',
+                      'HomeBanner("songs", R.drawable.home_banner_songs', 'HomeBanner("reetalk", R.drawable.home_banner_reetalk',
+                      'val bannerHeight = (maxWidth * 5f / 4f).coerceAtMost(500.dp)', 'Surface(onClick = banner.open']:
+            self.assertIn(token, pager)
+        catalog = (ui / 'Catalog.kt').read_text()
+        self.assertIn('val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }', catalog)
+        self.assertIn('HomePager(openSongs, if(reeTalkTopics.isNotEmpty()) ({ openDialogues(-1) }) else null)', catalog)
+
     def test_card_share_and_bookmark_use_the_round_play_button_style(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         components = (ui / 'Components.kt').read_text()

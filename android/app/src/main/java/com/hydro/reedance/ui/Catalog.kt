@@ -91,14 +91,16 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 }
 @Composable internal fun CatalogScreen(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit,
     artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, explore: () -> Unit) {
-    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics) { key ->
+    // The song list is the Explore "Songs" tab, without an artist selected.
+    val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }
+    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics, openSongs) { key ->
         onArtist(key)
         explore()
     }
     else ExploreCatalogScreen(model, openSong, artistKey, onArtist, explorePager)
 }
 
-@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openArtist: (String) -> Unit) {
+@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
@@ -128,10 +130,13 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
                 HomeArtistStrip(homeArtists, openArtist)
             }
         }
-        if(home && reeTalkTopics.isNotEmpty()) {
-            item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.padding(top = 6.dp)) { HomePager(reeTalkTopics, openDialogues) }
+        if(home) item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+            // Banner 1 → song list; banner 2 → ReeTalk seasons (index -1 opens the topic list).
+            Box(Modifier.padding(top = 6.dp)) {
+                HomePager(openSongs, if(reeTalkTopics.isNotEmpty()) ({ openDialogues(-1) }) else null)
             }
+        }
+        if(home && reeTalkTopics.isNotEmpty()) {
             item(key = "dialogue-categories", span = { GridItemSpan(maxLineSpan) }) {
                 HomeDialogueCategories(reeTalkTopics, openDialogues)
             }
