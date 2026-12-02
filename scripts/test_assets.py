@@ -553,6 +553,27 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }', catalog)
         self.assertIn('HomePager(openSongs, if(reeTalkTopics.isNotEmpty()) ({ openDialogues(-1) }) else null)', catalog)
 
+    def test_story_reader_remembers_only_text_size_and_paper(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        prefs = (ui / 'StoryReaderPrefs.kt').read_text()
+        for token in ['getSharedPreferences("story_reader"', 'prefs.getInt(FONT, 1).coerceIn(0, 2)', 'prefs.getInt(PAPER, 0).coerceIn(0, 2)']:
+            self.assertIn(token, prefs)
+        story = (ui / 'SongStory.kt').read_text()
+        for token in ['mutableIntStateOf(readerPrefs.paperIndex)', 'mutableIntStateOf(readerPrefs.fontIndex)',
+                      'LaunchedEffect(fontIndex, paperIndex) { readerPrefs.save(fontIndex, paperIndex) }',
+                      'var meaningMode by rememberSaveable { mutableIntStateOf(0) }', 'var speedIndex by rememberSaveable { mutableIntStateOf(1) }']:
+            self.assertIn(token, story)
+
+    def test_welcome_starts_with_a_slide_to_start_capsule(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        setup = (ui / 'Setup.kt').read_text()
+        self.assertIn('SwipeToStart(tr("برای شروع بکشید", "Slide to start"), onComplete', setup)
+        self.assertNotIn('Text(tr("شروع", "Start")', setup)
+        swipe = (ui / 'SwipeToStart.kt').read_text()
+        for token in ['LocalLayoutDirection provides LayoutDirection.Ltr', '.draggable(dragState, Orientation.Horizontal',
+                      'drag >= maxOffset * .82f', 'onClick(label) { finish(); true }', 'SwipeChevrons(', 'if(completed) return']:
+            self.assertIn(token, swipe)
+
     def test_card_share_and_bookmark_use_the_round_play_button_style(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         components = (ui / 'Components.kt').read_text()

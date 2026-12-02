@@ -8,7 +8,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -88,14 +87,14 @@ private const val SplashTileFraction = 224f / 512f
                 }
             }
         }
-        // Start stays pinned to the bottom edge, above the navigation bar.
+        // The start capsule stays pinned to the bottom edge, above the navigation bar.
         Box(Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }.padding(top = 12.dp, bottom = 16.dp),
             contentAlignment = Alignment.Center) {
-            PressButton(onComplete, Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(min = 54.dp)
-                .revealWelcome(detailsAlpha), enabled = detailsAlpha > 0f, shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = blue)) {
-                Text(tr("شروع", "Start"), fontWeight = FontWeight.Bold)
-            }
+            // Drag the handle to the right to begin (chevrons in the capsule show the direction).
+            SwipeToStart(tr("برای شروع بکشید", "Slide to start"), onComplete,
+                Modifier.widthIn(max = 420.dp).fillMaxWidth().revealWelcome(detailsAlpha), enabled = detailsAlpha > 0f,
+                trackColor = Color.White.copy(alpha = .16f), fillColor = Color.White.copy(alpha = .24f),
+                thumbColor = Color.White, iconColor = blue, contentColor = Color.White)
         }
     }
 }

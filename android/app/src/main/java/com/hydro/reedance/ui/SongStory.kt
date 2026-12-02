@@ -75,11 +75,15 @@ import java.io.File
 
 @Composable private fun StoryReader(story: LessonStory, hasAudio: Boolean, audioFile: suspend () -> File?,
     pauseSong: () -> Unit, back: () -> Unit) {
-    var paperIndex by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    // Text size and paper colour persist across stories and restarts; everything else starts fresh.
+    val readerPrefs = remember(context) { StoryReaderPrefs(context) }
+    var paperIndex by rememberSaveable { mutableIntStateOf(readerPrefs.paperIndex) }
     var meaningMode by rememberSaveable { mutableIntStateOf(0) }
     val fa = LearningLanguage.persian
     val hasMeaning = story.pages.flatten().any { it.meaning(fa).isNotBlank() || it.words.isNotEmpty() }
-    var fontIndex by rememberSaveable { mutableIntStateOf(1) }
+    var fontIndex by rememberSaveable { mutableIntStateOf(readerPrefs.fontIndex) }
+    LaunchedEffect(fontIndex, paperIndex) { readerPrefs.save(fontIndex, paperIndex) }
     var speedIndex by rememberSaveable { mutableIntStateOf(1) }
     val speeds = listOf(.75f, 1f, 1.25f, 1.5f)
     val speed by rememberUpdatedState(speeds[speedIndex])
@@ -108,7 +112,6 @@ import java.io.File
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduced = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     SideEffect {
         // The paper draws edge-to-edge; only the content is inset below.
         (context as? Activity)?.window?.let { window ->
