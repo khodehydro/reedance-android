@@ -61,7 +61,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
         }
     }
     if(mark.itemType == "grammar" && item != null) {
-        LearningNote(item, fitTablesWhenPossible = true, headerAudio = audio, save = remove)
+        LearningNote(item, fitTablesWhenPossible = true, audio = audio, save = remove)
     } else Panel {
         when {
             mark.itemType == "song" -> {
@@ -89,9 +89,10 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
             mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.preview,
                 onRelatedWord = lesson?.let { source ->
                     { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
-                }, audio = audio)
-            mark.itemType in listOf("idioms", "sentences") -> PhraseLearningContent(item, audio = audio)
+                })
+            mark.itemType in listOf("idioms", "sentences") -> PhraseLearningContent(item)
         }
+        CardFooter(audio, remove)
         remove()
     }
 }

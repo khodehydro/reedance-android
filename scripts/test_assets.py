@@ -516,7 +516,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('WordLearningContent(word, showTables = !access.preview', song)
         self.assertIn('SongWordLearningSheet(model, lesson, word', song)
         self.assertIn('WordLearningContent(word, showTables = !access.preview', cards)
-        self.assertIn('PhraseLearningContent(item, audio = {', song)
+        self.assertIn('PhraseLearningContent(item)', song)
         self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)', song)
 
     def test_learning_card_audio_is_the_review_round_speaker(self):
@@ -527,18 +527,21 @@ class AssetTests(unittest.TestCase):
                       'UiIcons.VolumeFilled', 'last = (last + 1) % clips.size',
                       'compact = compact || tonal, tonal = tonal']:
             self.assertIn(token, audio)
+        # The speaker sits at the bottom of the card, facing the share/bookmark actions.
+        components = (ui / 'Components.kt').read_text()
+        self.assertIn('fun CardFooter(audio: (@Composable () -> Unit)?, actions: @Composable () -> Unit)', components)
+        self.assertIn('Box(Modifier.weight(1f)) { actions() }', components)
+        self.assertIn('if(audio != null || save != null) CardFooter(audio) { save?.invoke() }', components)
         cards = (ui / 'LearningCards.kt').read_text()
-        self.assertIn('audio: (@Composable () -> Unit)? = null', cards)
-        self.assertIn('SongCardAudio(model, lesson, word, "vocabulary", access, onUnlock, tonal = true)', cards)
-        self.assertIn('headerAudio()', (ui / 'Components.kt').read_text())
+        self.assertIn('CardFooter(source?.let { lesson -> { SongCardAudio(model, lesson, word, "vocabulary", access, onUnlock, tonal = true) } }) { save() }', cards)
         song = (ui / 'Song.kt').read_text()
         line = (ui / 'LineLearningSheet.kt').read_text()
         library = (ui / 'LibraryBookmarkCard.kt').read_text()
         for source in (song, line):
-            self.assertIn('LearningNote(note, headerAudio = { SongCardAudio(', source)
+            self.assertIn('LearningNote(note, audio = { SongCardAudio(', source)
             self.assertEqual(source.count('tonal = true'), 3)
-        self.assertIn('headerAudio = audio', library)
-        self.assertIn('PhraseLearningContent(item, audio = audio)', library)
+            self.assertEqual(source.count('CardFooter({ SongCardAudio('), 2)
+        self.assertIn('CardFooter(audio, remove)', library)
         reetalk = (ui / 'DialogueReader.kt').read_text()
         self.assertIn('CompactClipButton(playing >= 0, tr("شنیدن در مکالمه", "Hear it in the conversation"), true, tonal = true)', reetalk)
         self.assertNotIn('ClipButtons(clips.size, clips.indexOfFirst', reetalk)

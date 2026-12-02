@@ -575,20 +575,21 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
                     item(key = "word-table") { Panel { LearningTable(learning.wordTable, fitWhenPossible = true) } }
                     itemsIndexed(learning.words, key = { index, _ -> "word-$index" }) { index, word ->
                         Panel {
-                            WordLearningContent(word, audio = { DialogueCardAudio(demo, word, "$tab:$index", playingEvidence, playEvidence) })
+                            WordLearningContent(word)
+                            CardFooter({ DialogueCardAudio(demo, word, "$tab:$index", playingEvidence, playEvidence) }) {}
                         }
                     }
                 }
                 2 -> itemsIndexed(learning.grammar, key = { index, _ -> "grammar-$index" }) { index, note ->
                     LearningNote(note, fitTablesWhenPossible = true,
-                        headerAudio = { DialogueCardAudio(demo, note, "$tab:$index", playingEvidence, playEvidence) })
+                        audio = { DialogueCardAudio(demo, note, "$tab:$index", playingEvidence, playEvidence) })
                 }
                 3 -> {
                     item(key = "phrase-table") { Panel { LearningTable(learning.phraseTable, fitWhenPossible = true) } }
                     itemsIndexed(learning.phrases, key = { index, _ -> "phrase-$index" }) { index, phrase ->
                         Panel {
-                            PhraseLearningContent(phrase, audio = { DialogueCardAudio(demo, phrase, "$tab:$index", playingEvidence, playEvidence) })
-                            WrittenPronunciation(phrase)
+                            PhraseLearningContent(phrase); WrittenPronunciation(phrase)
+                            CardFooter({ DialogueCardAudio(demo, phrase, "$tab:$index", playingEvidence, playEvidence) }) {}
                         }
                     }
                 }
