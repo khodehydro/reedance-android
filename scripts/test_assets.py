@@ -464,7 +464,9 @@ class AssetTests(unittest.TestCase):
         for name in ['Song', 'Quiz', 'Starter', 'Components', 'LyricLine', 'Library', 'MatchBoard', 'PracticeChoices', 'SongLearningExtras']:
             source = (ui / (name + '.kt')).read_text()
             self.assertIn('val fa = LearningLanguage.persian', source)
-            self.assertNotIn('LocalFa.current', source)
+            # Song question wording follows the app language (with a Fa/En switch); meanings stay Persian.
+            if name not in ('Quiz', 'PracticeChoices'):
+                self.assertNotIn('LocalFa.current', source)
         self.assertIn('if(LocalFa.current) fa else en', (ui / 'Theme.kt').read_text())
         learning = (ASSETS / 'main/java/com/hydro/reedance/domain/Learning.kt').read_text()
         self.assertIn('meaningLanguage: String = LearningLanguage.meaningKey', learning)
@@ -480,10 +482,29 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LearningCell(cell.cell(fa)', components)
         self.assertIn('textDirection = TextDirection.Ltr, textAlign =', components)
         quiz = (ui / 'Quiz.kt').read_text()
-        self.assertIn('PersianText(q.tr("prompt", fa)', quiz)
-        self.assertIn('PersianText(q.tr("explanation", fa)', quiz)
+        self.assertIn('PersianText(q.questionText("prompt", wording)', quiz)
+        self.assertIn('q.questionText("explanation", if(q.s("type") == "match") fa else wording)', quiz)
         self.assertIn('"typing" -> PracticeTypingField(', quiz)
-        self.assertIn('PersianText((if(correct)', (ui / 'PracticeChoices.kt').read_text())
+        self.assertIn('PersianText(text, Modifier.weight(1f), color = foreground)', (ui / 'PracticeChoices.kt').read_text())
+
+    def test_song_question_cards_follow_app_language_with_reetalk_switch(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        quiz = (ui / 'Quiz.kt').read_text()
+        for token in ['val appPersian = LocalFa.current',
+                      'var languageOverride by remember(index, appPersian) { mutableStateOf<Boolean?>(null) }',
+                      'val wording = questionPersian(q, languageOverride ?: appPersian)',
+                      'if(bilingualQuestion(q)) QuestionLanguageSwitch(wording) { languageOverride = it }',
+                      'q.questionText("skill", wording)',
+                      'PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleLarge)',
+                      'PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording)',
+                      'CompositionLocalProvider(LocalReeTalkTextAlignment provides true)']:
+            self.assertIn(token, quiz)
+        # Grading and match/order meanings keep the Persian teaching language.
+        self.assertIn('grade(q, submitted, data.s("locale"), if(fa) "fa" else "en")', quiz)
+        choices = (ui / 'PracticeChoices.kt').read_text()
+        self.assertIn('persian: Boolean = LearningLanguage.persian', choices)
+        self.assertIn('option.s(if(fa) "fa" else "en").ifBlank { option.s("fa") }', choices)
+        self.assertIn('learningCellRtl(text)', choices)
 
     def test_learning_cards_have_theme_aware_sections_and_shared_word_sheet(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

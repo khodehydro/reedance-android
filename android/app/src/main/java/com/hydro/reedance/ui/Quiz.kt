@@ -17,8 +17,18 @@ import com.hydro.reedance.domain.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.*
 
+/** Question wording in the requested language, falling back to the other one when a lesson lacks it. */
+private fun JsonObject.questionText(key: String, persian: Boolean): String = tr(key, persian).ifBlank { tr(key, !persian) }
+/** Questions follow the app language unless the learner switches the card; meanings in match/order stay Persian. */
+private fun questionPersian(q: JsonObject, chosen: Boolean): Boolean = when {
+    q.s("promptFa").isNotBlank() && q.s("promptEn").isNotBlank() -> chosen
+    q.s("promptEn").isNotBlank() -> false
+    else -> true
+}
+private fun bilingualQuestion(q: JsonObject) = q.s("promptFa").isNotBlank() && q.s("promptEn").isNotBlank()
+
 private fun formattedAnswer(q: JsonObject, answer: List<String>, fa: Boolean, extras: Map<String, String> = emptyMap()): String = when(q.s("type")) {
-    "choice" -> q.a("options").find { it.s("id") == answer.firstOrNull() }?.s(if(fa) "fa" else "en") ?: "—"
+    "choice" -> q.a("options").find { it.s("id") == answer.firstOrNull() }?.let { it.s(if(fa) "fa" else "en").ifBlank { it.s("fa") } } ?: "—"
     "order" -> answer.joinToString(" ") { id -> q.a("chunks").find { it.s("id") == id }?.s("text") ?: extras[id] ?: "—" }
     "match" -> q.a("pairs").mapIndexed { i, pair -> pair.s("text") + " → " + (q.a("pairs").find { it.s("id") == answer.getOrNull(i) }?.s(if(fa) "fa" else "en") ?: "—") }.joinToString("\n")
     else -> answer.joinToString(" ")
@@ -111,6 +121,9 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     var saveFailed by remember(index) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val fa = LearningLanguage.persian
+    // Like ReeTalk question cards: wording follows the app language, with a per-card Fa/En switch.
+    val appPersian = LocalFa.current
+    var languageOverride by remember(index, appPersian) { mutableStateOf<Boolean?>(null) }
     // This effect is cancelled when leaving the screen or changing the question/session.
     LaunchedEffect(index, checked) {
         val result = checked ?: return@LaunchedEffect
@@ -140,11 +153,13 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                 val q = entry.question
                 val meaning = entry.listening?.originalForMeaning
                 val (userAnswer, g) = grades[gradeIndex]
+                val wording = questionPersian(q, appPersian)
+                val choiceLanguage = if(q.s("type") == "choice") wording else fa
                 Panel {
-                    PersianText(q.tr("prompt", fa), style = MaterialTheme.typography.titleMedium)
+                    PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleMedium)
                     Text(if(g.correct) tr("✓ درست", "✓ Correct") else tr("نیاز به مرور", "Needs review"))
                     Text(tr("پاسخ تو", "Your answer"), style = MaterialTheme.typography.labelMedium)
-                    val renderedAnswer = formattedAnswer(q, userAnswer, fa, entry.listening?.distractors.orEmpty())
+                    val renderedAnswer = formattedAnswer(q, userAnswer, choiceLanguage, entry.listening?.distractors.orEmpty())
                     if(meaning != null || q.s("type") in listOf("choice", "match")) PersianText(renderedAnswer)
                     else Foreign(renderedAnswer)
                     Text(tr("پاسخ درست", "Correct answer"), style = MaterialTheme.typography.labelMedium)
@@ -153,9 +168,9 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                         Foreign(meaning)
                         PersianText(formattedAnswer(q, correctAnswer(q), fa))
                     }
-                    else if(q.s("type") == "choice") PersianText(formattedAnswer(q, correctAnswer(q), fa))
+                    else if(q.s("type") == "choice") PersianText(formattedAnswer(q, correctAnswer(q), choiceLanguage))
                     else Foreign(formattedAnswer(q, correctAnswer(q), fa))
-                    q.tr("explanation", fa).takeIf { it.isNotBlank() }?.let { PersianText(it) }
+                    q.questionText("explanation", if(q.s("type") == "match") fa else wording).takeIf { it.isNotBlank() }?.let { PersianText(it) }
                     if(entry.listening == null) {
                         SongCardAudio(model, entry.source, q, "questions", audioAccess(entry), { subscriptionInfo = true })
                     }
@@ -173,6 +188,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             val data = entry.source
             val clip = entry.listening
             val meaning = clip?.originalForMeaning
+            val wording = questionPersian(q, languageOverride ?: appPersian)
             val optionOrder = remember(index, entry) {
                 val options = practiceOptionOrder(q)
                 if (clip == null) options else (options + clip.distractors.keys).shuffled()
@@ -198,18 +214,25 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             QuestionProgress(questionIndex, questionCount, data.s("title").takeIf { gym })
             if(saveFailed) Text(tr("پاسخ ذخیره نشد؛ دوباره امتحان کن.", "Could not save your answer. Try again."), color = MaterialTheme.colorScheme.error)
             Deck(questionIndex) {
+                // English and Persian wording each align by their own direction, as in ReeTalk.
+                CompositionLocalProvider(LocalReeTalkTextAlignment provides true) {
                 Panel {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        q.tr("skill", fa).takeIf { it.isNotBlank() }?.let { skill ->
-                            Surface(shape = InsetControlShape, color = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = MaterialTheme.colorScheme.primary) {
-                                Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
-                                    PersianText(skill, style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary, fillWidth = false)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                q.questionText("skill", wording).takeIf { it.isNotBlank() }?.let { skill ->
+                                    Surface(shape = InsetControlShape, color = MaterialTheme.colorScheme.surfaceContainer,
+                                        contentColor = MaterialTheme.colorScheme.primary) {
+                                        Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
+                                            PersianText(skill, style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary, fillWidth = false)
+                                        }
+                                    }
                                 }
                             }
+                            if(bilingualQuestion(q)) QuestionLanguageSwitch(wording) { languageOverride = it }
                         }
-                        PersianText(q.tr("prompt", fa), style = MaterialTheme.typography.headlineSmall)
+                        PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleLarge)
                     }
                     val access = audioAccess(entry)
                     if (clip != null && index == questionIndex && checked == null && !busy) {
@@ -228,7 +251,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                     }
                     SettingsDivider()
                     when(q.s("type")) {
-                        "choice" -> PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy) { submit(listOf(it)) }
+                        "choice" -> PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording) { submit(listOf(it)) }
                         "typing" -> PracticeTypingField(answer.firstOrNull().orEmpty(), checked == null && !busy) { answer = listOf(it) }
                         "order" -> SentenceOrder(q, optionOrder, answer, checked, busy,
                             distractors = clip?.distractors.orEmpty(), persianAnswer = meaning != null) { answer = it }
@@ -241,7 +264,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                         }
                     } else {
                         QuestionFeedback(checked!!.correct)
-                        q.tr("explanation", fa).takeIf { it.isNotBlank() }?.let { PersianText(it) }
+                        q.questionText("explanation", if(q.s("type") == "match") fa else wording).takeIf { it.isNotBlank() }?.let { PersianText(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         if(q.s("type") == "match" && !checked!!.correct) {
                             Text(tr("پاسخ صحیح", "Correct matches"), style = MaterialTheme.typography.titleMedium)
                             MatchBoard(q, correctAnswer(q), true, false, onAnswer = {}, solution = true, meaningIds = optionOrder)
@@ -261,6 +284,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                             }
                         }
                     }
+                }
                 }
             }
         }
