@@ -619,6 +619,16 @@ class AssetTests(unittest.TestCase):
         self.assertIn('((frameNanos - sampleNanos) / 1_000_000f).coerceAtMost(550f)', seek)
         self.assertIn('interpolate = dragging == null', (src / 'ui/Song.kt').read_text())
 
+    def test_lyric_auto_scroll_glides_one_step_per_line(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        song = (ui / 'Song.kt').read_text()
+        for token in ['lyricScrollDelta(item.offset, layout.viewportStartOffset, layout.viewportEndOffset)',
+                      'scroll.animateScrollBy(delta, tween(lyricScrollDurationMs(lineDuration), easing = FastOutSlowInEasing))',
+                      'LaunchedEffect(songId, currentListIndex, reducedMotion)', 'if(userDragging) return@LaunchedEffect']:
+            self.assertIn(token, song)
+        self.assertNotIn('else scroll.animateScrollToItem(index)', song)
+        self.assertIn('internal const val LyricAnchorFraction = .32f', (ui / 'LyricAutoScroll.kt').read_text())
+
     def test_card_share_and_bookmark_use_the_round_play_button_style(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         components = (ui / 'Components.kt').read_text()

@@ -1,7 +1,10 @@
 package com.hydro.reedance.ui
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import com.hydro.reedance.SongShortcut
@@ -87,15 +90,26 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val draggingLyrics by scroll.interactionSource.collectIsDraggedAsState()
     val followLyrics = available && tab == 0 && !singleLyric && autoScroll && playing && activePlayback?.songId == songId
     val currentListIndex = if(followLyrics) visibleLyricIndices[activeLineId.value]?.plus(lyricListOffset) else null
-    LaunchedEffect(songId, currentListIndex, draggingLyrics, reducedMotion) {
+    val userDragging by rememberUpdatedState(draggingLyrics)
+    // Smooth follow: each new line glides the list one step so the playing line rests ~1/3 from the top
+    // (never parks it at the very top). After a manual drag, following resumes at the next line.
+    LaunchedEffect(songId, currentListIndex, reducedMotion) {
         val index = currentListIndex ?: return@LaunchedEffect
-        if(draggingLyrics) return@LaunchedEffect
+        if(userDragging) return@LaunchedEffect
         val layout = scroll.layoutInfo
         val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
-        if(item != null && item.offset >= layout.viewportStartOffset &&
-            (item.offset + item.size <= layout.viewportEndOffset ||
-                item.size > layout.viewportEndOffset - layout.viewportStartOffset)) return@LaunchedEffect
-        if(reducedMotion) scroll.scrollToItem(index) else scroll.animateScrollToItem(index)
+        if(item == null) {
+            // Far away (a seek): jump straight to the resting place.
+            val anchor = ((layout.viewportEndOffset - layout.viewportStartOffset) * LyricAnchorFraction).toInt()
+            scroll.scrollToItem(index)
+            scroll.scrollBy(-anchor.toFloat())
+            return@LaunchedEffect
+        }
+        val delta = lyricScrollDelta(item.offset, layout.viewportStartOffset, layout.viewportEndOffset) ?: return@LaunchedEffect
+        val lineIndex = index - lyricListOffset
+        val lineDuration = lines.getOrNull(lineIndex + 1)?.let { next -> next.n("startMs") - lines[lineIndex].n("startMs") }
+        if(reducedMotion) scroll.scrollBy(delta)
+        else scroll.animateScrollBy(delta, tween(lyricScrollDurationMs(lineDuration), easing = FastOutSlowInEasing))
     }
     val shortcutContext = LocalContext.current
     val supportsShortcut = remember(shortcutContext) { SongShortcut.supported(shortcutContext) }
