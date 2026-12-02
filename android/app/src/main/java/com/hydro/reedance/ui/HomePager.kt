@@ -98,7 +98,8 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().height(bannerHeight),
                 pageSpacing = 12.dp, key = { pages[it].id }) { page ->
                 val banner = pages[page]
-                Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = tr(banner.fa, banner.en) },
+                val label = tr(banner.fa, banner.en) // tr() is composable: resolve it outside the semantics block.
+                Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
                     shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
                     DialogueCover(banner.artwork, Modifier.fillMaxSize())
                 }
