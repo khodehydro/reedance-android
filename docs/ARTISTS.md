@@ -18,7 +18,8 @@ Artists live in `android/app/src/main/assets/artists.json`:
 Remote images are only fetched over HTTPS, port 443, with no query string, from:
 
 - `raw.githubusercontent.com` (any path), e.g. the `khodehydro/Drop` repository;
-- `dl.reedance.ir` under `/reetalk/<lang>/<NN>/<digits>.(png|jpg|jpeg|webp)` and `/artists/<slug>.(png|jpg|jpeg|webp)`.
+- `dl.reedance.ir` under `/reetalk/<lang>/<NN>/<digits>.(png|jpg|jpeg|webp)`, `/artists/<slug>.(png|jpg|jpeg|webp)`,
+  and `/songs/<lang>/<artist NN>/<NN>.(png|jpg|jpeg|webp)` (artist photo) or `/songs/<lang>/<artist NN>/<song NN>/<NN>.…` (song cover).
 
 Other URLs are ignored and the placeholder is shown.
 
@@ -50,4 +51,4 @@ The song shows in the catalog right away; *Download* stays disabled until `packa
 then the package's size and SHA-256 against it before decrypting. Manifests signed with
 `sig-studio-embedded` (Studio QA key) only install in `debug`/`fastDemo` builds.
 
-Current entries: `selena-gomez-a-year-without-rain` (A Year Without Rain, v1, package link pending).
+Current entries: `selena-gomez-a-year-without-rain` (A Year Without Rain, v1) — package `https://dl.reedance.ir/songs/en/01/01/01.rdpack`, cover `…/songs/en/01/01/01.png`; Selena Gomez photo `…/songs/en/01/01.jpg`.

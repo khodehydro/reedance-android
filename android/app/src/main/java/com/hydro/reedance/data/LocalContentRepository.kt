@@ -44,6 +44,12 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
             val source = distribution.obj("songs").obj(distributionId)
             // An in-APK manifest is downloadable only once its package link is configured.
             val bundledManifestReady = source.has("manifestAsset") && source.s("packageUrl").isNotBlank()
+            // Show the download size from the in-APK manifest (display only; the installer verifies it).
+            if(!song.has("packageSizeBytes") && source.s("manifestAsset") == "packs/$distributionId/latest.json") try {
+                val payload = java.util.Base64.getUrlDecoder().decode(parseObject(assetText(source.s("manifestAsset"))).s("payload"))
+                JsonParser.parseString(String(payload, Charsets.UTF_8)).asJsonObject.obj("package").n("sizeBytes")
+                    .takeIf { it > 0 }?.let { song.addProperty("packageSizeBytes", it) }
+            } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
             if(source.has("manifestUrl") || bundledManifestReady || directTestEntry.has("url")) {
                 song.addProperty("remotePackReady", true)
             }

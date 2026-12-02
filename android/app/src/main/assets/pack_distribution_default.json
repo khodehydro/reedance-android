@@ -1,6 +1,7 @@
 {
   "allowedHosts": [
-    "raw.githubusercontent.com"
+    "raw.githubusercontent.com",
+    "dl.reedance.ir"
   ],
   "publicKeys": {},
   "songs": {
@@ -14,7 +15,8 @@
     },
     "selena-gomez-a-year-without-rain": {
       "manifestAsset": "packs/selena-gomez-a-year-without-rain/latest.json",
-      "language": "en"
+      "language": "en",
+      "packageUrl": "https://dl.reedance.ir/songs/en/01/01/01.rdpack"
     }
   }
 }
