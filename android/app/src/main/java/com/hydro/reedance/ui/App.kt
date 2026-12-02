@@ -360,7 +360,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     closeDialogues: () -> Unit
 ) {
     when(page) {
-        "home", "explore" -> CatalogScreen(model, page == "home", openSong, starter, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty()) { navigate("explore") }
+        "home", "explore" -> CatalogScreen(model, page == "home", openSong, starter, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
+            { setPremiumReturnPage("home"); navigate("premium") }) { navigate("explore") }
         "song-download" -> SongDownloadScreen(model, songId, { navigate(songReturnPage) }) { navigate("song-playback") }
         "song-playback" -> SongPlaybackScreen(
             model, songId, songTab, setSongTab, { navigate(songReturnPage) }, { navigate("song-download") },

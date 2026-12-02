@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.R
 import com.hydro.reedance.data.*
 import com.google.gson.JsonObject
+import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.latestSongs
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -90,17 +91,21 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     }
 }
 @Composable internal fun CatalogScreen(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit,
-    artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, explore: () -> Unit) {
+    artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>,
+    openPremium: () -> Unit, explore: () -> Unit) {
     // The song list is the Explore "Songs" tab, without an artist selected.
     val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }
-    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics, openSongs) { key ->
+    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics, openSongs, openPremium) { key ->
         onArtist(key)
         explore()
     }
     else ExploreCatalogScreen(model, openSong, artistKey, onArtist, explorePager)
 }
 
-@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openArtist: (String) -> Unit) {
+/** Two rows of the two-column grid. */
+private const val HomeSongsBeforePremium = 4
+
+@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
@@ -117,6 +122,7 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     val lesson by model.lesson.collectAsStateWithLifecycle()
     val installedIds by model.installedIds.collectAsStateWithLifecycle()
     val reduced = LocalReducedMotion.current
+    val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     val filtered = remember(catalog, targetLanguage, home, access, installedIds, query) { catalog.filter { s ->
         (s.s("language") == targetLanguage) &&
         (home || query.isBlank() || listOf(s.s("title"), s.s("artist")).any { it.contains(query.trim(), ignoreCase = true) }) && when(if(home) 0 else access) {
@@ -153,13 +159,23 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
                 ), access) { access = it }
             }
         }
-        items(filtered, key = { it.s("id") }, contentType = { "song" }) { song ->
+        fun songItems(songs: List<JsonObject>) = items(songs, key = { it.s("id") }, contentType = { "song" }) { song ->
             SongTile(song, Modifier.fillMaxWidth().animateItem(
                 fadeInSpec = tween(if(reduced) 0 else 180),
                 placementSpec = tween(if(reduced) 0 else 220),
                 fadeOutSpec = tween(if(reduced) 0 else 140)
             ), compact = home) { openSong(song.s("id")) }
         }
+        // Home: the Premium banner sits after the first two rows (four songs); members don't see it.
+        val premiumBanner = if(home && !subscribed && filtered.isNotEmpty()) openPremium else null
+        if(premiumBanner != null) {
+            songItems(filtered.take(HomeSongsBeforePremium))
+            item(key = "premium-banner", span = { GridItemSpan(maxLineSpan) }, contentType = "premium-banner") {
+                HomePremiumBanner(premiumBanner, Modifier.animateItem(fadeInSpec = tween(if(reduced) 0 else 180),
+                    placementSpec = tween(if(reduced) 0 else 220), fadeOutSpec = tween(if(reduced) 0 else 140)))
+            }
+            songItems(filtered.drop(HomeSongsBeforePremium))
+        } else songItems(filtered)
         if(filtered.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
             Panel { Text(if(home) tr("هنوز آهنگی برای این زبان منتشر نشده است.", "No songs published for this language yet.") else tr("آهنگی پیدا نشد؛ فیلترها را تغییر بده.", "No songs found. Try another filter.")) }
         }

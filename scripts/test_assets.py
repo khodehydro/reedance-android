@@ -579,6 +579,19 @@ class AssetTests(unittest.TestCase):
                       'drag >= maxOffset * .82f', 'onClick(label) { finish(); true }', 'SwipeChevrons(', 'if(completed) return']:
             self.assertIn(token, swipe)
 
+    def test_home_premium_banner_follows_first_two_song_rows(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        catalog = (ui / 'Catalog.kt').read_text()
+        for token in ['private const val HomeSongsBeforePremium = 4',
+                      'val premiumBanner = if(home && !subscribed && filtered.isNotEmpty()) openPremium else null',
+                      'songItems(filtered.take(HomeSongsBeforePremium))', 'item(key = "premium-banner", span = { GridItemSpan(maxLineSpan) }',
+                      'songItems(filtered.drop(HomeSongsBeforePremium))', 'PremiumEntitlement.active.collectAsStateWithLifecycle()']:
+            self.assertIn(token, catalog)
+        banner = (ui / 'HomePremiumBanner.kt').read_text()
+        self.assertIn('Surface(onClick = openPremium', banner)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('{ setPremiumReturnPage("home"); navigate("premium") }) { navigate("explore") }', app)
+
     def test_card_share_and_bookmark_use_the_round_play_button_style(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         components = (ui / 'Components.kt').read_text()
@@ -1122,7 +1135,7 @@ class AssetTests(unittest.TestCase):
     def test_local_reminders_permissions_search_and_hearts(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         catalog = (ui / 'Catalog.kt').read_text()
-        search = catalog[catalog.index('if(!home) item(key = "filters"'):catalog.index('items(filtered,')]
+        search = catalog[catalog.index('if(!home) item(key = "filters"'):catalog.index('fun songItems(')]
         self.assertIn('OutlinedTextField(value = query', search)
         self.assertIn('home || query.isBlank()', catalog)
         for name in ['Catalog.kt', 'Profile.kt']:
