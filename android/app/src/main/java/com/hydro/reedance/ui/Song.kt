@@ -213,7 +213,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         if(lines.size > access.limit("lyrics")) item(key = "lyrics-preview") { PremiumPreview() }
                     }
                     1 -> { itemsIndexed(data.a("grammar"), key = { _, it -> "grammar-${it.s("id")}" }, contentType = { _, _ -> "note" }) { index, note ->
-                            val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar")) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.preview) } }
+                            val content: @Composable () -> Unit = { LearningNote(note, headerAudio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar"), tonal = true) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.preview) } }
                             if(index < access.limit("grammar")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
                         }
                         if(data.a("grammar").size > access.limit("grammar")) item(key = "grammar-preview") { PremiumPreview() }
@@ -224,8 +224,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             val content: @Composable () -> Unit = { Panel {
                                 WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
                                     openRelatedSongWord(data, id, access, { subscriptionInfo = true }) { selectedWord = it }
-                                })
-                                SongCardAudio(model, data, word, "vocabulary", access, { subscriptionInfo = true }, index < access.limit("vocabulary"))
+                                }, audio = { SongCardAudio(model, data, word, "vocabulary", access, { subscriptionInfo = true }, index < access.limit("vocabulary"), tonal = true) })
                                 ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)
                             } }
                             if(index < access.limit("vocabulary")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
@@ -238,8 +237,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         item(key = "$type-heading") { Text(if(type == "idioms") tr("اصطلاحات", "Expressions") else tr("جمله‌های کاربردی", "Useful sentences"), style = MaterialTheme.typography.titleLarge) }
                         itemsIndexed(cards, key = { _, it -> "$type-${it.s("id")}" }, contentType = { _, _ -> "phrase" }) { index, item ->
                             val content: @Composable () -> Unit = { Panel {
-                                PhraseLearningContent(item)
-                                SongCardAudio(model, data, item, type, access, { subscriptionInfo = true }, index < access.limit(type))
+                                PhraseLearningContent(item, audio = { SongCardAudio(model, data, item, type, access, { subscriptionInfo = true }, index < access.limit(type), tonal = true) })
                                 ShareableSaveAction(model, data, item, type, item.s("id"), !access.preview)
                             } }
                             if(index < access.limit(type)) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }

@@ -227,7 +227,9 @@ internal val LocalDeckInteractive = staticCompositionLocalOf { true }
     }
 }
 
-@Composable fun LearningNote(note: JsonObject, fitTablesWhenPossible: Boolean = false, audio: (@Composable () -> Unit)? = null, save: (@Composable () -> Unit)? = null) {
+/** [headerAudio] sits beside the title (round speaker, like the Review card); [audio] keeps the older bottom placement. */
+@Composable fun LearningNote(note: JsonObject, fitTablesWhenPossible: Boolean = false, audio: (@Composable () -> Unit)? = null,
+    headerAudio: (@Composable () -> Unit)? = null, save: (@Composable () -> Unit)? = null) {
     val fa = LearningLanguage.persian
     var answer by remember(note) { mutableStateOf(false) }
     val tables = remember(note) { note.a("tables") }
@@ -236,7 +238,11 @@ internal val LocalDeckInteractive = staticCompositionLocalOf { true }
     }
     Panel(tone = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, color, .18f)) {
         PersianText(note.tr("tag", fa), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-        PersianText(note.tr("title", fa), style = MaterialTheme.typography.titleLarge)
+        if(headerAudio == null) PersianText(note.tr("title", fa), style = MaterialTheme.typography.titleLarge)
+        else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PersianText(note.tr("title", fa), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            headerAudio()
+        }
         note.tr("body", fa).ifEmpty { note.tr("tip", fa) }.takeIf { it.isNotBlank() }?.let { body ->
             LearningSection("توضیح") { PersianText(body) }
         }

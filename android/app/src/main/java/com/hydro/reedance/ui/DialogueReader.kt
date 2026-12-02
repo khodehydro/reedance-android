@@ -575,21 +575,20 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
                     item(key = "word-table") { Panel { LearningTable(learning.wordTable, fitWhenPossible = true) } }
                     itemsIndexed(learning.words, key = { index, _ -> "word-$index" }) { index, word ->
                         Panel {
-                            WordLearningContent(word)
-                            DialogueCardAudio(demo, word, "$tab:$index", playingEvidence, playEvidence)
+                            WordLearningContent(word, audio = { DialogueCardAudio(demo, word, "$tab:$index", playingEvidence, playEvidence) })
                         }
                     }
                 }
                 2 -> itemsIndexed(learning.grammar, key = { index, _ -> "grammar-$index" }) { index, note ->
                     LearningNote(note, fitTablesWhenPossible = true,
-                        audio = { DialogueCardAudio(demo, note, "$tab:$index", playingEvidence, playEvidence) })
+                        headerAudio = { DialogueCardAudio(demo, note, "$tab:$index", playingEvidence, playEvidence) })
                 }
                 3 -> {
                     item(key = "phrase-table") { Panel { LearningTable(learning.phraseTable, fitWhenPossible = true) } }
                     itemsIndexed(learning.phrases, key = { index, _ -> "phrase-$index" }) { index, phrase ->
                         Panel {
-                            PhraseLearningContent(phrase); WrittenPronunciation(phrase)
-                            DialogueCardAudio(demo, phrase, "$tab:$index", playingEvidence, playEvidence)
+                            PhraseLearningContent(phrase, audio = { DialogueCardAudio(demo, phrase, "$tab:$index", playingEvidence, playEvidence) })
+                            WrittenPronunciation(phrase)
                         }
                     }
                 }
@@ -614,7 +613,12 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
         dialogueCardClips(demo.turns, card.strings("evidenceTurnIds"), key)
     }
     if(clips.isEmpty()) return
-    ClipButtons(clips.size, clips.indexOfFirst { it == active }, tr("شنیدن در مکالمه", "Hear it in the conversation")) { play(clips[it]) }
+    // Same round speaker as the Review card: tap stops, or plays the next evidence turn.
+    var last by remember(clips) { mutableIntStateOf(-1) }
+    val playing = clips.indexOfFirst { it == active }
+    CompactClipButton(playing >= 0, tr("شنیدن در مکالمه", "Hear it in the conversation"), true, tonal = true) {
+        if(playing >= 0) play(clips[playing]) else { last = (last + 1) % clips.size; play(clips[last]) }
+    }
 }
 
 @Composable private fun DialogueQuestionCard(question: DialogueQuestion, listening: Boolean, onEvidence: (() -> Unit)?) {

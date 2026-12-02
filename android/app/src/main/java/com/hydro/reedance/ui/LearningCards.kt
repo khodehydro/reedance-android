@@ -35,13 +35,15 @@ import com.hydro.reedance.domain.teachingVocabulary
     }
 }
 
-@Composable internal fun WordLearningContent(word: JsonObject, showTables: Boolean = true, onRelatedWord: ((String) -> Unit)? = null) {
+@Composable internal fun WordLearningContent(word: JsonObject, showTables: Boolean = true, onRelatedWord: ((String) -> Unit)? = null,
+    audio: (@Composable () -> Unit)? = null) {
     val fa = LearningLanguage.persian
     val part = word.tr("part", fa)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) { Foreign(word.s("lemma"), large = true) }
             if(part.isNotBlank()) PartOfSpeechBadge(part)
+            audio?.invoke()
         }
         word.tr("translation", fa).takeIf { it.isNotBlank() }?.let { meaning ->
             LearningSection("معنی", accent = true) {
@@ -111,8 +113,7 @@ internal fun openRelatedSongWord(source: JsonObject, id: String, access: LessonA
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 WordLearningContent(word, showTables = !access.preview, onRelatedWord = source?.let { lesson ->
                     { id -> openRelatedSongWord(lesson, id, access, onUnlock, onOpen) }
-                })
-                if(source != null) SongCardAudio(model, source, word, "vocabulary", access, onUnlock)
+                }, audio = source?.let { lesson -> { SongCardAudio(model, lesson, word, "vocabulary", access, onUnlock, tonal = true) } })
                 save()
                 Spacer(Modifier.height(24.dp))
             }
@@ -130,10 +131,15 @@ internal fun openRelatedSongWord(source: JsonObject, id: String, access: LessonA
     }
 }
 
-@Composable internal fun PhraseLearningContent(phrase: JsonObject) {
+@Composable internal fun PhraseLearningContent(phrase: JsonObject, audio: (@Composable () -> Unit)? = null) {
     val fa = LearningLanguage.persian
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if(phrase.s("text").isNotBlank()) Foreign(phrase.s("text"), large = true)
+        if(phrase.s("text").isNotBlank() || audio != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { if(phrase.s("text").isNotBlank()) Foreign(phrase.s("text"), large = true) }
+                audio?.invoke()
+            }
+        }
         phrase.tr("translation", fa).takeIf { it.isNotBlank() }?.let { meaning ->
             LearningSection("معنی", accent = true) { PersianText(meaning, style = MaterialTheme.typography.titleMedium) }
         }

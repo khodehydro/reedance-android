@@ -41,7 +41,8 @@ internal object ClipPlaybackOwner {
 }
 
 @Composable internal fun SongCardAudio(model: AppModel, source: JsonObject, card: JsonObject, section: String,
-    access: LessonAccess, onUnlock: (() -> Unit)? = null, enabled: Boolean = true, compact: Boolean = false) {
+    access: LessonAccess, onUnlock: (() -> Unit)? = null, enabled: Boolean = true, compact: Boolean = false,
+    tonal: Boolean = false) {
     if(!enabled) return
     val clips = remember(source, card, section, access) {
         val ids = when(section) {
@@ -51,12 +52,12 @@ internal object ClipPlaybackOwner {
         }
         songCardClips(source, ids, access)
     }
-    SongClipButton(model, source, clips, onUnlock, compact = compact)
+    SongClipButton(model, source, clips, onUnlock, compact = compact || tonal, tonal = tonal)
 }
 
 @Composable private fun SongClipButton(model: AppModel, source: JsonObject, clips: SongCardClips,
     onUnlock: (() -> Unit)? = null, label: String = tr("شنیدن در آهنگ", "Hear it in the song"), gymStyle: Boolean = false,
-    compact: Boolean = false) {
+    compact: Boolean = false, tonal: Boolean = false) {
     if(clips.playable.isEmpty() && !(clips.locked && onUnlock != null)) return
     val installed by model.installedIds.collectAsState()
     val songId = source.s("songId")
@@ -67,15 +68,16 @@ internal object ClipPlaybackOwner {
     }
     val audio = file?.takeIf { it.first === source && songId in installed }?.second ?: return
     key(source, audio, clips) {
-        ForegroundClipButtons(audio, clips.playable, label, onUnlock = onUnlock.takeIf { clips.locked }, beforePlay = model::pause, gymStyle = gymStyle, compact = compact)
+        ForegroundClipButtons(audio, clips.playable, label, onUnlock = onUnlock.takeIf { clips.locked }, beforePlay = model::pause, gymStyle = gymStyle, compact = compact, tonal = tonal)
     }
 }
 
 @Composable private fun ForegroundClipButtons(audio: File, clips: List<CardClip>, label: String,
-    onUnlock: (() -> Unit)?, beforePlay: () -> Unit, gymStyle: Boolean, compact: Boolean = false) {
+    onUnlock: (() -> Unit)?, beforePlay: () -> Unit, gymStyle: Boolean, compact: Boolean = false, tonal: Boolean = false) {
     val active = LocalPageActive.current && LocalDeckInteractive.current
     var selected by remember(active) { mutableIntStateOf(-1) }
     var failed by remember(active) { mutableStateOf(false) }
+    var last by remember(active) { mutableIntStateOf(-1) }
     val clip = clips.getOrNull(selected)
     if(active && clip != null) key(selected) {
         ClippedPlayback(audio, clip, music = true, beforePlay = beforePlay,
@@ -85,7 +87,11 @@ internal object ClipPlaybackOwner {
         if(clips.isEmpty()) onUnlock?.invoke()
         else { failed = false; selected = if(selected == index) -1 else index }
     }
-    if(compact) CompactClipButton(selected >= 0, label, active) { select(if(selected >= 0) selected else 0) }
+    // One round button: a tap stops the clip or plays the next place it occurs in the song.
+    if(compact) CompactClipButton(selected >= 0, label, active, tonal, failed) {
+        if(selected >= 0 || clips.isEmpty()) select(selected.coerceAtLeast(0))
+        else { last = (last + 1) % clips.size; select(last) }
+    }
     else {
         ClipButtons(clips.size, selected, label, active, gymStyle, select)
         if(failed) ClipPlaybackError()
@@ -159,12 +165,27 @@ internal object ClipPlaybackOwner {
     }
 }
 
-/** A round speaker control for coloured flashcards; it plays the first clip and toggles it off. */
-@Composable internal fun CompactClipButton(playing: Boolean, label: String, enabled: Boolean, onClick: () -> Unit) {
+/**
+ * The round speaker control of the Review flashcard. [tonal] themes it for ordinary learning cards
+ * (words, grammar, expressions); otherwise it is white-on-colour for the coloured flashcard.
+ */
+@Composable internal fun CompactClipButton(playing: Boolean, label: String, enabled: Boolean,
+    tonal: Boolean = false, failed: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val container = when {
+        !tonal -> Color.White.copy(alpha = .2f)
+        failed -> colors.errorContainer
+        else -> colors.secondaryContainer
+    }
+    val content = when {
+        !tonal -> Color.White
+        failed -> colors.onErrorContainer
+        else -> colors.onSecondaryContainer
+    }
     PressFilledIconButton(onClick, Modifier.size(44.dp), enabled = enabled,
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.White.copy(alpha = .2f),
-            contentColor = Color.White, disabledContainerColor = Color.White.copy(alpha = .1f),
-            disabledContentColor = Color.White.copy(alpha = .5f))) {
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = container,
+            contentColor = content, disabledContainerColor = container.copy(alpha = container.alpha * .5f),
+            disabledContentColor = content.copy(alpha = .5f))) {
         AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.VolumeFilled,
             if(playing) tr("توقف صدا", "Stop audio") else label, Modifier.size(20.dp))
     }

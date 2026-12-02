@@ -50,7 +50,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
     val audio: @Composable () -> Unit = {
         val lesson = data?.lesson
         if(item != null && lesson?.s("songId") == mark.songId) {
-            SongCardAudio(model, checkNotNull(lesson), item, mark.itemType, access, { subscriptionInfo = true }, audioEnabled)
+            SongCardAudio(model, checkNotNull(lesson), item, mark.itemType, access, { subscriptionInfo = true }, audioEnabled, tonal = true)
         }
     }
     val remove: @Composable () -> Unit = {
@@ -61,7 +61,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
         }
     }
     if(mark.itemType == "grammar" && item != null) {
-        LearningNote(item, fitTablesWhenPossible = true, audio = audio, save = remove)
+        LearningNote(item, fitTablesWhenPossible = true, headerAudio = audio, save = remove)
     } else Panel {
         when {
             mark.itemType == "song" -> {
@@ -89,10 +89,9 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
             mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.preview,
                 onRelatedWord = lesson?.let { source ->
                     { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
-                })
-            mark.itemType in listOf("idioms", "sentences") -> PhraseLearningContent(item)
+                }, audio = audio)
+            mark.itemType in listOf("idioms", "sentences") -> PhraseLearningContent(item, audio = audio)
         }
-        audio()
         remove()
     }
 }
