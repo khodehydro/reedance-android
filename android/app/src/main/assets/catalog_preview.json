@@ -57,5 +57,23 @@
     "questionCount": 26,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/02/02.png"
+  },
+  {
+    "id": "selena-gomez-it-ain-t-me-with-selena-gomez",
+    "title": "It Ain't Me (with Selena Gomez)",
+    "artist": "Selena Gomez",
+    "language": "en",
+    "duration": "",
+    "level": "B2",
+    "access": "free",
+    "demo": false,
+    "distributionRef": "selena-gomez-it-ain-t-me-with-selena-gomez",
+    "vocabularyCount": 71,
+    "grammarCount": 20,
+    "idiomCount": 9,
+    "sentenceCount": 3,
+    "questionCount": 22,
+    "hasStory": true,
+    "coverUrl": "https://dl.reedance.ir/songs/en/01/03/03.png"
   }
 ]

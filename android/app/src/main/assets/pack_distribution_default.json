@@ -22,6 +22,11 @@
       "manifestAsset": "packs/selena-gomez-come-get-it/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/02/02.rdpack"
+    },
+    "selena-gomez-it-ain-t-me-with-selena-gomez": {
+      "manifestAsset": "packs/selena-gomez-it-ain-t-me-with-selena-gomez/latest.json",
+      "language": "en",
+      "packageUrl": "https://dl.reedance.ir/songs/en/01/03/03.rdpack"
     }
   }
 }
