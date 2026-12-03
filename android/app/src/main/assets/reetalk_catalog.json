@@ -1940,6 +1940,24 @@
         "phrases": 7,
         "questions": 5
       }
+    },
+    "en-t02-s03": {
+      "titleEn": "Brothers and Sisters",
+      "level": "A1",
+      "titleFa": "چند تا خواهر داری؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0203.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0203.png",
+      "downloadBytes": 560512,
+      "downloadSha256": "b237e90ac496ef7ee8d30703069c82b533643128b6baee97a9baba34f9a9076f",
+      "contentVersionCode": 1,
+      "studioQa": true,
+      "learningStats": {
+        "turns": 8,
+        "words": 51,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
@@ -1950,7 +1968,7 @@
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "473a135b1b88da9281fe4877442ee494f2193579",
-  "scenarioStatsSourceRevision": "473a135b1b88da9281fe4877442ee494f2193579",
+  "packageManifestSourceRevision": "5b878aad5260e5331e682054fa7443a43b215f6e",
+  "scenarioStatsSourceRevision": "5b878aad5260e5331e682054fa7443a43b215f6e",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
