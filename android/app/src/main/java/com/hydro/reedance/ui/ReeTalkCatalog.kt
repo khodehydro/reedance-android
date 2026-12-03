@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.gson.JsonParser
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.PremiumEntitlement
+import com.hydro.reedance.domain.targetLanguageOf
 import com.hydro.reedance.install.InstalledReeTalk
 import com.hydro.reedance.install.ReeTalkInstaller
 import com.hydro.reedance.install.ReeTalkPackSpec
@@ -142,28 +146,31 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
             } else if(checking) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             } else key(category?.id, scenario?.id) {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Lessons use the song grid: two columns, square covers and the same gaps. Topics and the
+                // download page still span the full width.
+                val lessonGrid = scenario == null && category != null
+                LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if(lessonGrid) 20.dp else 12.dp)) {
                     when {
-                        scenario != null -> item {
+                        scenario != null -> item(span = { GridItemSpan(maxLineSpan) }) {
                             ReeTalkDownloadDetails(scenario, category?.let { tr(it.fa, it.en) }.orEmpty(), category?.premium == true || scenario.premium, installer,
                                 openPremium, onInstalled = { installed = it })
                         }
-                        category != null -> itemsIndexed(category.scenarios, key = { _, entry -> entry.id }) { index, entry ->
-                            ReeTalkCatalogCard(tr(entry.fa, entry.en), entry.coverUrl, entry.premium || category.premium,
-                                entry.level.ifBlank { if(entry.pack == null) tr("به‌زودی", "Coming soon") else "" }) {
+                        category != null -> itemsIndexed(category.scenarios, key = { _, entry -> entry.id }, contentType = { _, _ -> "lesson" }) { index, entry ->
+                            ReeTalkLessonTile(index + 1, entry, entry.premium || category.premium) {
                                 if((entry.premium || category.premium) && !PremiumEntitlement.active.value) openPremium() else scenarioIndex = index
                             }
                         }
                         else -> {
-                            if(topics.isEmpty()) item { Text(tr("هنوز موضوعی برای این زبان منتشر نشده است.", "No topics have been published for this language yet.")) }
-                            itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->
+                            if(topics.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("هنوز موضوعی برای این زبان منتشر نشده است.", "No topics have been published for this language yet.")) }
+                            itemsIndexed(topics, key = { _, topic -> topic.id }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, topic ->
                                 ReeTalkTopicCard(tr(topic.fa, topic.en), topic.coverUrl, topic.premium,
                                     tr("${topic.scenarios.size} سناریو", "${topic.scenarios.size} scenarios")) {
                                     if(topic.premium && !PremiumEntitlement.active.value) openPremium() else categoryIndex = index
                                 }
                             }
-                            if(showDemoEntry) item(key = "local-demo") {
+                            if(showDemoEntry) item(key = "local-demo", span = { GridItemSpan(maxLineSpan) }) {
                                 PressTextButton({ showDemo = true }, Modifier.fillMaxWidth()) { Text(tr("دموهای محلی", "Local demos")) }
                             }
                         }
@@ -187,15 +194,17 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
     }
 }
 
-@Composable private fun ReeTalkCatalogCard(title: String, coverUrl: String, premium: Boolean, detail: String, open: () -> Unit) {
-    Surface(onClick = open, modifier = Modifier.fillMaxWidth(), shape = GroupedCardShape) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ReeTalkCatalogCover(coverUrl, Modifier.size(58.dp).clip(InsetControlShape))
-            Column(Modifier.weight(1f)) {
-                SongTitle(title, premium)
-                if(detail.isNotEmpty()) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-        }
+/** Same layout as the song tile in the song grid: square cover, title, a secondary line and a coloured detail line. */
+@Composable private fun ReeTalkLessonTile(number: Int, lesson: ReeTalkScenario, premium: Boolean, open: () -> Unit) {
+    val title = tr(lesson.fa, lesson.en)
+    Column(Modifier.fillMaxWidth().clickable(onClick = open), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ReeTalkCatalogCover(lesson.coverUrl, Modifier.fillMaxWidth().aspectRatio(1f).clip(GroupedCardShape))
+        SongTitle(title, premium)
+        Text(tr("درس ${number.toString().map { "۰۱۲۳۴۵۶۷۸۹"[it - '0'] }.joinToString("")}", "Lesson $number"),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val detail = if(lesson.pack == null) tr("به‌زودی", "Coming soon")
+            else listOf(targetLanguageOf(lesson.language)?.emoji.orEmpty(), lesson.level).filter { it.isNotBlank() }.joinToString("  ")
+        if(detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
     }
 }
 
