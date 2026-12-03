@@ -2300,6 +2300,210 @@
         "phrases": 6,
         "questions": 6
       }
+    },
+    "en-t04-s01": {
+      "titleEn": "Leila’s Small House",
+      "level": "A1",
+      "titleFa": "خانه کوچک لیلا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0401.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0401.png",
+      "downloadBytes": 479697,
+      "downloadSha256": "0e621f13779ffc4916575b72d0904bf68169a4d15a091e171a2cfc47b64fd60a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 51,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s02": {
+      "titleEn": "Number Twelve, Second Floor",
+      "level": "A1",
+      "titleFa": "پلاک ۱۲، طبقه دوم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0402.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0402.png",
+      "downloadBytes": 481123,
+      "downloadSha256": "413531fd6e179c4d3dccc1b07dbf4670ce3f3ae0e486956a2697a0dc0ebbdf94",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 65,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s03": {
+      "titleEn": "Viewing a New Apartment",
+      "level": "A2",
+      "titleFa": "بازدید از آپارتمان نو",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0403.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0403.png",
+      "downloadBytes": 658706,
+      "downloadSha256": "9062bd7cba6abadd755f208377499552e496979efb640799f9f379691a27fe63",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 77,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s04": {
+      "titleEn": "A Sofa for the New Home",
+      "level": "A2",
+      "titleFa": "مبل برای خانه جدید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0404.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0404.png",
+      "downloadBytes": 672987,
+      "downloadSha256": "50c5f78fdead47f7e925c43cd15d82eb05bc9b9e2a4dce327b22af03b0efbc12",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 82,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s05": {
+      "titleEn": "The Faucet Is Dripping",
+      "level": "A2",
+      "titleFa": "شیر آب چکه می‌کند",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0405.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0405.png",
+      "downloadBytes": 586670,
+      "downloadSha256": "8501c5e7c692bf6fc233dd51d5dd812139e6ca4f42a202d0beb3a34b8e404b94",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 89,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s06": {
+      "titleEn": "Negotiating the Rent",
+      "level": "B1",
+      "titleFa": "چانه‌زنی سر اجاره",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0406.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0406.png",
+      "downloadBytes": 770843,
+      "downloadSha256": "ae43ee1720905ab5c96497a08f484503f0727be521712dde915f06df952f2bef",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 97,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s07": {
+      "titleEn": "When Is the Plumber Coming?",
+      "level": "B1",
+      "titleFa": "لوله‌کش کی می‌آید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0407.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0407.png",
+      "downloadBytes": 795262,
+      "downloadSha256": "0e82a97fbe9154cc4e03f755bca6da760aca152f25846d24b242fc6684aac4ff",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 100,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s08": {
+      "titleEn": "The Noisy Neighbor",
+      "level": "B1",
+      "titleFa": "همسایه پرسروصدا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0408.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0408.png",
+      "downloadBytes": 786870,
+      "downloadSha256": "f72ee14ec808ac4a346e91671fc15aed02c14f465b17306fd29ef7a1e2e61cab",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 101,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t04-s09": {
+      "titleEn": "Clause Seven",
+      "level": "B2",
+      "titleFa": "بند ۷ قرارداد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0409.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0409.png",
+      "downloadBytes": 959027,
+      "downloadSha256": "6929c22f1dadd3008314c80bfb1baa2bdb467931da7202c5de8b4b82fb01d012",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 117,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t04-s10": {
+      "titleEn": "Return My Deposit!",
+      "level": "B2",
+      "titleFa": "ودیعه‌ام را پس بده!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0410.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0410.png",
+      "downloadBytes": 936813,
+      "downloadSha256": "788db0665dfee8d48843d5b34c601cd0d115f54bedbfc479084418b3a5a52d3c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 109,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t04-s11": {
+      "titleEn": "Hamid’s Move",
+      "level": "B2",
+      "titleFa": "اسباب‌کشی حمید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0411.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0411.png",
+      "downloadBytes": 895331,
+      "downloadSha256": "dc46a95a7c0d4e981280c68dea88fad76781b33a8a1b834b62ef233ff6e18f23",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 105,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t04-s12": {
+      "titleEn": "A Mortgage for a First Home",
+      "level": "C1",
+      "titleFa": "وام خانه اول",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/04/0412.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/0412.png",
+      "downloadBytes": 1174918,
+      "downloadSha256": "6ba9450dc599ccfc888f467285d1d17f5bd679574bb0c998cf3ce7d2a2a97d3c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 140,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 7
+      }
     }
   },
   "topicMetadata": {
@@ -2311,9 +2515,12 @@
     },
     "en-t03": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/03/03.png"
+    },
+    "en-t04": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/04/04.png"
     }
   },
-  "packageManifestSourceRevision": "0e413100ceda8a9be3089b53c578638940f69f4e",
-  "scenarioStatsSourceRevision": "0e413100ceda8a9be3089b53c578638940f69f4e",
+  "packageManifestSourceRevision": "683abbe861ccf6dbcffaf9f05292ad7e2d0150bb",
+  "scenarioStatsSourceRevision": "683abbe861ccf6dbcffaf9f05292ad7e2d0150bb",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }

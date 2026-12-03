@@ -784,6 +784,18 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t03-s10', ids)
         self.assertIn('en-t03-s11', ids)
         self.assertIn('en-t03-s12', ids)
+        self.assertIn('en-t04-s01', ids)
+        self.assertIn('en-t04-s02', ids)
+        self.assertIn('en-t04-s03', ids)
+        self.assertIn('en-t04-s04', ids)
+        self.assertIn('en-t04-s05', ids)
+        self.assertIn('en-t04-s06', ids)
+        self.assertIn('en-t04-s07', ids)
+        self.assertIn('en-t04-s08', ids)
+        self.assertIn('en-t04-s09', ids)
+        self.assertIn('en-t04-s10', ids)
+        self.assertIn('en-t04-s11', ids)
+        self.assertIn('en-t04-s12', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -872,6 +884,26 @@ class AssetTests(unittest.TestCase):
         # Season 3 is complete: every lesson in the topic list has a pinned pack.
         season_three_topic = next(t for t in catalog['topics'] if t['code'] == 't03')
         self.assertTrue(all(catalog['scenarioMetadata'].get('en-t03-' + s['code'], {}).get('downloadSha256') for s in season_three_topic['scenarios']))
+        season_four_lessons = {
+            '01': ('Leila’s Small House', 'خانه کوچک لیلا', 'A1', {'turns': 8, 'words': 51, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '02': ('Number Twelve, Second Floor', 'پلاک ۱۲، طبقه دوم', 'A1', {'turns': 8, 'words': 65, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '03': ('Viewing a New Apartment', 'بازدید از آپارتمان نو', 'A2', {'turns': 10, 'words': 77, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '04': ('A Sofa for the New Home', 'مبل برای خانه جدید', 'A2', {'turns': 10, 'words': 82, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '05': ('The Faucet Is Dripping', 'شیر آب چکه می\u200cکند', 'A2', {'turns': 10, 'words': 89, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '06': ('Negotiating the Rent', 'چانه\u200cزنی سر اجاره', 'B1', {'turns': 12, 'words': 97, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            '07': ('When Is the Plumber Coming?', 'لوله\u200cکش کی می\u200cآید؟', 'B1', {'turns': 12, 'words': 100, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            '08': ('The Noisy Neighbor', 'همسایه پرسروصدا', 'B1', {'turns': 12, 'words': 101, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            '09': ('Clause Seven', 'بند ۷ قرارداد', 'B2', {'turns': 14, 'words': 117, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            '10': ('Return My Deposit!', 'ودیعه\u200cام را پس بده!', 'B2', {'turns': 14, 'words': 109, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            '11': ('Hamid’s Move', 'اسباب\u200cکشی حمید', 'B2', {'turns': 14, 'words': 105, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            '12': ('A Mortgage for a First Home', 'وام خانه اول', 'C1', {'turns': 16, 'words': 140, 'grammar': 8, 'phrases': 6, 'questions': 7}),
+        }
+        for code, expected in season_four_lessons.items():
+            lesson = catalog['scenarioMetadata']['en-t04-s' + code]
+            self.assertEqual((lesson['titleEn'], lesson['titleFa'], lesson['level'], lesson['learningStats']), expected, code)
+        # Season 4 is complete: every lesson in the topic list has a pinned pack.
+        season_four_topic = next(t for t in catalog['topics'] if t['code'] == 't04')
+        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t04-' + s['code'], {}).get('downloadSha256') for s in season_four_topic['scenarios']))
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.
