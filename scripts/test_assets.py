@@ -767,6 +767,9 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t02-s05', ids)
         self.assertIn('en-t02-s06', ids)
         self.assertIn('en-t02-s07', ids)
+        self.assertIn('en-t02-s08', ids)
+        self.assertIn('en-t02-s09', ids)
+        self.assertIn('en-t02-s10', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -814,6 +817,16 @@ class AssetTests(unittest.TestCase):
         # The content repo renamed this lesson; the metadata title overrides the older topic list title.
         self.assertEqual((lesson_seven['titleEn'], lesson_seven['titleFa'], lesson_seven['level'], lesson_seven['learningStats']),
                          ('Children at School', 'بچه\u200cها در مدرسه', 'A2', {'turns': 12, 'words': 106, 'grammar': 6, 'phrases': 7, 'questions': 5}))
+        lesson_eight = catalog['scenarioMetadata']['en-t02-s08']
+        self.assertEqual((lesson_eight['titleEn'], lesson_eight['level'], lesson_eight['learningStats']),
+                         ('Memories of Grandfather’s Garden', 'B1', {'turns': 12, 'words': 97, 'grammar': 6, 'phrases': 7, 'questions': 6}))
+        lesson_nine = catalog['scenarioMetadata']['en-t02-s09']
+        # The content repo spells the family name «امیری»; the metadata title overrides the older topic list title.
+        self.assertEqual((lesson_nine['titleEn'], lesson_nine['titleFa'], lesson_nine['level'], lesson_nine['learningStats']),
+                         ('Brothers Who Keep Arguing', 'دعوای برادرهای امیری', 'B1', {'turns': 12, 'words': 105, 'grammar': 6, 'phrases': 7, 'questions': 6}))
+        lesson_ten = catalog['scenarioMetadata']['en-t02-s10']
+        self.assertEqual((lesson_ten['titleEn'], lesson_ten['level'], lesson_ten['learningStats']),
+                         ('Making Up after a Disagreement', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 7, 'questions': 5}))
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.

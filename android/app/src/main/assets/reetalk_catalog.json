@@ -2011,6 +2011,57 @@
         "phrases": 7,
         "questions": 5
       }
+    },
+    "en-t02-s08": {
+      "titleEn": "Memories of Grandfather’s Garden",
+      "level": "B1",
+      "titleFa": "خاطره باغ پدربزرگ",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0208.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0208.png",
+      "downloadBytes": 920156,
+      "downloadSha256": "4412e40e9cc96eb5738a38ef15e57e13ac94128629e1c47e70b684efb05d77cb",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 97,
+        "grammar": 6,
+        "phrases": 7,
+        "questions": 6
+      }
+    },
+    "en-t02-s09": {
+      "titleEn": "Brothers Who Keep Arguing",
+      "level": "B1",
+      "titleFa": "دعوای برادرهای امیری",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0209.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0209.png",
+      "downloadBytes": 899154,
+      "downloadSha256": "c278b5bd47003fbd4ad84ec5837c101eb6579e476a553690c22dcc9f58999e0d",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 105,
+        "grammar": 6,
+        "phrases": 7,
+        "questions": 6
+      }
+    },
+    "en-t02-s10": {
+      "titleEn": "Making Up after a Disagreement",
+      "level": "B1",
+      "titleFa": "آشتی نازنین و پریا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0210.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0210.png",
+      "downloadBytes": 907246,
+      "downloadSha256": "6c97ec2ffac47ae37f301b65d8d4b66497f92da4008e0cf3186c94ad239a2653",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 102,
+        "grammar": 6,
+        "phrases": 7,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
@@ -2021,7 +2072,7 @@
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "1de86782f1dc17aeeb20548f7147a72488cc59c9",
-  "scenarioStatsSourceRevision": "1de86782f1dc17aeeb20548f7147a72488cc59c9",
+  "packageManifestSourceRevision": "7da64422dd31f2aeea6db1a179208e0a2b919d77",
+  "scenarioStatsSourceRevision": "7da64422dd31f2aeea6db1a179208e0a2b919d77",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
