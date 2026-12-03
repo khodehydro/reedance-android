@@ -63,7 +63,7 @@
       ]
     },
     {
-      "id": "family-friends",
+      "id": "family-and-friends",
       "code": "t02",
       "titleFa": "خانواده و دوستان",
       "titleEn": "Family and friends",
@@ -119,7 +119,7 @@
       ]
     },
     {
-      "id": "daily-life",
+      "id": "daily-life-and-habits",
       "code": "t03",
       "titleFa": "زندگی روزمره و عادت‌ها",
       "titleEn": "Daily life and habits",
@@ -175,7 +175,7 @@
       ]
     },
     {
-      "id": "housing",
+      "id": "housing-and-rent",
       "code": "t04",
       "titleFa": "خانه و اجاره",
       "titleEn": "Housing and renting",
@@ -231,7 +231,7 @@
       ]
     },
     {
-      "id": "food-restaurants",
+      "id": "food-and-restaurants",
       "code": "t05",
       "titleFa": "غذا و رستوران",
       "titleEn": "Food and restaurants",
@@ -1912,5 +1912,6 @@
     }
   },
   "packageManifestSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45",
-  "scenarioStatsSourceRevision": "ee0869ab2ed0237cd5cc30f9937144499c42b144"
+  "scenarioStatsSourceRevision": "ee0869ab2ed0237cd5cc30f9937144499c42b144",
+  "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }

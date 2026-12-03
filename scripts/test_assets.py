@@ -711,6 +711,41 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
         self.assertIn('versionName = "0.1.4"', (ASSETS.parent / 'build.gradle.kts').read_text())
 
+    def test_reetalk_catalog_category_ids_match_content_repo(self):
+        # Pinned from reetalk-docs (categoryIdSourceRevision); the installer requires dialogue.json categoryId == topics[].id.
+        EXPECTED = {
+            "t01": "introductions",
+            "t02": "family-and-friends",
+            "t03": "daily-life-and-habits",
+            "t04": "housing-and-rent",
+            "t05": "food-and-restaurants",
+        }
+        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
+        topics = catalog['topics']
+        by_code = {topic['code']: topic for topic in topics}
+        for code, category_id in EXPECTED.items():
+            self.assertEqual(by_code[code]['id'], category_id, code)
+        ids = [topic['id'] for topic in topics]
+        for old in ['family-friends', 'daily-life', 'housing', 'food-restaurants']:
+            self.assertNotIn(old, ids)
+        self.assertEqual(len(topics), 30)
+        self.assertEqual(len(set(ids)), len(ids))
+        for topic_id in ids:
+            self.assertRegex(topic_id, r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
+            self.assertLessEqual(len(topic_id), 64)
+        codes = [topic['code'] for topic in topics]
+        self.assertEqual(len(set(codes)), len(codes))
+        for code in codes:
+            self.assertRegex(code, r'^t\d\d$')
+        for key in catalog['scenarioMetadata']:
+            match = re.fullmatch(r'([a-z]{2})-(t\d\d)-(s\d\d)', key)
+            self.assertIsNotNone(match, key)
+            language, topic_code, scenario_code = match.groups()
+            self.assertIn(language, catalog['languages'], key)
+            self.assertIn(topic_code, by_code, key)
+            self.assertIn(scenario_code, [scenario['code'] for scenario in by_code[topic_code]['scenarios']], key)
+        self.assertRegex(catalog['categoryIdSourceRevision'], r'^[0-9a-f]{40}$')
+
     def test_reetalk_covers_are_prefetched_cached_small_and_retried(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         remote = (ui / 'RemoteCover.kt').read_text()

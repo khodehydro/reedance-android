@@ -15,8 +15,8 @@ class ReeTalkCardAudioTest {
     private val example = """{"text":"Hello","translation":$localized}"""
     private val pronunciation = """{"ipa":"həˈləʊ","faReading":"هِلو"}"""
     private val refs = """["t7","t1","t0"]"""
-    private fun document() = JsonParser.parseString("""{
-        "schemaVersion":1,"contentType":"reetalk","dialogueId":"en-t01-s01","categoryId":"introductions",
+    private fun document(dialogueId: String = "en-t01-s01", categoryId: String = "introductions") = JsonParser.parseString("""{
+        "schemaVersion":1,"contentType":"reetalk","dialogueId":"$dialogueId","categoryId":"$categoryId",
         "targetLanguage":"en","locale":"en-US","level":"A1","contentVersionCode":1,
         "title":$localized,"objective":$localized,"media":{"audio":{"durationMs":800}},
         "speakers":[{"id":"a","name":"Sara","gender":"woman"},{"id":"b","name":"Amir","gender":"man"}],
@@ -63,5 +63,21 @@ class ReeTalkCardAudioTest {
             word.add("evidenceTurnIds", JsonParser.parseString(invalid))
             assertThrows(IllegalArgumentException::class.java) { validateReeTalk(d, spec) }
         }
+    }
+
+    /** Topic ids come from the reetalk-docs JSON (`categoryId`); the installer keeps rejecting any other id. */
+    @Test fun topicTwoPackUsesTheContentRepoCategoryId() {
+        val d = document("en-t02-s01", "family-and-friends")
+        validateReeTalk(d, ReeTalkPackSpec("en-t02-s01", "family-and-friends", "en", "", 1, "", 1))
+        assertThrows(IllegalArgumentException::class.java) {
+            validateReeTalk(d, ReeTalkPackSpec("en-t02-s01", "family-friends", "en", "", 1, "", 1))
+        }
+    }
+
+    @Test fun bundledCatalogTopicIdsMatchTheContentRepo() {
+        val topics = JsonParser.parseString(File("src/main/assets/reetalk_catalog.json").readText()).asJsonObject
+            .getAsJsonArray("topics").map { it.asJsonObject }.associate { it["code"].asString to it["id"].asString }
+        assertEquals(mapOf("t01" to "introductions", "t02" to "family-and-friends", "t03" to "daily-life-and-habits",
+            "t04" to "housing-and-rent", "t05" to "food-and-restaurants"), topics.filterKeys { it in setOf("t01", "t02", "t03", "t04", "t05") })
     }
 }
