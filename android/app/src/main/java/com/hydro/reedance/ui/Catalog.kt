@@ -77,7 +77,7 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     }
     // Start from the in-memory copy so a scrolled-back tile doesn't flash its placeholder.
     val online by produceState(cachedRemoteCover(coverUrl)?.let { coverUrl to it }, coverUrl) {
-        value = remoteCover(context, coverUrl)?.let { coverUrl to it }
+        remoteCover(context, coverUrl)?.let { value = coverUrl to it }
     }
     // Draw-time clipping is independent of lazy animateItem/retained graphics layers.
     // Apply it to both placeholder and decoded image on every draw.

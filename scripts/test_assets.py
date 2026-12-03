@@ -711,6 +711,22 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
         self.assertIn('versionName = "0.1.4"', (ASSETS.parent / 'build.gradle.kts').read_text())
 
+    def test_reetalk_covers_are_prefetched_cached_small_and_retried(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        remote = (ui / 'RemoteCover.kt').read_text()
+        for token in ['internal suspend fun prefetchRemoteCovers(context: Context, links: Collection<String>)',
+                      'diskLock.withLock { cacheCover(dir, file, compactCover(bitmap) ?: bytes) }',
+                      'CoverDownload.Failed -> { definitelyMissing = false; continue }',
+                      'if(definitelyMissing) missingCovers[key] = System.currentTimeMillis()',
+                      '.connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)']:
+            self.assertIn(token, remote)
+        self.assertNotIn('.callTimeout(', remote)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('prefetchRemoteCovers(context.applicationContext, topics.flatMap { topic -> listOf(topic.coverUrl) + topic.scenarios.map { it.coverUrl } })', app)
+        catalog = (ui / 'ReeTalkCatalog.kt').read_text()
+        self.assertIn('for(wait in listOf(0L, 3_000L, 10_000L, 30_000L))', catalog)
+        self.assertIn('remoteCover(context, url)?.let { value = url to it; return@produceState }', catalog)
+
     def test_mixed_persian_english_lines_lay_out_by_their_own_text(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         bidi = (ASSETS / 'main/java/com/hydro/reedance/domain/BidiText.kt').read_text()

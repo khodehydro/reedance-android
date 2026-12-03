@@ -84,6 +84,11 @@ import com.hydro.reedance.domain.PremiumEntitlement
         value = null
         value = loadReeTalkTopics(context.applicationContext, settings.targetLanguage)
     }
+    // Cache every season and dialogue cover in the background, so ReeTalk shows them however it is opened.
+    LaunchedEffect(reeTalkTopics) {
+        val topics = reeTalkTopics ?: return@LaunchedEffect
+        prefetchRemoteCovers(context.applicationContext, topics.flatMap { topic -> listOf(topic.coverUrl) + topic.scenarios.map { it.coverUrl } })
+    }
     var exploreArtistKey by rememberSaveable(settings.targetLanguage) { mutableStateOf<String?>(null) }
     val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f
     SideEffect {

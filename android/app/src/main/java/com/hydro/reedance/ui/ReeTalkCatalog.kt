@@ -25,6 +25,7 @@ import com.hydro.reedance.install.ReeTalkInstaller
 import com.hydro.reedance.install.ReeTalkPackSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -296,8 +297,14 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
 
 @Composable internal fun ReeTalkCatalogCover(url: String, modifier: Modifier, fallback: Int? = null) {
     val context = LocalContext.current.applicationContext
+    // Starts from the memory copy; a failed load (offline, timeout) is retried while the cover is on screen,
+    // and an image already shown is never replaced by "nothing".
     val image by produceState(cachedRemoteCover(url)?.let { url to it }, url) {
-        value = remoteCover(context, url)?.let { url to it }
+        if(url.isBlank()) return@produceState
+        for(wait in listOf(0L, 3_000L, 10_000L, 30_000L)) {
+            delay(wait)
+            remoteCover(context, url)?.let { value = url to it; return@produceState }
+        }
     }
     Surface(modifier, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
         Box(contentAlignment = Alignment.Center) {
