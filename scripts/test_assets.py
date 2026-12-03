@@ -761,6 +761,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t02-s02', ids)
         self.assertIn('en-t02-s03', ids)
         self.assertIn('en-t02-s04', ids)
+        self.assertIn('en-t02-s05', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -796,6 +797,9 @@ class AssetTests(unittest.TestCase):
         lesson_four = catalog['scenarioMetadata']['en-t02-s04']
         self.assertEqual((lesson_four['titleEn'], lesson_four['level'], lesson_four['learningStats']),
                          ('Sina’s Best Friend', 'A2', {'turns': 10, 'words': 83, 'grammar': 6, 'phrases': 7, 'questions': 5}))
+        lesson_five = catalog['scenarioMetadata']['en-t02-s05']
+        self.assertEqual((lesson_five['titleEn'], lesson_five['level'], lesson_five['learningStats']),
+                         ('Friday Plans with Friends', 'A2', {'turns': 10, 'words': 78, 'grammar': 6, 'phrases': 7, 'questions': 5}))
 
     def test_reetalk_covers_are_prefetched_cached_small_and_retried(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

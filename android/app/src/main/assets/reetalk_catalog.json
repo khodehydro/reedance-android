@@ -1976,6 +1976,24 @@
         "phrases": 7,
         "questions": 5
       }
+    },
+    "en-t02-s05": {
+      "titleEn": "Friday Plans with Friends",
+      "level": "A2",
+      "titleFa": "قرار جمعه با بچه‌ها",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0205.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0205.png",
+      "downloadBytes": 698864,
+      "downloadSha256": "8d84750a4ac6a13f828a001dadf291a3df000a64ccb4c5f7c279375f9c930b16",
+      "contentVersionCode": 1,
+      "studioQa": true,
+      "learningStats": {
+        "turns": 10,
+        "words": 78,
+        "grammar": 6,
+        "phrases": 7,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
@@ -1986,7 +2004,7 @@
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "1b561124007d0bc485ec3c54adcca3ba50fa0092",
-  "scenarioStatsSourceRevision": "1b561124007d0bc485ec3c54adcca3ba50fa0092",
+  "packageManifestSourceRevision": "4222226ad6ced0acc9358066983c7258084a367a",
+  "scenarioStatsSourceRevision": "4222226ad6ced0acc9358066983c7258084a367a",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
