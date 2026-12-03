@@ -1904,14 +1904,35 @@
         "phrases": 13,
         "questions": 7
       }
+    },
+    "en-t02-s01": {
+      "titleEn": "A Big Family",
+      "level": "A1",
+      "titleFa": "خانواده پرجمعیت حمید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0201.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0201.png",
+      "downloadBytes": 587233,
+      "downloadSha256": "91b29ee62fbcb41a287f32665f9bd4721931806292210bfc14640ad72d34203f",
+      "contentVersionCode": 1,
+      "studioQa": true,
+      "learningStats": {
+        "turns": 8,
+        "words": 58,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
     "en-t01": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/01/01.png"
+    },
+    "en-t02": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45",
-  "scenarioStatsSourceRevision": "ee0869ab2ed0237cd5cc30f9937144499c42b144",
+  "packageManifestSourceRevision": "730576b13c04522ca60d5e46f3968f617cca9121",
+  "scenarioStatsSourceRevision": "730576b13c04522ca60d5e46f3968f617cca9121",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }

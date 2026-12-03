@@ -746,6 +746,45 @@ class AssetTests(unittest.TestCase):
             self.assertIn(scenario_code, [scenario['code'] for scenario in by_code[topic_code]['scenarios']], key)
         self.assertRegex(catalog['categoryIdSourceRevision'], r'^[0-9a-f]{40}$')
 
+    def test_reetalk_manifests_are_signed_and_match_catalog_pins(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+        def b64(value):
+            return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
+
+        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
+        studio = json.loads((ASSETS / 'debug/assets/studio_embedded_pack.json').read_text())
+        key = Ed25519PublicKey.from_public_bytes(b64(studio['publicKey']))
+        folders = sorted((ROOT / 'contracts/reetalk/manifests').glob('*/*/latest.json'))
+        ids = [path.parent.name for path in folders]
+        self.assertIn('en-t02-s01', ids)
+        for path in folders:
+            dialogue_id = path.parent.name
+            envelope = json.loads(path.read_text())
+            payload = b64(envelope['payload'])
+            key.verify(b64(envelope['signature']),
+                       b'REEDANCE-MANIFEST-V1\n' + envelope['signatureKeyId'].encode() + b'\n' + payload)
+            manifest = json.loads(payload)
+            package = manifest['package']
+            self.assertEqual((manifest['manifestVersion'], manifest['contentType'], manifest['dialogueId'], manifest['targetLanguage']),
+                             (2, 'reetalk', dialogue_id, path.parent.parent.name))
+            self.assertTrue((path.parent / 'manifests' / (package['fileName'][:-len('.rdpack')] + '.json')).is_file(), dialogue_id)
+            entry = catalog['scenarioMetadata'][dialogue_id]
+            self.assertEqual((entry['downloadBytes'], entry['downloadSha256'], entry['contentVersionCode']),
+                             (package['sizeBytes'], package['sha256'], manifest['contentVersionCode']), dialogue_id)
+            self.assertEqual(entry['studioQa'], envelope['signatureKeyId'] == 'sig-studio-embedded', dialogue_id)
+            language, topic, scenario = dialogue_id.split('-')
+            base = f'https://dl.reedance.ir/reetalk/{language}/{topic[1:]}/{topic[1:]}{scenario[1:]}'
+            self.assertEqual(entry['downloadUrl'], base + '.rdpack')
+            self.assertEqual(entry['coverUrl'], base + '.png')
+            self.assertEqual(catalog['topicMetadata'][f'{language}-{topic}']['coverUrl'],
+                             f'https://dl.reedance.ir/reetalk/{language}/{topic[1:]}/{topic[1:]}.png')
+            self.assertEqual(set(entry['learningStats']), {'turns', 'words', 'grammar', 'phrases', 'questions'})
+            self.assertTrue(entry['titleEn'] and entry['titleFa'] and entry['level'] in {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'})
+        season_two = catalog['scenarioMetadata']['en-t02-s01']
+        self.assertEqual((season_two['titleEn'], season_two['level'], season_two['learningStats']),
+                         ('A Big Family', 'A1', {'turns': 8, 'words': 58, 'grammar': 5, 'phrases': 6, 'questions': 5}))
+
     def test_reetalk_covers_are_prefetched_cached_small_and_retried(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         remote = (ui / 'RemoteCover.kt').read_text()
