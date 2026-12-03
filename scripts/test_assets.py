@@ -770,6 +770,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t02-s08', ids)
         self.assertIn('en-t02-s09', ids)
         self.assertIn('en-t02-s10', ids)
+        self.assertIn('en-t02-s11', ids)
+        self.assertIn('en-t02-s12', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -827,6 +829,15 @@ class AssetTests(unittest.TestCase):
         lesson_ten = catalog['scenarioMetadata']['en-t02-s10']
         self.assertEqual((lesson_ten['titleEn'], lesson_ten['level'], lesson_ten['learningStats']),
                          ('Making Up after a Disagreement', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 7, 'questions': 5}))
+        lesson_eleven = catalog['scenarioMetadata']['en-t02-s11']
+        self.assertEqual((lesson_eleven['titleEn'], lesson_eleven['level'], lesson_eleven['learningStats']),
+                         ('Strict Rules and Growing Independence', 'B2', {'turns': 14, 'words': 123, 'grammar': 7, 'phrases': 7, 'questions': 6}))
+        lesson_twelve = catalog['scenarioMetadata']['en-t02-s12']
+        self.assertEqual((lesson_twelve['titleEn'], lesson_twelve['level'], lesson_twelve['learningStats']),
+                         ('Families Then and Now', 'C1', {'turns': 16, 'words': 131, 'grammar': 8, 'phrases': 8, 'questions': 7}))
+        # Season 2 is complete: every lesson in the topic list has a pinned pack.
+        season_two = next(t for t in catalog['topics'] if t['code'] == 't02')
+        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t02-' + s['code'], {}).get('downloadSha256') for s in season_two['scenarios']))
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.

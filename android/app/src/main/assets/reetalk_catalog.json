@@ -2062,6 +2062,40 @@
         "phrases": 7,
         "questions": 5
       }
+    },
+    "en-t02-s11": {
+      "titleEn": "Strict Rules and Growing Independence",
+      "level": "B2",
+      "titleFa": "پدر سخت‌گیر، پسر امروزی",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0211.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0211.png",
+      "downloadBytes": 1125122,
+      "downloadSha256": "b15ddc183388aa52ac30cfeae101da4f335577db55e3094a5cb9fa2baa6fe9e3",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 123,
+        "grammar": 7,
+        "phrases": 7,
+        "questions": 6
+      }
+    },
+    "en-t02-s12": {
+      "titleEn": "Families Then and Now",
+      "level": "C1",
+      "titleFa": "خانواده دیروز، خانواده امروز",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0212.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0212.png",
+      "downloadBytes": 1401277,
+      "downloadSha256": "475bd483023ccd003e5df4e47db0eb6d867e4bbe353e54bf5e131a060818e045",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 131,
+        "grammar": 8,
+        "phrases": 8,
+        "questions": 7
+      }
     }
   },
   "topicMetadata": {
@@ -2072,7 +2106,7 @@
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "7da64422dd31f2aeea6db1a179208e0a2b919d77",
-  "scenarioStatsSourceRevision": "7da64422dd31f2aeea6db1a179208e0a2b919d77",
+  "packageManifestSourceRevision": "1f255eb3e8cb2ac6107e049d250d143d66d3a70b",
+  "scenarioStatsSourceRevision": "1f255eb3e8cb2ac6107e049d250d143d66d3a70b",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
