@@ -48,8 +48,9 @@ and be referenced from `pack_distribution_default.json`:
 
 The song shows in the catalog right away; *Download* stays disabled until `packageUrl` is set
 (its host must also be listed in `allowedHosts`). The installer verifies the manifest signature,
-then the package's size and SHA-256 against it before decrypting. Manifests signed with
-`sig-studio-embedded` (Studio QA key) only install in `debug`/`fastDemo` builds.
+then the package's size and SHA-256 against it before decrypting. Manifests are signed with
+Studio's fixed key `sig-studio-embedded`, which every build (debug, fastDemo and release) trusts
+(`install/StudioEmbeddedKeys.kt`, see `docs/interop/STUDIO_EMBEDDED_QA_FA.md`).
 
 Links follow `https://dl.reedance.ir/songs/<lang>/<artist NN>/<song NN>/<song NN>.(png|rdpack)`.
 Selena Gomez is artist `01` (photo `…/songs/en/01/01.jpg`). Current entries:

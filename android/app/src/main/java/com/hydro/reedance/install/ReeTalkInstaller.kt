@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import com.google.gson.JsonObject
-import com.hydro.reedance.BuildConfig
 import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.data.*
 import kotlinx.coroutines.*
@@ -15,7 +14,7 @@ import kotlin.math.abs
 
 /** Direct-link profile: authority is the size/hash pinned in the APK, not a publisher manifest. */
 internal data class ReeTalkPackSpec(val id: String, val categoryId: String, val language: String,
-    val url: String, val bytes: Long, val sha256: String, val version: Int, val studioQa: Boolean = false)
+    val url: String, val bytes: Long, val sha256: String, val version: Int)
 internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File)
 
 internal class ReeTalkInstaller(context: Context) {
@@ -52,10 +51,8 @@ internal class ReeTalkInstaller(context: Context) {
             val payload = JsonObject().apply { add("package", JsonObject().apply { addProperty("encryptionKeyId", "enc-main") }) }
             val zip = File(stage, "authenticated.zip")
             progress("decrypt", 0, 0)
-            val qaKey = if(BuildConfig.DEMO_BUILD && spec.studioQa) transport.studioDebugConfig()?.let {
-                PackVerifier.base64(it.s("packKey")).also { key -> require(key.size == 32) }
-            } else null
-            transport.decrypt(pack, zip, payload, qaKey)
+            // Studio encrypts every pack with its one fixed key (StudioEmbeddedKeys), in every build type.
+            transport.decrypt(pack, zip, payload)
             progress("validate", 0, 0)
             val output = File(stage, "content")
             StrictPackZip.extract(zip, output, reeTalk = true)

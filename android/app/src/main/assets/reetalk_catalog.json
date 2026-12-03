@@ -1704,7 +1704,6 @@
         "phrases": 8,
         "questions": 3
       },
-      "studioQa": true,
       "minimumTurnsPerSpeaker": 4
     },
     "en-t01-s02": {
@@ -1716,7 +1715,6 @@
       "downloadBytes": 1094662,
       "downloadSha256": "16ecb0aa0978034bbfbbaa381eeb61e8015649872b6f01d903cb08b9dcd6f66c",
       "contentVersionCode": 2,
-      "studioQa": true,
       "learningStats": {
         "turns": 8,
         "words": 37,
@@ -1734,7 +1732,6 @@
       "downloadBytes": 1326239,
       "downloadSha256": "54e75606d036f3d0f1d3ac84265317658b6c977d3b0d68f73f9392b6066c73c4",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 8,
         "words": 42,
@@ -1752,7 +1749,6 @@
       "downloadBytes": 1217514,
       "downloadSha256": "23d106475b7a068759d022b0644c3b22a6fc363b8ca62abdde374cff629f876c",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 8,
         "words": 47,
@@ -1770,7 +1766,6 @@
       "downloadBytes": 1749929,
       "downloadSha256": "be1d99a9ea41ef51e88c343be1960d73247d73ee14f06db9b96624661a18327f",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 10,
         "words": 77,
@@ -1788,7 +1783,6 @@
       "downloadBytes": 1640653,
       "downloadSha256": "99bc00f9f7879343ed4de1145581885171095ca35394c1e72720f3fb59b22d7a",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 10,
         "words": 74,
@@ -1806,7 +1800,6 @@
       "downloadBytes": 1730567,
       "downloadSha256": "c087a6eddab3708c693d47b12df67362952f16e275ea238f1c72632b1d9ffd59",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 10,
         "words": 72,
@@ -1824,7 +1817,6 @@
       "downloadBytes": 1856835,
       "downloadSha256": "99c3e07add5fb195f10f6d8b577594c80b93af8bf05f0bdb8b3f45f0193b9476",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 10,
         "words": 74,
@@ -1842,7 +1834,6 @@
       "downloadBytes": 2202708,
       "downloadSha256": "156f0ade5c05e57bc0a7b39a72a0364fae879be82acb3f64417de43a144e0dec",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 12,
         "words": 93,
@@ -1860,7 +1851,6 @@
       "downloadBytes": 1990459,
       "downloadSha256": "d5dc30577a00f63fb885f4f0f565626b0c2b6e1519070331e4afce0b2b780f55",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 12,
         "words": 87,
@@ -1878,7 +1868,6 @@
       "downloadBytes": 2388853,
       "downloadSha256": "0d0215f4d36a904f64e0e208955c1b93a8a47161c3dc20375d844796088a2888",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 14,
         "words": 104,
@@ -1896,7 +1885,6 @@
       "downloadBytes": 3262462,
       "downloadSha256": "b453e859f370ee33e7e9c5b72e672886e03a137bbc2b1202b47119aaf7683bd0",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 16,
         "words": 126,
@@ -1914,7 +1902,6 @@
       "downloadBytes": 587233,
       "downloadSha256": "91b29ee62fbcb41a287f32665f9bd4721931806292210bfc14640ad72d34203f",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 8,
         "words": 58,
@@ -1932,7 +1919,6 @@
       "downloadBytes": 620382,
       "downloadSha256": "792b27aa96aef0d9715b746422072ebb9c221f95f3c79858ab29dc8274c567e0",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 8,
         "words": 71,
@@ -1950,7 +1936,6 @@
       "downloadBytes": 560512,
       "downloadSha256": "b237e90ac496ef7ee8d30703069c82b533643128b6baee97a9baba34f9a9076f",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 8,
         "words": 51,
@@ -1968,7 +1953,6 @@
       "downloadBytes": 751866,
       "downloadSha256": "ef3168d425bd091119eb799d92a9bfc133f2d9ad6173178aa2d552973da9761d",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 10,
         "words": 83,
@@ -1986,7 +1970,6 @@
       "downloadBytes": 698864,
       "downloadSha256": "8d84750a4ac6a13f828a001dadf291a3df000a64ccb4c5f7c279375f9c930b16",
       "contentVersionCode": 1,
-      "studioQa": true,
       "learningStats": {
         "turns": 10,
         "words": 78,

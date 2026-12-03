@@ -1,6 +1,5 @@
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -9,18 +8,7 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val localPackKey: String = Properties().let { properties ->
-    rootProject.file("local.properties")
-        .takeIf { it.isFile }
-        ?.inputStream()
-        ?.use { properties.load(it) }
-    properties.getProperty("REEDANCE_ENC_MAIN_KEY", "")
-}
-val configuredPackKey = providers.gradleProperty("REEDANCE_ENC_MAIN_KEY")
-    .orElse(providers.environmentVariable("REEDANCE_ENC_MAIN_KEY"))
-    .orElse(localPackKey)
-    .getOrElse("")
-val debugTestPackKey = "BPSD3ZmhDgXDQatI9ky7znf3Gdk0A8m0p09qJErcd7U"
+// Pack keys are not configured here: the app embeds Reedance Studio's fixed keys (install/StudioEmbeddedKeys.kt).
 fun buildConfigString(value: String) = "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
 android {
@@ -42,11 +30,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-demo"
-            buildConfigField("String", "PACK_ENC_MAIN_KEY", buildConfigString(configuredPackKey.ifBlank { debugTestPackKey }))
-            buildConfigField("boolean", "PACK_ENC_TEST_KEY", configuredPackKey.isBlank().toString())
             buildConfigField("boolean", "DEMO_BUILD", "true")
         }
-        // TEST ONLY: the debug demo (same test key, assets and package, so it updates the
+        // TEST ONLY: the debug demo (same assets and package, so it updates the
         // debug install in place) but not debuggable, so ART optimises it and Compose's
         // bundled baseline profiles apply. Use it to judge how the app actually feels.
         create("fastDemo") {
@@ -56,15 +42,11 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("debug")
-            buildConfigField("String", "PACK_ENC_MAIN_KEY", buildConfigString(configuredPackKey.ifBlank { debugTestPackKey }))
-            buildConfigField("boolean", "PACK_ENC_TEST_KEY", configuredPackKey.isBlank().toString())
             buildConfigField("boolean", "DEMO_BUILD", "true")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            buildConfigField("String", "PACK_ENC_MAIN_KEY", buildConfigString(configuredPackKey))
-            buildConfigField("boolean", "PACK_ENC_TEST_KEY", "false")
             buildConfigField("boolean", "DEMO_BUILD", "false")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -73,7 +55,6 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     sourceSets["test"].resources.srcDir("../../contracts/v1/fixtures")
-    sourceSets["fastDemo"].assets.srcDir("src/debug/assets")
     sourceSets["fastDemo"].res.srcDir("src/debug/res")
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1,versions/9/OSGI-INF/MANIFEST.MF}" }
 }

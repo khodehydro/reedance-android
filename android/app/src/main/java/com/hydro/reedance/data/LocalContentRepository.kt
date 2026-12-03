@@ -3,7 +3,6 @@ package com.hydro.reedance.data
 import android.content.Context
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.hydro.reedance.BuildConfig
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
 import java.io.File
@@ -27,18 +26,13 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         val songs = JsonParser.parseString(text).asJsonArray.map { it.asJsonObject }
         val distribution = try { parseObject(assetText("pack_distribution.json")) } catch(_: java.io.FileNotFoundException) { parseObject(assetText("pack_distribution_default.json")) }
         val bundled = try { parseObject(assetText("bundled_packs.json")) } catch(_: java.io.FileNotFoundException) { JsonObject() }
-        val directTest = if(BuildConfig.DEMO_BUILD && BuildConfig.PACK_ENC_TEST_KEY) {
-            try { parseObject(assetText("pack_direct_test.json")) } catch(_: java.io.FileNotFoundException) { JsonObject() }
-        } else JsonObject()
         songs.forEach { song ->
             val bundledEntry = bundled.obj(song.s("id"))
-            val directTestEntry = directTest.obj(song.s("id"))
-            val packSize = bundledEntry.n("sizeBytes").takeIf { it > 0 } ?: directTestEntry.n("sizeBytes")
+            val packSize = bundledEntry.n("sizeBytes")
             if(packSize > 0) song.addProperty("packageSizeBytes", packSize)
             if(bundledEntry.s("fileName").isNotEmpty()) {
                 song.addProperty("bundledPackReady", bundledEntry.get("requiresReexport")?.asBoolean != true)
             }
-            if(directTestEntry.has("url")) song.addProperty("directTestPack", true)
             val actualId = distribution.obj("catalogBindings").s(song.s("distributionRef"))
             val distributionId = actualId.ifEmpty { song.s("id") }
             val source = distribution.obj("songs").obj(distributionId)
@@ -50,7 +44,7 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
                 JsonParser.parseString(String(payload, Charsets.UTF_8)).asJsonObject.obj("package").n("sizeBytes")
                     .takeIf { it > 0 }?.let { song.addProperty("packageSizeBytes", it) }
             } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
-            if(source.has("manifestUrl") || bundledManifestReady || directTestEntry.has("url")) {
+            if(source.has("manifestUrl") || bundledManifestReady) {
                 song.addProperty("remotePackReady", true)
             }
             if(actualId.isNotEmpty()) song.addProperty("id", actualId)

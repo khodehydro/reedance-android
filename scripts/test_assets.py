@@ -19,6 +19,11 @@ ASSETS = ROOT / 'android/app/src'
 def load(p): return json.loads(p.read_text())
 def b64(s): return base64.urlsafe_b64decode(s + '=' * (-len(s) % 4))
 
+def studio_key_hex(name):
+    # Reedance Studio's fixed keys, embedded in every Android build (install/StudioEmbeddedKeys.kt).
+    source = (ASSETS / 'main/java/com/hydro/reedance/install/StudioEmbeddedKeys.kt').read_text()
+    return re.search(r'private const val %s = "([0-9a-f]{64})"' % name, source).group(1)
+
 class AssetTests(unittest.TestCase):
     def test_directory_sync_uses_public_android_sdk_and_checks_descriptor(self):
         # Source regression guard only; native compilation/device fsync need Android CI.
@@ -326,10 +331,9 @@ class AssetTests(unittest.TestCase):
         source = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs'][song]
         self.assertEqual(('packs/%s/latest.json' % song, 'en', base + '.rdpack'),
                          (source['manifestAsset'], source['language'], source['packageUrl']))
-        # The debug/fastDemo Studio key must accept the signature (same message as PackVerifier.manifest).
-        studio = load(ASSETS / 'debug/assets/studio_embedded_pack.json')
+        # The Studio key embedded in every build must accept the signature (same message as PackVerifier.manifest).
         message = b'REEDANCE-MANIFEST-V1\n' + envelope['signatureKeyId'].encode() + b'\n' + b64(envelope['payload'])
-        Ed25519PublicKey.from_public_bytes(b64(studio['publicKey'])).verify(b64(envelope['signature']), message)
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(studio_key_hex('SIGNING_PUBLIC_KEY_HEX'))).verify(b64(envelope['signature']), message)
 
     def test_item_bookmarks_are_icon_only_at_trailing_edge_and_lyric_pause_is_scoped(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -753,8 +757,7 @@ class AssetTests(unittest.TestCase):
             return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
 
         catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
-        studio = json.loads((ASSETS / 'debug/assets/studio_embedded_pack.json').read_text())
-        key = Ed25519PublicKey.from_public_bytes(b64(studio['publicKey']))
+        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(studio_key_hex('SIGNING_PUBLIC_KEY_HEX')))
         folders = sorted((ROOT / 'contracts/reetalk/manifests').glob('*/*/latest.json'))
         ids = [path.parent.name for path in folders]
         self.assertIn('en-t02-s01', ids)
@@ -776,7 +779,9 @@ class AssetTests(unittest.TestCase):
             entry = catalog['scenarioMetadata'][dialogue_id]
             self.assertEqual((entry['downloadBytes'], entry['downloadSha256'], entry['contentVersionCode']),
                              (package['sizeBytes'], package['sha256'], manifest['contentVersionCode']), dialogue_id)
-            self.assertEqual(entry['studioQa'], envelope['signatureKeyId'] == 'sig-studio-embedded', dialogue_id)
+            self.assertEqual(envelope['signatureKeyId'], 'sig-studio-embedded', dialogue_id)
+            self.assertEqual(package['encryptionKeyId'], 'enc-main', dialogue_id)
+            self.assertNotIn('studioQa', entry, dialogue_id)
             language, topic, scenario = dialogue_id.split('-')
             base = f'https://dl.reedance.ir/reetalk/{language}/{topic[1:]}/{topic[1:]}{scenario[1:]}'
             self.assertEqual(entry['downloadUrl'], base + '.rdpack')
@@ -800,6 +805,34 @@ class AssetTests(unittest.TestCase):
         lesson_five = catalog['scenarioMetadata']['en-t02-s05']
         self.assertEqual((lesson_five['titleEn'], lesson_five['level'], lesson_five['learningStats']),
                          ('Friday Plans with Friends', 'A2', {'turns': 10, 'words': 78, 'grammar': 6, 'phrases': 7, 'questions': 5}))
+
+    def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
+        # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.
+        self.assertEqual(studio_key_hex('PACK_KEY_HEX'), '54a096a2fab980c58aae27f6b92e2716ea5c55ad8de1644c37fc4717ed0f2000')
+        self.assertEqual(studio_key_hex('SIGNING_PUBLIC_KEY_HEX'), 'a5ee7bee7a114353c169baf6a50ae3ceb25002418a71632ecf2b012e84ebd4e3')
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        keys = (java / 'install/StudioEmbeddedKeys.kt').read_text()
+        self.assertIn('const val PACK_KEY_ID = "enc-main"', keys)
+        self.assertIn('const val SIGNING_KEY_ID = "sig-studio-embedded"', keys)
+        self.assertNotIn('ab3c2e1b621c98e4', keys)  # the Studio signing seed never ships; only the public key
+        self.assertIn('return StudioEmbeddedKeys.packKey()', (java / 'install/PackDistributionKey.kt').read_text())
+        installer = (java / 'install/PackInstaller.kt').read_text()
+        self.assertIn('val publicKeys = StudioEmbeddedKeys.publicKeys()', installer)
+        self.assertNotIn('studioDebugConfig', installer)
+        self.assertNotIn('installDirectTestPack', installer)
+        reetalk = (java / 'install/ReeTalkInstaller.kt').read_text()
+        self.assertIn('transport.decrypt(pack, zip, payload)', reetalk)
+        self.assertNotIn('studioQa', reetalk)
+        self.assertNotIn('BuildConfig', reetalk)
+        gradle = (ASSETS.parent / 'build.gradle.kts').read_text()
+        for token in ['REEDANCE_ENC_MAIN_KEY', 'PACK_ENC_MAIN_KEY', 'PACK_ENC_TEST_KEY', 'debugTestPackKey']:
+            self.assertNotIn(token, gradle)
+        for path in java.rglob('*.kt'):
+            text = path.read_text()
+            for token in ['PACK_ENC_TEST_KEY', 'PACK_ENC_MAIN_KEY', 'studio_embedded_pack.json', 'pack_direct_test.json']:
+                self.assertNotIn(token, text, path)
+        self.assertFalse((ASSETS / 'debug/assets/studio_embedded_pack.json').exists())
+        self.assertFalse((ASSETS / 'debug/assets/pack_direct_test.json').exists())
 
     def test_reetalk_covers_are_prefetched_cached_small_and_retried(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

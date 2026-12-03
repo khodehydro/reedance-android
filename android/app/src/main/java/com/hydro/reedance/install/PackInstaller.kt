@@ -5,7 +5,6 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
 import androidx.room.withTransaction
-import com.hydro.reedance.BuildConfig
 import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.data.*
 import com.google.gson.JsonObject
@@ -39,18 +38,6 @@ class PackInstaller(private val context: Context) {
         context.assets.open("pack_distribution.json").use { PackVerifier.strictJson(it.readBytes(), 65536) }
     } catch(_: java.io.FileNotFoundException) {
         context.assets.open("pack_distribution_default.json").use { PackVerifier.strictJson(it.readBytes(), 65536) }
-    }
-    // Studio publishes the matching signing seed. Trust this profile for QA only.
-    internal fun studioDebugConfig(): JsonObject? {
-        if(!BuildConfig.DEMO_BUILD) return null
-        return context.assets.open("studio_embedded_pack.json").use { PackVerifier.strictJson(it.readBytes(), 4096) }
-    }
-    private fun directTestEntry(song: String): JsonObject? {
-        if(!BuildConfig.DEMO_BUILD || !BuildConfig.PACK_ENC_TEST_KEY) return null
-        val index = try {
-            context.assets.open("pack_direct_test.json").use { PackVerifier.strictJson(it.readBytes(), 65536) }
-        } catch(_: java.io.FileNotFoundException) { return null }
-        return if(index.has(song)) index.obj(song) else null
     }
     internal suspend fun download(url: String, file: File, limit: Long, hosts: Set<String>, allowHttp: Boolean = false,
         progress: suspend (Long, Long) -> Unit) {
@@ -100,7 +87,7 @@ class PackInstaller(private val context: Context) {
         }
         return hash.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
     }
-    internal suspend fun decrypt(pack: File, zip: File, payload: JsonObject, studioDebugKey: ByteArray? = null) {
+    internal suspend fun decrypt(pack: File, zip: File, payload: JsonObject) {
         RandomAccessFile(pack, "r").use { input ->
             require(ByteArray(8).also { input.readFully(it) }.contentEquals("RDPACK1\u0000".toByteArray()))
             val length = input.readUnsignedByte(); require(length in 1..32)
@@ -108,7 +95,7 @@ class PackInstaller(private val context: Context) {
             val keyId = header.copyOfRange(9, 9 + length).toString(Charsets.US_ASCII)
             require(keyId == "enc-main") { "این بسته از معماری قدیمی است؛ با استودیوی جدید دوباره خروجی بگیرید / Re-export legacy pack with the new Studio" }
             require(keyId == payload.obj("package").s("encryptionKeyId"))
-            val key = studioDebugKey ?: PackDistributionKey.load(keyId)
+            val key = PackDistributionKey.load(keyId)
             try {
                 val plain = ByteBuffer.wrap(header, 21 + length, 8).long
                 require(plain in 1..268435456L && pack.length() == header.size + plain + 16)
@@ -158,22 +145,12 @@ class PackInstaller(private val context: Context) {
         // A signed latest.json may ship inside the APK (assets/packs/<song>/latest.json); the
         // package then comes from the configured packageUrl and is checked against that manifest.
         val manifestAsset = source.s("manifestAsset")
-        if(!source.has("manifestUrl") && manifestAsset.isEmpty()) {
-            directTestEntry(song)?.let { return@withContext installDirectTestPack(song, it, progress) }
-        }
         require(source.has("manifestUrl") || manifestAsset.isNotEmpty()) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
         require(manifestAsset.isEmpty() || manifestAsset == "packs/$song/latest.json") { "Invalid bundled manifest path" }
         val language = source.s("language"); require(language in TARGET_LANGUAGE_CODES)
         val hosts = config.strings("allowedHosts").toSet()
-        val studio = studioDebugConfig()
-        val embeddedSigner = "sig-studio-embedded"
-        val publicKeys = config.obj("publicKeys").entrySet()
-            .filterNot { it.key == embeddedSigner }
-            .associate { it.key to PackVerifier.base64(it.value.asString) }.toMutableMap()
-        if(studio != null) {
-            check(studio.s("signatureKeyId") == embeddedSigner)
-            publicKeys[embeddedSigner] = PackVerifier.base64(studio.s("publicKey"))
-        }
+        // Studio signs every manifest with its one fixed key, in every build type.
+        val publicKeys = StudioEmbeddedKeys.publicKeys()
         val stagingRoot = File(root, ".staging").apply { mkdirs() }
         // Protected by the process-wide install lock. Previous crashes never change active pointers.
         stagingRoot.listFiles()?.forEach { it.deleteRecursively() }
@@ -203,56 +180,11 @@ class PackInstaller(private val context: Context) {
             download(url.toString(), pack, spec.n("sizeBytes"), hosts) { bytes, total -> progress("download", bytes, total) }
             require(pack.length() == spec.n("sizeBytes") && hash(pack) == spec.s("sha256")) { "Package hash/length mismatch" }
             progress("decrypt", pack.length(), pack.length())
-            val signer = PackVerifier.strictJson(envelope, 32768).s("signatureKeyId")
             val zip = File(stage, "authenticated.zip")
-            val studioKey = if(signer == embeddedSigner) {
-                PackVerifier.base64(checkNotNull(studio).s("packKey")).also { check(it.size == 32) }
-            } else null
-            decrypt(pack, zip, payload, studioKey)
+            decrypt(pack, zip, payload)
             validateAndActivate(stage, zip, payload, song, language, manifest, progress)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
-    /** Debug-only direct-link smoke test. The APK pins size and SHA-256; no publisher signature is claimed. */
-    private suspend fun installDirectTestPack(song: String, entry: JsonObject,
-        progress: suspend (String, Long, Long) -> Unit): JsonObject {
-        require(BuildConfig.DEMO_BUILD && BuildConfig.PACK_ENC_TEST_KEY) { "Direct test downloads are only available in an unprovisioned debug build" }
-        require(entry.s("songId") == song)
-        val language = entry.s("language"); require(language in TARGET_LANGUAGE_CODES)
-        val name = entry.s("fileName")
-        val match = Regex("^v([0-9]{6,10})-([a-f0-9]{64})\\.rdpack$").matchEntire(name)
-            ?: error("Invalid direct test package filename")
-        val version = match.groupValues[1].toLong(); require(version in 1..Int.MAX_VALUE.toLong())
-        require(version == entry.n("contentVersionCode") && match.groupValues[2] == entry.s("sha256"))
-        val size = entry.n("sizeBytes"); require(size in 1..268435456L)
-        val url = entry.s("url").toHttpUrl()
-        val hosts = entry.strings("allowedHosts").toSet()
-        require(hosts == setOf("dl.reedance.ir")) { "Debug direct-download host allowlist must stay pinned" }
-        require(url.scheme == "http" && url.host == "dl.reedance.ir" && url.host in hosts && url.encodedPath.substringAfterLast('/') == entry.s("urlFileName"))
-        require(entry.s("urlFileName").isNotEmpty() && url.username.isEmpty() && url.password.isEmpty() && url.query == null && url.fragment == null)
-        val stage = File(File(root, ".staging").apply { mkdirs() }, java.util.UUID.randomUUID().toString()).apply { check(mkdirs()) }
-        try {
-            val pack = File(stage, "download.part")
-            require(root.usableSpace > size * 3 + 32L * 1024 * 1024) { "Insufficient storage" }
-            progress("download", 0, size)
-            download(url.toString(), pack, size, hosts, allowHttp = true) { bytes, total -> progress("download", bytes, total) }
-            require(pack.length() == size && hash(pack) == entry.s("sha256")) { "Direct test package hash/length mismatch" }
-            val payload = JsonObject().apply {
-                addProperty("manifestVersion", 1)
-                addProperty("songId", song)
-                addProperty("targetLanguage", language)
-                addProperty("contentVersionCode", version)
-                add("package", JsonObject().apply {
-                    addProperty("sizeBytes", size)
-                    addProperty("sha256", entry.s("sha256"))
-                    addProperty("encryptionKeyId", entry.s("encryptionKeyId"))
-                })
-            }
-            progress("decrypt", pack.length(), pack.length())
-            val zip = File(stage, "authenticated.zip"); decrypt(pack, zip, payload)
-            return validateAndActivate(stage, zip, payload, song, language, null, progress, directTest = true)
-        } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
-    }
-
     /** Bundled bytes are authenticated by the signed APK and use the same app key as network exports. */
     suspend fun installBundled(song: String, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
         require(song.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*")))
@@ -307,8 +239,7 @@ class PackInstaller(private val context: Context) {
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     }
     private suspend fun validateAndActivate(stage: File, zip: File, payload: JsonObject,
-        expectedSong: String?, expectedLanguage: String?, manifest: File?, progress: suspend (String, Long, Long) -> Unit,
-        directTest: Boolean = false): JsonObject {
+        expectedSong: String?, expectedLanguage: String?, manifest: File?, progress: suspend (String, Long, Long) -> Unit): JsonObject {
             val output = File(stage, "content"); StrictPackZip.extract(zip, output)
             progress("validate", 0, 0)
             require(File(output, "lesson.json").length() <= 4 * 1024 * 1024)
@@ -319,7 +250,7 @@ class PackInstaller(private val context: Context) {
             require(expectedSong == null || song == expectedSong)
             require(expectedLanguage == null || language == expectedLanguage)
             val spec = payload.obj("package")
-            val bundled = manifest == null && !directTest
+            val bundled = manifest == null
             if(manifest == null) {
                 require(dao.seen(song) == null) { "Unsigned test/bundled content cannot replace a signed publisher download" }
                 val old = dao.installed(song)
@@ -378,11 +309,8 @@ class PackInstaller(private val context: Context) {
                 syncDirectory(parent)
                 try {
                     database.withTransaction {
-                        val state = when {
-                            manifest != null -> "VERIFIED"
-                            directTest -> "DIRECT_TEST"
-                            else -> "BUNDLED"
-                        }
+                        // Rows saved as "DIRECT_TEST" by older debug builds stay readable; new installs never use it.
+                        val state = if(manifest != null) "VERIFIED" else "BUNDLED"
                         val provenance = if(manifest != null) {
                             PackVerifier.sha256(PackVerifier.base64(PackVerifier.strictJson(manifest.readBytes(), 32768).s("payload")))
                         } else "$state:${spec.s("sha256")}"

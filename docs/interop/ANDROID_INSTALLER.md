@@ -72,6 +72,11 @@ publisher-signature verification. Existing local files remain readable offline.
 
 ### Network download: `VERIFIED`
 
+> **Superseded (0.1.4):** every build trusts only Reedance Studio's fixed signer
+> `sig-studio-embedded` and pack key `enc-main` (`install/StudioEmbeddedKeys.kt`).
+> `publicKeys` below is no longer read, and the debug direct-download test path was removed.
+> See `docs/interop/STUDIO_EMBEDDED_QA_FA.md`.
+
 Network installation still requires real HTTPS manifest URLs, host allowlisting,
 and independently trusted raw32 Ed25519 public keys. Optional local build file:
 `android/app/src/main/assets/pack_distribution.json` (gitignored), with:
@@ -120,7 +125,7 @@ signed installed songs appear in Downloaded and share normal playback/learning.
   Production release audit and device verification are still required; the
   release Gradle guard remains closed.
 
-## Current debug network smoke test — Gülüm 2
+## (Removed in 0.1.4) debug network smoke test — Gülüm 2
 
 The previous bundled Gülüm II package and its old manifests have been removed
 from `android/app/src/main/assets`. No full song `.rdpack` is shipped as an app

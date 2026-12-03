@@ -35,6 +35,8 @@
 
 ### کلید رمزنگاری: هماهنگی لازم، بدون رمز کاربر
 
+> **منسوخ در Android 0.1.4:** کلید `enc-main` و امضای `sig-studio-embedded` اکنون مقدار ثابت Studio هستند و در همهٔ نسخه‌های اندروید در کد قرار دارند. `REEDANCE_ENC_MAIN_KEY`، کلید تستی debug و `pack_direct_test.json` حذف شده‌اند. مرجع فعلی: `STUDIO_EMBEDDED_QA_FA.md`.
+
 - خروجی باید از کلید توزیع AES-256 با شناسهٔ `enc-main` استفاده کند؛ **کلید داخل فایل و manifest قرار نمی‌گیرد**. nonce برای هر export با CSPRNG تازه و یکتا باشد.
 - کلید بین exporter ویندوز و Android باید از قبل از سوی مالک پروژه/هماهنگی دو ایجنت provision شود. کلید واقعی را در Git، fixture عمومی، log، manifest، متن lesson، ایمیل عمومی یا گفتگو commit/paste نکنید؛ در صورت نبود کلید، فقط خروجی تستی با کلید تست مجاز بسازید و آن را برای انتشار معرفی نکنید.
 - این handoff کلید واقعی یا روش تحویل امن آن را منتشر نمی‌کند. Android اکنون `REEDANCE_ENC_MAIN_KEY` را از Gradle property، environment یا `android/local.properties` می‌خواند؛ فقط debug بدون کلید محلی از کلید تستی عمومی استفاده می‌کند و build انتشار همچنان مسدود است. Windows باید همان شناسه و همان کلیدِ هماهنگ‌شده را به کار ببرد. **هیچ password-based KDF یا کلید تصادفیِ مستقل برای هر فایل** نسازید، مگر آن‌که قرارداد v2 جدیدی با Android توافق شود.
