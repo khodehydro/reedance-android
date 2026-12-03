@@ -773,6 +773,17 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t02-s11', ids)
         self.assertIn('en-t02-s12', ids)
         self.assertIn('en-t03-s01', ids)
+        self.assertIn('en-t03-s02', ids)
+        self.assertIn('en-t03-s03', ids)
+        self.assertIn('en-t03-s04', ids)
+        self.assertIn('en-t03-s05', ids)
+        self.assertIn('en-t03-s06', ids)
+        self.assertIn('en-t03-s07', ids)
+        self.assertIn('en-t03-s08', ids)
+        self.assertIn('en-t03-s09', ids)
+        self.assertIn('en-t03-s10', ids)
+        self.assertIn('en-t03-s11', ids)
+        self.assertIn('en-t03-s12', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -842,6 +853,25 @@ class AssetTests(unittest.TestCase):
         season_three = catalog['scenarioMetadata']['en-t03-s01']
         self.assertEqual((season_three['titleEn'], season_three['titleFa'], season_three['level'], season_three['learningStats']),
                          ('Reza’s Early Mornings', 'صبح\u200cهای زود رضا', 'A1', {'turns': 8, 'words': 61, 'grammar': 5, 'phrases': 6, 'questions': 5}))
+        season_three_lessons = {
+            '02': ('What Time Is It?', 'A1', {'turns': 8, 'words': 60, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '03': ('Maryam’s Household Chores', 'A1', {'turns': 8, 'words': 67, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            '04': ('Friday, a Day to Relax', 'A1', {'turns': 8, 'words': 64, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '05': ('Nima’s Week', 'A2', {'turns': 10, 'words': 75, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '06': ('Whose Turn to Wash Up?', 'A2', {'turns': 10, 'words': 87, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '07': ('Waking during the Night', 'A2', {'turns': 10, 'words': 94, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '08': ('Planning Next Week', 'A2', {'turns': 10, 'words': 78, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '09': ('Arash Quits Smoking', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            '10': ('Always in a Hurry', 'B1', {'turns': 12, 'words': 100, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            '11': ('The Secret of Productive Days', 'B2', {'turns': 14, 'words': 117, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            '12': ('Living to Work or Working to Live?', 'C1', {'turns': 16, 'words': 122, 'grammar': 8, 'phrases': 6, 'questions': 6}),
+        }
+        for code, expected in season_three_lessons.items():
+            lesson = catalog['scenarioMetadata']['en-t03-s' + code]
+            self.assertEqual((lesson['titleEn'], lesson['level'], lesson['learningStats']), expected, code)
+        # Season 3 is complete: every lesson in the topic list has a pinned pack.
+        season_three_topic = next(t for t in catalog['topics'] if t['code'] == 't03')
+        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t03-' + s['code'], {}).get('downloadSha256') for s in season_three_topic['scenarios']))
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.
