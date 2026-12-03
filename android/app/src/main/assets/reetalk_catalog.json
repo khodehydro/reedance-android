@@ -1958,6 +1958,24 @@
         "phrases": 6,
         "questions": 5
       }
+    },
+    "en-t02-s04": {
+      "titleEn": "Sina’s Best Friend",
+      "level": "A2",
+      "titleFa": "دوست صمیمی سینا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0204.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0204.png",
+      "downloadBytes": 751866,
+      "downloadSha256": "ef3168d425bd091119eb799d92a9bfc133f2d9ad6173178aa2d552973da9761d",
+      "contentVersionCode": 1,
+      "studioQa": true,
+      "learningStats": {
+        "turns": 10,
+        "words": 83,
+        "grammar": 6,
+        "phrases": 7,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
@@ -1968,7 +1986,7 @@
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "5b878aad5260e5331e682054fa7443a43b215f6e",
-  "scenarioStatsSourceRevision": "5b878aad5260e5331e682054fa7443a43b215f6e",
+  "packageManifestSourceRevision": "1b561124007d0bc485ec3c54adcca3ba50fa0092",
+  "scenarioStatsSourceRevision": "1b561124007d0bc485ec3c54adcca3ba50fa0092",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
