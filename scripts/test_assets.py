@@ -772,6 +772,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t02-s10', ids)
         self.assertIn('en-t02-s11', ids)
         self.assertIn('en-t02-s12', ids)
+        self.assertIn('en-t03-s01', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -838,6 +839,9 @@ class AssetTests(unittest.TestCase):
         # Season 2 is complete: every lesson in the topic list has a pinned pack.
         season_two = next(t for t in catalog['topics'] if t['code'] == 't02')
         self.assertTrue(all(catalog['scenarioMetadata'].get('en-t02-' + s['code'], {}).get('downloadSha256') for s in season_two['scenarios']))
+        season_three = catalog['scenarioMetadata']['en-t03-s01']
+        self.assertEqual((season_three['titleEn'], season_three['titleFa'], season_three['level'], season_three['learningStats']),
+                         ('Reza’s Early Mornings', 'صبح\u200cهای زود رضا', 'A1', {'turns': 8, 'words': 61, 'grammar': 5, 'phrases': 6, 'questions': 5}))
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.

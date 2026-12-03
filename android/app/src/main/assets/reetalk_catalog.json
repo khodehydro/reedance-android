@@ -2096,6 +2096,23 @@
         "phrases": 8,
         "questions": 7
       }
+    },
+    "en-t03-s01": {
+      "titleEn": "Reza’s Early Mornings",
+      "level": "A1",
+      "titleFa": "صبح‌های زود رضا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/03/0301.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/03/0301.png",
+      "downloadBytes": 462507,
+      "downloadSha256": "cbf6aa430b0e911bf75d125659e606ec9b4d71794781c638bd6e1a32d0be0948",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 61,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
@@ -2104,9 +2121,12 @@
     },
     "en-t02": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
+    },
+    "en-t03": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/03/03.png"
     }
   },
-  "packageManifestSourceRevision": "1f255eb3e8cb2ac6107e049d250d143d66d3a70b",
-  "scenarioStatsSourceRevision": "1f255eb3e8cb2ac6107e049d250d143d66d3a70b",
+  "packageManifestSourceRevision": "1cdbb6a9cc7724193753fa939c13f4145d615843",
+  "scenarioStatsSourceRevision": "1cdbb6a9cc7724193753fa939c13f4145d615843",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
