@@ -1922,6 +1922,24 @@
         "phrases": 6,
         "questions": 5
       }
+    },
+    "en-t02-s02": {
+      "titleEn": "Mina’s Photo Album",
+      "level": "A1",
+      "titleFa": "آلبوم عکس مینا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0202.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0202.png",
+      "downloadBytes": 620382,
+      "downloadSha256": "792b27aa96aef0d9715b746422072ebb9c221f95f3c79858ab29dc8274c567e0",
+      "contentVersionCode": 1,
+      "studioQa": true,
+      "learningStats": {
+        "turns": 8,
+        "words": 71,
+        "grammar": 5,
+        "phrases": 7,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
@@ -1932,7 +1950,7 @@
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "730576b13c04522ca60d5e46f3968f617cca9121",
-  "scenarioStatsSourceRevision": "730576b13c04522ca60d5e46f3968f617cca9121",
+  "packageManifestSourceRevision": "473a135b1b88da9281fe4877442ee494f2193579",
+  "scenarioStatsSourceRevision": "473a135b1b88da9281fe4877442ee494f2193579",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
