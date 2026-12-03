@@ -765,6 +765,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t02-s03', ids)
         self.assertIn('en-t02-s04', ids)
         self.assertIn('en-t02-s05', ids)
+        self.assertIn('en-t02-s06', ids)
+        self.assertIn('en-t02-s07', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -805,6 +807,13 @@ class AssetTests(unittest.TestCase):
         lesson_five = catalog['scenarioMetadata']['en-t02-s05']
         self.assertEqual((lesson_five['titleEn'], lesson_five['level'], lesson_five['learningStats']),
                          ('Friday Plans with Friends', 'A2', {'turns': 10, 'words': 78, 'grammar': 6, 'phrases': 7, 'questions': 5}))
+        lesson_six = catalog['scenarioMetadata']['en-t02-s06']
+        self.assertEqual((lesson_six['titleEn'], lesson_six['level'], lesson_six['learningStats']),
+                         ('Happy Birthday, Aunt!', 'A2', {'turns': 10, 'words': 82, 'grammar': 6, 'phrases': 7, 'questions': 5}))
+        lesson_seven = catalog['scenarioMetadata']['en-t02-s07']
+        # The content repo renamed this lesson; the metadata title overrides the older topic list title.
+        self.assertEqual((lesson_seven['titleEn'], lesson_seven['titleFa'], lesson_seven['level'], lesson_seven['learningStats']),
+                         ('Children at School', 'بچه\u200cها در مدرسه', 'A2', {'turns': 12, 'words': 106, 'grammar': 6, 'phrases': 7, 'questions': 5}))
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.

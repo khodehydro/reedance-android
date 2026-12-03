@@ -1977,6 +1977,40 @@
         "phrases": 7,
         "questions": 5
       }
+    },
+    "en-t02-s06": {
+      "titleEn": "Happy Birthday, Aunt!",
+      "level": "A2",
+      "titleFa": "تولدت مبارک، عمه جان!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0206.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0206.png",
+      "downloadBytes": 770469,
+      "downloadSha256": "78c32e0d9644533b7ca35f2289a1c087cc161d3ea0fc74360692a5c9784d69b9",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 82,
+        "grammar": 6,
+        "phrases": 7,
+        "questions": 5
+      }
+    },
+    "en-t02-s07": {
+      "titleEn": "Children at School",
+      "level": "A2",
+      "titleFa": "بچه‌ها در مدرسه",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/02/0207.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/02/0207.png",
+      "downloadBytes": 871557,
+      "downloadSha256": "dc18903c061a7d7067f13ef3d90a46a0ec738c9f499a1b065716945750115dda",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 106,
+        "grammar": 6,
+        "phrases": 7,
+        "questions": 5
+      }
     }
   },
   "topicMetadata": {
@@ -1987,7 +2021,7 @@
       "coverUrl": "https://dl.reedance.ir/reetalk/en/02/02.png"
     }
   },
-  "packageManifestSourceRevision": "4222226ad6ced0acc9358066983c7258084a367a",
-  "scenarioStatsSourceRevision": "4222226ad6ced0acc9358066983c7258084a367a",
+  "packageManifestSourceRevision": "1de86782f1dc17aeeb20548f7147a72488cc59c9",
+  "scenarioStatsSourceRevision": "1de86782f1dc17aeeb20548f7147a72488cc59c9",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }
