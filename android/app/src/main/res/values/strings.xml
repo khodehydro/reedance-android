@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_review_label">Word review</string>
+    <string name="widget_review_description">Review your saved song words on the home screen, Leitner boxes included.</string>
+</resources>

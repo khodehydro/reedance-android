@@ -25,7 +25,7 @@ import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.PremiumEntitlement
 
 @Composable fun ReedanceApp(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {},
-    destination: (@Composable () -> Unit)? = null) {
+    destination: (@Composable () -> Unit)? = null, reviewRequest: String? = null, onReviewHandled: (String) -> Unit = {}) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     // Keep app sizing independent of Android's font and display-size overrides.
@@ -58,13 +58,14 @@ import com.hydro.reedance.domain.PremiumEntitlement
                     !ready -> Box(Modifier.fillMaxSize()) // Covered by the single system splash.
                     !settings.onboardingComplete -> Setup(model)
                     destination != null -> destination()
-                    else -> MainShell(model, shortcutSong, onShortcutHandled)
+                    else -> MainShell(model, shortcutSong, onShortcutHandled, reviewRequest, onReviewHandled)
                 }
             } }
         }
     }
 }
-@Composable internal fun MainShell(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {}) {
+@Composable internal fun MainShell(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {},
+    reviewRequest: String? = null, onReviewHandled: (String) -> Unit = {}) {
     var page by rememberSaveable { mutableStateOf("home") }
     var storyReturnPage by rememberSaveable { mutableStateOf("song-playback") }
     var songReturnPage by rememberSaveable { mutableStateOf("home") }
@@ -154,6 +155,13 @@ import com.hydro.reedance.domain.PremiumEntitlement
             navigate(if(installed) "song-playback" else "song-download")
         } else model.message.value = shortcutUnavailable
         onShortcutHandled(id)
+    }
+    // The home-screen widget opens Review in the language it shows (Review lists the current song language only).
+    LaunchedEffect(reviewRequest) {
+        val language = reviewRequest ?: return@LaunchedEffect
+        if(language != settings.targetLanguage) model.targetLanguage(language)
+        navigate("review")
+        onReviewHandled(language)
     }
     val navigateLatest = rememberUpdatedState<(String) -> Unit>({ destination -> navigate(destination) })
     val navigateAction = remember { { destination: String -> navigateLatest.value(destination) } }

@@ -748,6 +748,49 @@ class AssetTests(unittest.TestCase):
         self.assertEqual('', ''.join(ch for ch in letters if ord(ch) not in cmap))
         self.assertIn('Estedad Black', (ASSETS / 'main/res/drawable/reedance_splash_brand.xml').read_text())
 
+    def test_home_screen_review_widget_shares_the_leitner_database_with_the_app(self):
+        # The widget answers cards with the same Room rule as the Review screen, also while the app is closed,
+        # and redraws on every committed change (app or widget), so the boxes stay in step both ways.
+        main = ASSETS / 'main'
+        source = main / 'java/com/hydro/reedance'
+        manifest = (main / 'AndroidManifest.xml').read_text()
+        self.assertIn('<receiver android:name=".widget.ReviewWidgetProvider" android:exported="true" android:label="@string/widget_review_label">', manifest)
+        self.assertIn('<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_review_info" />', manifest)
+        self.assertIn('<receiver android:name=".widget.ReviewWidgetActionReceiver" android:exported="false" />', manifest)
+        grading = (source / 'data/ReviewGrading.kt').read_text()
+        self.assertIn('if(current.stage != expectedStage || current.dueAt != expectedDueAt) return@withTransaction false', grading)
+        self.assertIn('database.gradeReview(card.lexemeId, card.songId, card.stage, card.dueAt, grade)', (source / 'data/AppModel.kt').read_text())
+        self.assertIn('ReviewWidgets.watchIfPlaced(context, database)', (source / 'data/Database.kt').read_text())
+        widget = (source / 'widget/ReviewWidget.kt').read_text()
+        for token in ['LearningDatabase.get(app).gradeReview(lexeme, song,', 'combine(dao.reviews(), dao.installedIds(), look)',
+                      'alarms.set(AlarmManager.RTC, at + 1_000, wakeIntent(context))', 'PendingIntent.FLAG_IMMUTABLE',
+                      'setInt(id, "setImageAlpha"', 'ActivityRepository(app).complete()']:
+            self.assertIn(token, widget)
+        self.assertNotIn('setExact', widget)
+        self.assertNotIn('"setAlpha"', widget)  # View.setAlpha is not a @RemotableViewMethod
+        # Only views RemoteViews can inflate; every id the code sets exists in the layout.
+        layout = (main / 'res/layout/widget_review.xml').read_text()
+        tags = set(re.findall(r'<([A-Za-z.]+)[\s>]', layout)) - {'?xml'}
+        self.assertLessEqual(tags, {'LinearLayout', 'FrameLayout', 'TextView', 'ImageView'})
+        self.assertNotIn('@font/', layout)  # launchers inflate widgets with a restricted context that ignores app fonts
+        layout_ids = set(re.findall(r'@\+id/(\w+)', layout))
+        used_ids = set(re.findall(r'(?<!android\.)R\.id\.(\w+)', widget))
+        self.assertIn('android:id="@android:id/background"', layout)  # the root, set as android.R.id.background
+        self.assertTrue(used_ids, 'widget ids')
+        self.assertLessEqual(used_ids, layout_ids)
+        self.assertEqual(len([i for i in layout_ids if i.startswith('widget_flag_')]), 7)  # one slot per song language
+        info = (main / 'res/xml/widget_review_info.xml').read_text()
+        for token in ['android:initialLayout="@layout/widget_review"', 'android:resizeMode="horizontal|vertical"', 'android:widgetCategory="home_screen"']:
+            self.assertIn(token, info)
+        for name in ['widget_review_bg', 'widget_review_sidebar', 'widget_review_chip']:
+            for variant in ['', '_light', '_dark']:
+                self.assertIn('<corners android:radius=', (main / f'res/drawable/{name}{variant}.xml').read_text())
+        self.assertIn('widget_review_surface', (main / 'res/values-night/colors.xml').read_text())
+        self.assertIn('<string name="widget_review_label">مرور لغت‌ها</string>', (main / 'res/values-fa/strings.xml').read_text())
+        app = (source / 'ui/App.kt').read_text()
+        self.assertIn('if(language != settings.targetLanguage) model.targetLanguage(language)', app)
+        self.assertIn('ReviewWidgets.reviewLanguage(intent)', (source / 'MainActivity.kt').read_text())
+
     def test_reetalk_cover_inside_the_pack_is_optional(self):
         # Studio 1.0.24: a ReeTalk pack may be dialogue.json + audio only; older packs keep their cover.
         install = ASSETS / 'main/java/com/hydro/reedance/install'

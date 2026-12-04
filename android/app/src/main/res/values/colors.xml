@@ -1,3 +1,26 @@
 <resources>
     <color name="reedance_splash_background">#002AFC</color>
+    <!-- Review widget: "_light"/"_dark" follow the app's forced theme; the plain names follow the system (values-night). -->
+    <color name="widget_review_surface_light">#FFFFFF</color>
+    <color name="widget_review_sidebar_light">#F2F2F7</color>
+    <color name="widget_review_text_light">#171719</color>
+    <color name="widget_review_subtle_light">#6E6E78</color>
+    <color name="widget_review_accent_text_light">#3557F5</color>
+    <color name="widget_review_know_light">#1E9E3E</color>
+    <color name="widget_review_dont_know_light">#D93025</color>
+    <color name="widget_review_surface_dark">#1C1C1E</color>
+    <color name="widget_review_sidebar_dark">#2C2C2E</color>
+    <color name="widget_review_text_dark">#F2F2F2</color>
+    <color name="widget_review_subtle_dark">#A1A1A8</color>
+    <color name="widget_review_accent_text_dark">#9DB0FF</color>
+    <color name="widget_review_know_dark">#4CD964</color>
+    <color name="widget_review_dont_know_dark">#FF6B60</color>
+    <color name="widget_review_accent">#3557F5</color>
+    <color name="widget_review_surface">@color/widget_review_surface_light</color>
+    <color name="widget_review_sidebar">@color/widget_review_sidebar_light</color>
+    <color name="widget_review_text">@color/widget_review_text_light</color>
+    <color name="widget_review_subtle">@color/widget_review_subtle_light</color>
+    <color name="widget_review_accent_text">@color/widget_review_accent_text_light</color>
+    <color name="widget_review_know">@color/widget_review_know_light</color>
+    <color name="widget_review_dont_know">@color/widget_review_dont_know_light</color>
 </resources>

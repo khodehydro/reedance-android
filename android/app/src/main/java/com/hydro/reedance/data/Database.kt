@@ -96,6 +96,7 @@ abstract class LearningDatabase: RoomDatabase() {
         fun get(context: Context): LearningDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LearningDatabase::class.java, "learning.db")
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
+                .also { database -> com.hydro.reedance.widget.ReviewWidgets.watchIfPlaced(context, database) }
         }
     }
 }

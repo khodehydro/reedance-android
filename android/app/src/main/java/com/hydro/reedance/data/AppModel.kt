@@ -378,11 +378,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     } }
     fun review(card: ReviewCard, remembered: Boolean): Job = review(card, if(remembered) ReviewGrade.Know else ReviewGrade.DontKnow)
     fun review(card: ReviewCard, grade: ReviewGrade): Job = learningMutation {
-        val current = dao.review(card.lexemeId, card.songId) ?: return@learningMutation false
-        if(current.stage != card.stage || current.dueAt != card.dueAt) return@learningMutation false
-        val next = schedule(current.stage, grade, System.currentTimeMillis())
-        dao.saveReview(current.copy(stage = next.stage, dueAt = next.dueAt))
-        true
+        // Same rule as the home-screen widget (data/ReviewGrading.kt).
+        database.gradeReview(card.lexemeId, card.songId, card.stage, card.dueAt, grade)
     }
     suspend fun dueReviewCards(): List<ReviewCard> {
         val ids = catalog.value.filter { it.s("language") == settings.value.targetLanguage }.map { it.s("id") }.toSet()

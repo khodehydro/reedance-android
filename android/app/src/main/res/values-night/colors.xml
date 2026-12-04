@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review widget, system dark mode (used when the app's theme is "system"). -->
+    <color name="widget_review_surface">@color/widget_review_surface_dark</color>
+    <color name="widget_review_sidebar">@color/widget_review_sidebar_dark</color>
+    <color name="widget_review_text">@color/widget_review_text_dark</color>
+    <color name="widget_review_subtle">@color/widget_review_subtle_dark</color>
+    <color name="widget_review_accent_text">@color/widget_review_accent_text_dark</color>
+    <color name="widget_review_know">@color/widget_review_know_dark</color>
+    <color name="widget_review_dont_know">@color/widget_review_dont_know_dark</color>
+</resources>

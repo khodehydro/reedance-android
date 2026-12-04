@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Home-screen Review widget (RemoteViews: only FrameLayout/LinearLayout/TextView/ImageView).
+  The texts below are the picker preview; ReviewWidget.kt sets every view on each update.
+  Fonts: launchers inflate widgets with a restricted context, which ignores app font resources (TextView
+  only loads @font when the context is unrestricted), so the widget uses the system font with textStyle.
+  Colours: the plain resources follow the system (values-night); ReviewWidget.kt overrides them
+  when the app's theme is forced to light or dark.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_review_bg"
+    android:clipToOutline="true"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:id="@+id/widget_flags"
+        android:layout_width="46dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_review_sidebar"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingVertical="5dp">
+            <ImageView
+                android:id="@+id/widget_flag_0"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginVertical="3dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flag_gb_circle"
+                android:background="@drawable/widget_review_flag_ring"
+                android:visibility="visible" />
+            <ImageView
+                android:id="@+id/widget_flag_1"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginVertical="3dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flag_gb_circle"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/widget_flag_2"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginVertical="3dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flag_gb_circle"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/widget_flag_3"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginVertical="3dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flag_gb_circle"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/widget_flag_4"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginVertical="3dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flag_gb_circle"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/widget_flag_5"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginVertical="3dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flag_gb_circle"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/widget_flag_6"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginVertical="3dp"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flag_gb_circle"
+                android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_main"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/widget_header"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-black"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:text="مرور لغت"
+                android:textAlignment="viewStart"
+                android:textColor="@color/widget_review_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/widget_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:background="@drawable/widget_review_badge"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="9dp"
+                android:text="4 آماده"
+                android:textColor="@color/widget_review_accent_text"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_boxes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginHorizontal="-2dp"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/widget_box_1"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:background="@drawable/widget_review_chip_active"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingMultiplier="0.9"
+                android:maxLines="2"
+                android:text="4"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp" />
+            <TextView
+                android:id="@+id/widget_box_2"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:background="@drawable/widget_review_chip"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingMultiplier="0.9"
+                android:maxLines="2"
+                android:text="3"
+                android:textColor="@color/widget_review_text"
+                android:textSize="13sp" />
+            <TextView
+                android:id="@+id/widget_box_3"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:background="@drawable/widget_review_chip"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingMultiplier="0.9"
+                android:maxLines="2"
+                android:text="2"
+                android:textColor="@color/widget_review_text"
+                android:textSize="13sp" />
+            <TextView
+                android:id="@+id/widget_box_4"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:background="@drawable/widget_review_chip"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingMultiplier="0.9"
+                android:maxLines="2"
+                android:text="1"
+                android:textColor="@color/widget_review_text"
+                android:textSize="13sp" />
+            <TextView
+                android:id="@+id/widget_box_5"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="2dp"
+                android:background="@drawable/widget_review_chip"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:lineSpacingMultiplier="0.9"
+                android:maxLines="2"
+                android:text="0"
+                android:textColor="@color/widget_review_text"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/widget_card"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_review_card">
+
+            <TextView
+                android:id="@+id/widget_stage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginTop="8dp"
+                android:textStyle="bold"
+                android:text="خانهٔ 1"
+                android:textColor="#BFFFFFFF"
+                android:textSize="10sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp">
+
+                <TextView
+                    android:id="@+id/widget_word"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="freedom"
+                    android:textColor="#FFFFFF"
+                    android:textDirection="ltr"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/widget_reading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="/ˈfriːdəm/"
+                    android:textColor="#E0FFFFFF"
+                    android:textDirection="ltr"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/widget_meaning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:text="آزادی"
+                    android:textColor="#FFFFFF"
+                    android:textDirection="firstStrong"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/widget_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="👁 برای دیدن معنی بزن"
+                    android:textColor="#CCFFFFFF"
+                    android:textDirection="firstStrong"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_answers"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginHorizontal="-3dp"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/widget_dont_know"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="3dp"
+                android:background="@drawable/widget_review_dont_know"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="😞 بلد نیستم"
+                android:textColor="@color/widget_review_dont_know"
+                android:textSize="13sp"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/widget_know"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="3dp"
+                android:background="@drawable/widget_review_know"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="😆 بلدم"
+                android:textColor="@color/widget_review_know"
+                android:textSize="13sp"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/widget_idle_dont_know"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="3dp"
+                android:background="@drawable/widget_review_chip"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="😞 بلد نیستم"
+                android:textColor="@color/widget_review_subtle"
+                android:textSize="13sp"
+                android:visibility="visible" />
+            <TextView
+                android:id="@+id/widget_idle_know"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="3dp"
+                android:background="@drawable/widget_review_chip"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="😆 بلدم"
+                android:textColor="@color/widget_review_subtle"
+                android:textSize="13sp"
+                android:visibility="visible" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_empty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/widget_empty_emoji"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎉"
+                android:textSize="30sp" />
+
+            <TextView
+                android:id="@+id/widget_empty_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="3"
+                android:text="همه را مرور کردی!"
+                android:textColor="@color/widget_review_subtle"
+                android:textDirection="firstStrong"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

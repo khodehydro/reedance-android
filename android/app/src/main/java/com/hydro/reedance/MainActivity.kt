@@ -13,9 +13,12 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.ui.ReedanceApp
+import com.hydro.reedance.widget.ReviewWidgets
 class MainActivity: ComponentActivity() {
     private lateinit var appModel: AppModel
     private val pendingSong = mutableStateOf<String?>(null)
+    /** Song language whose Review the home-screen widget asked to open. */
+    private val pendingReview = mutableStateOf<String?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -34,9 +37,13 @@ class MainActivity: ComponentActivity() {
         splash.setKeepOnScreenCondition { !model.ready.value }
         pendingSong.value = if(savedInstanceState == null) SongShortcut.songId(intent)
             else savedInstanceState.getString("pendingShortcutSong")
+        pendingReview.value = if(savedInstanceState == null) ReviewWidgets.reviewLanguage(intent)
+            else savedInstanceState.getString("pendingWidgetReview")
         setContent {
             ReedanceApp(model, shortcutSong = pendingSong.value, onShortcutHandled = { id ->
                 if(pendingSong.value == id) pendingSong.value = null
+            }, reviewRequest = pendingReview.value, onReviewHandled = { language ->
+                if(pendingReview.value == language) pendingReview.value = null
             })
         }
     }
@@ -44,9 +51,11 @@ class MainActivity: ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         SongShortcut.songId(intent)?.let { pendingSong.value = it }
+        ReviewWidgets.reviewLanguage(intent)?.let { pendingReview.value = it }
     }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("pendingShortcutSong", pendingSong.value)
+        outState.putString("pendingWidgetReview", pendingReview.value)
         super.onSaveInstanceState(outState)
     }
     override fun onResume() {

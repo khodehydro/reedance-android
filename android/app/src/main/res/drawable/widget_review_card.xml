@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Review screen's blue flashcard (ReviewBlue #3557F5), with a soft iOS-style gradient. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#5A78FF" android:endColor="#3557F5" />
+    <corners android:radius="22dp" />
+</shape>
