@@ -774,6 +774,11 @@ class AssetTests(unittest.TestCase):
             "t03": "daily-life-and-habits",
             "t04": "housing-and-rent",
             "t05": "food-and-restaurants",
+            "t06": "grocery-and-daily-shopping",
+            "t07": "clothes-shopping",
+            "t08": "money-and-banking",
+            "t09": "city-transport",
+            "t10": "travel-and-airport",
         }
         catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
         topics = catalog['topics']
@@ -781,7 +786,7 @@ class AssetTests(unittest.TestCase):
         for code, category_id in EXPECTED.items():
             self.assertEqual(by_code[code]['id'], category_id, code)
         ids = [topic['id'] for topic in topics]
-        for old in ['family-friends', 'daily-life', 'housing', 'food-restaurants']:
+        for old in ['family-friends', 'daily-life', 'housing', 'food-restaurants', 'groceries', 'money-banking', 'urban-transport', 'travel-airports']:
             self.assertNotIn(old, ids)
         self.assertEqual(len(topics), 30)
         self.assertEqual(len(set(ids)), len(ids))
@@ -859,6 +864,9 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t05-s10', ids)
         self.assertIn('en-t05-s11', ids)
         self.assertIn('en-t05-s12', ids)
+        for topic in ['t06', 't07', 't08', 't09', 't10']:
+            for lesson in range(1, 13):
+                self.assertIn(f'en-{topic}-s{lesson:02d}', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -987,6 +995,75 @@ class AssetTests(unittest.TestCase):
         # Season 5 is complete: every lesson in the topic list has a pinned pack.
         season_five_topic = next(t for t in catalog['topics'] if t['code'] == 't05')
         self.assertTrue(all(catalog['scenarioMetadata'].get('en-t05-' + s['code'], {}).get('downloadSha256') for s in season_five_topic['scenarios']))
+        # Seasons 6-10 (reetalk-docs arena/a4f79da4); titleFa follows the content repo where the older topic list differs.
+        seasons_six_to_ten = {
+            'en-t06-s01': ('How Much Are Apples per Kilo?', 'سیب کیلویی چند؟', 'A1', {'turns': 8, 'words': 47, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t06-s02': ('Where Can I Find the Milk?', 'شیر کجاست؟', 'A1', {'turns': 10, 'words': 65, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t06-s03': ('At the Checkout Line', 'در صف صندوق', 'A1', {'turns': 10, 'words': 70, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t06-s04': ('Fresh Bread in the Morning', 'نان تازه صبح', 'A1', {'turns': 10, 'words': 70, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t06-s05': ('Half a Kilo of Minced Meat', 'نیم کیلو گوشت چرخ\u200cکرده', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t06-s06': ('Do You Want a Bag?', 'کیسه می\u200cخواهید؟', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t06-s07': ("Roommates' Shopping List", 'فهرست خرید هم\u200cخانه\u200cها', 'A2', {'turns': 10, 'words': 78, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t06-s08': ('Friday Morning at the Market', 'صبح جمعه در بازار', 'A2', {'turns': 10, 'words': 86, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t06-s09': ('Yogurt Past Its Date', 'ماست تاریخ\u200cگذشته', 'B1', {'turns': 12, 'words': 91, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t06-s10': ('Is Organic Worth It?', 'ارگانیک ارزشش را دارد؟', 'B1', {'turns': 12, 'words': 93, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t06-s11': ('The Online Order That Did Not Arrive', 'سفارش اینترنتی که نرسید', 'B2', {'turns': 15, 'words': 112, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'en-t06-s12': ('The Food We Throw Away', 'غذاهایی که دور می\u200cریزیم', 'C1', {'turns': 16, 'words': 119, 'grammar': 8, 'phrases': 6, 'questions': 7}),
+            'en-t07-s01': ('How Much Is This Shirt?', 'این پیراهن چند است؟', 'A1', {'turns': 8, 'words': 54, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t07-s02': ('Do You Have It in Medium?', 'سایز مدیوم دارید؟', 'A1', {'turns': 10, 'words': 66, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t07-s03': ('Maryam in the Fitting Room', 'مریم در اتاق پرو', 'A1', {'turns': 10, 'words': 68, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t07-s04': ('Shoes in Size Forty-Two', 'کفش شماره ۴۲', 'A2', {'turns': 10, 'words': 71, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t07-s05': ('The End-of-Season Sale', 'حراج آخر فصل', 'A2', {'turns': 12, 'words': 90, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t07-s06': ('A Gift for Roya', 'هدیه\u200cای برای رویا', 'A2', {'turns': 11, 'words': 82, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t07-s07': ('The Trousers Are Too Tight', 'شلوار تنگ است', 'B1', {'turns': 12, 'words': 89, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t07-s08': ('I Want My Money Back', 'پولم را پس می\u200cخواهم', 'B1', {'turns': 12, 'words': 83, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t07-s09': ('What Should I Wear to the Wedding?', 'برای عروسی چه بپوشم؟', 'B1', {'turns': 12, 'words': 87, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t07-s10': ('The Order That Got Lost', 'سفارشی که گم شد', 'B2', {'turns': 14, 'words': 104, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'en-t07-s11': ('The Fabric That Faded', 'پارچه\u200cای که آب رفت', 'B2', {'turns': 14, 'words': 108, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'en-t07-s12': ('The Real Cost of Cheap Clothes', 'قیمت واقعی لباس ارزان', 'C1', {'turns': 16, 'words': 119, 'grammar': 6, 'phrases': 6, 'questions': 7}),
+            'en-t08-s01': ('Dollars into Euros', 'دلار به یورو', 'A1', {'turns': 10, 'words': 65, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t08-s02': ("Parisa's First Bank Account", 'اولین حساب بانکی پریسا', 'A2', {'turns': 12, 'words': 77, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t08-s03': ('The ATM Swallowed My Card', 'خودپرداز کارتم را خورد', 'A2', {'turns': 13, 'words': 92, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t08-s04': ('What Are the Fees on This Account?', 'کارمزد این حساب چقدر است؟', 'A2', {'turns': 12, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t08-s05': ('I Have Lost My Card!', 'کارتم گم شده!', 'B1', {'turns': 14, 'words': 96, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t08-s06': ('Money for Mother', 'پول برای مادر', 'B1', {'turns': 12, 'words': 79, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t08-s07': ('End-of-Month Accounts', 'حساب\u200cوکتاب آخر ماه', 'B1', {'turns': 12, 'words': 99, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t08-s08': ('A Loan for a Car', 'وام برای ماشین', 'B2', {'turns': 14, 'words': 107, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'en-t08-s09': ('This Purchase Is Not Mine!', 'این خرید مال من نیست!', 'B2', {'turns': 14, 'words': 109, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'en-t08-s10': ('What Should I Do with My Savings?', 'پس\u200cاندازم را چه کنم؟', 'B2', {'turns': 16, 'words': 110, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'en-t08-s11': ("Farzad's Retirement Plan", 'نقشه بازنشستگی فرزاد', 'C1', {'turns': 16, 'words': 123, 'grammar': 7, 'phrases': 6, 'questions': 7}),
+            'en-t08-s12': ("Inflation and People's Pockets", 'تورم و جیب مردم', 'C1', {'turns': 16, 'words': 143, 'grammar': 7, 'phrases': 6, 'questions': 7}),
+            'en-t09-s01': ('One Ticket to the City Center', 'یک بلیت تا مرکز شهر', 'A1', {'turns': 10, 'words': 60, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t09-s02': ('To the Airport, Please!', 'آقا، فرودگاه!', 'A1', {'turns': 12, 'words': 78, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s03': ('When Is the Next Train?', 'قطار بعدی کی است؟', 'A1', {'turns': 12, 'words': 70, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t09-s04': ('A Monthly Metro Pass', 'کارت ماهانه مترو', 'A2', {'turns': 12, 'words': 75, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s05': ('Where Do I Change Lines?', 'کجا خط عوض کنم؟', 'A2', {'turns': 12, 'words': 81, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s06': ('Cycling in the City', 'دوچرخه\u200cسواری در شهر', 'A2', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s07': ('The Bus Did Not Come', 'اتوبوس نیامد', 'A2', {'turns': 12, 'words': 85, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s08': ('I Left My Bag in the Taxi', 'کیفم در تاکسی ماند', 'B1', {'turns': 14, 'words': 94, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s09': ("Reza's Rental Car", 'ماشین کرایه\u200cای رضا', 'B1', {'turns': 12, 'words': 86, 'grammar': 5, 'phrases': 6, 'questions': 6}),
+            'en-t09-s10': ('Where Is Your Ticket?', 'بلیتت کجاست؟', 'B1', {'turns': 12, 'words': 91, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s11': ('A Crash at the Crossroads', 'تصادف سر چهارراه', 'B2', {'turns': 14, 'words': 100, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t09-s12': ('Endless Traffic', 'ترافیک بی\u200cپایان', 'C1', {'turns': 16, 'words': 125, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'en-t10-s01': ('Passport, Please', 'پاسپورت، لطفاً', 'A1', {'turns': 9, 'words': 62, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t10-s02': ('Where Is Gate 14?', 'گیت ۱۴ کجاست؟', 'A1', {'turns': 10, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t10-s03': ("Sara's Heavy Suitcase", 'چمدان سنگین سارا', 'A2', {'turns': 11, 'words': 71, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t10-s04': ('A Cheap Ticket to Istanbul', 'بلیت ارزان استانبول', 'A2', {'turns': 12, 'words': 90, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t10-s05': ('Tea or Coffee?', 'چای یا قهوه؟', 'A2', {'turns': 11, 'words': 83, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'en-t10-s06': ('Where Is My Suitcase?', 'چمدانم کجاست؟', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t10-s07': ('The Flight Is Delayed', 'پرواز تأخیر دارد', 'B1', {'turns': 12, 'words': 90, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t10-s08': ('Anything to Declare?', 'چیزی برای اظهار دارید؟', 'B1', {'turns': 12, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'en-t10-s09': ('My Flight Was Canceled!', 'پروازم لغو شد!', 'B2', {'turns': 14, 'words': 104, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t10-s10': ('Missing the Flight', 'جاماندن از پرواز', 'B2', {'turns': 14, 'words': 104, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t10-s11': ("Kamran's Visa Interview", 'مصاحبه ویزای کامران', 'B2', {'turns': 14, 'words': 103, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'en-t10-s12': ('Three Cities in One Week', 'سه شهر در یک هفته', 'C1', {'turns': 16, 'words': 119, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+        }
+        for dialogue_id, expected in seasons_six_to_ten.items():
+            lesson = catalog['scenarioMetadata'][dialogue_id]
+            self.assertEqual((lesson['titleEn'], lesson['titleFa'], lesson['level'], lesson['learningStats']), expected, dialogue_id)
+        for code in ['t06', 't07', 't08', 't09', 't10']:
+            topic = next(t for t in catalog['topics'] if t['code'] == code)
+            self.assertTrue(all(catalog['scenarioMetadata'].get(f'en-{code}-' + s['code'], {}).get('downloadSha256') for s in topic['scenarios']), code)
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.

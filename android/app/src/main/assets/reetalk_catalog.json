@@ -287,7 +287,7 @@
       ]
     },
     {
-      "id": "groceries",
+      "id": "grocery-and-daily-shopping",
       "code": "t06",
       "titleFa": "خرید روزانه و سوپرمارکت",
       "titleEn": "Groceries and supermarkets",
@@ -399,7 +399,7 @@
       ]
     },
     {
-      "id": "money-banking",
+      "id": "money-and-banking",
       "code": "t08",
       "titleFa": "پول و بانک",
       "titleEn": "Money and banking",
@@ -455,7 +455,7 @@
       ]
     },
     {
-      "id": "urban-transport",
+      "id": "city-transport",
       "code": "t09",
       "titleFa": "حمل‌ونقل شهری",
       "titleEn": "Urban transport",
@@ -511,7 +511,7 @@
       ]
     },
     {
-      "id": "travel-airports",
+      "id": "travel-and-airport",
       "code": "t10",
       "titleFa": "سفر و فرودگاه",
       "titleEn": "Travel and airports",
@@ -2708,6 +2708,1026 @@
         "phrases": 6,
         "questions": 7
       }
+    },
+    "en-t06-s01": {
+      "titleEn": "How Much Are Apples per Kilo?",
+      "level": "A1",
+      "titleFa": "سیب کیلویی چند؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0601.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0601.png",
+      "downloadBytes": 403881,
+      "downloadSha256": "1f05074fd02a98bbb3f2ff6f07642c445056d8ed3c9304d4e114952ef5814367",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 47,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t06-s02": {
+      "titleEn": "Where Can I Find the Milk?",
+      "level": "A1",
+      "titleFa": "شیر کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0602.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0602.png",
+      "downloadBytes": 517970,
+      "downloadSha256": "b69990bcaf460f9a5c39d06c3b67c594fcb721ef29d5e5322f078003909f4593",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 65,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t06-s03": {
+      "titleEn": "At the Checkout Line",
+      "level": "A1",
+      "titleFa": "در صف صندوق",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0603.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0603.png",
+      "downloadBytes": 556210,
+      "downloadSha256": "c71d5457b22504ac62348021a42312b490ba3fc9cdb811071cf448b873ee871e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 70,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t06-s04": {
+      "titleEn": "Fresh Bread in the Morning",
+      "level": "A1",
+      "titleFa": "نان تازه صبح",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0604.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0604.png",
+      "downloadBytes": 585677,
+      "downloadSha256": "a9645a52e1f13f6788110166e3a3ddf2bd344350b5a1b40bdd0879e2c3986b9d",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 70,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t06-s05": {
+      "titleEn": "Half a Kilo of Minced Meat",
+      "level": "A2",
+      "titleFa": "نیم کیلو گوشت چرخ‌کرده",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0605.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0605.png",
+      "downloadBytes": 582280,
+      "downloadSha256": "94dd8a214807f1ab0b5d30f1b3412f1282a7753881306b24a5bebe3ff602bd4c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 70,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t06-s06": {
+      "titleEn": "Do You Want a Bag?",
+      "level": "A2",
+      "titleFa": "کیسه می‌خواهید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0606.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0606.png",
+      "downloadBytes": 547617,
+      "downloadSha256": "909cd666b82ad35ea5f3d22f7b34bd9554c46d3e84dfdfed998c0419ae6054e3",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 70,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t06-s07": {
+      "titleEn": "Roommates' Shopping List",
+      "level": "A2",
+      "titleFa": "فهرست خرید هم‌خانه‌ها",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0607.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0607.png",
+      "downloadBytes": 602725,
+      "downloadSha256": "60131da564c52dda132d3d66d3150dcc004f9d67dfec67c7817370025ba199cc",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 78,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t06-s08": {
+      "titleEn": "Friday Morning at the Market",
+      "level": "A2",
+      "titleFa": "صبح جمعه در بازار",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0608.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0608.png",
+      "downloadBytes": 550445,
+      "downloadSha256": "0b854170feefab1524529729a6048dfba84acf2bcad8be181ed83a28655ed94b",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 86,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t06-s09": {
+      "titleEn": "Yogurt Past Its Date",
+      "level": "B1",
+      "titleFa": "ماست تاریخ‌گذشته",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0609.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0609.png",
+      "downloadBytes": 660890,
+      "downloadSha256": "0b11ffce3263a0e5641af3b1597ada2f7f302e312f5cc390d2fbda286379118d",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 91,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t06-s10": {
+      "titleEn": "Is Organic Worth It?",
+      "level": "B1",
+      "titleFa": "ارگانیک ارزشش را دارد؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0610.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0610.png",
+      "downloadBytes": 745707,
+      "downloadSha256": "7c20715de1aa7f411a4779dd1291170314380b5215517ff4580f746bfba2ee32",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 93,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t06-s11": {
+      "titleEn": "The Online Order That Did Not Arrive",
+      "level": "B2",
+      "titleFa": "سفارش اینترنتی که نرسید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0611.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0611.png",
+      "downloadBytes": 909926,
+      "downloadSha256": "f352855bbce6eb06a1188f44c24aabbc93319c95a74a102122819fc7b7edf480",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 15,
+        "words": 112,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t06-s12": {
+      "titleEn": "The Food We Throw Away",
+      "level": "C1",
+      "titleFa": "غذاهایی که دور می‌ریزیم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/06/0612.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0612.png",
+      "downloadBytes": 1028677,
+      "downloadSha256": "78990109ad31cef9f63f414e83955859f36bc2b209d6eeded2bd53482e1db943",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 119,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 7
+      }
+    },
+    "en-t07-s01": {
+      "titleEn": "How Much Is This Shirt?",
+      "level": "A1",
+      "titleFa": "این پیراهن چند است؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0701.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0701.png",
+      "downloadBytes": 368172,
+      "downloadSha256": "af42ac12b590e2505d60f1fdace8fd41b07a776ea28e073db6ed2a6ea341d374",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 54,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t07-s02": {
+      "titleEn": "Do You Have It in Medium?",
+      "level": "A1",
+      "titleFa": "سایز مدیوم دارید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0702.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0702.png",
+      "downloadBytes": 482597,
+      "downloadSha256": "ffb945d19d83263e8babe0cde84f48cd668d435d8dc51bdb0d897f73c155f4d9",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 66,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t07-s03": {
+      "titleEn": "Maryam in the Fitting Room",
+      "level": "A1",
+      "titleFa": "مریم در اتاق پرو",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0703.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0703.png",
+      "downloadBytes": 540805,
+      "downloadSha256": "10a85d791de899811ef7bee88e71bcc9c5d32f57229da9fcf042e1100943cf3c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 68,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t07-s04": {
+      "titleEn": "Shoes in Size Forty-Two",
+      "level": "A2",
+      "titleFa": "کفش شماره ۴۲",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0704.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0704.png",
+      "downloadBytes": 573731,
+      "downloadSha256": "e35baffb9260ddade7868c99522b09cbc496f5ccb2aa1f3f862d7c99ff9e999a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 71,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s05": {
+      "titleEn": "The End-of-Season Sale",
+      "level": "A2",
+      "titleFa": "حراج آخر فصل",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0705.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0705.png",
+      "downloadBytes": 586864,
+      "downloadSha256": "48841dd772717c73cd66bf74cb13fea0e47ec41c484e08aaffbfa60bcd2d99c2",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 90,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s06": {
+      "titleEn": "A Gift for Roya",
+      "level": "A2",
+      "titleFa": "هدیه‌ای برای رویا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0706.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0706.png",
+      "downloadBytes": 687954,
+      "downloadSha256": "d9c9f2f8ddd13c65be32ec75722b4f2291ad1edef357c212c06f769f4d134603",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 11,
+        "words": 82,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s07": {
+      "titleEn": "The Trousers Are Too Tight",
+      "level": "B1",
+      "titleFa": "شلوار تنگ است",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0707.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0707.png",
+      "downloadBytes": 695014,
+      "downloadSha256": "ed8bc9061989c9ac0e975bd87a84783ab90ce2bc42ee38f6324fd1297c9677f4",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 89,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s08": {
+      "titleEn": "I Want My Money Back",
+      "level": "B1",
+      "titleFa": "پولم را پس می‌خواهم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0708.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0708.png",
+      "downloadBytes": 687456,
+      "downloadSha256": "2a0250d6c6c6e337c4f50e9d41c9f3735a1558fda6abf540c433e1ab28e5128c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 83,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s09": {
+      "titleEn": "What Should I Wear to the Wedding?",
+      "level": "B1",
+      "titleFa": "برای عروسی چه بپوشم؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0709.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0709.png",
+      "downloadBytes": 748795,
+      "downloadSha256": "48c81987f4f39fe1df92d95449f0e7fd79bedf9eee7999c6f157a97ba1857608",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 87,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s10": {
+      "titleEn": "The Order That Got Lost",
+      "level": "B2",
+      "titleFa": "سفارشی که گم شد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0710.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0710.png",
+      "downloadBytes": 915859,
+      "downloadSha256": "a944a3b9d881d51d45eb4ad03a2340a8c0f10fd658ea79338a4ac5e5c34fecdb",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 104,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s11": {
+      "titleEn": "The Fabric That Faded",
+      "level": "B2",
+      "titleFa": "پارچه‌ای که آب رفت",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0711.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0711.png",
+      "downloadBytes": 954975,
+      "downloadSha256": "13a6675f7097204a3b5b534658c264c96600620643c79adc2e308ee3e6942732",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 108,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t07-s12": {
+      "titleEn": "The Real Cost of Cheap Clothes",
+      "level": "C1",
+      "titleFa": "قیمت واقعی لباس ارزان",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/07/0712.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0712.png",
+      "downloadBytes": 1024605,
+      "downloadSha256": "9cf4921556037ebf7ef058c018e866c1289ed511982982713ebc2c8394960d66",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 119,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 7
+      }
+    },
+    "en-t08-s01": {
+      "titleEn": "Dollars into Euros",
+      "level": "A1",
+      "titleFa": "دلار به یورو",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0801.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0801.png",
+      "downloadBytes": 562241,
+      "downloadSha256": "b31dc07bdbff20e85e87daca1e8e1ef7e02165450bc655efbfc175fb14b8d529",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 65,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t08-s02": {
+      "titleEn": "Parisa's First Bank Account",
+      "level": "A2",
+      "titleFa": "اولین حساب بانکی پریسا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0802.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0802.png",
+      "downloadBytes": 599519,
+      "downloadSha256": "2183dcce0c71f3b2f1dbbd7790c369d940571202c7d9cb4f83b6d84fda097461",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 77,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s03": {
+      "titleEn": "The ATM Swallowed My Card",
+      "level": "A2",
+      "titleFa": "خودپرداز کارتم را خورد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0803.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0803.png",
+      "downloadBytes": 743926,
+      "downloadSha256": "1e451fe60671cac562b5b3ce79c50699aa5222b6e9d951989f61499163966765",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 13,
+        "words": 92,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s04": {
+      "titleEn": "What Are the Fees on This Account?",
+      "level": "A2",
+      "titleFa": "کارمزد این حساب چقدر است؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0804.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0804.png",
+      "downloadBytes": 730278,
+      "downloadSha256": "fd8999bb4c855e99790375a7f0689146bca8d65e3dac020f8480718a6020526e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 80,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s05": {
+      "titleEn": "I Have Lost My Card!",
+      "level": "B1",
+      "titleFa": "کارتم گم شده!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0805.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0805.png",
+      "downloadBytes": 831405,
+      "downloadSha256": "87cdf77f3d432d534b23d1bf1d6c92eb9637be901db898f49742f7dbaa28240c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 96,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s06": {
+      "titleEn": "Money for Mother",
+      "level": "B1",
+      "titleFa": "پول برای مادر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0806.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0806.png",
+      "downloadBytes": 727785,
+      "downloadSha256": "4228feea8b72f54cd4b5d122ab2a1c9c9a6c4b6f6d800f84b8cefe2c16a56f51",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 79,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s07": {
+      "titleEn": "End-of-Month Accounts",
+      "level": "B1",
+      "titleFa": "حساب‌وکتاب آخر ماه",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0807.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0807.png",
+      "downloadBytes": 687361,
+      "downloadSha256": "40521b3b3c1fd32dad27aacf046278782ea0a0b0f88eb847d0841481b34c3600",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 99,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s08": {
+      "titleEn": "A Loan for a Car",
+      "level": "B2",
+      "titleFa": "وام برای ماشین",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0808.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0808.png",
+      "downloadBytes": 952933,
+      "downloadSha256": "2f9c244e415b41e100e205bf0976280503260ca1182ea14309a82addd2442916",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 107,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s09": {
+      "titleEn": "This Purchase Is Not Mine!",
+      "level": "B2",
+      "titleFa": "این خرید مال من نیست!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0809.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0809.png",
+      "downloadBytes": 859587,
+      "downloadSha256": "1c4a5fcf3ca5ce16a4ce413fc3d297a0d754aa18fe16011bbb086f75afea53be",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 109,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s10": {
+      "titleEn": "What Should I Do with My Savings?",
+      "level": "B2",
+      "titleFa": "پس‌اندازم را چه کنم؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0810.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0810.png",
+      "downloadBytes": 1031358,
+      "downloadSha256": "28de72c40e8caa3dc9114a5abe76019b30e3733a0e9a2059e8709aa19d7eabaf",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 110,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t08-s11": {
+      "titleEn": "Farzad's Retirement Plan",
+      "level": "C1",
+      "titleFa": "نقشه بازنشستگی فرزاد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0811.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0811.png",
+      "downloadBytes": 1083167,
+      "downloadSha256": "ca6fb884c3bd5d2fc7a92101ea7235d17254558f738d77fe343aca3ca09b1936",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 123,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 7
+      }
+    },
+    "en-t08-s12": {
+      "titleEn": "Inflation and People's Pockets",
+      "level": "C1",
+      "titleFa": "تورم و جیب مردم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/08/0812.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0812.png",
+      "downloadBytes": 1026901,
+      "downloadSha256": "1ae7834652ef5e12846545bf29e53b8b23f3a8d4eccc765b86d08db1d32998d8",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 143,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 7
+      }
+    },
+    "en-t09-s01": {
+      "titleEn": "One Ticket to the City Center",
+      "level": "A1",
+      "titleFa": "یک بلیت تا مرکز شهر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0901.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0901.png",
+      "downloadBytes": 515117,
+      "downloadSha256": "510043696b784a23ba79248497ce59ac75d868dcd0d44d1dd43c97931fc6325b",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 60,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t09-s02": {
+      "titleEn": "To the Airport, Please!",
+      "level": "A1",
+      "titleFa": "آقا، فرودگاه!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0902.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0902.png",
+      "downloadBytes": 633475,
+      "downloadSha256": "bad0fa7bf0adb5afac1eba5b4a21dfd61ed162bd46e568fb3bbb26ef0ccad1b1",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 78,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s03": {
+      "titleEn": "When Is the Next Train?",
+      "level": "A1",
+      "titleFa": "قطار بعدی کی است؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0903.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0903.png",
+      "downloadBytes": 524617,
+      "downloadSha256": "1d18746a3a14d3e072b0462443adc5f933ef631efa9235c3b51b987ae0123ce6",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 70,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t09-s04": {
+      "titleEn": "A Monthly Metro Pass",
+      "level": "A2",
+      "titleFa": "کارت ماهانه مترو",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0904.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0904.png",
+      "downloadBytes": 726782,
+      "downloadSha256": "c88fdbb6fb0127d26f9c6575c85e023ee1c981a907757fd1954ae0a095276121",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 75,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s05": {
+      "titleEn": "Where Do I Change Lines?",
+      "level": "A2",
+      "titleFa": "کجا خط عوض کنم؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0905.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0905.png",
+      "downloadBytes": 716202,
+      "downloadSha256": "356759b2a286003efd350a32778cde1a33f8134e2a814174874e3da359914a9d",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 81,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s06": {
+      "titleEn": "Cycling in the City",
+      "level": "A2",
+      "titleFa": "دوچرخه‌سواری در شهر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0906.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0906.png",
+      "downloadBytes": 660651,
+      "downloadSha256": "a524aee43da9c915ed6543f6cd7cac563fae28741d9335adc0ddccb3fda7745f",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 88,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s07": {
+      "titleEn": "The Bus Did Not Come",
+      "level": "A2",
+      "titleFa": "اتوبوس نیامد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0907.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0907.png",
+      "downloadBytes": 623848,
+      "downloadSha256": "f8f192376593807f034cca73ce54825143cb545acfb8b8310f7ff82f96973bac",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 85,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s08": {
+      "titleEn": "I Left My Bag in the Taxi",
+      "level": "B1",
+      "titleFa": "کیفم در تاکسی ماند",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0908.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0908.png",
+      "downloadBytes": 841463,
+      "downloadSha256": "00133be030bb97c555310fb619a9d144426933cfaa04be6c904f5ff74aa5bf67",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 94,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s09": {
+      "titleEn": "Reza's Rental Car",
+      "level": "B1",
+      "titleFa": "ماشین کرایه‌ای رضا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0909.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0909.png",
+      "downloadBytes": 647797,
+      "downloadSha256": "a32b8b317861624491279cd92db8158f3e89ef5f6c92e9a79cd7636468dfe788",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 86,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s10": {
+      "titleEn": "Where Is Your Ticket?",
+      "level": "B1",
+      "titleFa": "بلیتت کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0910.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0910.png",
+      "downloadBytes": 738987,
+      "downloadSha256": "6464ea4d2437022be6f20a26721bbcf1db444b3d60f3693230bbddfedc4647c2",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 91,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s11": {
+      "titleEn": "A Crash at the Crossroads",
+      "level": "B2",
+      "titleFa": "تصادف سر چهارراه",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0911.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0911.png",
+      "downloadBytes": 731164,
+      "downloadSha256": "0c309946c7cdd6034606a8c587b82b353e6f55ec2be63142fd8ad900e97bb89d",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 100,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t09-s12": {
+      "titleEn": "Endless Traffic",
+      "level": "C1",
+      "titleFa": "ترافیک بی‌پایان",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/09/0912.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0912.png",
+      "downloadBytes": 1072209,
+      "downloadSha256": "74089e3dd1153d034c8d32faf1e5fd4d2a70d06cc784f7555f695b72e2a7cd4a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 125,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s01": {
+      "titleEn": "Passport, Please",
+      "level": "A1",
+      "titleFa": "پاسپورت، لطفاً",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1001.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1001.png",
+      "downloadBytes": 465315,
+      "downloadSha256": "379527386b9c1db98433c6a5941e791cc3bc03eed4cad1c9c0fd63fcca087b78",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 9,
+        "words": 62,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t10-s02": {
+      "titleEn": "Where Is Gate 14?",
+      "level": "A1",
+      "titleFa": "گیت ۱۴ کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1002.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1002.png",
+      "downloadBytes": 604294,
+      "downloadSha256": "b0cc7bce3a8fab70119a0a0a76b1e491d365da3c08ebfbdfb2cc97e0437064bf",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 72,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s03": {
+      "titleEn": "Sara's Heavy Suitcase",
+      "level": "A2",
+      "titleFa": "چمدان سنگین سارا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1003.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1003.png",
+      "downloadBytes": 571970,
+      "downloadSha256": "d7a20e6c5779064a24417ce16645adc697434917b13e8fc14e309632f47c9f20",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 11,
+        "words": 71,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t10-s04": {
+      "titleEn": "A Cheap Ticket to Istanbul",
+      "level": "A2",
+      "titleFa": "بلیت ارزان استانبول",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1004.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1004.png",
+      "downloadBytes": 699233,
+      "downloadSha256": "774f3905422034a22d63b8295e2941ca73a8d8bbc38c4115afef697000fd34d2",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 90,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s05": {
+      "titleEn": "Tea or Coffee?",
+      "level": "A2",
+      "titleFa": "چای یا قهوه؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1005.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1005.png",
+      "downloadBytes": 617998,
+      "downloadSha256": "d355d2c3ea37f1b94565b4b2465d0ed7913e76c0ef6495a05f331478b7ee9fe5",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 11,
+        "words": 83,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t10-s06": {
+      "titleEn": "Where Is My Suitcase?",
+      "level": "B1",
+      "titleFa": "چمدانم کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1006.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1006.png",
+      "downloadBytes": 814275,
+      "downloadSha256": "97856cd20874842a9ce431eab944472d8130e6ae766baa5ba82920a1a9d67120",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 102,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s07": {
+      "titleEn": "The Flight Is Delayed",
+      "level": "B1",
+      "titleFa": "پرواز تأخیر دارد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1007.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1007.png",
+      "downloadBytes": 780983,
+      "downloadSha256": "5b8dfafa29c3cc5c10e267d1272727ad0bc0130fcde821a8e4ff0574cc27945a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 90,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s08": {
+      "titleEn": "Anything to Declare?",
+      "level": "B1",
+      "titleFa": "چیزی برای اظهار دارید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1008.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1008.png",
+      "downloadBytes": 590471,
+      "downloadSha256": "12914e5e80e40e681de228839fd57c53d5d9adb6163a7cf7c397fd2caf5085e6",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 70,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t10-s09": {
+      "titleEn": "My Flight Was Canceled!",
+      "level": "B2",
+      "titleFa": "پروازم لغو شد!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1009.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1009.png",
+      "downloadBytes": 891952,
+      "downloadSha256": "593a684991ebdd9ab6d7cf85b1eaeaf6806dbd1d7ef9662f0ad136f268df6042",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 104,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s10": {
+      "titleEn": "Missing the Flight",
+      "level": "B2",
+      "titleFa": "جاماندن از پرواز",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1010.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1010.png",
+      "downloadBytes": 919949,
+      "downloadSha256": "33047d92f3822d8761bd18fc337488865717099b6896e88b8e4b9a90047d2ecb",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 104,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s11": {
+      "titleEn": "Kamran's Visa Interview",
+      "level": "B2",
+      "titleFa": "مصاحبه ویزای کامران",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1011.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1011.png",
+      "downloadBytes": 889689,
+      "downloadSha256": "e9391dd776c954730c175d326b84339d80d3d5de59e4309e5ea8ddc1e584e0bd",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 103,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t10-s12": {
+      "titleEn": "Three Cities in One Week",
+      "level": "C1",
+      "titleFa": "سه شهر در یک هفته",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/10/1012.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1012.png",
+      "downloadBytes": 1110166,
+      "downloadSha256": "6021b5c579fcb71fa5d93ff90612dba71832aacedf532bd36c4199192987d25c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 119,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
     }
   },
   "topicMetadata": {
@@ -2725,9 +3745,24 @@
     },
     "en-t05": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/05/05.png"
+    },
+    "en-t06": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/06.png"
+    },
+    "en-t07": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/07.png"
+    },
+    "en-t08": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/08.png"
+    },
+    "en-t09": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/09.png"
+    },
+    "en-t10": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/10.png"
     }
   },
-  "packageManifestSourceRevision": "f5bf1a7ffe001dd0bab12631e104280e8ea1640b",
-  "scenarioStatsSourceRevision": "f5bf1a7ffe001dd0bab12631e104280e8ea1640b",
-  "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
+  "packageManifestSourceRevision": "085a19a7b5de7756f0b5a5cc828c70b7ffa35e54",
+  "scenarioStatsSourceRevision": "085a19a7b5de7756f0b5a5cc828c70b7ffa35e54",
+  "categoryIdSourceRevision": "085a19a7b5de7756f0b5a5cc828c70b7ffa35e54"
 }
