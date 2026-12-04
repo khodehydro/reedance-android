@@ -789,6 +789,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('<string name="widget_review_label">مرور لغت‌ها</string>', (main / 'res/values-fa/strings.xml').read_text())
         app = (source / 'ui/App.kt').read_text()
         self.assertIn('if(language != settings.targetLanguage) model.targetLanguage(language)', app)
+        # StarterActivity passes the destination as a trailing lambda, so it must stay ReedanceApp's last parameter.
+        signature = re.search(r'@Composable fun ReedanceApp\((.*?)\) \{', app, re.S).group(1)
+        self.assertTrue(signature.rstrip().endswith('destination: (@Composable () -> Unit)? = null'), signature)
+        self.assertIn('ReedanceApp(model) { StarterDestination(model, ::finish) }', (source / 'StarterActivity.kt').read_text())
         self.assertIn('ReviewWidgets.reviewLanguage(intent)', (source / 'MainActivity.kt').read_text())
 
     def test_reetalk_cover_inside_the_pack_is_optional(self):

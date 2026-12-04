@@ -24,8 +24,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.PremiumEntitlement
 
+// [destination] must stay the last parameter: StarterActivity passes it as a trailing lambda.
 @Composable fun ReedanceApp(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {},
-    destination: (@Composable () -> Unit)? = null, reviewRequest: String? = null, onReviewHandled: (String) -> Unit = {}) {
+    reviewRequest: String? = null, onReviewHandled: (String) -> Unit = {}, destination: (@Composable () -> Unit)? = null) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val ready by model.ready.collectAsStateWithLifecycle()
     // Keep app sizing independent of Android's font and display-size overrides.
