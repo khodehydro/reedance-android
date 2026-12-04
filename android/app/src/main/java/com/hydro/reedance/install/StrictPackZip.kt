@@ -18,7 +18,8 @@ object StrictPackZip {
             input.seek(input.length() - 22)
             require(input.u32() == 0x06054b50L) { "ZIP comments/trailing bytes unsupported" }
             require(input.u16() == 0 && input.u16() == 0)
-            val count = input.u16(); require((if(reeTalk) count == 3 else count in 2..4) && input.u16() == count)
+            // ReeTalk: dialogue.json + audio, plus an optional cover (Studio 1.0.24+ may omit it) -> 2 or 3 entries.
+            val count = input.u16(); require((if(reeTalk) count in 2..3 else count in 2..4) && input.u16() == count)
             val centralSize = input.u32(); val centralOffset = input.u32()
             require(input.u16() == 0 && centralOffset + centralSize == input.length() - 22)
             input.seek(centralOffset)

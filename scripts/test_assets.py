@@ -754,6 +754,9 @@ class AssetTests(unittest.TestCase):
         zip_rules = (install / 'StrictPackZip.kt').read_text()
         self.assertIn('require(if(reeTalk) covers <= 1 && stories == 0 else covers <= 1 && stories <= 1)', zip_rules)
         self.assertNotIn('covers == 1', zip_rules)
+        # The entry count must allow the cover-less pair too (dialogue.json + audio = 2 entries).
+        self.assertIn('require((if(reeTalk) count in 2..3 else count in 2..4) && input.u16() == count)', zip_rules)
+        self.assertNotIn('count == 3', zip_rules)
         installer = (install / 'ReeTalkInstaller.kt').read_text()
         for token in ['internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?)',
                       'val cover = if(media.has("cover"))',
