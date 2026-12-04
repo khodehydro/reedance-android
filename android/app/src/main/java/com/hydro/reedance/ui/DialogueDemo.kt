@@ -11,7 +11,7 @@ internal data class DialogueSpeaker(val name: String, val gender: DialogueGender
 
 internal data class DialogueDemo(val titleEn: String, val titleFa: String, val speakers: List<DialogueSpeaker>,
     val turns: List<DialogueTurn>, val learning: DialogueLearning, @DrawableRes val artwork: Int, val premium: Boolean = false,
-    val id: String = titleEn, val artworkPath: String? = null)
+    val id: String = titleEn, val artworkPath: String? = null, val artworkUrl: String = "")
 internal data class DialogueCategory(val en: String, val fa: String, val demos: List<DialogueDemo>, @DrawableRes val artwork: Int, val premium: Boolean = false)
 
 internal val dialogueCategories = listOf(

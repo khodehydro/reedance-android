@@ -12,7 +12,8 @@
 - صفحهٔ آهنگ بدون ناوبری عمومی؛ هدر ثابت و نوار پخش هنگام اسکرول؛ سه شیوهٔ لیریک و پنجرهٔ واژه.
 - نکته‌ها، جدول‌ها، لغت، اصطلاح و جمله از JSON منتقل‌شده به قرارداد v1؛ نشان‌ها در Room.
 - در Android 0.1.4 (کد ۵)، بسته‌های آلمانی، فرانسوی و روسی Studio 1.0.17 پذیرفته و نصب می‌شوند. فهرست زبان‌ها فقط در `domain/TargetLanguages.kt` است (برابر با `lesson.schema.json`)؛ این سه زبان در انتخاب‌گر فعلاً «به‌زودی»اند. متن آهنگ روسی با Manrope نمایش داده می‌شود چون Vazirmatn سیریلیک ندارد.
-- در همان 0.1.4، شناسهٔ موضوع‌های ۲ تا ۵ ری‌تاک در `reetalk_catalog.json` برابر `categoryId` جیسون‌های `reetalk-docs` شد (`family-and-friends`، `daily-life-and-habits`، `housing-and-rent`، `food-and-restaurants`)؛ پیش از این، بستهٔ سناریوهای این موضوع‌ها در اعتبارسنجی نصب رد می‌شد. منبع در `categoryIdSourceRevision` ثبت است.
+- در Android 0.1.5 (کد ۶)، کاور داخل بستهٔ ری‌تاک اختیاری است (هم‌راستا با Studio 1.0.24): بستهٔ `dialogue.json + audio` بدون `media.cover` نصب می‌شود و تصویر از لینک کاتالوگ (`coverUrl`، با کش) نمایش داده می‌شود؛ بسته‌های قبلی که کاور داخلی دارند مثل قبل نصب می‌شوند و همان کاور داخلی را نشان می‌دهند.
+- در 0.1.4، شناسهٔ موضوع‌های ۲ تا ۵ ری‌تاک در `reetalk_catalog.json` برابر `categoryId` جیسون‌های `reetalk-docs` شد (`family-and-friends`، `daily-life-and-habits`، `housing-and-rent`، `food-and-restaurants`)؛ پیش از این، بستهٔ سناریوهای این موضوع‌ها در اعتبارسنجی نصب رد می‌شد. منبع در `categoryIdSourceRevision` ثبت است.
 - ری‌تاک فصل ۲، درس ۱ (`en-t02-s01`، «A Big Family»، A1) با لینک بسته، کاور درس و کاور فصل ۲ به کاتالوگ اضافه شد؛ مانیفست‌های امضاشده در `contracts/reetalk/manifests/` هستند.
 - ری‌تاک فصل ۲، درس ۲ (`en-t02-s02`، «Mina’s Photo Album»، A1) با لینک بسته و کاور درس اضافه شد.
 - ری‌تاک فصل ۲، درس ۳ (`en-t02-s03`، «Brothers and Sisters»، A1) با لینک بسته و کاور درس اضافه شد.

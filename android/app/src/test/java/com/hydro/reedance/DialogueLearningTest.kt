@@ -11,6 +11,7 @@ import com.hydro.reedance.data.s
 import com.hydro.reedance.ui.dialogueCategories
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DialogueLearningTest {
@@ -33,6 +34,11 @@ class DialogueLearningTest {
         assertEquals("چه گفت؟", question.prompt)
         assertEquals(listOf("سلام"), question.options)
         assertEquals("سلام کرد", question.explanation)
+        assertEquals(File("cover.jpg").path, demo.artworkPath)
+        // A pack without its own cover (Studio 1.0.24+) falls back to the catalog link.
+        val linked = InstalledReeTalk(document, File("audio.wav"), null).toReader("https://dl.reedance.ir/reetalk/en/03/0301.png")
+        assertNull(linked.artworkPath)
+        assertEquals("https://dl.reedance.ir/reetalk/en/03/0301.png", linked.artworkUrl)
         assertEquals("چه گفت؟", question.text(persian = true).prompt)
         assertEquals("What did she say?", question.text(persian = false).prompt)
         assertEquals(listOf("Hello"), question.text(persian = false).options)

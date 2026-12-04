@@ -15,7 +15,23 @@ import kotlin.math.abs
 /** Direct-link profile: authority is the size/hash pinned in the APK, not a publisher manifest. */
 internal data class ReeTalkPackSpec(val id: String, val categoryId: String, val language: String,
     val url: String, val bytes: Long, val sha256: String, val version: Int)
-internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File)
+/** [cover] is null for packs exported without one (Studio 1.0.24+); the UI then shows the catalog coverUrl. */
+internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?)
+
+/**
+ * The media files a ReeTalk folder must hold, exactly: dialogue.json, the audio, and the cover only when
+ * `media.cover` is declared. A cover file without a `media.cover` entry, or a declared cover that is missing,
+ * is rejected, so packs with and without a cover are both strict.
+ */
+internal fun reeTalkMediaFiles(dir: File, media: JsonObject): Pair<File, File?> {
+    val audio = File(dir, media.obj("audio").s("path"))
+    require(audio.name in setOf("audio.wav", "audio.mp3", "audio.m4a") && audio.parentFile == dir && audio.isFile)
+    val cover = if(media.has("cover")) File(dir, media.getAsJsonObject("cover").s("path")).also { cover ->
+        require(cover.name in setOf("cover.jpg", "cover.png", "cover.webp") && cover.parentFile == dir && cover.isFile)
+    } else null
+    require(dir.list()?.toSet() == setOf("dialogue.json", audio.name) + listOfNotNull(cover?.name))
+    return audio to cover
+}
 
 internal class ReeTalkInstaller(context: Context) {
     private val app = context.applicationContext
@@ -61,7 +77,7 @@ internal class ReeTalkInstaller(context: Context) {
             currentCoroutineContext().ensureActive()
             check(allowed()) { "Premium required" }
             check(output.renameTo(active)) { "Could not activate dialogue" }
-            InstalledReeTalk(result.dialogue, File(active, result.audio.name), File(active, result.cover.name))
+            InstalledReeTalk(result.dialogue, File(active, result.audio.name), result.cover?.let { File(active, it.name) })
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
 
@@ -76,26 +92,23 @@ internal class ReeTalkInstaller(context: Context) {
         require(json.isFile && json.length() in 1..(4L * 1024 * 1024))
         val d = PackVerifier.strictJson(json.readBytes(), 4 * 1024 * 1024)
         validateReeTalk(d, spec)
-        val media = d.obj("media")
-        val audio = File(dir, media.obj("audio").s("path"))
-        val cover = File(dir, media.obj("cover").s("path"))
-        require(audio.name in setOf("audio.wav", "audio.mp3", "audio.m4a") && cover.name in setOf("cover.jpg", "cover.png", "cover.webp"))
-        require(audio.parentFile == dir && cover.parentFile == dir && audio.isFile && cover.isFile)
-        require(dir.list()?.toSet() == setOf("dialogue.json", audio.name, cover.name))
+        val (audio, cover) = reeTalkMediaFiles(dir, d.obj("media"))
         return InstalledReeTalk(d, audio, cover)
     }
 
     private suspend fun verifyMedia(installed: InstalledReeTalk) {
         val media = installed.dialogue.obj("media")
-        for((kind, file) in listOf("audio" to installed.audio, "cover" to installed.cover)) {
+        for((kind, file) in listOfNotNull("audio" to installed.audio, installed.cover?.let { "cover" to it })) {
             val meta = media.obj(kind)
             val mime = mapOf("wav" to "audio/wav", "mp3" to "audio/mpeg", "m4a" to "audio/mp4",
                 "jpg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp")
             require(meta.s("mimeType") == mime[file.extension] && transport.hash(file) == meta.s("sha256"))
         }
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(installed.cover.path, options)
-        require(options.outWidth in 1..4096 && options.outHeight in 1..4096 && options.outMimeType == media.obj("cover").s("mimeType"))
+        installed.cover?.let { cover ->
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(cover.path, options)
+            require(options.outWidth in 1..4096 && options.outHeight in 1..4096 && options.outMimeType == media.obj("cover").s("mimeType"))
+        }
         val head = ByteArray(12).also { bytes ->
             java.io.DataInputStream(installed.audio.inputStream()).use { it.readFully(bytes) }
         }

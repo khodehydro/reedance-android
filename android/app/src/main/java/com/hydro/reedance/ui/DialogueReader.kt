@@ -354,7 +354,12 @@ import kotlinx.coroutines.launch
     }, confirmButton = { PressTextButton({ appearance = false }) { Text(tr("بستن", "Close")) } })
 }
 
+/** Order: the cover inside the pack, else the cached catalog link, else the bundled drawable. */
 @Composable private fun DialogueReaderCover(demo: DialogueDemo, modifier: Modifier) {
+    if(demo.artworkPath == null && demo.artworkUrl.isNotBlank()) {
+        ReeTalkCatalogCover(demo.artworkUrl, modifier, fallback = demo.artwork)
+        return
+    }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val image = installedArtwork(demo.artworkPath, size)
     Box(modifier.onSizeChanged { size = it }) {

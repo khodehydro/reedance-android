@@ -53,6 +53,62 @@ class PackInstallValidationTest {
         } finally { root.deleteRecursively() }
     }
 
+    @Test fun reeTalkPacksWithAndWithoutCoverAreAcceptedButNeverTwoCovers() = runBlocking {
+        val root = java.nio.file.Files.createTempDirectory("reetalk-pack-test").toFile()
+        try {
+            var count = 0
+            fun zip(vararg paths: String): File = File(root, "reetalk-${count++}.zip").apply {
+                java.util.zip.ZipOutputStream(outputStream()).use { output ->
+                    paths.forEach { name ->
+                        val data = byteArrayOf(1, 2, 3)
+                        output.putNextEntry(java.util.zip.ZipEntry(name).apply {
+                            method = java.util.zip.ZipEntry.STORED
+                            size = data.size.toLong()
+                            crc = java.util.zip.CRC32().apply { update(data) }.value
+                        })
+                        output.write(data)
+                        output.closeEntry()
+                    }
+                }
+            }
+            // Studio 1.0.24+: dialogue.json + audio only.
+            val bare = File(root, "bare")
+            StrictPackZip.extract(zip("dialogue.json", "audio.mp3"), bare, reeTalk = true)
+            assertEquals(setOf("dialogue.json", "audio.mp3"), bare.list()!!.toSet())
+            // Packs already published keep their cover.
+            val covered = File(root, "covered")
+            StrictPackZip.extract(zip("dialogue.json", "audio.mp3", "cover.jpg"), covered, reeTalk = true)
+            assertEquals(setOf("dialogue.json", "audio.mp3", "cover.jpg"), covered.list()!!.toSet())
+            reject { runBlocking { StrictPackZip.extract(zip("dialogue.json", "audio.mp3", "cover.jpg", "cover.png"), File(root, "two"), reeTalk = true) } }
+            reject { runBlocking { StrictPackZip.extract(zip("dialogue.json", "audio.mp3", "story.mp3"), File(root, "story"), reeTalk = true) } }
+            reject { runBlocking { StrictPackZip.extract(zip("dialogue.json", "cover.jpg"), File(root, "silent"), reeTalk = true) } }
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun reeTalkFolderMustMatchTheDeclaredMediaExactly() {
+        val root = java.nio.file.Files.createTempDirectory("reetalk-media-test").toFile()
+        try {
+            fun folder(name: String, vararg files: String) = File(root, name).apply {
+                mkdirs(); (listOf("dialogue.json") + files).forEach { File(this, it).writeBytes(byteArrayOf(1)) }
+            }
+            fun media(cover: String?) = JsonParser.parseString(
+                if(cover == null) """{"audio":{"path":"audio.mp3"}}"""
+                else """{"audio":{"path":"audio.mp3"},"cover":{"path":"$cover"}}""").asJsonObject
+            val bare = folder("bare", "audio.mp3")
+            val (audio, none) = reeTalkMediaFiles(bare, media(null))
+            assertEquals(File(bare, "audio.mp3"), audio)
+            assertNull(none)
+            val covered = folder("covered", "audio.mp3", "cover.jpg")
+            assertEquals(File(covered, "cover.jpg"), reeTalkMediaFiles(covered, media("cover.jpg")).second)
+            // An undeclared cover file, a declared but missing cover, or a cover under another name are refused.
+            reject { reeTalkMediaFiles(covered, media(null)) }
+            reject { reeTalkMediaFiles(bare, media("cover.jpg")) }
+            reject { reeTalkMediaFiles(folder("renamed", "audio.mp3", "cover.png"), media("cover.jpg")) }
+            reject { reeTalkMediaFiles(folder("path", "audio.mp3", "cover.jpg"), media("../cover.jpg")) }
+            reject { reeTalkMediaFiles(folder("extra", "audio.mp3", "notes.txt"), media(null)) }
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun grammarLineLinksAreOptionalAndStrict() {
         val schema = JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject
         val validator = LessonValidation(schema)

@@ -10,7 +10,7 @@
 | نوع محتوا | `song`، ضمنی در manifest قدیمی | `contentType: "reetalk"` در manifest امضاشده و JSON داخلی |
 | JSON اصلی ZIP | `lesson.json` | `dialogue.json` |
 | صوت | `audio.mp3/m4a/wav` | همان نام‌ها؛ یک فایل ضبط‌شده و بازهٔ جداگانه برای هر نوبت |
-| کاور | اختیاری | یک `cover.jpg/png/webp` الزامی برای هر مکالمه؛ کاور دسته جدا از بسته |
+| کاور | اختیاری | اختیاری از Studio 1.0.24 / Android 0.1.5: حداکثر یک `cover.jpg/png/webp`؛ بدون آن، اپ کاور را از `coverUrl` کاتالوگ نشان می‌دهد. کاور دسته جدا از بسته |
 | واحد انتشار | یک آهنگ | یک مکالمه، نه یک دسته |
 
 **پسوند، magic، AES-256-GCM، AAD، nonce، tag و روش امضای Ed25519 تغییر نمی‌کنند.** تعریف دقیق بایت‌ها، نام فایل نسخه‌دار، ZIP و قواعد کلید را از [PACKAGE_V1](../reference/PACKAGE_V1.md) و fixtureهای فعلی بگیرید. نوع محتوا از پسوند یا نام ZIP حدس زده نمی‌شود. manifest آهنگ v1 بدون تغییر می‌ماند؛ برای ReeTalk یک schema payload صریح با `manifestVersion: 2` و `contentType: "reetalk"` اضافه کنید؛ همان envelope و همان دامنهٔ امضا `REEDANCE-MANIFEST-V1\n` (نسخهٔ لایهٔ امضا، مستقل از نسخهٔ payload). فقط ترکیب‌های شناخته‌شده پذیرفته شوند. نصب‌کننده پس از اعتبارسنجی امضا، سیاست نوع محتوا و allowlist مخصوص همان نوع را انتخاب کند. کلید امضای خصوصی افشاشدهٔ Studio به هیچ وجه برای اعتماد Release پذیرفته نشود؛ میان QA و انتشار واقعی همان مرز فعلی حفظ شود.
@@ -91,8 +91,8 @@
 
 - `draftSchemaVersion` حذف، `schemaVersion: 1` و `contentVersionCode` اضافه شوند. سایر فیلدهای پیش‌نویس حفظ شوند.
 - به **هر** عضو `turns`، اعداد صحیح `startMs` و `endMs` اضافه شوند. بازه `[startMs,endMs)` نسبت به فایل صوتی نهایی، مبدأ صفر. `0 <= startMs < endMs <= media.audio.durationMs` و `previous.endMs <= current.startMs`.
-- `media: {audio, cover}` الزامی. `audio: {path, mimeType, durationMs, sha256}`؛ `cover: {path, mimeType, sha256}`. مسیر فقط basename با نام مجاز، هش SHA-256 lowercase از بایت‌های واقعی. جفت‌های مجاز: `audio.mp3`/`audio/mpeg`، `audio.m4a`/`audio/mp4`، `audio.wav`/`audio/wav`؛ `cover.jpg`/`image/jpeg`، `cover.png`/`image/png`، `cover.webp`/`image/webp`. MIME و رسانهٔ قابل Decode را بررسی کن.
-- JSON نهایی حداکثر ۴ MiB، کاور ۸ MiB، صوت ۲۴۰ MiB، مجموع اندازهٔ استخراج‌شده حداکثر ۲۵۲ MiB؛ ظرف و سقف طول رمز مانند قرارداد موجود. ZIP ری‌تاک دقیقاً سه ورودی `dialogue.json`، یک `audio.*` و یک `cover.*` دارد. `lesson.json`، `story.*`، مسیرها، متادیتای ZIP ممنوع و رسانهٔ ارجاع‌نشده رد شوند.
+- `media.audio` الزامی و `media.cover` اختیاری (از Studio 1.0.24 / Android 0.1.5). `audio: {path, mimeType, durationMs, sha256}`؛ `cover: {path, mimeType, sha256}`. اگر `media.cover` باشد فایلش باید در بسته باشد و هش، MIME و ابعادش بررسی می‌شود؛ اگر نباشد هیچ فایل `cover.*` نباید در بسته باشد. مسیر فقط basename با نام مجاز، هش SHA-256 lowercase از بایت‌های واقعی. جفت‌های مجاز: `audio.mp3`/`audio/mpeg`، `audio.m4a`/`audio/mp4`، `audio.wav`/`audio/wav`؛ `cover.jpg`/`image/jpeg`، `cover.png`/`image/png`، `cover.webp`/`image/webp`. MIME و رسانهٔ قابل Decode را بررسی کن.
+- JSON نهایی حداکثر ۴ MiB، کاور ۸ MiB، صوت ۲۴۰ MiB، مجموع اندازهٔ استخراج‌شده حداکثر ۲۵۲ MiB؛ ظرف و سقف طول رمز مانند قرارداد موجود. ZIP ری‌تاک `dialogue.json` و یک `audio.*` دارد و حداکثر یک `cover.*` (دو یا سه ورودی؛ بسته‌های قدیمی با کاور همچنان معتبرند). `lesson.json`، `story.*`، مسیرها، متادیتای ZIP ممنوع و رسانهٔ ارجاع‌نشده رد شوند.
 
 ۴. export اتمیک، nonce تازه، تولید manifest با همان envelope. payload پیشنهادی دقیقاً این فیلدها را دارد: `manifestVersion: 2`, `contentType: "reetalk"`, `dialogueId`, `targetLanguage`, `dialogueSchemaVersion: 1`, `contentVersionCode`, `package: {fileName, sizeBytes, sha256, encryptionKeyId}`. شمارهٔ نسخه برای هر `dialogueId` صعودی و تکرارنشدنی، basename نسخه‌دار و immutable؛ اول فایل پکیج را منتشر کن، بعد `latest.json`. تطابق نوع و شناسه، نسخهٔ schema، زبان، نسخهٔ محتوا و شناسهٔ رمزنگاری در لایه‌های مربوطه الزامی است. schema آهنگ v1 و manifestهای جاری تغییر نکنند.
 
@@ -140,3 +140,11 @@
 برای هر لینک، `downloadBytes`، `downloadSha256` (SHA-256 تمام بایت‌های `.rdpack`) و `contentVersionCode` را کنار `downloadUrl` در کاتالوگ ثبت کنید. APK این بایت‌های دقیق را تأیید می‌کند؛ این پروفایل **امضای ناشر یا manifest نسخهٔ ۲ را ادعا نمی‌کند**. تغییر بایت‌های URL بدون انتشار پین تازه رد می‌شود. بسته در فضای خصوصی دانلود و پس از اعتبارسنجی در مسیر مستقل ReeTalk فعال می‌شود؛ فایل `.rdpack` با APK توزیع نمی‌شود. پروفایل نصب آهنگ‌ها تغییر نکرده است.
 
 حداقل معتبر ۸ نوبت ضبط‌شده، دست‌کم ۴ نوبت برای هر گوینده و حداکثر ۱۲۰ نوبت است. بسته‌ها با کلید ثابت Studio (`enc-main`) باز می‌شوند و این کلید در همهٔ نسخه‌ها، از جمله Release، در اپ هست (`install/StudioEmbeddedKeys.kt`). فیلد قدیمی `studioQa` حذف شده است؛ جزئیات در `STUDIO_EMBEDDED_QA_FA.md`.
+
+## کاور اختیاری در بسته (Android 0.1.5، Studio 1.0.24)
+
+- دو شکل بسته پذیرفته می‌شود: `dialogue.json + audio.*` (بدون `media.cover`) و `dialogue.json + audio.* + cover.*` (با `media.cover`، مثل همهٔ بسته‌های منتشرشدهٔ فعلی).
+- `StrictPackZip` برای ری‌تاک حداکثر یک کاور می‌پذیرد؛ دو کاور یا هر `story.*` رد می‌شود.
+- `reeTalkMediaFiles` (در `ReeTalkInstaller.kt`) پوشهٔ نصب را دقیقاً با `media` مقایسه می‌کند: فایل کاورِ اعلام‌نشده، کاورِ اعلام‌شدهٔ ناموجود یا نام دیگر رد می‌شود. هش، MIME و ابعاد کاور فقط وقتی کاور هست بررسی می‌شود.
+- نمایش در خواننده: اول کاور داخل بسته، وگرنه `coverUrl` همان سناریو از کاتالوگ (با همان کش `ReeTalkCatalogCover`)، وگرنه تصویر پیش‌فرض.
+- نسخه‌های 0.1.4 و قبل‌تر بستهٔ بدون کاور را نصب نمی‌کنند.

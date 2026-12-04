@@ -713,7 +713,26 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         self.assertIn('LocalTargetFont provides if(usesCyrillic(settings.targetLanguage)) ManropeFamily else null', (ui / 'Theme.kt').read_text())
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
-        self.assertIn('versionName = "0.1.4"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24).
+        self.assertIn('versionName = "0.1.5"', (ASSETS.parent / 'build.gradle.kts').read_text())
+
+    def test_reetalk_cover_inside_the_pack_is_optional(self):
+        # Studio 1.0.24: a ReeTalk pack may be dialogue.json + audio only; older packs keep their cover.
+        install = ASSETS / 'main/java/com/hydro/reedance/install'
+        zip_rules = (install / 'StrictPackZip.kt').read_text()
+        self.assertIn('require(if(reeTalk) covers <= 1 && stories == 0 else covers <= 1 && stories <= 1)', zip_rules)
+        self.assertNotIn('covers == 1', zip_rules)
+        installer = (install / 'ReeTalkInstaller.kt').read_text()
+        for token in ['internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?)',
+                      'val cover = if(media.has("cover"))',
+                      'require(dir.list()?.toSet() == setOf("dialogue.json", audio.name) + listOfNotNull(cover?.name))',
+                      'installed.cover?.let { "cover" to it }', 'installed.cover?.let { cover ->',
+                      'result.cover?.let { File(active, it.name) }']:
+            self.assertIn(token, installer)
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        self.assertIn('artworkPath = cover?.path, artworkUrl = coverUrl', (ui / 'DialogueLearning.kt').read_text())
+        self.assertIn('installed?.toReader(scenario?.coverUrl.orEmpty())', (ui / 'ReeTalkCatalog.kt').read_text())
+        self.assertIn('ReeTalkCatalogCover(demo.artworkUrl, modifier, fallback = demo.artwork)', (ui / 'DialogueReader.kt').read_text())
 
     def test_reetalk_catalog_category_ids_match_content_repo(self):
         # Pinned from reetalk-docs (categoryIdSourceRevision); the installer requires dialogue.json categoryId == topics[].id.

@@ -55,7 +55,9 @@ object StrictPackZip {
             require(entries.count { it.name == metadata } == 1 && entries.count { it.name.startsWith("audio.") } == 1)
             val covers = entries.count { it.name.startsWith("cover.") }
             val stories = entries.count { it.name.startsWith("story.") }
-            require(if(reeTalk) covers == 1 && stories == 0 else covers <= 1 && stories <= 1)
+            // ReeTalk: the cover is optional since Studio 1.0.24 (the app shows the catalog coverUrl);
+            // older packs carry exactly one and stay valid.
+            require(if(reeTalk) covers <= 1 && stories == 0 else covers <= 1 && stories <= 1)
             require(entries.sumOf { it.size } <= 252L * 1024 * 1024)
             var expectedOffset = 0L
             require(destination.mkdirs())

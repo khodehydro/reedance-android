@@ -15,5 +15,7 @@ Adding a dialogue (e.g. `en-t02-s02`):
    and cover `.../<TTSS>.png`; the season cover is `topicMetadata["<language>-t<TT>"].coverUrl = .../<TT>/<TT>.png`.
    Covers may be uploaded as png, jpg, jpeg, webp, …: the app tries the listed link, then the same name with
    jpg, png, webp and jpeg, and decodes whatever format the bytes are.
+   Since Android 0.1.5 (Studio 1.0.24) a pack may omit the cover (`dialogue.json` + audio, no `media.cover`);
+   the reader then shows this catalog `coverUrl`. Packs with a cover inside install exactly as before.
 3. `titleEn`, `level`, `titleFa` and `learningStats` (turns, words, grammar, phrases, questions) come from the dialogue JSON.
 4. Update `packageManifestSourceRevision` / `scenarioStatsSourceRevision` to the reetalk-docs commit used.

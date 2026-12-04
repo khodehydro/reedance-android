@@ -123,8 +123,11 @@ internal val stationLearning = DialogueLearning(
         DialogueQuestion("پسوند ‎-dan در perondan چه معنایی می‌دهد؟", listOf("در", "به", "از"), 2, "‎-dan پسوند مبدأ است؛ perondan یعنی «از سکو».", english = DialogueQuestionText("What does the suffix -dan mean in perondan?", listOf("In", "To", "From"), "The suffix -dan marks the origin; perondan means from the platform.")))
 )
 
-/** Map validated package data into the existing chat and learning cards. */
-internal fun com.hydro.reedance.install.InstalledReeTalk.toReader(): DialogueDemo {
+/**
+ * Map validated package data into the existing chat and learning cards. [coverUrl] is the catalog image,
+ * shown when the pack has no cover of its own (Studio 1.0.24+ packs may omit it).
+ */
+internal fun com.hydro.reedance.install.InstalledReeTalk.toReader(coverUrl: String = ""): DialogueDemo {
     val d = dialogue
     val speakers = d.a("speakers")
     fun JsonObject.translationOf(target: JsonObject, from: String, to: String = from) {
@@ -200,5 +203,5 @@ internal fun com.hydro.reedance.install.InstalledReeTalk.toReader(): DialogueDem
         table("مرور عبارت‌ها", "Phrase review", phraseColumns, *phrases.map {
             listOf(it.s("text"), it.tr("translation", LearningLanguage.persian), it.tr("context", LearningLanguage.persian))
         }.toTypedArray()), questions), com.hydro.reedance.R.drawable.dialogue_art_daily,
-        id = d.s("dialogueId"), artworkPath = cover.path)
+        id = d.s("dialogueId"), artworkPath = cover?.path, artworkUrl = coverUrl)
 }

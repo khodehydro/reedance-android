@@ -120,7 +120,7 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
         }
         checking = false
     }
-    val demo = remember(installed) { installed?.toReader() }
+    val demo = remember(installed, scenario?.coverUrl) { installed?.toReader(scenario?.coverUrl.orEmpty()) }
     LaunchedEffect(demo?.id) { if(demo != null) pauseSong() }
     var paperIndex by rememberDialoguePreference("paper", 0, DialoguePaper.entries.indices)
     var dim by rememberDialogueToggle("dim", false)
