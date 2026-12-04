@@ -2504,6 +2504,210 @@
         "phrases": 6,
         "questions": 7
       }
+    },
+    "en-t05-s01": {
+      "titleEn": "A Coffee, Please",
+      "level": "A1",
+      "titleFa": "یک قهوه، لطفاً",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0501.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0501.png",
+      "downloadBytes": 414730,
+      "downloadSha256": "db10b5ad0378426612245b6a9c70eab04e0169e1f90fe1cde2ba22527e3eb6b9",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 59,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t05-s02": {
+      "titleEn": "Sina’s Simple Lunch",
+      "level": "A1",
+      "titleFa": "ناهار ساده سینا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0502.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0502.png",
+      "downloadBytes": 439637,
+      "downloadSha256": "d4185bea26ee64f17d59b1b033e0c7ed40bd43211d09ba7b0045246a2f4867ad",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 63,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t05-s03": {
+      "titleEn": "The Bill, Please",
+      "level": "A1",
+      "titleFa": "صورت‌حساب، لطفاً",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0503.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0503.png",
+      "downloadBytes": 514222,
+      "downloadSha256": "416efa0e14f53ef2f090f41745f83f77f1fd0405bfd03840cfa0b773ff0acdbd",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 9,
+        "words": 73,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t05-s04": {
+      "titleEn": "A Table for Four",
+      "level": "A2",
+      "titleFa": "میز برای چهار نفر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0504.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0504.png",
+      "downloadBytes": 566741,
+      "downloadSha256": "bdae6c310ee8005e8098c9c4ce3cb75df1c3cc58a80d185ffbe3cb4f94ea5d4b",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 80,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t05-s05": {
+      "titleEn": "What Is in This Dish?",
+      "level": "A2",
+      "titleFa": "این غذا چه دارد؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0505.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0505.png",
+      "downloadBytes": 608174,
+      "downloadSha256": "90f814ccf6eea7833c3ca81f6abb0b85063920125fe36482b1b3d179abef7308",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 77,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t05-s06": {
+      "titleEn": "A Takeaway Pizza",
+      "level": "A2",
+      "titleFa": "پیتزای بیرون‌بر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0506.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0506.png",
+      "downloadBytes": 534267,
+      "downloadSha256": "94a629811cc1a262b874bc78cff285098394994488ecc26fa09ff9eb180dd1d5",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 83,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "en-t05-s07": {
+      "titleEn": "Nigar’s Nut Allergy",
+      "level": "B1",
+      "titleFa": "نگار و حساسیت به بادام",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0507.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0507.png",
+      "downloadBytes": 713715,
+      "downloadSha256": "08fdb2c5742e6ad8741b5e1fa01cc3aab2f819c83e14e48cae5b2c2d4cfa7a1a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 102,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t05-s08": {
+      "titleEn": "I Did Not Order This!",
+      "level": "B1",
+      "titleFa": "من این را سفارش ندادم!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0508.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0508.png",
+      "downloadBytes": 864549,
+      "downloadSha256": "ca00cebbe0a63f331a324f83bf6e7e2237981a17ccf08ff3730e90c0f7139817",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 13,
+        "words": 107,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t05-s09": {
+      "titleEn": "Where Shall We Have Dinner?",
+      "level": "B1",
+      "titleFa": "شام کجا برویم؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0509.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0509.png",
+      "downloadBytes": 721689,
+      "downloadSha256": "0e53f94c588e3ee92f83c877205e3262ff605c128b45c151025562a7d23b8b8e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 104,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t05-s10": {
+      "titleEn": "Was That Steak Really Good?",
+      "level": "B2",
+      "titleFa": "آن استیک واقعاً خوب بود؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0510.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0510.png",
+      "downloadBytes": 871575,
+      "downloadSha256": "651b3b991a2e7c7b41e759ac42ccad1788ff728812351bd847f433562938a9b3",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 115,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t05-s11": {
+      "titleEn": "The Engagement Party Menu",
+      "level": "B2",
+      "titleFa": "منوی جشن نامزدی",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0511.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0511.png",
+      "downloadBytes": 969024,
+      "downloadSha256": "14c8e920fb74fa794afd7c5f191b1a3f596f2711f7cf5ac4620d91451318d1ff",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 111,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "en-t05-s12": {
+      "titleEn": "A Conversation with the Head Chef",
+      "level": "C1",
+      "titleFa": "گفتگو با سرآشپز",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/en/05/0512.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/0512.png",
+      "downloadBytes": 1046179,
+      "downloadSha256": "2ef26c5b05c67e0a31968b2f01ed8fb8d162ad50ebd9901d74b5697045832b4f",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 120,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 7
+      }
     }
   },
   "topicMetadata": {
@@ -2518,9 +2722,12 @@
     },
     "en-t04": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/04/04.png"
+    },
+    "en-t05": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/05/05.png"
     }
   },
-  "packageManifestSourceRevision": "683abbe861ccf6dbcffaf9f05292ad7e2d0150bb",
-  "scenarioStatsSourceRevision": "683abbe861ccf6dbcffaf9f05292ad7e2d0150bb",
+  "packageManifestSourceRevision": "f5bf1a7ffe001dd0bab12631e104280e8ea1640b",
+  "scenarioStatsSourceRevision": "f5bf1a7ffe001dd0bab12631e104280e8ea1640b",
   "categoryIdSourceRevision": "4ab67cc5cb2ded932768ace7ea6948620c5d1b45"
 }

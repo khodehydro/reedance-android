@@ -796,6 +796,18 @@ class AssetTests(unittest.TestCase):
         self.assertIn('en-t04-s10', ids)
         self.assertIn('en-t04-s11', ids)
         self.assertIn('en-t04-s12', ids)
+        self.assertIn('en-t05-s01', ids)
+        self.assertIn('en-t05-s02', ids)
+        self.assertIn('en-t05-s03', ids)
+        self.assertIn('en-t05-s04', ids)
+        self.assertIn('en-t05-s05', ids)
+        self.assertIn('en-t05-s06', ids)
+        self.assertIn('en-t05-s07', ids)
+        self.assertIn('en-t05-s08', ids)
+        self.assertIn('en-t05-s09', ids)
+        self.assertIn('en-t05-s10', ids)
+        self.assertIn('en-t05-s11', ids)
+        self.assertIn('en-t05-s12', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -904,6 +916,26 @@ class AssetTests(unittest.TestCase):
         # Season 4 is complete: every lesson in the topic list has a pinned pack.
         season_four_topic = next(t for t in catalog['topics'] if t['code'] == 't04')
         self.assertTrue(all(catalog['scenarioMetadata'].get('en-t04-' + s['code'], {}).get('downloadSha256') for s in season_four_topic['scenarios']))
+        season_five_lessons = {
+            '01': ('A Coffee, Please', 'یک قهوه، لطفاً', 'A1', {'turns': 8, 'words': 59, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '02': ('Sina’s Simple Lunch', 'ناهار ساده سینا', 'A1', {'turns': 8, 'words': 63, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '03': ('The Bill, Please', 'صورت\u200cحساب، لطفاً', 'A1', {'turns': 9, 'words': 73, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '04': ('A Table for Four', 'میز برای چهار نفر', 'A2', {'turns': 10, 'words': 80, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '05': ('What Is in This Dish?', 'این غذا چه دارد؟', 'A2', {'turns': 10, 'words': 77, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '06': ('A Takeaway Pizza', 'پیتزای بیرون\u200cبر', 'A2', {'turns': 10, 'words': 83, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            '07': ('Nigar’s Nut Allergy', 'نگار و حساسیت به بادام', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            '08': ('I Did Not Order This!', 'من این را سفارش ندادم!', 'B1', {'turns': 13, 'words': 107, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            '09': ('Where Shall We Have Dinner?', 'شام کجا برویم؟', 'B1', {'turns': 12, 'words': 104, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            '10': ('Was That Steak Really Good?', 'آن استیک واقعاً خوب بود؟', 'B2', {'turns': 14, 'words': 115, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            '11': ('The Engagement Party Menu', 'منوی جشن نامزدی', 'B2', {'turns': 14, 'words': 111, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            '12': ('A Conversation with the Head Chef', 'گفتگو با سرآشپز', 'C1', {'turns': 16, 'words': 120, 'grammar': 8, 'phrases': 6, 'questions': 7}),
+        }
+        for code, expected in season_five_lessons.items():
+            lesson = catalog['scenarioMetadata']['en-t05-s' + code]
+            self.assertEqual((lesson['titleEn'], lesson['titleFa'], lesson['level'], lesson['learningStats']), expected, code)
+        # Season 5 is complete: every lesson in the topic list has a pinned pack.
+        season_five_topic = next(t for t in catalog['topics'] if t['code'] == 't05')
+        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t05-' + s['code'], {}).get('downloadSha256') for s in season_five_topic['scenarios']))
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.
