@@ -302,7 +302,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 val readings = listOf(word.s("ipa"), word.s("reading"), if(fa) word.s("faReading") else "")
                     .filter { it.isNotBlank() }.distinct()
                 readings.forEach { reading ->
-                    Text(reading, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
+                    Text(reading, style = MaterialTheme.typography.titleMedium.forIpa(reading).copy(textDirection = TextDirection.Content),
                         color = Color.White.copy(alpha = .88f), textAlign = TextAlign.Center)
                 }
             }

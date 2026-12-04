@@ -229,13 +229,13 @@ class AssetTests(unittest.TestCase):
         self.assertIn('if(dark) CharcoalDarkColors', source)
         self.assertIn('else lightColorScheme(primary = Blue, background = Paper, surface = Color.White', source)
 
-    def test_header_wordmark_uses_real_vazirmatn_black_and_navigation_avoids_fullscreen_alpha(self):
+    def test_header_wordmark_uses_real_estedad_black_and_navigation_avoids_fullscreen_alpha(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         theme = (ui / 'Theme.kt').read_text()
         header = (ui / 'MainHeader.kt').read_text()
-        self.assertIn('BrandFont = FontFamily(Font(R.font.vazirmatn_black, FontWeight.Black))', theme)
+        self.assertIn('BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))', theme)
         self.assertIn('fontFamily = BrandFont, fontWeight = FontWeight.Black', header)
-        font = (ASSETS / 'main/res/font/vazirmatn_black.ttf').read_bytes()
+        font = (ASSETS / 'main/res/font/estedad_black.ttf').read_bytes()
         tables = struct.unpack_from('>H', font, 4)[0]
         weights = []
         for i in range(tables):
@@ -711,10 +711,42 @@ class AssetTests(unittest.TestCase):
         for path in ['install/PackInstaller.kt', 'data/Settings.kt']:
             self.assertIn('TARGET_LANGUAGE_CODES', (ASSETS / 'main/java/com/hydro/reedance' / path).read_text())
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        self.assertIn('LocalTargetFont provides if(usesCyrillic(settings.targetLanguage)) ManropeFamily else null', (ui / 'Theme.kt').read_text())
+        self.assertIn('LocalTargetFont provides targetFontFor(settings.targetLanguage)', (ui / 'Theme.kt').read_text())
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
         # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24).
         self.assertIn('versionName = "0.1.5"', (ASSETS.parent / 'build.gradle.kts').read_text())
+
+    def test_app_text_uses_the_website_estedad_font_and_each_language_has_a_complete_font(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        theme = (ui / 'Theme.kt').read_text()
+        self.assertIn('internal val EstedadFamily = FontFamily(Font(R.font.estedad, FontWeight.Normal), Font(R.font.estedad_bold, FontWeight.Bold),', theme)
+        self.assertIn('    val font = EstedadFamily\n', theme)
+        for token in ['usesCyrillic(code) -> ManropeFamily', 'code == "ko" -> FontFamily.Default',
+                      'internal fun TextStyle.forIpa(text: String)']:
+            self.assertIn(token, theme)
+        self.assertIn('.target().forIpa(text)', (ui / 'Components.kt').read_text())
+        self.assertIn('style = style.forIpa(text)', (ui / 'LearningText.kt').read_text())
+        self.assertIn('typography.titleMedium.forIpa(reading)', (ui / 'ReviewScreen.kt').read_text())
+        sharing = (ui / 'CardSharing.kt').read_text()
+        self.assertIn('withCyrillicFallback(context, R.font.estedad, R.font.manrope)', sharing)
+        self.assertNotIn('vazirmatn', sharing)
+        fonts = ASSETS / 'main/res/font'
+        self.assertEqual(sorted(p.name for p in fonts.iterdir()),
+                         ['estedad.ttf', 'estedad_black.ttf', 'estedad_bold.ttf', 'manrope.ttf', 'manrope_bold.ttf'])
+        self.assertTrue((ASSETS / 'main/assets/Estedad-OFL.txt').is_file())
+        self.assertFalse((ASSETS / 'main/assets/Vazirmatn-OFL.txt').exists())
+        provenance = load(ASSETS / 'main/assets/fonts-provenance.json')
+        for entry in [provenance['headerWordmark']] + provenance['appText']:
+            self.assertEqual(entry['family'], 'Estedad')
+            self.assertEqual(hashlib.sha256((fonts / entry['resource']).read_bytes()).hexdigest(), entry['sha256'])
+        # Estedad must draw every letter of Persian and of the Latin-script song languages it is used for.
+        from fontTools.ttLib import TTFont
+        cmap = set(TTFont(fonts / 'estedad.ttf').getBestCmap())
+        letters = ('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789’‘“”…–—'
+                   'çğıöşüÇĞİÖŞÜâîû' 'äöüßÄÖÜ„' 'àâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ«»' 'áéíóúñüÁÉÍÓÚÑÜ¿¡'
+                   'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیءآأؤئۀ۰۱۲۳۴۵۶۷۸۹،؛؟\u200c')
+        self.assertEqual('', ''.join(ch for ch in letters if ord(ch) not in cmap))
+        self.assertIn('Estedad Black', (ASSETS / 'main/res/drawable/reedance_splash_brand.xml').read_text())
 
     def test_reetalk_cover_inside_the_pack_is_optional(self):
         # Studio 1.0.24: a ReeTalk pack may be dialogue.json + audio only; older packs keep their cover.
@@ -1341,7 +1373,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LazyVerticalGrid', source)
         self.assertIn('withContext(Dispatchers.IO)', source)
         self.assertIn('🇬🇧', source)
-        for name in ['vazirmatn.ttf','vazirmatn_bold.ttf','manrope_bold.ttf']:
+        for name in ['estedad.ttf','estedad_bold.ttf','estedad_black.ttf','manrope_bold.ttf']:
             self.assertGreater((ASSETS / ('main/res/font/' + name)).stat().st_size, 10000)
 
     def test_only_one_splash_and_no_whole_page_transition(self):

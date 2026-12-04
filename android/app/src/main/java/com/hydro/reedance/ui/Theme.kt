@@ -13,7 +13,10 @@ import com.hydro.reedance.data.Settings
 import com.hydro.reedance.domain.usesCyrillic
 import androidx.compose.ui.text.TextStyle
 val Blue = Color(0xFF2E70DF)
-val BrandFont = FontFamily(Font(R.font.vazirmatn_black, FontWeight.Black))
+val BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))
+/** The website's font (Estedad, OFL) for Persian and English text, in the landing page's weights 400/700/900. */
+internal val EstedadFamily = FontFamily(Font(R.font.estedad, FontWeight.Normal), Font(R.font.estedad_bold, FontWeight.Bold),
+    Font(R.font.estedad_black, FontWeight.Black))
 val Deep = Color(0xFF102D5C)
 val Paper = Color(0xFFF2F2F7)
 // Keep nested elements visibly tighter than the surfaces that contain them.
@@ -26,10 +29,23 @@ internal val LargePanelShape = RoundedCornerShape(24.dp)
 internal val HeroShape = RoundedCornerShape(28.dp)
 val LocalOverlayBottomInset = staticCompositionLocalOf { 0.dp }
 val LocalFa = staticCompositionLocalOf { true }
-/** Font for song-language text when the app font cannot draw it (Vazirmatn has no Cyrillic); null = theme font. */
+/** Font for song-language text when the app font cannot draw it ([targetFontFor]); null = theme font. */
 internal val LocalTargetFont = staticCompositionLocalOf<FontFamily?> { null }
 internal val ManropeFamily = FontFamily(Font(R.font.manrope, FontWeight.Normal), Font(R.font.manrope_bold, FontWeight.Bold))
-/** Song-language text style: Manrope for Cyrillic songs, otherwise unchanged. */
+/**
+ * Each song language gets one font that has all of its letters, so no word mixes two fonts:
+ * Estedad covers English, Spanish, Turkish, German and French; Russian uses Manrope (Google Fonts, Cyrillic)
+ * and Korean the system Korean font (Noto Sans CJK). null = the theme font (Estedad).
+ */
+internal fun targetFontFor(code: String): FontFamily? = when {
+    usesCyrillic(code) -> ManropeFamily
+    code == "ko" -> FontFamily.Default
+    else -> null
+}
+/** IPA symbols Estedad lacks (ʊ ɑ θ ˈ ˌ ː ɜ ɒ): a transcription that uses IPA letters is drawn entirely in the system font. */
+internal fun hasIpaSymbols(text: String): Boolean = text.any { it in '\u0250'..'\u02FF' || it in '\u1D00'..'\u1DBF' || it == 'θ' }
+internal fun TextStyle.forIpa(text: String): TextStyle = if(hasIpaSymbols(text)) copy(fontFamily = FontFamily.Default) else this
+/** Song-language text style: the song language's own font when Estedad cannot draw it, otherwise unchanged. */
 @Composable internal fun TextStyle.target(): TextStyle = LocalTargetFont.current?.let { copy(fontFamily = it) } ?: this
 val LocalReducedMotion = staticCompositionLocalOf { false }
 @Stable internal class BackgroundMotion {
@@ -79,7 +95,7 @@ internal val GroupedLightColors = lightColorScheme(
     val colors = if(dark) CharcoalDarkColors
         else GroupedLightColors
     val backgroundMotion = remember { BackgroundMotion() }
-    val font = FontFamily(Font(R.font.vazirmatn, FontWeight.Normal), Font(R.font.vazirmatn_bold, FontWeight.Bold))
+    val font = EstedadFamily
     val base = Typography()
     MaterialTheme(colorScheme = colors, shapes = Shapes(extraSmall = DetailShape, small = InsetControlShape, medium = GroupedCardShape,
         large = LargePanelShape, extraLarge = HeroShape), typography = Typography(
@@ -91,7 +107,7 @@ internal val GroupedLightColors = lightColorScheme(
         labelLarge = base.labelLarge.copy(fontFamily = font), labelMedium = base.labelMedium.copy(fontFamily = font), labelSmall = base.labelSmall.copy(fontFamily = font)
     )) {
         CompositionLocalProvider(LocalIndication provides rememberPressFeedback(), LocalRippleConfiguration provides null, LocalBackgroundMotion provides backgroundMotion,
-            LocalTargetFont provides if(usesCyrillic(settings.targetLanguage)) ManropeFamily else null, content = content)
+            LocalTargetFont provides targetFontFor(settings.targetLanguage), content = content)
     }
 }
 

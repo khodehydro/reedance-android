@@ -59,7 +59,7 @@ internal fun learningCellRtl(text: String, explicit: String = ""): Boolean = whe
     val rtl = learningCellRtl(text, explicit)
     val directional = LocalReeTalkTextAlignment.current
     Text(if(rtl) BidiText.anchorLatin(text) else text, modifier.then(if(directional) Modifier.fillMaxWidth() else Modifier).padding(12.dp),
-        style = style.copy(textDirection = if(rtl) TextDirection.Rtl else TextDirection.Ltr,
+        style = style.forIpa(text).copy(textDirection = if(rtl) TextDirection.Rtl else TextDirection.Ltr,
             textAlign = if(!directional) TextAlign.Center else if(rtl) TextAlign.Right else TextAlign.Left))
 }
 

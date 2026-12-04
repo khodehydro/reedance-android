@@ -266,10 +266,11 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
         }
     }
     // Both preview and export use packaged fonts for every text run.
-    // Vazirmatn has no Cyrillic: on API 29+ its missing glyphs come from the packaged Manrope instead of a system font.
-    val regular = withCyrillicFallback(context, R.font.vazirmatn, R.font.manrope) ?: checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn))
-    val boldFace = withCyrillicFallback(context, R.font.vazirmatn_bold, R.font.manrope_bold) ?: checkNotNull(ResourcesCompat.getFont(context, R.font.vazirmatn_bold))
-    val latinBold = ResourcesCompat.getFont(context, R.font.manrope_bold) ?: boldFace
+    // Estedad (the website's font) for Persian and Latin text. It has no Cyrillic: on API 29+ those glyphs come
+    // from the packaged Manrope instead of a system font. The wordmark uses Estedad Black like the app header.
+    val regular = withCyrillicFallback(context, R.font.estedad, R.font.manrope) ?: checkNotNull(ResourcesCompat.getFont(context, R.font.estedad))
+    val boldFace = withCyrillicFallback(context, R.font.estedad_bold, R.font.manrope_bold) ?: checkNotNull(ResourcesCompat.getFont(context, R.font.estedad_bold))
+    val brandFace = ResourcesCompat.getFont(context, R.font.estedad_black) ?: boldFace
     val ink = 0xFF19212D.toInt()
     val secondary = 0xFF5B6575.toInt()
     val barColor = palette.badge
@@ -347,7 +348,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     val cardSpaceBottom = capsuleTop - ctaGap
 
     // Masthead: English name on the left, the logo in the middle, the Persian name on the right.
-    label("Reedance", 72f, top + 30f, 380, 52f, accent, face = latinBold)
+    label("Reedance", 72f, top + 30f, 380, 52f, accent, face = brandFace)
     label("ری‌دنس", 628f, top + 22f, 380, 52f, accent, bold = true, rtl = true)
     // The same outlined mascot as the Home header, kept at its own aspect ratio.
     BitmapFactory.decodeResource(context.resources, R.drawable.reedance_header)?.let { logo ->

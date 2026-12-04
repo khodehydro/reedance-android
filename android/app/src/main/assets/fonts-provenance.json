@@ -1,10 +1,29 @@
 {
   "headerWordmark": {
-    "family": "Vazirmatn",
+    "family": "Estedad",
     "weight": 900,
-    "resource": "vazirmatn_black.ttf",
-    "source": "https://github.com/rastikerdar/vazirmatn/blob/6e553e33489a8f9dfaccc76860a2e3f3c1e66de7/fonts/ttf/Vazirmatn-Black.ttf",
-    "sha256": "df4e257be9de1574d11ba2970c69228a7db24174913ff7f776bbf00a9aa5dc1b",
-    "license": "Vazirmatn-OFL.txt"
-  }
+    "resource": "estedad_black.ttf",
+    "source": "https://github.com/aminabedi68/Estedad/blob/0dbe689787b8c2ea302373cb601d0f352f9f98e5/fonts/ttf/Estedad-Black.ttf",
+    "sha256": "34f895a3c8270821397b217a09dad7ab5590effeb4b5bd46c9e4124f7c13f34b",
+    "license": "Estedad-OFL.txt"
+  },
+  "appText": [
+    {
+      "family": "Estedad",
+      "weight": 400,
+      "resource": "estedad.ttf",
+      "source": "https://github.com/aminabedi68/Estedad/blob/0dbe689787b8c2ea302373cb601d0f352f9f98e5/fonts/ttf/Estedad-Regular.ttf",
+      "sha256": "812996efdeff8fd68bb854fbb3db218886661fbfd50ed38a06d50bd14c1f3c7f",
+      "license": "Estedad-OFL.txt"
+    },
+    {
+      "family": "Estedad",
+      "weight": 700,
+      "resource": "estedad_bold.ttf",
+      "source": "https://github.com/aminabedi68/Estedad/blob/0dbe689787b8c2ea302373cb601d0f352f9f98e5/fonts/ttf/Estedad-Bold.ttf",
+      "sha256": "7fa317abae24c82aef5a5816bba4be8b86b344bd740c600276bcb738e416dd76",
+      "license": "Estedad-OFL.txt"
+    }
+  ],
+  "note": "Same family and weights (400/700/900) as the Reedance landing page (public/fonts/estedad*.woff2 are byte-identical to the upstream webfonts of this revision). Persian and English UI text use Estedad; Russian song text uses Manrope (Cyrillic), Korean the system font, and IPA lines the system font because Estedad lacks some IPA symbols."
 }

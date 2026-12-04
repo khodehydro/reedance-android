@@ -42,5 +42,5 @@ internal val TARGET_LANGUAGE_CODES: Set<String> = TARGET_LANGUAGES.mapTo(linkedS
 
 internal fun targetLanguageOf(code: String): TargetLanguage? = TARGET_LANGUAGES.firstOrNull { it.code == code }
 
-/** Languages written in Cyrillic; their text needs a font with Cyrillic glyphs (Vazirmatn has none). */
+/** Languages written in Cyrillic; their text needs a font with Cyrillic glyphs (Estedad has none). */
 internal fun usesCyrillic(code: String): Boolean = code == "ru"

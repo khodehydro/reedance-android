@@ -2,7 +2,7 @@
 
 ## Implemented
 
-- Bundled Vazirmatn Regular + actual Bold weights applied to every Material typography slot (both UI languages); no remote font loading. Brand `Reedance` uses an explicitly instantiated static Manrope ExtraBold font, independent of UI locale.
+- Bundled Estedad Regular + Bold (the website's font, since 0.1.5; Vazirmatn before) applied to every Material typography slot (both UI languages); no remote font loading. Brand `Reedance` uses Estedad Black, independent of UI locale. Russian song text uses Manrope, Korean the system Korean font, IPA lines the system font, so no line mixes two fonts.
 - Removed the catalog search field and unused search state/filtering.
 - Same Uicons Regular Rounded **3.3.1** geometry as `src/icons.jsx` in the reference web branch, drawn with native Android vectors. Back arrow auto-mirrors; playback icons do not. Removed the large Material extended-icons dependency.
 - Deleted the license paragraph from About. Original license remains bundled, with required **Uicons by Flaticon** linked attribution at the catalog footer. Removing that credit requires an appropriate license from the publisher.
