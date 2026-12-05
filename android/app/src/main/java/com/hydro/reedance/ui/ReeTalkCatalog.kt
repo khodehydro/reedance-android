@@ -49,7 +49,10 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
     val catalog = context.assets.open("reetalk_catalog.json").bufferedReader().use { JsonParser.parseReader(it).asJsonObject }
     if(catalog.getAsJsonArray("languages").none { it.asString == language }) return@withContext emptyList()
     val metadata = catalog.obj("scenarioMetadata")
-    catalog.a("topics").map { topic ->
+    // Only the first `releasedTopicCount` seasons (t01…tNN) are published; later seasons stay in the catalog,
+    // hidden everywhere (home chips, ReeTalk list, cover prefetch) until an update raises the number.
+    val released = catalog.n("releasedTopicCount", Long.MAX_VALUE)
+    catalog.a("topics").filter { (it.s("code").removePrefix("t").toLongOrNull() ?: Long.MAX_VALUE) <= released }.map { topic ->
         val topicEntry = catalog.obj("topicMetadata").obj("$language-${topic.s("code")}")
         ReeTalkTopic(topic.s("id"), topic.s("titleFa"), topic.s("titleEn"),
             topicEntry.s("coverUrl").ifBlank { topic.s("coverUrl") }, topic.s("access") == "paid",

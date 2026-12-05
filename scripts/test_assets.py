@@ -1205,6 +1205,23 @@ class AssetTests(unittest.TestCase):
         # English lessons are untouched by the Turkish ones: same ids, one language per pin.
         self.assertEqual(len([key for key in catalog['scenarioMetadata'] if key.startswith('en-')]), 120)
 
+    def test_reetalk_first_release_shows_only_ten_seasons(self):
+        # Version one publishes seasons t01…t10; t11…t30 stay in the catalog but are hidden until an update raises the count.
+        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
+        self.assertEqual(catalog['releasedTopicCount'], 10)
+        self.assertEqual(len(catalog['topics']), 30)
+        released = [t['code'] for t in catalog['topics'] if int(t['code'][1:]) <= catalog['releasedTopicCount']]
+        self.assertEqual(released, [f't{n:02d}' for n in range(1, 11)])
+        for key in catalog['scenarioMetadata']:
+            self.assertLessEqual(int(key.split('-')[1][1:]), catalog['releasedTopicCount'], key)
+        loader = (ASSETS / 'main/java/com/hydro/reedance/ui/ReeTalkCatalog.kt').read_text()
+        self.assertIn('val released = catalog.n("releasedTopicCount", Long.MAX_VALUE)', loader)
+        self.assertIn('catalog.a("topics").filter { (it.s("code").removePrefix("t").toLongOrNull() ?: Long.MAX_VALUE) <= released }.map { topic ->', loader)
+        # Every screen and the cover prefetch read topics only through this loader.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        users = [path.name for path in java.rglob('*.kt') if 'open("reetalk_catalog.json")' in path.read_text()]
+        self.assertEqual(users, ['ReeTalkCatalog.kt'])
+
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.
         self.assertEqual(studio_key_hex('PACK_KEY_HEX'), '54a096a2fab980c58aae27f6b92e2716ea5c55ad8de1644c37fc4717ed0f2000')
