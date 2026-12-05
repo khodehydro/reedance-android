@@ -5157,6 +5157,210 @@
         "phrases": 6,
         "questions": 6
       }
+    },
+    "tr-t08-s01": {
+      "titleEn": "Dollars into Euros",
+      "level": "A1",
+      "titleFa": "دلار به یورو",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0801.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0801.png",
+      "downloadBytes": 394504,
+      "downloadSha256": "8b045fe0b8b44c9723b21e07b6793421ac0f7224d62ffa43835dc0fb9c116743",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 43,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s02": {
+      "titleEn": "Parisa's First Bank Account",
+      "level": "A2",
+      "titleFa": "اولین حساب بانکی پریسا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0802.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0802.png",
+      "downloadBytes": 671434,
+      "downloadSha256": "b8c28d2adc7c3880a6d281143db5f05b18ab41283ed07313b68681d3e487e796",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 80,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s03": {
+      "titleEn": "The ATM Swallowed My Card",
+      "level": "A2",
+      "titleFa": "خودپرداز کارتم را خورد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0803.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0803.png",
+      "downloadBytes": 850633,
+      "downloadSha256": "34fef6644301d621399b487c277b69db5d7aa99a0d6ce43ba7b5e963c10a9181",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 13,
+        "words": 99,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s04": {
+      "titleEn": "What Are the Fees on This Account?",
+      "level": "A2",
+      "titleFa": "کارمزد این حساب چقدر است؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0804.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0804.png",
+      "downloadBytes": 692806,
+      "downloadSha256": "03c7b1ff28d2d1873b67a62e396fa7d6f7c54f646359777e49aa13628e734cbb",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 80,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s05": {
+      "titleEn": "I Have Lost My Card!",
+      "level": "B1",
+      "titleFa": "کارتم گم شده!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0805.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0805.png",
+      "downloadBytes": 896052,
+      "downloadSha256": "6bb0e537d6871357830e93297e0752013e771e1de72a24e75b59cd1048b5f79c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 112,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s06": {
+      "titleEn": "Money for Mother",
+      "level": "B1",
+      "titleFa": "پول برای مادر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0806.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0806.png",
+      "downloadBytes": 738141,
+      "downloadSha256": "c174a5abc42229c4212db2878aa9df3cdf1461ad52ee29e0d837d30c822ba83f",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 94,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s07": {
+      "titleEn": "End-of-Month Accounts",
+      "level": "B1",
+      "titleFa": "حساب‌وکتاب آخر ماه",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0807.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0807.png",
+      "downloadBytes": 664173,
+      "downloadSha256": "87aa0c50f538f41c32422fc4157519587fd8cbee755d167650757391f6eff989",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 93,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s08": {
+      "titleEn": "A Loan for a Car",
+      "level": "B2",
+      "titleFa": "وام برای ماشین",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0808.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0808.png",
+      "downloadBytes": 1047501,
+      "downloadSha256": "ab667e91b3f51e4a5ea6cf84c430cc151f74f878a385ac29a820bd88a7e05762",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 117,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t08-s09": {
+      "titleEn": "This Purchase Is Not Mine!",
+      "level": "B2",
+      "titleFa": "این خرید مال من نیست!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0809.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0809.png",
+      "downloadBytes": 949063,
+      "downloadSha256": "da3a84df54fd6003506e149ef61559f18746f1bd3cd870f3ba863aeaddd91a64",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 114,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t08-s10": {
+      "titleEn": "What Should I Do with My Savings?",
+      "level": "B2",
+      "titleFa": "پس‌اندازم را چه کنم؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0810.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0810.png",
+      "downloadBytes": 1068078,
+      "downloadSha256": "fc7477b8687d03b31ec5e2dba33e4eac6e6e25048f46e8fdafd676ae8db546ad",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 139,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t08-s11": {
+      "titleEn": "Farzad's Retirement Plan",
+      "level": "C1",
+      "titleFa": "نقشه بازنشستگی فرزاد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0811.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0811.png",
+      "downloadBytes": 1246782,
+      "downloadSha256": "60696b4833fc8bc2c1985f6751989949803283d046c1eb196da2177bd109feb8",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 143,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t08-s12": {
+      "titleEn": "Inflation and People's Pockets",
+      "level": "C1",
+      "titleFa": "تورم و جیب مردم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/08/0812.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/0812.png",
+      "downloadBytes": 1207760,
+      "downloadSha256": "50bf13d2e231899236be77bd7858dc93e2f10b366d98296cff6cea041d37dca0",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 148,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
     }
   },
   "topicMetadata": {
@@ -5210,9 +5414,12 @@
     },
     "tr-t07": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/07/07.png"
+    },
+    "tr-t08": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/08/08.png"
     }
   },
-  "packageManifestSourceRevision": "279ac940f9c1bb1f669c69e91679ecd468247c45",
-  "scenarioStatsSourceRevision": "279ac940f9c1bb1f669c69e91679ecd468247c45",
-  "categoryIdSourceRevision": "279ac940f9c1bb1f669c69e91679ecd468247c45"
+  "packageManifestSourceRevision": "1f4819549e675bece249f23a46716578c050a777",
+  "scenarioStatsSourceRevision": "1f4819549e675bece249f23a46716578c050a777",
+  "categoryIdSourceRevision": "1f4819549e675bece249f23a46716578c050a777"
 }

@@ -917,7 +917,7 @@ class AssetTests(unittest.TestCase):
         for topic in ['t06', 't07', 't08', 't09', 't10']:
             for lesson in range(1, 13):
                 self.assertIn(f'en-{topic}-s{lesson:02d}', ids)
-        for topic in ['t01', 't02', 't03', 't04', 't05', 't06', 't07']:
+        for topic in ['t01', 't02', 't03', 't04', 't05', 't06', 't07', 't08']:
             for lesson in range(1, 13):
                 self.assertIn(f'tr-{topic}-s{lesson:02d}', ids)
         for path in folders:
@@ -1120,7 +1120,7 @@ class AssetTests(unittest.TestCase):
             topic = next(t for t in catalog['topics'] if t['code'] == code)
             self.assertTrue(all(catalog['scenarioMetadata'].get(f'en-{code}-' + s['code'], {}).get('downloadSha256') for s in topic['scenarios']), code)
 
-    def test_turkish_reetalk_seasons_one_to_seven_are_pinned(self):
+    def test_turkish_reetalk_seasons_one_to_eight_are_pinned(self):
         # From reetalk-docs (scenarioStatsSourceRevision) سناریو/ترکی: signed manifests in manifest/, stats from the dialogue JSONs.
         catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
         self.assertIn('tr', catalog['languages'])
@@ -1209,6 +1209,18 @@ class AssetTests(unittest.TestCase):
             'tr-t07-s10': ('The Order That Got Lost', 'سفارشی که گم شد', 'B2', {'turns': 14, 'words': 107, 'grammar': 6, 'phrases': 6, 'questions': 6}),
             'tr-t07-s11': ('The Fabric That Faded', 'پارچه\u200cای که آب رفت', 'B2', {'turns': 14, 'words': 107, 'grammar': 6, 'phrases': 6, 'questions': 6}),
             'tr-t07-s12': ('The Real Cost of Cheap Clothes', 'قیمت واقعی لباس ارزان', 'C1', {'turns': 16, 'words': 137, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t08-s01': ('Dollars into Euros', 'دلار به یورو', 'A1', {'turns': 10, 'words': 43, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s02': ("Parisa's First Bank Account", 'اولین حساب بانکی پریسا', 'A2', {'turns': 12, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s03': ('The ATM Swallowed My Card', 'خودپرداز کارتم را خورد', 'A2', {'turns': 13, 'words': 99, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s04': ('What Are the Fees on This Account?', 'کارمزد این حساب چقدر است؟', 'A2', {'turns': 12, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s05': ('I Have Lost My Card!', 'کارتم گم شده!', 'B1', {'turns': 14, 'words': 112, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s06': ('Money for Mother', 'پول برای مادر', 'B1', {'turns': 12, 'words': 94, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s07': ('End-of-Month Accounts', 'حساب\u200cوکتاب آخر ماه', 'B1', {'turns': 12, 'words': 93, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s08': ('A Loan for a Car', 'وام برای ماشین', 'B2', {'turns': 14, 'words': 117, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t08-s09': ('This Purchase Is Not Mine!', 'این خرید مال من نیست!', 'B2', {'turns': 14, 'words': 114, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t08-s10': ('What Should I Do with My Savings?', 'پس\u200cاندازم را چه کنم؟', 'B2', {'turns': 16, 'words': 139, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t08-s11': ("Farzad's Retirement Plan", 'نقشه بازنشستگی فرزاد', 'C1', {'turns': 16, 'words': 143, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t08-s12': ("Inflation and People's Pockets", 'تورم و جیب مردم', 'C1', {'turns': 16, 'words': 148, 'grammar': 6, 'phrases': 6, 'questions': 6}),
         }
         turkish = {key: entry for key, entry in catalog['scenarioMetadata'].items() if key.startswith('tr-')}
         self.assertEqual(set(turkish), set(expected))
@@ -1222,7 +1234,7 @@ class AssetTests(unittest.TestCase):
             # Same topics and lesson slots as English: the Turkish lesson shows the English cover, so it is fetched once.
             self.assertEqual(entry['coverUrl'], catalog['scenarioMetadata']['en-' + dialogue_id[3:]]['coverUrl'], dialogue_id)
             self.assertNotIn('/reetalk/tr/', entry['coverUrl'], dialogue_id)
-        for code in ['t01', 't02', 't03', 't04', 't05', 't06', 't07']:
+        for code in ['t01', 't02', 't03', 't04', 't05', 't06', 't07', 't08']:
             topic = next(t for t in catalog['topics'] if t['code'] == code)
             self.assertEqual({f'tr-{code}-' + s['code'] for s in topic['scenarios']} - set(turkish), set(), code)
             self.assertEqual(catalog['topicMetadata'][f'tr-{code}'], catalog['topicMetadata'][f'en-{code}'], code)
