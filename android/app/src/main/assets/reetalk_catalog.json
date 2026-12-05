@@ -5565,6 +5565,210 @@
         "phrases": 6,
         "questions": 6
       }
+    },
+    "tr-t10-s01": {
+      "titleEn": "Passport, Please",
+      "level": "A1",
+      "titleFa": "پاسپورت، لطفاً",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1001.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1001.png",
+      "downloadBytes": 505617,
+      "downloadSha256": "37652868f3f1d695878da88c77807b818f389be8fc6b3544c5a522e193791e4f",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 9,
+        "words": 57,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s02": {
+      "titleEn": "Where Is Gate 14?",
+      "level": "A1",
+      "titleFa": "گیت ۱۴ کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1002.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1002.png",
+      "downloadBytes": 564743,
+      "downloadSha256": "99eb049301cb0699918fca5544a4b77e815f2caf5f8feb6cdc60ed32d722ca62",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 72,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s03": {
+      "titleEn": "Sara's Heavy Suitcase",
+      "level": "A2",
+      "titleFa": "چمدان سنگین سارا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1003.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1003.png",
+      "downloadBytes": 565049,
+      "downloadSha256": "ab5f6843e492d06a20bc0e566ffe0fe1a33a82c85ef9b2d7c36cb6f433a9e02c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 11,
+        "words": 72,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s04": {
+      "titleEn": "A Cheap Ticket to Istanbul",
+      "level": "A2",
+      "titleFa": "بلیت ارزان استانبول",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1004.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1004.png",
+      "downloadBytes": 730362,
+      "downloadSha256": "8c3b0d818d3e70ac397d50331c11b201b633aa55b79248b9f8f285348e9de6af",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 92,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s05": {
+      "titleEn": "Tea or Coffee?",
+      "level": "A2",
+      "titleFa": "چای یا قهوه؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1005.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1005.png",
+      "downloadBytes": 579538,
+      "downloadSha256": "e4e9d49e94c9d24cf4116bb69ff32e9e6d5c01e445bd22fc2cdd6d8385d80704",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 11,
+        "words": 77,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s06": {
+      "titleEn": "Where Is My Suitcase?",
+      "level": "B1",
+      "titleFa": "چمدانم کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1006.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1006.png",
+      "downloadBytes": 736446,
+      "downloadSha256": "022388d2af6ec9f7c32ccaf9d0ed23f8c092a9796448ded7f6972efb4990cbc3",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 100,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s07": {
+      "titleEn": "The Flight Is Delayed",
+      "level": "B1",
+      "titleFa": "پرواز تأخیر دارد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1007.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1007.png",
+      "downloadBytes": 696022,
+      "downloadSha256": "9551c2fe0a9a65321b8c167624c9425781f582db57a47dedc57e43874e87193c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 83,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s08": {
+      "titleEn": "Anything to Declare?",
+      "level": "B1",
+      "titleFa": "چیزی برای اظهار دارید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1008.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1008.png",
+      "downloadBytes": 657535,
+      "downloadSha256": "fdaa4885ef1280dd2dfaa30182d998c710fd77065de1cf37cc1f49bafae355ba",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 81,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t10-s09": {
+      "titleEn": "My Flight Was Canceled!",
+      "level": "B2",
+      "titleFa": "پروازم لغو شد!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1009.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1009.png",
+      "downloadBytes": 880522,
+      "downloadSha256": "bb1f2516822b7139a6872b8030ea26da3a0f4a8fd76dd34d3deacbfa69341ebb",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 107,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t10-s10": {
+      "titleEn": "Missing the Flight",
+      "level": "B2",
+      "titleFa": "جاماندن از پرواز",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1010.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1010.png",
+      "downloadBytes": 909909,
+      "downloadSha256": "0614af00040c79f61b221084bbfc38f4f27e67b080f5b6899cfc199c4c9f3e03",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 110,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t10-s11": {
+      "titleEn": "Kamran's Visa Interview",
+      "level": "B2",
+      "titleFa": "مصاحبه ویزای کامران",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1011.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1011.png",
+      "downloadBytes": 1007272,
+      "downloadSha256": "9565a60213e7be53ef9dfd86fe34667ba208c50c7e361b47d2067d8bcc7c57fb",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 126,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t10-s12": {
+      "titleEn": "Three Cities in One Week",
+      "level": "C1",
+      "titleFa": "سه شهر در یک هفته",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/10/1012.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/1012.png",
+      "downloadBytes": 1179436,
+      "downloadSha256": "47b131efedee085ded0a8f5e7f71f61d6f8a09dbbf11ba4c89ac9fcb48aecc4f",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 144,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
     }
   },
   "topicMetadata": {
@@ -5624,9 +5828,12 @@
     },
     "tr-t09": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/09/09.png"
+    },
+    "tr-t10": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/10/10.png"
     }
   },
-  "packageManifestSourceRevision": "f2621347eada2af2ecc86c695ff5242771a7cc8b",
-  "scenarioStatsSourceRevision": "f2621347eada2af2ecc86c695ff5242771a7cc8b",
-  "categoryIdSourceRevision": "f2621347eada2af2ecc86c695ff5242771a7cc8b"
+  "packageManifestSourceRevision": "d247ee51c0bdcc2bc16e2862fe670971b2f3537f",
+  "scenarioStatsSourceRevision": "d247ee51c0bdcc2bc16e2862fe670971b2f3537f",
+  "categoryIdSourceRevision": "d247ee51c0bdcc2bc16e2862fe670971b2f3537f"
 }
