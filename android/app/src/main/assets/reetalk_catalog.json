@@ -5361,6 +5361,210 @@
         "phrases": 6,
         "questions": 6
       }
+    },
+    "tr-t09-s01": {
+      "titleEn": "One Ticket to the City Center",
+      "level": "A1",
+      "titleFa": "یک بلیت تا مرکز شهر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0901.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0901.png",
+      "downloadBytes": 470999,
+      "downloadSha256": "41e5d04385d97a4108608435014f962506d984ff8e952b0c67512d6a759d4a1f",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 55,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s02": {
+      "titleEn": "To the Airport, Please!",
+      "level": "A1",
+      "titleFa": "آقا، فرودگاه!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0902.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0902.png",
+      "downloadBytes": 623806,
+      "downloadSha256": "5f32f5af2a109dbf2f505dc6b555818ccd72d7277aaad555678bdf9650e7a029",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 82,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s03": {
+      "titleEn": "When Is the Next Train?",
+      "level": "A1",
+      "titleFa": "قطار بعدی کی است؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0903.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0903.png",
+      "downloadBytes": 530510,
+      "downloadSha256": "94e1c0715222f71f8c2bc8c05a52884c10a1e34714f6b88f260fba130a7bb88c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 61,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s04": {
+      "titleEn": "A Monthly Metro Pass",
+      "level": "A2",
+      "titleFa": "کارت ماهانه مترو",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0904.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0904.png",
+      "downloadBytes": 624206,
+      "downloadSha256": "4a4003a25fb2889cd63a48e02fe84baf6d3cb6be7d0ac01b3d72a2e76ec4a817",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 81,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s05": {
+      "titleEn": "Where Do I Change Lines?",
+      "level": "A2",
+      "titleFa": "کجا خط عوض کنم؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0905.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0905.png",
+      "downloadBytes": 668733,
+      "downloadSha256": "fbb4958f551621219981935ba4f20fe483328bc300b8ca94f9163a3489ac542e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 75,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s06": {
+      "titleEn": "Cycling in the City",
+      "level": "A2",
+      "titleFa": "دوچرخه‌سواری در شهر",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0906.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0906.png",
+      "downloadBytes": 732451,
+      "downloadSha256": "582866825da6e962604dbeae1274b096d0324678f98742cf8e98007ceb36d07a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 96,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s07": {
+      "titleEn": "The Bus Did Not Come",
+      "level": "A2",
+      "titleFa": "اتوبوس نیامد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0907.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0907.png",
+      "downloadBytes": 624401,
+      "downloadSha256": "1e9fa489c78735f23599ad93f3d6a1cddd84d2cc8e3bf01460a742591b7fe347",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 83,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s08": {
+      "titleEn": "I Left My Bag in the Taxi",
+      "level": "B1",
+      "titleFa": "کیفم در تاکسی ماند",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0908.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0908.png",
+      "downloadBytes": 745710,
+      "downloadSha256": "6b1be5cd84f25688269ad7a283da551ba4b0ed1cd9d7b3fdd0bcf39f2978b44c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 101,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t09-s09": {
+      "titleEn": "Reza's Rental Car",
+      "level": "B1",
+      "titleFa": "ماشین کرایه‌ای رضا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0909.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0909.png",
+      "downloadBytes": 645706,
+      "downloadSha256": "063cde12d53138e72b35efe24145836e69aff07428fb570d54b2116b257747a7",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 82,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t09-s10": {
+      "titleEn": "Where Is Your Ticket?",
+      "level": "B1",
+      "titleFa": "بلیتت کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0910.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0910.png",
+      "downloadBytes": 662139,
+      "downloadSha256": "f045e70189b67c25c40e3da04dd4d095ce398c27051fb182f3594c5ac06b7d36",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 80,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t09-s11": {
+      "titleEn": "A Crash at the Crossroads",
+      "level": "B2",
+      "titleFa": "تصادف سر چهارراه",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0911.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0911.png",
+      "downloadBytes": 774499,
+      "downloadSha256": "0e21f906e3a2e7002ffd1f7721d1277f7c5e4356ed5b2ba78964af66d7b7884d",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 103,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t09-s12": {
+      "titleEn": "Endless Traffic",
+      "level": "C1",
+      "titleFa": "ترافیک بی‌پایان",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/09/0912.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/0912.png",
+      "downloadBytes": 986532,
+      "downloadSha256": "63969cdd2155c0ac365c76de86f4d12b912d0e592ed38d6cc824d91c54759b0b",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 136,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
     }
   },
   "topicMetadata": {
@@ -5417,9 +5621,12 @@
     },
     "tr-t08": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/08/08.png"
+    },
+    "tr-t09": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/09/09.png"
     }
   },
-  "packageManifestSourceRevision": "1f4819549e675bece249f23a46716578c050a777",
-  "scenarioStatsSourceRevision": "1f4819549e675bece249f23a46716578c050a777",
-  "categoryIdSourceRevision": "1f4819549e675bece249f23a46716578c050a777"
+  "packageManifestSourceRevision": "f2621347eada2af2ecc86c695ff5242771a7cc8b",
+  "scenarioStatsSourceRevision": "f2621347eada2af2ecc86c695ff5242771a7cc8b",
+  "categoryIdSourceRevision": "f2621347eada2af2ecc86c695ff5242771a7cc8b"
 }
