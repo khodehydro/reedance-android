@@ -13,6 +13,8 @@ Adding a dialogue (e.g. `en-t02-s02`):
 1. Copy `manifest/<dialogueId>/` (with `latest.json` and `manifests/`) to `manifests/<language>/<dialogueId>/`.
 2. Add `scenarioMetadata[<dialogueId>]` to the catalog. CDN links: `https://dl.reedance.ir/reetalk/<language>/<TT>/<TTSS>.rdpack`
    and cover `.../<TTSS>.png`; the season cover is `topicMetadata["<language>-t<TT>"].coverUrl = .../<TT>/<TT>.png`.
+   Other languages (e.g. `tr`) share the topics and lesson slots of English, so their `coverUrl` and season cover
+   are the English links (`reetalk/en/<TT>/<TTSS>.png`, `reetalk/en/<TT>/<TT>.png`): one download and one cache file per image.
    Covers may be uploaded as png, jpg, jpeg, webp, …: the app tries the listed link, then the same name with
    jpg, png, webp and jpeg, and decodes whatever format the bytes are.
    Since Android 0.1.5 (Studio 1.0.24) a pack may omit the cover (`dialogue.json` + audio, no `media.cover`);
