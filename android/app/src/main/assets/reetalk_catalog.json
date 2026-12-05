@@ -3728,6 +3728,822 @@
         "phrases": 6,
         "questions": 6
       }
+    },
+    "tr-t01-s01": {
+      "titleEn": "Hello and Introductions",
+      "level": "A1",
+      "titleFa": "سلام و آشنایی",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0101.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0101.png",
+      "downloadBytes": 206074,
+      "downloadSha256": "40771d8d3c5438a9f3c4496e2c8e250c0d72f1ce9ef24150a44ded609370d76e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 21,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s02": {
+      "titleEn": "Where Are You From?",
+      "level": "A1",
+      "titleFa": "اهل کجایی؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0102.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0102.png",
+      "downloadBytes": 295440,
+      "downloadSha256": "b20b6014d137084e41c4d3c0590eedfc2abec46808715523619319718231c0ab",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 32,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s03": {
+      "titleEn": "Introducing Yourself in Class",
+      "level": "A1",
+      "titleFa": "معرفی در کلاس",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0103.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0103.png",
+      "downloadBytes": 336642,
+      "downloadSha256": "6d518df5edcc0d1a3cca27a3d6c240ea48d5eea6f20f743fbb082454d2f4966b",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 34,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s04": {
+      "titleEn": "Phone Number and Email",
+      "level": "A1",
+      "titleFa": "شماره و ایمیل",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0104.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0104.png",
+      "downloadBytes": 291948,
+      "downloadSha256": "63d36b17d4f84693e219184c8775826cca328a3f39f83dbb6f6ae662030502c4",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 37,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s05": {
+      "titleEn": "The New Neighbor",
+      "level": "A2",
+      "titleFa": "همسایهٔ جدید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0105.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0105.png",
+      "downloadBytes": 495556,
+      "downloadSha256": "6f07424268c56c30bd8c7748e7d24ee0320220fbd9e687c5b5eee32232f215d8",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 65,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s06": {
+      "titleEn": "Introducing a Friend",
+      "level": "A2",
+      "titleFa": "معرفی یک دوست",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0106.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0106.png",
+      "downloadBytes": 511390,
+      "downloadSha256": "d3b6dc4157eb21d4705267377485e6e3acb3fe2ad1baa5e7f0bc755ab15357ab",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 66,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s07": {
+      "titleEn": "Meeting at a Party",
+      "level": "A2",
+      "titleFa": "آشنایی در مهمانی",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0107.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0107.png",
+      "downloadBytes": 497821,
+      "downloadSha256": "eeb8582bf5bfad7c69c1f5abfdd2f5a0c9769b820d169f845dfa392f0d640a6a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 57,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s08": {
+      "titleEn": "Work and Leisure",
+      "level": "A2",
+      "titleFa": "شغل و سرگرمی",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0108.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0108.png",
+      "downloadBytes": 571180,
+      "downloadSha256": "c656b3cb3d9fbf6a0007faf1ab4ac8880f2f29dcfc8443705f36880da025e980",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 67,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s09": {
+      "titleEn": "The First Day at Work",
+      "level": "B1",
+      "titleFa": "روز اول کار",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0109.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0109.png",
+      "downloadBytes": 692394,
+      "downloadSha256": "f3b835955fa0117c5125a001ac1dc8f6b44d5b9e786e3e07e32536d95253b419",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 88,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s10": {
+      "titleEn": "A Conversation on the Train",
+      "level": "B1",
+      "titleFa": "گفت‌وگو در قطار",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0110.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0110.png",
+      "downloadBytes": 616164,
+      "downloadSha256": "a9a328253d78e8f9f456b4761c4f310dd36340a367d46f0d201b33479f01fd0e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 76,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t01-s11": {
+      "titleEn": "Professional Networking and Collaboration",
+      "level": "B2",
+      "titleFa": "آشنایی حرفه‌ای و همکاری",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0111.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0111.png",
+      "downloadBytes": 766078,
+      "downloadSha256": "18618186b6b9fdaaa64bd1970990a20cb660b2ee74d1cb092f27962be8eedafc",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 96,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t01-s12": {
+      "titleEn": "The Conference Speaker",
+      "level": "C1",
+      "titleFa": "سخنران همایش",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/01/0112.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/0112.png",
+      "downloadBytes": 1114271,
+      "downloadSha256": "6dd7a1e54023e95ab47e8fd15016e4de072c633b3329f500cf68dac340d73555",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 135,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t02-s01": {
+      "titleEn": "Hamid's Large Family",
+      "level": "A1",
+      "titleFa": "خانواده پرجمعیت حمید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0201.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0201.png",
+      "downloadBytes": 401548,
+      "downloadSha256": "103687e6f37b1ffca51c42078f5a44316f3aa8fef6e71b5dc458c5f656e2ff62",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 52,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t02-s02": {
+      "titleEn": "Mina's Photo Album",
+      "level": "A1",
+      "titleFa": "آلبوم عکس مینا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0202.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0202.png",
+      "downloadBytes": 478158,
+      "downloadSha256": "187811dd356ee1a31d28356d1aa6363d558285849c937ae8983378e76a6f8f32",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 54,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t02-s03": {
+      "titleEn": "How Many Siblings Do You Have?",
+      "level": "A1",
+      "titleFa": "چند خواهر و برادر داری؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0203.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0203.png",
+      "downloadBytes": 338760,
+      "downloadSha256": "12b3ed24149e3fef19b9e0333a74512610f64fe970001eed574f6ca5d0f35dc3",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 40,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t02-s04": {
+      "titleEn": "Sina's Closest Friend",
+      "level": "A2",
+      "titleFa": "دوست صمیمی سینا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0204.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0204.png",
+      "downloadBytes": 463181,
+      "downloadSha256": "e414a8668675d3e47cf313992e5a9f1576ef9e4ad98ee22998713a80485934b4",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 62,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t02-s05": {
+      "titleEn": "Friday Plans with Friends",
+      "level": "A2",
+      "titleFa": "قرار جمعه با دوستان",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0205.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0205.png",
+      "downloadBytes": 392327,
+      "downloadSha256": "8cee0f6deef60c73b1862193f45a6e947fdb6ddf1f1be775b06d34feadee5cc2",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 62,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t02-s06": {
+      "titleEn": "Happy Birthday, Auntie!",
+      "level": "A2",
+      "titleFa": "تولدت مبارک، خاله جان!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0206.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0206.png",
+      "downloadBytes": 555263,
+      "downloadSha256": "cb785a1c52d0e67dd57957d81e232993584e3de1b1452a7a3dcc65a6e6bb7065",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 67,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t02-s07": {
+      "titleEn": "Children at School",
+      "level": "A2",
+      "titleFa": "بچه‌ها در مدرسه",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0207.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0207.png",
+      "downloadBytes": 706651,
+      "downloadSha256": "eed512f27756f5ef9f9ad5c179f7e35c7d4ae01bd3dea81c0332c4268f617cdf",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 87,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t02-s08": {
+      "titleEn": "Memories of Grandfather's Garden",
+      "level": "B1",
+      "titleFa": "خاطره باغ پدربزرگ",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0208.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0208.png",
+      "downloadBytes": 665063,
+      "downloadSha256": "9ee46fd251741e0562733e2afbe906a61294a38ce243b3d9a0621e3835d8cb7e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 88,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t02-s09": {
+      "titleEn": "Amiri's Brothers Keep Arguing",
+      "level": "B1",
+      "titleFa": "دعوای برادرهای امیری",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0209.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0209.png",
+      "downloadBytes": 661662,
+      "downloadSha256": "8a13564a7626b8ccbc35e8ea5a93fb1f1504f7730e55fed442e6120a9eb1c207",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 91,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t02-s10": {
+      "titleEn": "Nazanin and Parisa Make Up",
+      "level": "B1",
+      "titleFa": "آشتی نازنین و پریسا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0210.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0210.png",
+      "downloadBytes": 648493,
+      "downloadSha256": "05047a5253b2502e0c49f03c5bbdfaf993602c5991f9cb568f598222e87cc33e",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 74,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t02-s11": {
+      "titleEn": "A Strict Father and a Son’s Freedom",
+      "level": "B2",
+      "titleFa": "پدر سخت‌گیر و آزادی فرزند",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0211.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0211.png",
+      "downloadBytes": 896754,
+      "downloadSha256": "7c3435868daebdcbff440a005257257a081906db351c38550d89039d1c9ac954",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 114,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t02-s12": {
+      "titleEn": "Families Then and Now",
+      "level": "C1",
+      "titleFa": "خانواده دیروز، خانواده امروز",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/02/0212.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/0212.png",
+      "downloadBytes": 1095830,
+      "downloadSha256": "9f5910b541fb23add4f0f3aedc809e67c04a3816db8f352ad495cbcb6507fb38",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 128,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t03-s01": {
+      "titleEn": "Reza’s Early Mornings",
+      "level": "A1",
+      "titleFa": "صبح‌های زود رضا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0301.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0301.png",
+      "downloadBytes": 379349,
+      "downloadSha256": "f03ff1386a1c312b8bc0d2c426b9dffaf35550494f7b3cecec97995fdc855296",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 46,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s02": {
+      "titleEn": "What Time Is It?",
+      "level": "A1",
+      "titleFa": "ساعت چند است؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0302.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0302.png",
+      "downloadBytes": 325686,
+      "downloadSha256": "98f436cd31f240dc7dcec9a715563344b2e6270ab81e9636f85195f3a9627f52",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 45,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s03": {
+      "titleEn": "Maryam’s Housework",
+      "level": "A1",
+      "titleFa": "کارهای خانه مریم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0303.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0303.png",
+      "downloadBytes": 393307,
+      "downloadSha256": "8b3f82f6b2a7542534145b6736fc29e14ad3a3920f95acda3bee6eb0b9cd1977",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 63,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s04": {
+      "titleEn": "Friday, Time to Relax",
+      "level": "A1",
+      "titleFa": "جمعه، فرصتی برای استراحت",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0304.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0304.png",
+      "downloadBytes": 444576,
+      "downloadSha256": "fa2e5d7c3842a94f2886c74b5d649b02826e4dbf8ddcc58d3ade882a29118d4c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 60,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s05": {
+      "titleEn": "Nima’s Weekly Routine",
+      "level": "A2",
+      "titleFa": "برنامه هفتگی نیما",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0305.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0305.png",
+      "downloadBytes": 614897,
+      "downloadSha256": "29599a98ee05ac1ad67c5d62cb5a0d85ca2af3322c9104893088a13183c39556",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 72,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s06": {
+      "titleEn": "Whose Turn Is It to Wash Up?",
+      "level": "A2",
+      "titleFa": "نوبت ظرف‌شستن کیست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0306.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0306.png",
+      "downloadBytes": 516152,
+      "downloadSha256": "da3e78f159f29f676b0d80a4f7d50380c6081563e14acc1e25d490906684ceba",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 73,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s07": {
+      "titleEn": "Sara Wakes in the Night",
+      "level": "A2",
+      "titleFa": "بیدارشدن‌های نیمه‌شب سارا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0307.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0307.png",
+      "downloadBytes": 562575,
+      "downloadSha256": "0395702b6de9b8efc79fe9d2ba41603f2dd9fd1d92f623c4538e101bfa89b640",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 72,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s08": {
+      "titleEn": "Planning Next Week",
+      "level": "A2",
+      "titleFa": "برنامه هفته بعد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0308.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0308.png",
+      "downloadBytes": 533889,
+      "downloadSha256": "55cc045f20cb98be498b271d3b512b5638e104e579345b9cc998f63fc10b8a4a",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 70,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t03-s09": {
+      "titleEn": "Goodbye Cigarettes, Arash!",
+      "level": "B1",
+      "titleFa": "خداحافظ سیگار، آرش!",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0309.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0309.png",
+      "downloadBytes": 724097,
+      "downloadSha256": "2a9574b6a7c946ea7fca2c583132d373c24f73b4c5224884aefc23b81b5bfdd2",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 94,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t03-s10": {
+      "titleEn": "Elham Is Always Rushing",
+      "level": "B1",
+      "titleFa": "الهام همیشه عجله دارد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0310.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0310.png",
+      "downloadBytes": 653017,
+      "downloadSha256": "9e44e660e6bbc2b228572d07e01530dc0bce74c1ad80bbc07053969695127f96",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 79,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t03-s11": {
+      "titleEn": "The Secret to Productive Days",
+      "level": "B2",
+      "titleFa": "راز روزهای پربار",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0311.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0311.png",
+      "downloadBytes": 827558,
+      "downloadSha256": "741b862788df1964b9893fce5e9a5d8d75cff2b6288b583116e54a73d12c12b2",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 102,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t03-s12": {
+      "titleEn": "Live to Work or Work to Live?",
+      "level": "C1",
+      "titleFa": "زندگی برای کار یا کار برای زندگی؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/03/0312.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/0312.png",
+      "downloadBytes": 1110914,
+      "downloadSha256": "b50787e9a99f176d3570ed643b6fdc13f92b1b37dec30cf54aa86832a7da6884",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 125,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t04-s01": {
+      "titleEn": "Leila’s Small Home",
+      "level": "A1",
+      "titleFa": "خانه کوچک لیلا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0401.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0401.png",
+      "downloadBytes": 325200,
+      "downloadSha256": "9e488dc9e02ee037e4210710d0970ff0735eeaabe04f9974ee5d74424beed8f4",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 41,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t04-s02": {
+      "titleEn": "Apartment Twelve, Second Floor",
+      "level": "A1",
+      "titleFa": "آپارتمان ۱۲، طبقه دوم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0402.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0402.png",
+      "downloadBytes": 355781,
+      "downloadSha256": "5abbabdac7a39900aaf05113d1c6d31ff6b8bc6f47d4c5e3828b7ce4263e38b4",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 45,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t04-s03": {
+      "titleEn": "Viewing an Apartment",
+      "level": "A2",
+      "titleFa": "بازدید از آپارتمان",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0403.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0403.png",
+      "downloadBytes": 494809,
+      "downloadSha256": "d44c58a61910bc2bd827431d7436f4abc2b27d76fb69101c399100853b802ae1",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 66,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t04-s04": {
+      "titleEn": "A Sofa for the New Home",
+      "level": "A2",
+      "titleFa": "مبل برای خانه جدید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0404.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0404.png",
+      "downloadBytes": 611072,
+      "downloadSha256": "f60613310958e82ba3ee91091fa723ad096b739253c5b1bec6e54354270ea8bf",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 70,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t04-s05": {
+      "titleEn": "The Tap Is Dripping",
+      "level": "A2",
+      "titleFa": "شیر آب چکه می‌کند",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0405.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0405.png",
+      "downloadBytes": 491814,
+      "downloadSha256": "4b4c4fddb2e2b6453264fb9e1fbced4edb36c275593393d2fb0faf7d61f50573",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 64,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t04-s06": {
+      "titleEn": "Negotiating the Rent",
+      "level": "B1",
+      "titleFa": "چانه‌زنی سر اجاره",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0406.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0406.png",
+      "downloadBytes": 535206,
+      "downloadSha256": "dce0215fa53ab5e9b72685b67171ffd3f54e71919d55f395df8cf43641b4dac9",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 75,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t04-s07": {
+      "titleEn": "When Is the Plumber Coming?",
+      "level": "B1",
+      "titleFa": "لوله‌کش کی می‌آید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0407.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0407.png",
+      "downloadBytes": 681483,
+      "downloadSha256": "757d8fdba834bbe9d4857e289812c800246118fad32c1027f4e98f44a2f7c7fc",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 88,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t04-s08": {
+      "titleEn": "The Noisy Neighbor",
+      "level": "B1",
+      "titleFa": "همسایه پرسروصدا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0408.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0408.png",
+      "downloadBytes": 696688,
+      "downloadSha256": "3e5f237fefd93913356cb8ada91238a5b29a6dab5126417f2ec34ac746a9e3f3",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 86,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t04-s09": {
+      "titleEn": "Clause Seven of the Contract",
+      "level": "B2",
+      "titleFa": "بند ۷ قرارداد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0409.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0409.png",
+      "downloadBytes": 898549,
+      "downloadSha256": "2eda19b376f97801bc1d2b00df7f573dd2bb67b0996f5c396edf189d87e92db3",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 106,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t04-s10": {
+      "titleEn": "Requesting the Deposit Back",
+      "level": "B2",
+      "titleFa": "پیگیری بازپرداخت ودیعه",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0410.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0410.png",
+      "downloadBytes": 917968,
+      "downloadSha256": "598e45e5a4ca60280259b36cfb219ecb25ad6a216fa6f66bde091a286f616e14",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 107,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t04-s11": {
+      "titleEn": "Hamid’s Move",
+      "level": "B2",
+      "titleFa": "اسباب‌کشی حمید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0411.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0411.png",
+      "downloadBytes": 802578,
+      "downloadSha256": "4f7a6623e71746cfa8a349fba9337159d99b999f5f0b59462e3c0db64bc9492f",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 88,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t04-s12": {
+      "titleEn": "A Mortgage for a First Home",
+      "level": "C1",
+      "titleFa": "وام خانه اول",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/04/0412.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/0412.png",
+      "downloadBytes": 1123038,
+      "downloadSha256": "a5f99cc66ce066c7c352736bdaf764071bd09cbed649a0416bd4145684d3f357",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 136,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 6
+      }
     }
   },
   "topicMetadata": {
@@ -3760,9 +4576,21 @@
     },
     "en-t10": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/10/10.png"
+    },
+    "tr-t01": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/01/01.png"
+    },
+    "tr-t02": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/02/02.png"
+    },
+    "tr-t03": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/03/03.png"
+    },
+    "tr-t04": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/tr/04/04.png"
     }
   },
-  "packageManifestSourceRevision": "085a19a7b5de7756f0b5a5cc828c70b7ffa35e54",
-  "scenarioStatsSourceRevision": "085a19a7b5de7756f0b5a5cc828c70b7ffa35e54",
-  "categoryIdSourceRevision": "085a19a7b5de7756f0b5a5cc828c70b7ffa35e54"
+  "packageManifestSourceRevision": "bb1c2238bc0e83fa1a07ecb57b2a6fe1abcfbc1a",
+  "scenarioStatsSourceRevision": "bb1c2238bc0e83fa1a07ecb57b2a6fe1abcfbc1a",
+  "categoryIdSourceRevision": "bb1c2238bc0e83fa1a07ecb57b2a6fe1abcfbc1a"
 }

@@ -917,6 +917,9 @@ class AssetTests(unittest.TestCase):
         for topic in ['t06', 't07', 't08', 't09', 't10']:
             for lesson in range(1, 13):
                 self.assertIn(f'en-{topic}-s{lesson:02d}', ids)
+        for topic in ['t01', 't02', 't03', 't04']:
+            for lesson in range(1, 13):
+                self.assertIn(f'tr-{topic}-s{lesson:02d}', ids)
         for path in folders:
             dialogue_id = path.parent.name
             envelope = json.loads(path.read_text())
@@ -1114,6 +1117,76 @@ class AssetTests(unittest.TestCase):
         for code in ['t06', 't07', 't08', 't09', 't10']:
             topic = next(t for t in catalog['topics'] if t['code'] == code)
             self.assertTrue(all(catalog['scenarioMetadata'].get(f'en-{code}-' + s['code'], {}).get('downloadSha256') for s in topic['scenarios']), code)
+
+    def test_turkish_reetalk_seasons_one_to_four_are_pinned(self):
+        # From reetalk-docs (scenarioStatsSourceRevision) سناریو/ترکی: signed manifests in manifest/, stats from the dialogue JSONs.
+        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
+        self.assertIn('tr', catalog['languages'])
+        expected = {
+            'tr-t01-s01': ('Hello and Introductions', 'سلام و آشنایی', 'A1', {'turns': 8, 'words': 21, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s02': ('Where Are You From?', 'اهل کجایی؟', 'A1', {'turns': 8, 'words': 32, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s03': ('Introducing Yourself in Class', 'معرفی در کلاس', 'A1', {'turns': 8, 'words': 34, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s04': ('Phone Number and Email', 'شماره و ایمیل', 'A1', {'turns': 8, 'words': 37, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s05': ('The New Neighbor', 'همسایهٔ جدید', 'A2', {'turns': 10, 'words': 65, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s06': ('Introducing a Friend', 'معرفی یک دوست', 'A2', {'turns': 10, 'words': 66, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s07': ('Meeting at a Party', 'آشنایی در مهمانی', 'A2', {'turns': 10, 'words': 57, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s08': ('Work and Leisure', 'شغل و سرگرمی', 'A2', {'turns': 10, 'words': 67, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s09': ('The First Day at Work', 'روز اول کار', 'B1', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s10': ('A Conversation on the Train', 'گفت\u200cوگو در قطار', 'B1', {'turns': 12, 'words': 76, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t01-s11': ('Professional Networking and Collaboration', 'آشنایی حرفه\u200cای و همکاری', 'B2', {'turns': 14, 'words': 96, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'tr-t01-s12': ('The Conference Speaker', 'سخنران همایش', 'C1', {'turns': 16, 'words': 135, 'grammar': 8, 'phrases': 6, 'questions': 6}),
+            'tr-t02-s01': ("Hamid's Large Family", 'خانواده پرجمعیت حمید', 'A1', {'turns': 8, 'words': 52, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t02-s02': ("Mina's Photo Album", 'آلبوم عکس مینا', 'A1', {'turns': 8, 'words': 54, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t02-s03': ('How Many Siblings Do You Have?', 'چند خواهر و برادر داری؟', 'A1', {'turns': 8, 'words': 40, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t02-s04': ("Sina's Closest Friend", 'دوست صمیمی سینا', 'A2', {'turns': 10, 'words': 62, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t02-s05': ('Friday Plans with Friends', 'قرار جمعه با دوستان', 'A2', {'turns': 10, 'words': 62, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t02-s06': ('Happy Birthday, Auntie!', 'تولدت مبارک، خاله جان!', 'A2', {'turns': 10, 'words': 67, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t02-s07': ('Children at School', 'بچه\u200cها در مدرسه', 'A2', {'turns': 12, 'words': 87, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t02-s08': ("Memories of Grandfather's Garden", 'خاطره باغ پدربزرگ', 'B1', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t02-s09': ("Amiri's Brothers Keep Arguing", 'دعوای برادرهای امیری', 'B1', {'turns': 12, 'words': 91, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t02-s10': ('Nazanin and Parisa Make Up', 'آشتی نازنین و پریسا', 'B1', {'turns': 12, 'words': 74, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t02-s11': ('A Strict Father and a Son’s Freedom', 'پدر سخت\u200cگیر و آزادی فرزند', 'B2', {'turns': 14, 'words': 114, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'tr-t02-s12': ('Families Then and Now', 'خانواده دیروز، خانواده امروز', 'C1', {'turns': 16, 'words': 128, 'grammar': 8, 'phrases': 6, 'questions': 6}),
+            'tr-t03-s01': ('Reza’s Early Mornings', 'صبح\u200cهای زود رضا', 'A1', {'turns': 8, 'words': 46, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s02': ('What Time Is It?', 'ساعت چند است؟', 'A1', {'turns': 8, 'words': 45, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s03': ('Maryam’s Housework', 'کارهای خانه مریم', 'A1', {'turns': 8, 'words': 63, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s04': ('Friday, Time to Relax', 'جمعه، فرصتی برای استراحت', 'A1', {'turns': 8, 'words': 60, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s05': ('Nima’s Weekly Routine', 'برنامه هفتگی نیما', 'A2', {'turns': 10, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s06': ('Whose Turn Is It to Wash Up?', 'نوبت ظرف\u200cشستن کیست؟', 'A2', {'turns': 10, 'words': 73, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s07': ('Sara Wakes in the Night', 'بیدارشدن\u200cهای نیمه\u200cشب سارا', 'A2', {'turns': 10, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s08': ('Planning Next Week', 'برنامه هفته بعد', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t03-s09': ('Goodbye Cigarettes, Arash!', 'خداحافظ سیگار، آرش!', 'B1', {'turns': 12, 'words': 94, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t03-s10': ('Elham Is Always Rushing', 'الهام همیشه عجله دارد', 'B1', {'turns': 12, 'words': 79, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t03-s11': ('The Secret to Productive Days', 'راز روزهای پربار', 'B2', {'turns': 14, 'words': 102, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'tr-t03-s12': ('Live to Work or Work to Live?', 'زندگی برای کار یا کار برای زندگی؟', 'C1', {'turns': 16, 'words': 125, 'grammar': 8, 'phrases': 6, 'questions': 6}),
+            'tr-t04-s01': ('Leila’s Small Home', 'خانه کوچک لیلا', 'A1', {'turns': 8, 'words': 41, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t04-s02': ('Apartment Twelve, Second Floor', 'آپارتمان ۱۲، طبقه دوم', 'A1', {'turns': 8, 'words': 45, 'grammar': 5, 'phrases': 6, 'questions': 5}),
+            'tr-t04-s03': ('Viewing an Apartment', 'بازدید از آپارتمان', 'A2', {'turns': 10, 'words': 66, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t04-s04': ('A Sofa for the New Home', 'مبل برای خانه جدید', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t04-s05': ('The Tap Is Dripping', 'شیر آب چکه می\u200cکند', 'A2', {'turns': 10, 'words': 64, 'grammar': 6, 'phrases': 6, 'questions': 5}),
+            'tr-t04-s06': ('Negotiating the Rent', 'چانه\u200cزنی سر اجاره', 'B1', {'turns': 12, 'words': 75, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t04-s07': ('When Is the Plumber Coming?', 'لوله\u200cکش کی می\u200cآید؟', 'B1', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t04-s08': ('The Noisy Neighbor', 'همسایه پرسروصدا', 'B1', {'turns': 12, 'words': 86, 'grammar': 6, 'phrases': 6, 'questions': 6}),
+            'tr-t04-s09': ('Clause Seven of the Contract', 'بند ۷ قرارداد', 'B2', {'turns': 14, 'words': 106, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'tr-t04-s10': ('Requesting the Deposit Back', 'پیگیری بازپرداخت ودیعه', 'B2', {'turns': 14, 'words': 107, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'tr-t04-s11': ('Hamid’s Move', 'اسباب\u200cکشی حمید', 'B2', {'turns': 14, 'words': 88, 'grammar': 7, 'phrases': 6, 'questions': 6}),
+            'tr-t04-s12': ('A Mortgage for a First Home', 'وام خانه اول', 'C1', {'turns': 16, 'words': 136, 'grammar': 8, 'phrases': 6, 'questions': 6}),
+        }
+        turkish = {key: entry for key, entry in catalog['scenarioMetadata'].items() if key.startswith('tr-')}
+        self.assertEqual(set(turkish), set(expected))
+        for dialogue_id, (title_en, title_fa, level, stats) in expected.items():
+            entry = turkish[dialogue_id]
+            self.assertEqual((entry['titleEn'], entry['titleFa'], entry['level'], entry['learningStats']),
+                             (title_en, title_fa, level, stats), dialogue_id)
+            self.assertTrue((ROOT / 'contracts/reetalk/manifests/tr' / dialogue_id / 'latest.json').is_file(), dialogue_id)
+            _, topic, scenario = dialogue_id.split('-')
+            self.assertEqual(entry['downloadUrl'], f'https://dl.reedance.ir/reetalk/tr/{topic[1:]}/{topic[1:]}{scenario[1:]}.rdpack')
+        for code in ['t01', 't02', 't03', 't04']:
+            topic = next(t for t in catalog['topics'] if t['code'] == code)
+            self.assertEqual({f'tr-{code}-' + s['code'] for s in topic['scenarios']} - set(turkish), set(), code)
+            self.assertEqual(catalog['topicMetadata'][f'tr-{code}']['coverUrl'], f'https://dl.reedance.ir/reetalk/tr/{code[1:]}/{code[1:]}.png')
+        # English lessons are untouched by the Turkish ones: same ids, one language per pin.
+        self.assertEqual(len([key for key in catalog['scenarioMetadata'] if key.startswith('en-')]), 120)
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.
