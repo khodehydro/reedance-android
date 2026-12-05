@@ -4953,6 +4953,210 @@
         "phrases": 6,
         "questions": 6
       }
+    },
+    "tr-t07-s01": {
+      "titleEn": "How Much Is This Shirt?",
+      "level": "A1",
+      "titleFa": "این پیراهن چند است؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0701.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0701.png",
+      "downloadBytes": 318524,
+      "downloadSha256": "26a59bb7ed8e74d0da38c3638d5cba946ad290c6d1f15b6f2e12beaf1d225bf0",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 43,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s02": {
+      "titleEn": "Do You Have It in Medium?",
+      "level": "A1",
+      "titleFa": "سایز مدیوم دارید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0702.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0702.png",
+      "downloadBytes": 429257,
+      "downloadSha256": "1ba82df2f4691e7b463b9460ecabac4b65854df892d71c2f65c2e3e3d26f0870",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 62,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s03": {
+      "titleEn": "Maryam in the Fitting Room",
+      "level": "A1",
+      "titleFa": "مریم در اتاق پرو",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0703.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0703.png",
+      "downloadBytes": 414756,
+      "downloadSha256": "429e6013f8a963c77c1dadee4f8eece4dd2522c1cfcbd8a1520f5e202be006fb",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 54,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s04": {
+      "titleEn": "Shoes in Size Forty-Two",
+      "level": "A2",
+      "titleFa": "کفش شماره ۴۲",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0704.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0704.png",
+      "downloadBytes": 420169,
+      "downloadSha256": "373999cd3bcb3d93d0f166cdff6e6224ada09f1a74452a079a6a917d0dd28f0b",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 59,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s05": {
+      "titleEn": "The End-of-Season Sale",
+      "level": "A2",
+      "titleFa": "حراج آخر فصل",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0705.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0705.png",
+      "downloadBytes": 601158,
+      "downloadSha256": "866af32005976e3aeee34b42650249450ad18fe5e03260faa1d6b54ee1aa4c65",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 85,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s06": {
+      "titleEn": "A Gift for Roya",
+      "level": "A2",
+      "titleFa": "هدیه‌ای برای رویا",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0706.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0706.png",
+      "downloadBytes": 594164,
+      "downloadSha256": "fa52042293a2de1d931d8a0721c84705a9a869acc11bb32d40015df28cca1fbd",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 11,
+        "words": 74,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s07": {
+      "titleEn": "The Trousers Are Too Tight",
+      "level": "B1",
+      "titleFa": "شلوار تنگ است",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0707.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0707.png",
+      "downloadBytes": 599900,
+      "downloadSha256": "38113e39f50229683a7715b5899ae14e06dec591b2b604c9927b133cb8ab0c3c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 69,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s08": {
+      "titleEn": "I Want My Money Back",
+      "level": "B1",
+      "titleFa": "پولم را پس می‌خواهم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0708.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0708.png",
+      "downloadBytes": 619735,
+      "downloadSha256": "ab487c30f347e572bd4f5d7007dfa588415cda57c44e3e757b3b5422ac24e729",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 74,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t07-s09": {
+      "titleEn": "What Should I Wear to the Wedding?",
+      "level": "B1",
+      "titleFa": "برای عروسی چه بپوشم؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0709.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0709.png",
+      "downloadBytes": 693206,
+      "downloadSha256": "9c6a48e3282f46221dc7a2398158bc2fe00d00078de6c604fe4be41e908e3637",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 91,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t07-s10": {
+      "titleEn": "The Order That Got Lost",
+      "level": "B2",
+      "titleFa": "سفارشی که گم شد",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0710.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0710.png",
+      "downloadBytes": 939988,
+      "downloadSha256": "1325856e841e13fb75ba0ce70d1befecf35511dddd889cda6cb4f4cb752fabdd",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 107,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t07-s11": {
+      "titleEn": "The Fabric That Faded",
+      "level": "B2",
+      "titleFa": "پارچه‌ای که آب رفت",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0711.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0711.png",
+      "downloadBytes": 874300,
+      "downloadSha256": "0908ce103aac2dc14302ddd3118ac7a9f0b4ac7f3f966555cb07cec87dfabdec",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 14,
+        "words": 107,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t07-s12": {
+      "titleEn": "The Real Cost of Cheap Clothes",
+      "level": "C1",
+      "titleFa": "قیمت واقعی لباس ارزان",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/07/0712.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/0712.png",
+      "downloadBytes": 1157952,
+      "downloadSha256": "7cc669a0830ee38c6b9e72d2f8de795fdcafbe9d737b4a03a44ba9e3946e0e04",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 137,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
     }
   },
   "topicMetadata": {
@@ -5003,9 +5207,12 @@
     },
     "tr-t06": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/06/06.png"
+    },
+    "tr-t07": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/07/07.png"
     }
   },
-  "packageManifestSourceRevision": "3a12153035fa8b9c56837e5280807b9d3c2e58d9",
-  "scenarioStatsSourceRevision": "3a12153035fa8b9c56837e5280807b9d3c2e58d9",
-  "categoryIdSourceRevision": "3a12153035fa8b9c56837e5280807b9d3c2e58d9"
+  "packageManifestSourceRevision": "279ac940f9c1bb1f669c69e91679ecd468247c45",
+  "scenarioStatsSourceRevision": "279ac940f9c1bb1f669c69e91679ecd468247c45",
+  "categoryIdSourceRevision": "279ac940f9c1bb1f669c69e91679ecd468247c45"
 }
