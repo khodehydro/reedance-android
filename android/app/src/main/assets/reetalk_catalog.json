@@ -4749,6 +4749,210 @@
         "phrases": 6,
         "questions": 6
       }
+    },
+    "tr-t06-s01": {
+      "titleEn": "How Much Are Apples per Kilo?",
+      "level": "A1",
+      "titleFa": "سیب کیلویی چند؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0601.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0601.png",
+      "downloadBytes": 295418,
+      "downloadSha256": "6f02a99cac890c294a9368927b95b71b636e9900347a15900407928e2c54130c",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 8,
+        "words": 32,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s02": {
+      "titleEn": "Where Can I Find the Milk?",
+      "level": "A1",
+      "titleFa": "شیر کجاست؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0602.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0602.png",
+      "downloadBytes": 430625,
+      "downloadSha256": "dbfdb1afaf748cf579567fc5f6c8c12e85b680d14dea56fd3b8cbeaf29019110",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 53,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s03": {
+      "titleEn": "At the Checkout",
+      "level": "A1",
+      "titleFa": "در صف صندوق",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0603.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0603.png",
+      "downloadBytes": 403561,
+      "downloadSha256": "de446356f76f51a5c9996b4de41721ef0984d0794d43985ea4c40350fba78d52",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 53,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s04": {
+      "titleEn": "Fresh Bread in the Morning",
+      "level": "A1",
+      "titleFa": "نان تازه صبح",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0604.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0604.png",
+      "downloadBytes": 440143,
+      "downloadSha256": "93964abe0bbcad2e8016467919ce8fba34b662270c58436f2ab3093ace19b5d7",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 51,
+        "grammar": 5,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s05": {
+      "titleEn": "Half a Kilo of Minced Meat",
+      "level": "A2",
+      "titleFa": "نیم کیلو گوشت چرخ‌کرده",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0605.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0605.png",
+      "downloadBytes": 461996,
+      "downloadSha256": "f37f190e10255d17c080a629e95ef32b93400326e1eb77f2069e84d66ce0da26",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 59,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s06": {
+      "titleEn": "Do You Want a Bag?",
+      "level": "A2",
+      "titleFa": "کیسه می‌خواهید؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0606.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0606.png",
+      "downloadBytes": 470176,
+      "downloadSha256": "ca85336c0f27fc3e533b9bff4e98dfb81a80498abebf311557a9364a2ec416c1",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 63,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s07": {
+      "titleEn": "Roommates’ Shopping List",
+      "level": "A2",
+      "titleFa": "فهرست خرید هم‌خانه‌ها",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0607.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0607.png",
+      "downloadBytes": 481447,
+      "downloadSha256": "6cef88199d1e26f46898c4b7a262471c650ac0513083a1ab4104679adfbca5bf",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 69,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s08": {
+      "titleEn": "Friday Morning at the Market",
+      "level": "A2",
+      "titleFa": "صبح جمعه در بازار",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0608.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0608.png",
+      "downloadBytes": 526757,
+      "downloadSha256": "ec9e61673294aebc6b130e17453e9f3307ca06dfc31bd333a34432689304ad96",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 10,
+        "words": 70,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 5
+      }
+    },
+    "tr-t06-s09": {
+      "titleEn": "Yogurt Past Its Use-By Date",
+      "level": "B1",
+      "titleFa": "ماست تاریخ‌گذشته",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0609.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0609.png",
+      "downloadBytes": 681724,
+      "downloadSha256": "5d85b80bd371e6f6c529d14f0e354f6873d1022b62bf025e8862b22be5f4c7f4",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 79,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t06-s10": {
+      "titleEn": "Is Organic Worth It?",
+      "level": "B1",
+      "titleFa": "ارگانیک ارزشش را دارد؟",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0610.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0610.png",
+      "downloadBytes": 810686,
+      "downloadSha256": "15db42ed24e58e817268b4e4cc71ff13ca2111acf40c424e4d286f46f77bff13",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 12,
+        "words": 98,
+        "grammar": 6,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t06-s11": {
+      "titleEn": "The Online Order That Has Not Arrived",
+      "level": "B2",
+      "titleFa": "سفارش اینترنتی که نرسید",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0611.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0611.png",
+      "downloadBytes": 988349,
+      "downloadSha256": "7c26020f2ae87bf068a5baf2abbdbb9ddab314a9fc75be37e279589b707b1894",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 15,
+        "words": 115,
+        "grammar": 7,
+        "phrases": 6,
+        "questions": 6
+      }
+    },
+    "tr-t06-s12": {
+      "titleEn": "The Food We Throw Away",
+      "level": "C1",
+      "titleFa": "غذاهایی که دور می‌ریزیم",
+      "downloadUrl": "https://dl.reedance.ir/reetalk/tr/06/0612.rdpack",
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/0612.png",
+      "downloadBytes": 1129221,
+      "downloadSha256": "c6b0a1093c0fd1362c1f53704c1472efc7f9dba1d6accda00306023f1f6e83a2",
+      "contentVersionCode": 1,
+      "learningStats": {
+        "turns": 16,
+        "words": 136,
+        "grammar": 8,
+        "phrases": 6,
+        "questions": 6
+      }
     }
   },
   "topicMetadata": {
@@ -4796,9 +5000,12 @@
     },
     "tr-t05": {
       "coverUrl": "https://dl.reedance.ir/reetalk/en/05/05.png"
+    },
+    "tr-t06": {
+      "coverUrl": "https://dl.reedance.ir/reetalk/en/06/06.png"
     }
   },
-  "packageManifestSourceRevision": "83d3da6fbf3313d77ec181ca2e1980e33c1e6541",
-  "scenarioStatsSourceRevision": "83d3da6fbf3313d77ec181ca2e1980e33c1e6541",
-  "categoryIdSourceRevision": "83d3da6fbf3313d77ec181ca2e1980e33c1e6541"
+  "packageManifestSourceRevision": "3a12153035fa8b9c56837e5280807b9d3c2e58d9",
+  "scenarioStatsSourceRevision": "3a12153035fa8b9c56837e5280807b9d3c2e58d9",
+  "categoryIdSourceRevision": "3a12153035fa8b9c56837e5280807b9d3c2e58d9"
 }
