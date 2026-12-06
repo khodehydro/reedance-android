@@ -1442,6 +1442,12 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LearningCell(it.cell(fa)', table)
         self.assertIn('LearningCell(cell.cell(fa)', table)
 
+    def test_profile_has_no_placeholder_offline_storage_block(self):
+        # It only showed the open lesson's title and promised a song removal that the app doesn't offer.
+        profile = (ASSETS / 'main/java/com/hydro/reedance/ui/Profile.kt').read_text()
+        for text in ['Offline storage', 'فضای آفلاین', 'No package installed.', 'model.lesson']:
+            self.assertNotIn(text, profile)
+
     def test_profile_membership_starter_light_default_and_compact_player(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         profile = (ui / 'Profile.kt').read_text()

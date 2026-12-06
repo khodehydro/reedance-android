@@ -24,7 +24,6 @@ import com.hydro.reedance.data.*
 
 @Composable fun ProfileScreen(model: AppModel, library: () -> Unit, premium: () -> Unit) {
     val settings by model.settings.collectAsStateWithLifecycle()
-    val lesson by model.lesson.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf("") }
     val languages = listOf("English", "فارسی")
@@ -57,13 +56,6 @@ import com.hydro.reedance.data.*
             SettingsDivider()
             SettingsAction(UiIcons.Explore, tr("ورود به استارتر", "Open Starter")) {
                 context.startActivity(Intent(context, com.hydro.reedance.StarterActivity::class.java))
-            }
-            SettingsDivider()
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(tr("فضای آفلاین", "Offline storage"), style = MaterialTheme.typography.titleMedium)
-                Text(lesson?.s("title") ?: tr("بسته‌ای نصب نیست.", "No package installed."))
-                Text(tr("با حذف آهنگ، نشان‌ها و پیشرفت پاک نمی‌شوند.", "Removing a song keeps your bookmarks and progress."),
-                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
         }
         SettingsSection(tr("اعضای ری‌دنس", "Reedance team")) {
