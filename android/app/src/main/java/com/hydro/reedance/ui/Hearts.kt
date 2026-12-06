@@ -23,10 +23,13 @@ private val LocalHeartBurst = staticCompositionLocalOf<(Offset) -> Unit> { {} }
 
 @Composable fun DeveloperCredit() {
     val burst = LocalHeartBurst.current
-    var origin by remember { mutableStateOf(Offset.Zero) }
+    // Updated on every scroll frame but only read on tap: a plain holder, not snapshot state.
+    val origin = remember { floatArrayOf(0f, 0f) }
     Text("developed with ❤️ by HYDRO team", style = MaterialTheme.typography.labelSmall,
-        modifier = Modifier.onGloballyPositioned { origin = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) }
-            .clickable(onClickLabel = tr("قلب‌ها را بفرست", "Send hearts")) { burst(origin) })
+        modifier = Modifier.onGloballyPositioned {
+            val center = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
+            origin[0] = center.x; origin[1] = center.y
+        }.clickable(onClickLabel = tr("قلب‌ها را بفرست", "Send hearts")) { burst(Offset(origin[0], origin[1])) })
 }
 
 /** Root-level draw overlay: particles don't clip at a scrolling footer or take touches. */

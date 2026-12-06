@@ -91,8 +91,10 @@ import com.hydro.reedance.R
     val colors = MaterialTheme.colorScheme
     val background = colors.background
     Box(Modifier.fillMaxWidth()) {
-        Image(painterResource(R.drawable.premium_placeholder), contentDescription = null,
-            modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        rememberResourceBitmap(R.drawable.premium_placeholder)?.let { hero ->
+            Image(hero, contentDescription = null,
+                modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        }
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(
             0f to background, .24f to background.copy(alpha = .88f), .52f to Color.Transparent,
             .69f to background.copy(alpha = .78f), .84f to background, 1f to background

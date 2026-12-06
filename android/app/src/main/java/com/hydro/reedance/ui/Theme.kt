@@ -95,17 +95,9 @@ internal val GroupedLightColors = lightColorScheme(
     val colors = if(dark) CharcoalDarkColors
         else GroupedLightColors
     val backgroundMotion = remember { BackgroundMotion() }
-    val font = EstedadFamily
-    val base = Typography()
-    MaterialTheme(colorScheme = colors, shapes = Shapes(extraSmall = DetailShape, small = InsetControlShape, medium = GroupedCardShape,
-        large = LargePanelShape, extraLarge = HeroShape), typography = Typography(
-        displayLarge = base.displayLarge.copy(fontFamily = font), displayMedium = base.displayMedium.copy(fontFamily = font), displaySmall = base.displaySmall.copy(fontFamily = font),
-        headlineSmall = base.headlineSmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
-        bodyLarge = base.bodyLarge.copy(fontFamily = font), bodyMedium = base.bodyMedium.copy(fontFamily = font), bodySmall = base.bodySmall.copy(fontFamily = font),
-        titleLarge = base.titleLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold), titleMedium = base.titleMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold), titleSmall = base.titleSmall.copy(fontFamily = font),
-        headlineLarge = base.headlineLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold), headlineMedium = base.headlineMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold),
-        labelLarge = base.labelLarge.copy(fontFamily = font), labelMedium = base.labelMedium.copy(fontFamily = font), labelSmall = base.labelSmall.copy(fontFamily = font)
-    )) {
+    // Built once: a fresh Typography/Shapes on every theme recomposition would make every Text re-read them.
+    val typography = remember { appTypography(EstedadFamily) }
+    MaterialTheme(colorScheme = colors, shapes = AppShapes, typography = typography) {
         CompositionLocalProvider(LocalIndication provides rememberPressFeedback(), LocalRippleConfiguration provides null, LocalBackgroundMotion provides backgroundMotion,
             LocalTargetFont provides targetFontFor(settings.targetLanguage), content = content)
     }
@@ -120,5 +112,20 @@ internal val GroupedLightColors = lightColorScheme(
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         content = content
+    )
+}
+
+private val AppShapes = Shapes(extraSmall = DetailShape, small = InsetControlShape, medium = GroupedCardShape,
+    large = LargePanelShape, extraLarge = HeroShape)
+
+private fun appTypography(font: FontFamily): Typography {
+    val base = Typography()
+    return Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = font), displayMedium = base.displayMedium.copy(fontFamily = font), displaySmall = base.displaySmall.copy(fontFamily = font),
+        headlineSmall = base.headlineSmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+        bodyLarge = base.bodyLarge.copy(fontFamily = font), bodyMedium = base.bodyMedium.copy(fontFamily = font), bodySmall = base.bodySmall.copy(fontFamily = font),
+        titleLarge = base.titleLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold), titleMedium = base.titleMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold), titleSmall = base.titleSmall.copy(fontFamily = font),
+        headlineLarge = base.headlineLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold), headlineMedium = base.headlineMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+        labelLarge = base.labelLarge.copy(fontFamily = font), labelMedium = base.labelMedium.copy(fontFamily = font), labelSmall = base.labelSmall.copy(fontFamily = font)
     )
 }

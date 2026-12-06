@@ -596,7 +596,7 @@ class AssetTests(unittest.TestCase):
         banner = (ui / 'HomePremiumBanner.kt').read_text()
         self.assertIn('Surface(onClick = openPremium', banner)
         # Gold card; the crowned mascot (fetched from khodehydro/Drop) stands in the bottom-right corner.
-        for token in ['painterResource(R.drawable.premium_char)', 'AbsoluteAlignment.BottomRight', 'listOf(GoldLight, Gold, GoldDeep)']:
+        for token in ['rememberResourceBitmap(R.drawable.premium_char, PremiumCharacterDecodeWidth)', 'AbsoluteAlignment.BottomRight', 'listOf(GoldLight, Gold, GoldDeep)']:
             self.assertIn(token, banner)
         art = (ASSETS / 'main/res/drawable-nodpi/premium_char.png').read_bytes()
         self.assertEqual(b'\x89PNG', art[:4])
@@ -720,7 +720,7 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         theme = (ui / 'Theme.kt').read_text()
         self.assertIn('internal val EstedadFamily = FontFamily(Font(R.font.estedad, FontWeight.Normal), Font(R.font.estedad_bold, FontWeight.Bold),', theme)
-        self.assertIn('    val font = EstedadFamily\n', theme)
+        self.assertIn('    val typography = remember { appTypography(EstedadFamily) }\n', theme)
         for token in ['usesCyrillic(code) -> ManropeFamily', 'code == "ko" -> FontFamily.Default',
                       'internal fun TextStyle.forIpa(text: String)']:
             self.assertIn(token, theme)
@@ -1281,6 +1281,31 @@ class AssetTests(unittest.TestCase):
         java = ASSETS / 'main/java/com/hydro/reedance'
         users = [path.name for path in java.rglob('*.kt') if 'open("reetalk_catalog.json")' in path.read_text()]
         self.assertEqual(users, ['ReeTalkCatalog.kt'])
+
+    def test_smoothness_large_artwork_off_main_thread_profile_and_fast_variant(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        # 1089x1361 banners, the Premium mascot and hero are decoded once on IO and cached, never by painterResource
+        # (which decodes on the main thread each time the pager page or grid item is composed again).
+        for name in ['home_banner_songs', 'home_banner_reetalk', 'premium_char', 'premium_placeholder']:
+            for path in ui.glob('*.kt'):
+                self.assertNotIn(f'painterResource(R.drawable.{name})', path.read_text(), path)
+        self.assertNotIn('painterResource(banner.artwork)', (ui / 'HomePager.kt').read_text())
+        self.assertIn('rememberResourceBitmap(banner.artwork)', (ui / 'HomePager.kt').read_text())
+        bitmaps = (ui / 'ResourceBitmaps.kt').read_text()
+        for token in ['withContext(Dispatchers.IO)', 'inSampleSize = sample', 'Bitmap::prepareToDraw', 'LruCache<Int, ImageBitmap>']:
+            self.assertIn(token, bitmaps)
+        self.assertIn('loadResourceBitmap(app, com.hydro.reedance.R.drawable.premium_char, PremiumCharacterDecodeWidth)', (ui / 'App.kt').read_text())
+        # Typography and shapes are built once, not on every theme recomposition.
+        self.assertIn('val typography = remember { appTypography(EstedadFamily) }', (ui / 'Theme.kt').read_text())
+        # Layout callbacks that run every scroll frame don't write snapshot state needlessly.
+        self.assertIn('if(bounds[destination.id] != rect) bounds[destination.id] = rect', (ui / 'FloatingNavigation.kt').read_text())
+        # App code ships a Baseline Profile; the non-debuggable fastDemo variant is Studio's default.
+        profile = (ASSETS / 'main/baseline-prof.txt').read_text()
+        self.assertIn('HSPLcom/hydro/reedance/**->**(**)**', profile.splitlines())
+        gradle = (ASSETS.parent / 'build.gradle.kts').read_text()
+        fast = gradle[gradle.index('create("fastDemo")'):gradle.index('release {')]
+        for token in ['isDefault = true', 'isDebuggable = false']:
+            self.assertIn(token, fast)
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
         # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.

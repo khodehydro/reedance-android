@@ -37,6 +37,9 @@ android {
         // bundled baseline profiles apply. Use it to judge how the app actually feels.
         create("fastDemo") {
             initWith(getByName("debug"))
+            // Android Studio picks this variant on a fresh import: the debuggable `debug` build is several times
+            // slower (no ART optimisation, no Baseline Profiles), which feels like laggy taps and stuck scrolling.
+            isDefault = true
             isDebuggable = false
             isJniDebuggable = false
             isMinifyEnabled = false

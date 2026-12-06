@@ -1,0 +1,5 @@
+# Baseline Profile for Reedance's own code (Compose, Media3 and other AndroidX libraries ship and merge their own).
+# AGP compiles this into assets/dexopt/baseline.prof of non-debuggable builds (fastDemo, release); profileinstaller
+# (pulled in by Compose) hands it to ART, so screens, lists and taps run precompiled instead of interpreted/JIT after
+# every install. The app is small, so the whole package is marked hot. A debuggable `debug` build ignores profiles.
+HSPLcom/hydro/reedance/**->**(**)**

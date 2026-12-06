@@ -111,7 +111,9 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
                         Row(
                             Modifier.onGloballyPositioned { coordinates ->
                                 val point = coordinates.positionInParent()
-                                bounds[destination.id] = Rect(point, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
+                                val rect = Rect(point, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
+                                // Write only real changes: each write recomposes the bar, which lays out and calls this again.
+                                if(bounds[destination.id] != rect) bounds[destination.id] = rect
                             }.clip(tabShape)
                                 .selectable(active, role = Role.Tab, onClick = { onNavigate(destination.id) })
                                 .semantics { contentDescription = destination.label }

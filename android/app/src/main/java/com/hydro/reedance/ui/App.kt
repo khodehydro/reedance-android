@@ -91,6 +91,14 @@ import com.hydro.reedance.domain.PremiumEntitlement
         val topics = reeTalkTopics ?: return@LaunchedEffect
         prefetchRemoteCovers(context.applicationContext, topics.flatMap { topic -> listOf(topic.coverUrl) + topic.scenarios.map { it.coverUrl } })
     }
+    // Decode Home's large artwork (banners, Premium mascot) off the UI thread before Home first draws it.
+    LaunchedEffect(Unit) {
+        val app = context.applicationContext
+        val width = app.resources.displayMetrics.widthPixels
+        listOf(com.hydro.reedance.R.drawable.home_banner_songs, com.hydro.reedance.R.drawable.home_banner_reetalk)
+            .forEach { loadResourceBitmap(app, it, width) }
+        loadResourceBitmap(app, com.hydro.reedance.R.drawable.premium_char, PremiumCharacterDecodeWidth)
+    }
     var exploreArtistKey by rememberSaveable(settings.targetLanguage) { mutableStateOf<String?>(null) }
     val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f
     SideEffect {

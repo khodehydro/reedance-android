@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -106,7 +105,10 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
                 shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
                 // The banner already has the artwork's ratio; FillBounds draws the whole picture (no cropping).
-                Image(painterResource(banner.artwork), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                // Decoded once off the UI thread and cached: no main-thread decode when the pager or grid recomposes it.
+                rememberResourceBitmap(banner.artwork)?.let { artwork ->
+                    Image(artwork, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                }
             }
         }
         if(pages.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
