@@ -686,9 +686,56 @@ class AssetTests(unittest.TestCase):
                       'missingCovers[key] = System.currentTimeMillis()']:
             self.assertIn(token, remote)
 
+    def test_song_highlights_contract_validation_and_ui(self):
+        # Studio 1.0.26 `highlights`: optional, never required; both schema copies stay identical (checked above).
+        schema = load(ROOT / 'contracts/v1/lesson.schema.json')
+        self.assertIn('highlights', schema['properties'])
+        self.assertNotIn('highlights', schema['required'])
+        defs = schema['$defs']
+        self.assertEqual({'vocabulary': 12, 'grammar': 5, 'idioms': 5, 'sentences': 5},
+                         {k: v['maxItems'] for k, v in defs['highlights']['properties'].items()})
+        for name, key in [('highlightWord', 'lexemeId'), ('highlightGrammar', 'grammarId'),
+                          ('highlightIdiom', 'idiomId'), ('highlightSentence', 'sentenceId')]:
+            self.assertEqual([key], defs[name]['required'])
+            self.assertEqual({key, 'reasonFa', 'reasonEn'}, set(defs[name]['properties']))
+            self.assertFalse(defs[name]['additionalProperties'])
+        validator = Draft202012Validator(schema)
+        lesson = load(FIX / 'lesson.json')
+        lesson['highlights'] = {
+            'vocabulary': [{'lexemeId': 'en:hope', 'reasonFa': 'پرکاربرد', 'reasonEn': 'Common'}, {'lexemeId': 'en:quiet'}],
+            'grammar': [{'grammarId': 'keep-object'}], 'idioms': [{'idiomId': 'one-step'}],
+            'sentences': [{'sentenceId': 'hope-sentence'}]}
+        validator.validate(lesson)
+        for bad in [{'vocabulary': [{'lexemeId': 'en:hope', 'weight': 1}]}, {'vocabulary': []},
+                    {'vocabulary': [{'lexemeId': 'en:hope'}], 'extra': []},
+                    {'grammar': [{'grammarId': 'keep-object'}] * 6}]:
+            self.assertFalse(validator.is_valid(dict(lesson, highlights=bad)), bad)
+        source = ASSETS / 'main/java/com/hydro/reedance'
+        validation = (source / 'install/LessonValidation.kt').read_text()
+        for token in ['if(lesson.has("highlights"))', '"Empty highlights"', '"Repeated $list highlight"', '"Unknown $list highlight"']:
+            self.assertIn(token, validation)
+        model = (source / 'domain/LessonHighlights.kt').read_text()
+        for token in ['resolve("vocabulary", "lexemeId", teachingVocabulary(), "lexemeId")',
+                      'filterNot { it.s("lineId") in foreignIds }', 'sourceIndex < access.limit(type)']:
+            self.assertIn(token, model)
+        song = (source / 'ui/Song.kt').read_text()
+        for token in ['lesson?.lessonHighlights()', 'SongHighlightsEntry(it) { showHighlights = true }',
+                      'HighlightsOnlyChip(onlyHighlights, setOnlyHighlights)', 'highlighted = if(foreign) emptySet() else highlightedLexemes',
+                      'SongHighlightsSheet(model, lesson, picks, access']:
+            self.assertIn(token, song)
+        ui = (source / 'ui/SongHighlights.kt').read_text()
+        for token in ['WordLearningContent(card', 'LearningNote(card', 'PhraseLearningContent(card', 'SongCardAudio(model, data, card',
+                      'ShareableSaveAction(model, data, card', 'LockedLessonItem(onUnlock = onUnlock)', 'getSharedPreferences("song_highlights"']:
+            self.assertIn(token, ui)
+        lyric = (source / 'ui/LyricLine.kt').read_text()
+        for token in ['stateDescription = importantLabel', 'PathEffect.dashPathEffect', 'tr("واژهٔ مهم", "Key word")']:
+            self.assertIn(token, lyric)
+
     def test_target_languages_have_one_source_matching_the_studio_schema(self):
         lesson_bytes = (ASSETS / 'main/assets/lesson.schema.json').read_bytes()
-        self.assertEqual('19f7705b4199f33289e25004e7d84cbce8fa0e91dd5086e2e6b9d8d45ea6413a', hashlib.sha256(lesson_bytes).hexdigest())
+        # Studio's vendored contracts/lesson.schema.json (19f7705b…) plus contracts/lesson-highlights.fragment.json
+        # (Studio 1.0.26); the studio should vendor this file next.
+        self.assertEqual('f9c412ecc35ba9e911f6a37b95f2eadf9f50515f8b76a6893b6a42c5660f89f7', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -713,8 +760,10 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         self.assertIn('LocalTargetFont provides targetFontFor(settings.targetLanguage)', (ui / 'Theme.kt').read_text())
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
-        # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24).
-        self.assertIn('versionName = "0.1.5"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24);
+        # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26).
+        self.assertIn('versionName = "0.1.6"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        self.assertIn('versionCode = 7', (ASSETS.parent / 'build.gradle.kts').read_text())
 
     def test_app_text_uses_the_website_estedad_font_and_each_language_has_a_complete_font(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

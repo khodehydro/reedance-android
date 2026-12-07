@@ -6,6 +6,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
@@ -18,7 +25,8 @@ import java.util.Locale
 
 /** A play action at the start of the original line; translation sits below the text, not the button. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun LyricLine(line: JsonObject, mode: Int, active: Boolean, onPlay: () -> Unit, onToken: ((JsonObject) -> Unit)?, playing: Boolean = false, single: Boolean = false, onLine: (() -> Unit)? = null, songLanguage: String = "") {
+@Composable internal fun LyricLine(line: JsonObject, mode: Int, active: Boolean, onPlay: () -> Unit, onToken: ((JsonObject) -> Unit)?, playing: Boolean = false, single: Boolean = false, onLine: (() -> Unit)? = null, songLanguage: String = "",
+    highlighted: Set<String> = emptySet()) {
     val fa = LearningLanguage.persian
     val interfaceDirection = LayoutDirection.Rtl
     val lineAction = if(onLine == null) Modifier else Modifier.clip(GroupedCardShape)
@@ -46,10 +54,16 @@ import java.util.Locale
                         }
                     }
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = if(single) Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(2.dp)) {
+                        val markColor = MaterialTheme.colorScheme.primary
+                        val importantLabel = tr("واژهٔ مهم", "Key word")
                         line.a("tokens").forEach { token ->
+                            // A song highlight: a dotted underline (a shape, not only a colour) and a TalkBack state.
+                            val important = highlighted.isNotEmpty() && token.s("lexemeId") in highlighted
                             val action = if(onToken == null) Modifier else Modifier.clickable(onClickLabel = tr("معنی واژه", "Word meaning")) { onToken(token) }
-                            Column(action.padding(horizontal = 3.dp, vertical = 8.dp), horizontalAlignment = if(single) Alignment.CenterHorizontally else Alignment.Start) {
-                                Text(token.s("surface"), style = MaterialTheme.typography.titleMedium.target())
+                            val mark = if(!important) Modifier else Modifier.semantics { stateDescription = importantLabel }
+                            Column(action.then(mark).padding(horizontal = 3.dp, vertical = 8.dp), horizontalAlignment = if(single) Alignment.CenterHorizontally else Alignment.Start) {
+                                Text(token.s("surface"), modifier = if(important) Modifier.importantWordUnderline(markColor) else Modifier,
+                                    style = MaterialTheme.typography.titleMedium.target())
                                 if(mode == 2) Text(token.tr("translation", fa), style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), color = MaterialTheme.colorScheme.primary)
                             }
                         }
@@ -61,4 +75,12 @@ import java.util.Locale
             }
         }
     }
+}
+
+/** Dotted underline for a highlighted lyric word; drawn under the glyphs, so it never shifts the layout. */
+private fun Modifier.importantWordUnderline(color: Color): Modifier = drawBehind {
+    val stroke = 1.6.dp.toPx()
+    val y = size.height - stroke
+    drawLine(color.copy(alpha = .85f), Offset(0f, y), Offset(size.width, y), strokeWidth = stroke, cap = StrokeCap.Round,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(.1f, stroke * 2.2f)))
 }

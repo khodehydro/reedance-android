@@ -31,6 +31,7 @@ import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.isForeignLyric
 import com.hydro.reedance.domain.foreignLyricIds
 import com.hydro.reedance.domain.teachingVocabulary
+import com.hydro.reedance.domain.lessonHighlights
 import com.hydro.reedance.domain.LessonAccess
 import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.SongEntryState
@@ -119,6 +120,14 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     var preparingShortcut by remember(songId) { mutableStateOf(false) }
     val shortcutPageActive by rememberUpdatedState(LocalPageActive.current)
     val showShortcut = available && supportsShortcut && shortcutTitle.isNotBlank()
+    // Studio 1.0.26 `highlights`: the song's essentials (sheet, "Highlights only" filter, lyric marks). Absent → unchanged.
+    val highlights = remember(lesson) { lesson?.lessonHighlights() }
+    val highlightPrefs = remember(shortcutContext) { SongHighlightPrefs(shortcutContext) }
+    var onlyHighlights by remember { mutableStateOf(highlightPrefs.onlyHighlights) }
+    val setOnlyHighlights: (Boolean) -> Unit = { onlyHighlights = it; highlightPrefs.onlyHighlights = it }
+    var showHighlights by rememberSaveable(songId) { mutableStateOf(false) }
+    val highlightFilter = highlights != null && onlyHighlights
+    val highlightedLexemes = remember(highlights) { highlights?.lexemeIds.orEmpty() }
     val wordsById = remember(lesson, access) { lesson?.teachingVocabulary().orEmpty().take(access.limit("vocabulary")).associateBy { it.s("lexemeId") } }
     Column(Modifier.fillMaxSize()) {
         HeaderSurface {
@@ -183,9 +192,16 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 val data = lesson!!
                 item(key = "player", contentType = "player") { PlayerPanel(model, data) }
                 item(key = "tabs") {
-                    if(!compactController) LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
-                        autoScroll = autoScroll, onAutoScroll = setAutoScroll)
+                    // One list item (lyricListOffset counts it): the essentials entry sits under the tabs.
+                    if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
+                            autoScroll = autoScroll, onAutoScroll = setAutoScroll)
+                        highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
+                    }
                 }
+                if(tab in 1..3 && highlights != null) item(key = "highlights-only") { HighlightsOnlyChip(onlyHighlights, setOnlyHighlights) }
+                val openWord: (JsonObject) -> Unit = { selectedWord = it }
+                val unlock = { subscriptionInfo = true }
                 when(tab) {
                     0 -> {
                         item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن بزن.", "Tap a word for its meaning, the card for line notes, or play to listen."), style = MaterialTheme.typography.bodySmall) }
@@ -195,6 +211,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             val foreign = data.isForeignLyric(line)
                             val active by remember(activeLineId, lineId) { derivedStateOf { activeLineId.value == lineId } }
                             LyricLine(line, mode, active, songLanguage = lesson?.s("targetLanguage").orEmpty(), single = singleLyric, playing = playing && active && activePlayback?.songId == songId,
+                                highlighted = if(foreign) emptySet() else highlightedLexemes,
                                 onPlay = {
                                     if(playing && active && activePlayback?.songId == songId) model.pause()
                                     else model.playFromLine(songId, line.n("startMs"))
@@ -226,13 +243,26 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         }
                         if(lines.size > access.limit("lyrics")) item(key = "lyrics-preview") { PremiumPreview() }
                     }
-                    1 -> { itemsIndexed(data.a("grammar"), key = { _, it -> "grammar-${it.s("id")}" }, contentType = { _, _ -> "note" }) { index, note ->
+                    1 -> if(highlightFilter) {
+                        val notes = highlights!!.grammar
+                        if(notes.isEmpty()) item(key = "grammar-highlights-empty") { HighlightsEmptyNote() }
+                        itemsIndexed(notes, key = { _, it -> "grammar-highlight-${it.id}" }, contentType = { _, _ -> "note" }) { index, item ->
+                            HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
+                        }
+                    } else { itemsIndexed(data.a("grammar"), key = { _, it -> "grammar-${it.s("id")}" }, contentType = { _, _ -> "note" }) { index, note ->
                             val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar"), tonal = true) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.preview) } }
                             if(index < access.limit("grammar")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
                         }
                         if(data.a("grammar").size > access.limit("grammar")) item(key = "grammar-preview") { PremiumPreview() }
                     }
-                    2 -> {
+                    2 -> if(highlightFilter) {
+                        // Tables are hidden while only the highlighted words are shown.
+                        val words = highlights!!.vocabulary
+                        if(words.isEmpty()) item(key = "word-highlights-empty") { HighlightsEmptyNote() }
+                        itemsIndexed(words, key = { _, it -> "word-highlight-${it.id}" }, contentType = { _, _ -> "word" }) { index, item ->
+                            HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
+                        }
+                    } else {
                         if(!access.preview) items(data.a("vocabularyTables"), contentType = { "table" }) { Panel { LearningTable(it) } }
                         itemsIndexed(data.teachingVocabulary(), key = { _, it -> "word-${it.s("lexemeId")}" }, contentType = { _, _ -> "word" }) { index, word ->
                             val content: @Composable () -> Unit = { Panel {
@@ -247,7 +277,15 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         }
                         if(data.teachingVocabulary().size > access.limit("vocabulary") || (access.preview && data.a("vocabularyTables").isNotEmpty())) item(key = "words-preview") { PremiumPreview() }
                     }
-                    3 -> listOf("idioms", "sentences").forEach { type ->
+                    3 -> if(highlightFilter) {
+                        if(highlights!!.phrases.isEmpty()) item(key = "phrase-highlights-empty") { HighlightsEmptyNote() }
+                        listOf("idioms" to highlights.idioms, "sentences" to highlights.sentences).forEach { (type, picks) ->
+                            if(picks.isNotEmpty()) item(key = "$type-highlights-heading") { Text(if(type == "idioms") tr("اصطلاحات", "Expressions") else tr("جمله‌های کاربردی", "Useful sentences"), style = MaterialTheme.typography.titleLarge) }
+                            itemsIndexed(picks, key = { _, it -> "$type-highlight-${it.id}" }, contentType = { _, _ -> "phrase" }) { index, item ->
+                                HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
+                            }
+                        }
+                    } else listOf("idioms", "sentences").forEach { type ->
                         val foreignIds = data.foreignLyricIds()
                         val cards = data.a(type).filterNot { it.s("lineId") in foreignIds }
                         item(key = "$type-heading") { Text(if(type == "idioms") tr("اصطلاحات", "Expressions") else tr("جمله‌های کاربردی", "Useful sentences"), style = MaterialTheme.typography.titleLarge) }
@@ -281,6 +319,10 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
             }) { selectedLineId = null } }
         }
     }
+    if(LocalPageActive.current && lesson != null && showHighlights) highlights?.let { picks ->
+        key(songId) { SongHighlightsSheet(model, lesson, picks, access, onUnlock = { showHighlights = false; subscriptionInfo = true },
+            onWord = { showHighlights = false; selectedWord = it }) { showHighlights = false } }
+    }
     if(LocalPageActive.current) selectedWord?.let { word ->
         SongWordLearningSheet(model, lesson, word, access, onUnlock = { selectedWord = null; subscriptionInfo = true },
             onOpen = { selectedWord = it }, onDismiss = { selectedWord = null }) {
@@ -288,7 +330,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
         }
     }
 }
-@Composable private fun LockedLessonItem(onUnlock: () -> Unit, content: @Composable () -> Unit) {
+@Composable internal fun LockedLessonItem(onUnlock: () -> Unit, content: @Composable () -> Unit) {
     val hasNativeBlur = android.os.Build.VERSION.SDK_INT >= 31
     Box {
         Box(Modifier.clearAndSetSemantics { }.then(if(hasNativeBlur) Modifier.blur(8.dp) else Modifier)) { content() }

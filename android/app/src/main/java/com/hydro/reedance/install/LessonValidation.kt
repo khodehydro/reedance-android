@@ -153,5 +153,22 @@ class LessonValidation(private val root: JsonObject) {
                 "order" -> { val ids = q.a("chunks").map { it.s("id") }; require(ids.toSet().size == ids.size && (!q.has("presentationOrder") || q.strings("presentationOrder").toSet() == ids.toSet())) }
             }
         }
+        // Studio 1.0.26 `highlights`: an ordered pick of existing cards. Optional; a lesson without it is unchanged.
+        if(lesson.has("highlights")) {
+            val highlights = lesson.obj("highlights")
+            val targets = mapOf(
+                "vocabulary" to ("lexemeId" to knownWords),
+                "grammar" to ("grammarId" to lesson.a("grammar").map { it.s("id") }.toSet()),
+                "idioms" to ("idiomId" to lesson.a("idioms").map { it.s("id") }.toSet()),
+                "sentences" to ("sentenceId" to lesson.a("sentences").map { it.s("id") }.toSet()),
+            )
+            require(targets.keys.any { highlights.a(it).isNotEmpty() }) { "Empty highlights" }
+            targets.forEach { (list, target) ->
+                val (field, known) = target
+                val refs = highlights.a(list).map { it.s(field) }
+                require(refs.distinct().size == refs.size) { "Repeated $list highlight" }
+                require(refs.all { it in known }) { "Unknown $list highlight" }
+            }
+        }
     }
 }
