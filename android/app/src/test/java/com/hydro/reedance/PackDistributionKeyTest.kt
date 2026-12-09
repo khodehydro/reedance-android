@@ -1,10 +1,9 @@
 package com.hydro.reedance
 
-import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.install.PackDistributionKey
 import com.hydro.reedance.install.StudioEmbeddedKeys
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.io.File
 
@@ -25,20 +24,9 @@ class PackDistributionKeyTest {
         PackDistributionKey.load("enc-not-provisioned")
     }
 
-    @Test fun bundledSongManifestsVerifyWithTheEmbeddedStudioSigner() {
-        val packs = File("src/main/assets/packs").listFiles()!!.filter { it.name.startsWith("selena-gomez-") }
-        check(packs.size >= 6)
-        for(dir in packs) {
-            val payload = PackVerifier.manifest(File(dir, "latest.json").readBytes(), StudioEmbeddedKeys.publicKeys(), dir.name, "en")
-            assertEquals("enc-main", payload.getAsJsonObject("package").get("encryptionKeyId").asString)
-        }
-    }
-
-    @Test fun manifestsFromAnyOtherSignerAreRejected() {
-        val dir = File("src/main/assets/packs/selena-gomez-come-get-it")
-        val other = mapOf("sig-other" to StudioEmbeddedKeys.signingPublicKey())
-        assertThrows(IllegalStateException::class.java) {
-            PackVerifier.manifest(File(dir, "latest.json").readBytes(), other, dir.name, "en")
-        }
+    @Test fun songManifestsNoLongerShipInTheApp() {
+        // Songs install straight from their .rdpack (Studio 1.0.28+, install/DirectSongPack.kt); signed
+        // latest.json manifests remain for ReeTalk and for remote song manifests only.
+        assertFalse(File("src/main/assets/packs").exists())
     }
 }

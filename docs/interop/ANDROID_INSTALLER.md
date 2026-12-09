@@ -98,11 +98,14 @@ Its distribution entry is `{packageUrl, language}` with no `manifestUrl`/`manife
 is also configured, the manifest path wins. `install/DirectSongPack.kt` holds the pure rules,
 `PackInstaller.installDirect` the IO:
 
-1. The file name must match `^v([0-9]{6,10})-([a-f0-9]{64})\.rdpack$` with a canonical 6-digit zero-padded
-   version in 1..2^31-1; the URL must be https, with no user info, query or fragment.
-2. Anti-rollback **before** downloading: the version must be above the installed version (equal → "already
-   installed") and not below `SeenManifest.highestVersionCode`; the highest seen version may be installed again
-   only with the same sha256 (e.g. after the song was removed).
+1. The URL must be https, with no user info, query or fragment. The file name is either the Studio's
+   `^v([0-9]{6,10})-([a-f0-9]{64})\.rdpack$` (canonical 6-digit zero-padded version in 1..2^31-1), or a
+   **fixed** name such as `01.rdpack` (`^[a-z0-9][a-z0-9_-]{0,63}\.rdpack$`, not starting with `v<digit>`), replaced
+   in place on the host for each release. For a fixed name the version is `release.contentVersionCode` inside the
+   pack (a pack without `release` counts as version 1), and steps 2–3 skip the name checks.
+2. Anti-rollback (before downloading when the name has the version, and always again after decryption under
+   the install lock): the version must be above the installed version (equal → "already installed") and not below
+   `SeenManifest.highestVersionCode`.
 3. Download from `allowedHosts` (≤ 256 MiB, free space checked), then sha256 of the file = the name's hash.
 4. AES-GCM decryption with `enc-main` (synthetic payload, as for bundled packs), then the normal strict ZIP,
    schema, semantics and media validation; `release.contentVersionCode` must equal the file name number, and the

@@ -7,8 +7,9 @@ package com.hydro.reedance.install
  * nothing is asked from the user.
  *
  * They are distribution material, not secrets: they keep generic tools out of the `.rdpack` format.
- * Trust in a specific download still comes from the APK: song manifests ship in `assets/packs/` and
- * ReeTalk packs are pinned by size and SHA-256 in `reetalk_catalog.json`.
+ * Song packs (Studio 1.0.28+) are installed straight from the catalog link: only HTTPS from allowed
+ * hosts, AES-GCM, full lesson validation, the catalog's songId/language and a version that only grows
+ * (`DirectSongPack`). ReeTalk packs are pinned by size and SHA-256 in `reetalk_catalog.json`.
  */
 internal object StudioEmbeddedKeys {
     const val PACK_KEY_ID = "enc-main"

@@ -282,12 +282,11 @@ class AssetTests(unittest.TestCase):
         self.assertTrue(all(not song.get('demo') and not song.get('bundledPack') for song in catalog))
         for song in catalog:
             source = distribution[song['id']]
-            if 'manifestAsset' in source:
-                self.assertEqual('packs/%s/latest.json' % song['id'], source['manifestAsset'])
-                self.assertTrue((ASSETS / 'main/assets' / source['manifestAsset']).is_file())
-                self.assertTrue(source.get('packageUrl', 'https://').startswith('https://'))
-            else:
+            self.assertNotIn('manifestAsset', source)
+            if 'manifestUrl' in source:
                 self.assertTrue(source['manifestUrl'].startswith('https://'))
+            else:
+                self.assertTrue(source['packageUrl'].startswith('https://'))
         self.assertTrue(next(song for song in catalog if song['id'] == 'leke')['coverUrl'].startswith('https://'))
         for variant in ['main', 'debug', 'release']:
             assets = ASSETS / variant / 'assets'
@@ -299,41 +298,38 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
-    def test_selena_gomez_manifest_ships_in_project_and_matches_catalog(self):
-        # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.<image ext> and NN.rdpack.
+    def test_selena_gomez_songs_install_straight_from_their_pack_without_manifests(self):
+        # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.<image ext> and NN.rdpack. Since Studio
+        # 1.0.28 a song release is the .rdpack alone, so no latest.json/manifests ship in the app any more.
+        self.assertFalse((ASSETS / 'main/assets/packs').exists())
+        distribution = load(ASSETS / 'main/assets/pack_distribution_default.json')
+        self.assertIn('dl.reedance.ir', distribution['allowedHosts'])
         for number, song in [(1, 'selena-gomez-a-year-without-rain'), (2, 'selena-gomez-come-get-it'), (3, 'selena-gomez-it-ain-t-me-with-selena-gomez'), (4, 'selena-gomez-kill-em-with-kindness'), (5, 'selena-gomez-let-me-get-me'), (6, 'selena-gomez-look-at-her-now')]:
             with self.subTest(song=song):
-                self.check_bundled_selena_song(song, number)
-
-    def check_bundled_selena_song(self, song, number):
-        root = ASSETS / 'main/assets/packs' / song
-        envelope = load(root / 'latest.json')
-        self.assertEqual('sig-studio-embedded', envelope['signatureKeyId'])
-        payload = json.loads(b64(envelope['payload']))
-        spec = payload['package']
-        self.assertEqual((payload['songId'], payload['targetLanguage'], payload['contentVersionCode']), (song, 'en', 1))
-        self.assertEqual('v%06d-%s.rdpack' % (payload['contentVersionCode'], spec['sha256']), spec['fileName'])
-        self.assertEqual('enc-main', spec['encryptionKeyId'])
-        self.assertEqual((root / 'latest.json').read_bytes(), (root / 'manifests' / spec['fileName'].replace('.rdpack', '.json')).read_bytes())
-        self.assertEqual(64, len(b64(envelope['signature'])))
-        entry = next(s for s in load(ASSETS / 'main/assets/catalog_preview.json') if s['id'] == song)
-        self.assertEqual(('Selena Gomez', 'en'), (entry['artist'], entry['language']))
-        # The download screen's content counts come from the catalog entry (taken from the song's draft).
-        for key in ['vocabularyCount', 'grammarCount', 'idiomCount', 'sentenceCount', 'questionCount']:
-            self.assertIsInstance(entry[key], int)
-            self.assertGreater(entry[key], 0)
-        self.assertIs(True, entry['hasStory'])
-        artists = load(ASSETS / 'main/assets/artists.json')['artists']
-        self.assertIn(entry['artist'], [artist['name'] for artist in artists])
-        base = 'https://dl.reedance.ir/songs/en/01/%02d/%02d' % (number, number)
-        # The cover may be any image format; only the path (without extension) is fixed.
-        self.assertRegex(entry['coverUrl'], '^' + re.escape(base) + r'[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)$')
-        source = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs'][song]
-        self.assertEqual(('packs/%s/latest.json' % song, 'en', base + '.rdpack'),
-                         (source['manifestAsset'], source['language'], source['packageUrl']))
-        # The Studio key embedded in every build must accept the signature (same message as PackVerifier.manifest).
-        message = b'REEDANCE-MANIFEST-V1\n' + envelope['signatureKeyId'].encode() + b'\n' + b64(envelope['payload'])
-        Ed25519PublicKey.from_public_bytes(bytes.fromhex(studio_key_hex('SIGNING_PUBLIC_KEY_HEX'))).verify(b64(envelope['signature']), message)
+                entry = next(s for s in load(ASSETS / 'main/assets/catalog_preview.json') if s['id'] == song)
+                self.assertEqual(('Selena Gomez', 'en'), (entry['artist'], entry['language']))
+                # The download screen's content counts come from the catalog entry (taken from the song's draft).
+                for key in ['vocabularyCount', 'grammarCount', 'idiomCount', 'sentenceCount', 'questionCount']:
+                    self.assertIsInstance(entry[key], int)
+                    self.assertGreater(entry[key], 0)
+                self.assertIs(True, entry['hasStory'])
+                artists = load(ASSETS / 'main/assets/artists.json')['artists']
+                self.assertIn(entry['artist'], [artist['name'] for artist in artists])
+                base = 'https://dl.reedance.ir/songs/en/01/%02d/%02d' % (number, number)
+                # The cover may be any image format; only the path (without extension) is fixed.
+                self.assertRegex(entry['coverUrl'], '^' + re.escape(base) + r'[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)$')
+                self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack'}, distribution['songs'][song])
+        direct = (ASSETS / 'main/java/com/hydro/reedance/install/DirectSongPack.kt').read_text()
+        for token in ['private val fixed = Regex("^[a-z0-9][a-z0-9_-]{0,63}\\\\.rdpack$")', 'fun version(lesson: JsonObject, nameVersion: Int?): Int',
+                      'return nameVersion ?: 1']:
+            self.assertIn(token, direct)
+        installer = (ASSETS / 'main/java/com/hydro/reedance/install/PackInstaller.kt').read_text()
+        self.assertIn('if(direct) payload.addProperty("contentVersionCode", DirectSongPack.version(lesson, payload.get("contentVersionCode")?.asInt))', installer)
+        self.assertIn('require(name.sha256 == null || sha256 == name.sha256)', installer)
+        # Every download/validation failure explains itself (no bare "Failed requirement.").
+        for token in ['Download is larger than expected', 'Host not allowed', 'Pack songId does not match the catalog',
+                      'Pack language does not match the catalog', 'Audio duration does not match the lesson']:
+            self.assertIn(token, installer)
 
     def test_item_bookmarks_are_icon_only_at_trailing_edge_and_lyric_pause_is_scoped(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -764,7 +760,7 @@ class AssetTests(unittest.TestCase):
                       'uri.scheme == "https"', 'addProperty("encryptionKeyId", "enc-main")', '!source.has("manifestUrl")']:
             self.assertIn(token, direct)
         installer = (source / 'install/PackInstaller.kt').read_text()
-        for token in ['if(DirectSongPack.isDirect(source))', 'private suspend fun installDirect(', 'require(hash(pack) == name.sha256)',
+        for token in ['if(DirectSongPack.isDirect(source))', 'private suspend fun installDirect(', 'require(name.sha256 == null || sha256 == name.sha256)',
                       'release(lesson, payload.n("contentVersionCode"))', 'direct -> "DIRECT"',
                       'if(manifest != null || direct) dao.saveSeen(', '"VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD"']:
             self.assertIn(token, installer)

@@ -14,32 +14,26 @@
       "language": "tr"
     },
     "selena-gomez-a-year-without-rain": {
-      "manifestAsset": "packs/selena-gomez-a-year-without-rain/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/01/01.rdpack"
     },
     "selena-gomez-come-get-it": {
-      "manifestAsset": "packs/selena-gomez-come-get-it/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/02/02.rdpack"
     },
     "selena-gomez-it-ain-t-me-with-selena-gomez": {
-      "manifestAsset": "packs/selena-gomez-it-ain-t-me-with-selena-gomez/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/03/03.rdpack"
     },
     "selena-gomez-kill-em-with-kindness": {
-      "manifestAsset": "packs/selena-gomez-kill-em-with-kindness/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/04/04.rdpack"
     },
     "selena-gomez-let-me-get-me": {
-      "manifestAsset": "packs/selena-gomez-let-me-get-me/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/05/05.rdpack"
     },
     "selena-gomez-look-at-her-now": {
-      "manifestAsset": "packs/selena-gomez-look-at-her-now/latest.json",
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/06/06.rdpack"
     }

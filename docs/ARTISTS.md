@@ -31,35 +31,36 @@ and decoded copies in memory. Song covers, artist photos and ReeTalk topic/seaso
 covers all use it, so revisiting screens or restarting the app uses no data for images already
 seen. The cache is keyed by URL: to replace an image, publish it under a new file name.
 
-## Songs with an in-project manifest
+## Song packs (no manifests)
 
-A Studio export's signed `latest.json` (plus its versioned copy) can ship inside the APK:
-
-```
-android/app/src/main/assets/packs/<songId>/latest.json
-android/app/src/main/assets/packs/<songId>/manifests/vNNNNNN-<sha256>.json
-```
-
-and be referenced from `pack_distribution_default.json`:
+Since Studio 1.0.28 a song release is the `.rdpack` alone; no `latest.json`/`manifests/` ship in the app
+(Android 0.1.7 removed `assets/packs/`). A song is referenced from `pack_distribution_default.json` with its
+pack link only:
 
 ```json
-"<songId>": { "manifestAsset": "packs/<songId>/latest.json", "language": "en", "packageUrl": "https://…/vNNNNNN-<sha256>.rdpack" }
+"<songId>": { "language": "en", "packageUrl": "https://dl.reedance.ir/songs/en/01/NN/NN.rdpack" }
 ```
 
-The song shows in the catalog right away; *Download* stays disabled until `packageUrl` is set
-(its host must also be listed in `allowedHosts`). The installer verifies the manifest signature,
-then the package's size and SHA-256 against it before decrypting. Manifests are signed with
-Studio's fixed key `sig-studio-embedded`, which every build (debug, fastDemo and release) trusts
-(`install/StudioEmbeddedKeys.kt`, see `docs/interop/STUDIO_EMBEDDED_QA_FA.md`).
+The link's host must be in `allowedHosts`. Two file names work (`install/DirectSongPack.kt`):
+
+- **Fixed** `NN.rdpack` (our host layout): to publish a new version, upload the new Studio export **under the
+  same name**, replacing the old file. The version is read from `release.contentVersionCode` inside the pack, so
+  each new export must have a higher version than the one users already have (Studio raises it on every export).
+- **Versioned** `vNNNNNN-<sha256>.rdpack` (the Studio's own name): version and hash are checked from the name too.
+
+The installer downloads (≤ 256 MiB), decrypts with `enc-main` (AES-GCM rejects any changed byte), validates the
+lesson fully and requires its `songId`/language to equal the catalog entry. A lower version than one installed or
+seen is refused; the installed version again is "already installed". Remote signed manifests (`manifestUrl`) still
+work for older songs, and win when an entry has both.
 
 Links follow `https://dl.reedance.ir/songs/<lang>/<artist NN>/<song NN>/<song NN>.(png|rdpack)`.
 Selena Gomez is artist `01` (photo `…/songs/en/01/01.jpg`). Current entries:
 
 | Song | songId | Version | Cover | Package |
 |---|---|---|---|---|
-| 01 A Year Without Rain | `selena-gomez-a-year-without-rain` | v1 | `…/songs/en/01/01/01.png` | `…/songs/en/01/01/01.rdpack` |
-| 02 Come & Get It | `selena-gomez-come-get-it` | v1 | `…/songs/en/01/02/02.png` | `…/songs/en/01/02/02.rdpack` |
-| 03 It Ain't Me (with Selena Gomez) | `selena-gomez-it-ain-t-me-with-selena-gomez` | v1 | `…/songs/en/01/03/03.png` | `…/songs/en/01/03/03.rdpack` |
-| 04 Kill Em With Kindness | `selena-gomez-kill-em-with-kindness` | v1 | `…/songs/en/01/04/04.png` | `…/songs/en/01/04/04.rdpack` |
-| 05 Let Me Get Me | `selena-gomez-let-me-get-me` | v1 | `…/songs/en/01/05/05.png` | `…/songs/en/01/05/05.rdpack` |
-| 06 Look At Her Now | `selena-gomez-look-at-her-now` | v1 | `…/songs/en/01/06/06.png` | `…/songs/en/01/06/06.rdpack` |
+| 01 A Year Without Rain | `selena-gomez-a-year-without-rain` | from pack | `…/songs/en/01/01/01.png` | `…/songs/en/01/01/01.rdpack` |
+| 02 Come & Get It | `selena-gomez-come-get-it` | from pack | `…/songs/en/01/02/02.png` | `…/songs/en/01/02/02.rdpack` |
+| 03 It Ain't Me (with Selena Gomez) | `selena-gomez-it-ain-t-me-with-selena-gomez` | from pack | `…/songs/en/01/03/03.png` | `…/songs/en/01/03/03.rdpack` |
+| 04 Kill Em With Kindness | `selena-gomez-kill-em-with-kindness` | from pack | `…/songs/en/01/04/04.png` | `…/songs/en/01/04/04.rdpack` |
+| 05 Let Me Get Me | `selena-gomez-let-me-get-me` | from pack | `…/songs/en/01/05/05.png` | `…/songs/en/01/05/05.rdpack` |
+| 06 Look At Her Now | `selena-gomez-look-at-her-now` | from pack | `…/songs/en/01/06/06.png` | `…/songs/en/01/06/06.rdpack` |

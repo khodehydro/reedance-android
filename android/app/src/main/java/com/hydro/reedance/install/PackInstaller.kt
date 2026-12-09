@@ -43,10 +43,12 @@ class PackInstaller(private val context: Context) {
         progress: suspend (Long, Long) -> Unit) {
         val initial = url.toHttpUrl()
         var current = initial
-        require((current.isHttps || allowHttp && current.scheme == "http") && current.username.isEmpty() && current.password.isEmpty() && current.fragment == null && current.query == null)
+        require((current.isHttps || allowHttp && current.scheme == "http") && current.username.isEmpty() && current.password.isEmpty() && current.fragment == null && current.query == null) {
+            "لینک دانلود باید https و بدون پارامتر باشد / Download link must be plain https"
+        }
         val port = current.port
         var secureRequired = current.isHttps
-        require(current.host in hosts)
+        require(current.host in hosts) { "این میزبان مجاز نیست / Host not allowed: ${current.host}" }
         repeat(4) {
             currentCoroutineContext().ensureActive()
             client.newCall(Request.Builder().url(current).build()).execute().use { response ->
@@ -61,7 +63,7 @@ class PackInstaller(private val context: Context) {
                     require(response.isSuccessful) { "HTTP ${response.code}" }
                     val body = response.body ?: error("Empty response")
                     val contentLength = body.contentLength()
-                    require(contentLength <= limit)
+                    require(contentLength <= limit) { "حجم فایل بیش از حد مجاز است / Download is larger than expected ($contentLength > $limit bytes)" }
                     val total = contentLength.takeIf { it > 0 } ?: limit
                     var count = 0L
                     body.byteStream().use { input -> file.outputStream().use { output ->
@@ -69,7 +71,7 @@ class PackInstaller(private val context: Context) {
                         while(true) {
                             currentCoroutineContext().ensureActive()
                             val n = input.read(buffer); if(n < 0) break
-                            count += n; require(count <= limit); output.write(buffer, 0, n)
+                            count += n; require(count <= limit) { "حجم فایل بیش از حد مجاز است / Download is larger than expected" }; output.write(buffer, 0, n)
                             if(count - last >= 262144) { progress(count, total); last = count }
                         }
                     } }
@@ -198,8 +200,8 @@ class PackInstaller(private val context: Context) {
     private suspend fun installDirect(song: String, packageUrl: String, language: String, hosts: Set<String>,
         progress: suspend (String, Long, Long) -> Unit): JsonObject {
         val name = DirectSongPack.parse(packageUrl)
-        val seen = dao.seen(song)
-        DirectSongPack.check(name, dao.installed(song)?.activeVersionCode, seen?.highestVersionCode, seen?.packageSha256)
+        // A versioned name is checked before anything is downloaded; a fixed name (NN.rdpack) after decryption.
+        name.version?.let { DirectSongPack.check(it, dao.installed(song)?.activeVersionCode, dao.seen(song)?.highestVersionCode) }
         val stagingRoot = File(root, ".staging").apply { mkdirs() }
         stagingRoot.listFiles()?.forEach { it.deleteRecursively() }
         val stage = File(stagingRoot, java.util.UUID.randomUUID().toString()).apply { check(mkdirs()) }
@@ -209,8 +211,9 @@ class PackInstaller(private val context: Context) {
             progress("download", 0, 0)
             download(packageUrl, pack, DirectSongPack.MAX_BYTES, hosts) { bytes, total -> progress("download", bytes, total) }
             require(root.usableSpace > pack.length() * 2 + 32L * 1024 * 1024) { "فضای خالی کافی نیست / Insufficient storage" }
-            require(hash(pack) == name.sha256) { "هش بسته با نام فایل یکی نیست / Package hash does not match the file name" }
-            val payload = DirectSongPack.payload(song, language, name)
+            val sha256 = hash(pack)
+            require(name.sha256 == null || sha256 == name.sha256) { "هش بسته با نام فایل یکی نیست / Package hash does not match the file name" }
+            val payload = DirectSongPack.payload(song, language, name.version, sha256)
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip")
             decrypt(pack, zip, payload)
@@ -278,18 +281,21 @@ class PackInstaller(private val context: Context) {
             require(File(output, "lesson.json").length() <= 4 * 1024 * 1024)
             val lesson = PackVerifier.strictJson(File(output, "lesson.json").readBytes(), 4 * 1024 * 1024)
             val schema = context.assets.open("lesson.schema.json").use { PackVerifier.strictJson(it.readBytes(), 131072) }
+            // Direct packs: the version is the one inside the authenticated pack (release), else the file name's.
+            if(direct) payload.addProperty("contentVersionCode", DirectSongPack.version(lesson, payload.get("contentVersionCode")?.asInt))
             LessonValidation(schema).apply { validate(lesson); semantics(lesson); release(lesson, payload.n("contentVersionCode")) }
             val song = lesson.s("songId"); val language = lesson.s("targetLanguage")
-            require(expectedSong == null || song == expectedSong)
-            require(expectedLanguage == null || language == expectedLanguage)
+            require(expectedSong == null || song == expectedSong) {
+                "شناسهٔ آهنگ داخل بسته ($song) با کاتالوگ ($expectedSong) یکی نیست / Pack songId does not match the catalog"
+            }
+            require(expectedLanguage == null || language == expectedLanguage) {
+                "زبان بسته ($language) با کاتالوگ ($expectedLanguage) یکی نیست / Pack language does not match the catalog"
+            }
             val spec = payload.obj("package")
             val bundled = manifest == null && !direct
             if(direct) {
-                // Re-checked under the install lock: the version only grows, and the highest seen code may repeat
-                // only with the same bytes.
-                val seen = dao.seen(song)
-                DirectSongPack.check(DirectSongPack.PackName(payload.n("contentVersionCode").toInt(), spec.s("sha256")),
-                    dao.installed(song)?.activeVersionCode, seen?.highestVersionCode, seen?.packageSha256)
+                // Checked again under the install lock with the version inside the pack: it only grows.
+                DirectSongPack.check(payload.n("contentVersionCode").toInt(), dao.installed(song)?.activeVersionCode, dao.seen(song)?.highestVersionCode)
             } else if(manifest == null) {
                 require(dao.seen(song) == null) { "Unsigned test/bundled content cannot replace a signed publisher download" }
                 val old = dao.installed(song)
@@ -310,7 +316,7 @@ class PackInstaller(private val context: Context) {
                 val item = media.obj(kind); val file = File(output, item.s("path")); expected += file.name
                 val mimeName = if(kind == "storyAudio") "audio.${file.extension}" else file.name
                 val mime = mapOf("audio.mp3" to "audio/mpeg", "audio.m4a" to "audio/mp4", "audio.wav" to "audio/wav", "cover.jpg" to "image/jpeg", "cover.png" to "image/png", "cover.webp" to "image/webp")
-                require(mime[mimeName] == item.s("mimeType"))
+                require(mime[mimeName] == item.s("mimeType")) { "نوع فایل $mimeName معتبر نیست / Unexpected media type for $mimeName" }
                 val prefix = ByteArray(12)
                 file.inputStream().use { require(it.read(prefix) == 12) }
                 val magic = prefix.toString(Charsets.ISO_8859_1)
@@ -331,11 +337,13 @@ class PackInstaller(private val context: Context) {
                     try {
                         retriever.setDataSource(file.path)
                         val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: error("Invalid audio")
-                        require(kotlin.math.abs(duration - item.n("durationMs")) <= 1000)
+                        require(kotlin.math.abs(duration - item.n("durationMs")) <= 1000) {
+                            "مدت صوت ${file.name} ($duration ms) با درس (${item.n("durationMs")} ms) نمی‌خواند / Audio duration does not match the lesson"
+                        }
                     } finally { retriever.release() }
                 }
             }
-            require(output.listFiles()!!.map { it.name }.toSet() == expected)
+            require(output.listFiles()!!.map { it.name }.toSet() == expected) { "فایل‌های بسته با درس نمی‌خوانند / Pack files do not match lesson media" }
             val version = payload.n("contentVersionCode").toInt()
             val parent = File(root, song).apply { mkdirs() }; syncDirectory(root)
             // Unique immutable generation: a crash can only leave an unreferenced directory.
