@@ -113,6 +113,30 @@ is also configured, the manifest path wins. `install/DirectSongPack.kt` holds th
 5. Activation with state `DIRECT` (part of the lexeme-identity check), and `SeenManifest` is written only after
    full success.
 
+## Package versions and updates (reedance-site-doc `docs/package-version-handoff.md`)
+
+The version is the one **inside** the pack: songs `lesson.json.release.contentVersionCode`, ReeTalk
+`dialogue.json.contentVersionCode` (1..2147483647, grows with every changed export). Rules in
+`install/PackVersions.kt`, tests in `PackVersionsTest.kt`:
+
+- **Catalog data.** A song source (`pack_distribution*.json`, later the panel catalog) may carry `packageVersion`
+  and `packageSha256`; ReeTalk entries may use the panel names `packageVersion` / `packageSizeBytes` /
+  `packageSha256` (else the bundled `contentVersionCode` / `downloadBytes` / `downloadSha256`). Only an integer
+  1..2^31-1 and a lowercase 64-hex hash count; anything else is treated as absent, never guessed.
+- **Update button.** Shown only when the catalog version is higher than the installed one (song page, above the
+  tabs; ReeTalk reader, above the dialogue). No catalog version (offline / unreviewed) → no update assumed. Same
+  version with a different hash → a "version mismatch" notice and no install. A lower catalog version is ignored.
+- **Song checks.** The downloaded bytes must equal `packageSha256` (also for fixed `NN.rdpack` names) and the
+  version inside must equal `packageVersion`. Legacy policy: a pack without `release` installs as version 1 with
+  a fixed name (or with the versioned name's code) only while the catalog announces no version; once the panel
+  reviews a pack by version it must carry `release`.
+- **ReeTalk state.** Persisted per `dialogueId` in `files/reetalk/.state/<id>.json` (`version`, `sha256`,
+  `highestSeenVersion`), written atomically. Installs from older builds (`reetalk/<id>-<sha>` only) are adopted
+  once (highest valid version). An older or already-installed version is refused (no rollback).
+- **Staging.** The new pack is downloaded, decrypted and validated in a private staging folder; the installed
+  version stays active (and playable offline) until the new folder is complete and the record switches. Songs
+  keep progress/bookmarks (keyed by `songId`); replaced ReeTalk folders are removed on the next install.
+
 ## Shared installation safeguards
 
 WorkManager persists requests; interrupted transfers restart from zero. A

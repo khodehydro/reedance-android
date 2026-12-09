@@ -1,5 +1,7 @@
 package com.hydro.reedance.ui
 
+import com.hydro.reedance.install.Update
+import com.hydro.reedance.install.reeTalkUpdate
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -68,9 +70,10 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                 // A URL alone is not a verified pack. Require its pinned size, hash and version.
                 ReeTalkScenario(id, titleFa, entry.s("titleEn").ifBlank { titleFa },
                     entry.s("level"), entry.s("coverUrl"), entry.s("downloadUrl").takeIf { it.isNotBlank() }?.let { url ->
-                        val version = entry.n("contentVersionCode")
-                        val bytes = entry.n("downloadBytes")
-                        val sha = entry.s("downloadSha256")
+                        // Panel catalog names (packageVersion/packageSizeBytes/packageSha256) or the bundled ones.
+                        val version = if(entry.has("packageVersion")) entry.n("packageVersion") else entry.n("contentVersionCode")
+                        val bytes = if(entry.has("packageSizeBytes")) entry.n("packageSizeBytes") else entry.n("downloadBytes")
+                        val sha = if(entry.has("packageSha256")) entry.s("packageSha256") else entry.s("downloadSha256")
                         if(version in 1..Int.MAX_VALUE.toLong() && bytes > 0 && sha.matches(Regex("[a-f0-9]{64}")))
                             ReeTalkPackSpec(id, topic.s("id"), language, url, bytes, sha, version.toInt()) else null
                     }, entry.s("access") == "paid", entry.s("downloadUrl").isNotBlank(), language,
@@ -160,8 +163,16 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                 // The reader keeps its tab and page while the comments are open.
                 if(showSections && section == 1 && commentThread != null) CommentsPane(commentThread, Modifier.weight(1f))
                 else sections.SaveableStateProvider("reader:${demo.id}") {
-                    DialogueReader(demo, paperIndex, dim, onPaperChange = { paperIndex = (paperIndex + 1) % DialoguePaper.entries.size },
-                        onDimChange = { dim = !dim })
+                    Column(Modifier.weight(1f)) {
+                        // A higher reviewed version in the catalog: the installed one stays readable until it is replaced.
+                        if(pack != null) ReeTalkUpdate(pack, installed, scenario?.premium == true || category?.premium == true, installer, openPremium) {
+                            installed = it
+                        }
+                        Box(Modifier.weight(1f)) {
+                            DialogueReader(demo, paperIndex, dim, onPaperChange = { paperIndex = (paperIndex + 1) % DialoguePaper.entries.size },
+                                onDimChange = { dim = !dim })
+                        }
+                    }
                 }
             } else if(checking) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -194,6 +205,36 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                                 PressTextButton({ showDemo = true }, Modifier.fillMaxWidth()) { Text(tr("دموهای محلی", "Local demos")) }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun ReeTalkUpdate(pack: ReeTalkPackSpec, installed: InstalledReeTalk?, premium: Boolean, installer: ReeTalkInstaller,
+    openPremium: () -> Unit, onInstalled: (InstalledReeTalk) -> Unit) {
+    val state = reeTalkUpdate(pack, installed)
+    if(state != Update.AVAILABLE && state != Update.CONFLICT) return
+    val scope = rememberCoroutineScope()
+    var job by remember(pack) { mutableStateOf<Job?>(null) }
+    var fraction by remember(pack) { mutableStateOf<Float?>(null) }
+    var failed by remember(pack) { mutableStateOf(false) }
+    Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+        PackUpdateCard(state, pack.version, job != null, fraction, failed, reetalk = true) {
+            if(premium && !PremiumEntitlement.active.value) openPremium() else if(job == null) {
+                failed = false; fraction = null
+                job = scope.launch {
+                    try {
+                        onInstalled(installer.install(pack, allowed = { !premium || PremiumEntitlement.active.value }) { step, bytes, total ->
+                            fraction = if(step == "download" && total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else null
+                        })
+                    } catch(cancelled: CancellationException) {
+                        throw cancelled
+                    } catch(ignored: Exception) {
+                        failed = true
+                    } finally {
+                        job = null
                     }
                 }
             }

@@ -12,6 +12,9 @@ import com.google.gson.JsonObject
  *   known before the download, so the version comes from `release.contentVersionCode` inside the authenticated
  *   pack (a pack from before Studio 1.0.28 without `release` counts as version 1).
  *
+ * The catalog may also announce `packageVersion`/`packageSha256` (panel catalog, [PackVersions]); then the
+ * downloaded bytes and the version inside must match them, which also covers a fixed name.
+ *
  * Either way the bytes are protected by AES-GCM (`enc-main`), schema + semantic validation, the catalog's
  * songId/language, and a version that never goes below one already installed or seen.
  * Pure rules, so they are unit-tested without Android; [PackInstaller.install] does the IO.
@@ -48,46 +51,55 @@ internal object DirectSongPack {
     }
 
     /**
-     * The pack's version: `release.contentVersionCode` when the lesson has it (it must then equal a versioned file
-     * name), else the file-name code, else 1 (a pre-1.0.28 pack).
+     * The pack's version. `release.contentVersionCode` when the lesson has it; it must equal a versioned file name
+     * and the catalog's `packageVersion` when those exist. Without `release` (a pack from before Studio 1.0.31):
+     * the versioned file name's code; with a fixed name, version 1 — but only while the catalog announces no
+     * version, because every pack the panel reviews by version must carry `release`.
      */
-    fun version(lesson: JsonObject, nameVersion: Int?): Int {
+    fun version(lesson: JsonObject, nameVersion: Int?, catalogVersion: Int? = null): Int {
         val release = lesson.get("release")?.takeIf { it.isJsonObject }?.asJsonObject
         val code = release?.get("contentVersionCode")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
-        if(code != null) {
+        val version = if(code != null) {
             require(code in 1..Int.MAX_VALUE.toLong()) { "Invalid release version" }
             require(nameVersion == null || code == nameVersion.toLong()) {
                 "نسخهٔ داخل بسته با نام فایل یکی نیست / Pack release version does not match the file name"
             }
-            return code.toInt()
+            code.toInt()
+        } else {
+            require(nameVersion != null || catalogVersion == null) {
+                "این بسته شمارهٔ نسخه (release) ندارد؛ با Studio 1.0.31 یا جدیدتر دوباره خروجی بگیرید / This pack has no release version; re-export with Studio 1.0.31 or later"
+            }
+            nameVersion ?: 1
         }
-        return nameVersion ?: 1
+        require(catalogVersion == null || version == catalogVersion) {
+            "نسخهٔ بسته ($version) با کاتالوگ ($catalogVersion) یکی نیست؛ فایل روی هاست با فایل ثبت‌شده در پنل فرق دارد / Pack version does not match the catalog"
+        }
+        return version
     }
 
-    /**
-     * Anti-rollback: higher than the installed version → install; the installed version again → "already
-     * installed"; lower than the installed version or than the highest version ever seen → refused.
-     * Checked before the download when the name carries the version, and always again (under the install lock)
-     * with the version inside the pack.
-     */
-    fun check(version: Int, installedVersion: Int?, seenVersion: Int?) {
-        if(installedVersion != null) {
-            require(version != installedVersion) {
-                "این نسخه از قبل نصب است؛ برای به‌روزرسانی، شمارهٔ نسخه را در استودیو بالا ببرید / This version is already installed; raise the version in Studio to update"
-            }
-            require(version > installedVersion) { "این بسته از نسخهٔ نصب‌شده قدیمی‌تر است / This pack is older than the installed version" }
+    /** What the catalog entry announces, cross-checked with a versioned file name. */
+    fun announced(source: JsonObject, name: PackName): PackVersions.Announced {
+        val announced = PackVersions.announced(source)
+        require(name.version == null || announced.version == null || name.version == announced.version) {
+            "نسخهٔ نام فایل با کاتالوگ یکی نیست / File name version does not match the catalog"
         }
-        if(seenVersion != null) {
-            require(version >= seenVersion) { "این بسته از نسخهٔ منتشرشده قدیمی‌تر است / This pack is older than a version already published" }
+        require(name.sha256 == null || announced.sha256 == null || name.sha256 == announced.sha256) {
+            "هش نام فایل با کاتالوگ یکی نیست / File name hash does not match the catalog"
         }
+        return PackVersions.Announced(name.version ?: announced.version, name.sha256 ?: announced.sha256)
     }
+
+    /** See [PackVersions.requireInstallable]. */
+    fun check(version: Int, installedVersion: Int?, seenVersion: Int?, sha256: String? = null, installedSha256: String? = null) =
+        PackVersions.requireInstallable(version, sha256, PackVersions.Installed(installedVersion, installedSha256), seenVersion)
 
     /** The internal payload [PackInstaller.decrypt] and activation expect (as for bundled packs). */
-    fun payload(song: String, language: String, version: Int?, sha256: String): JsonObject = JsonObject().apply {
+    fun payload(song: String, language: String, version: Int?, sha256: String, catalogVersion: Int? = null): JsonObject = JsonObject().apply {
         addProperty("manifestVersion", 1)
         addProperty("songId", song)
         addProperty("targetLanguage", language)
         version?.let { addProperty("contentVersionCode", it) } // Fixed names: set from the lesson after validation.
+        catalogVersion?.let { addProperty("catalogVersion", it) } // Internal: checked against release after validation.
         add("package", JsonObject().apply {
             addProperty("sha256", sha256)
             addProperty("encryptionKeyId", "enc-main")

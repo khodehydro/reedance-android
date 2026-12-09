@@ -150,7 +150,7 @@ class PackInstaller(private val context: Context) {
         // Studio 1.0.28+: a song published as a bare .rdpack (no latest.json). A signed manifest still wins.
         if(DirectSongPack.isDirect(source)) {
             val language = source.s("language"); require(language in TARGET_LANGUAGE_CODES)
-            return@withContext installDirect(song, source.s("packageUrl"), language, config.strings("allowedHosts").toSet(), progress)
+            return@withContext installDirect(song, source, language, config.strings("allowedHosts").toSet(), progress)
         }
         require(source.has("manifestUrl") || manifestAsset.isNotEmpty()) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
         require(manifestAsset.isEmpty() || manifestAsset == "packs/$song/latest.json") { "Invalid bundled manifest path" }
@@ -197,11 +197,18 @@ class PackInstaller(private val context: Context) {
      * then HTTPS from an allowed host (≤ 256 MiB), sha256 = name, GCM decryption, validation, activation. The version
      * is recorded in SeenManifest only after the pack is active, so an older pack can never replace it.
      */
-    private suspend fun installDirect(song: String, packageUrl: String, language: String, hosts: Set<String>,
+    private suspend fun installDirect(song: String, source: JsonObject, language: String, hosts: Set<String>,
         progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        val packageUrl = source.s("packageUrl")
         val name = DirectSongPack.parse(packageUrl)
-        // A versioned name is checked before anything is downloaded; a fixed name (NN.rdpack) after decryption.
-        name.version?.let { DirectSongPack.check(it, dao.installed(song)?.activeVersionCode, dao.seen(song)?.highestVersionCode) }
+        // Version/hash from a versioned name or the catalog (packageVersion/packageSha256) are checked before
+        // anything is downloaded; otherwise (fixed NN.rdpack, no catalog data) after decryption.
+        val announced = DirectSongPack.announced(source, name)
+        announced.version?.let { version ->
+            val installed = dao.installed(song)
+            DirectSongPack.check(version, installed?.activeVersionCode, dao.seen(song)?.highestVersionCode, announced.sha256,
+                installed?.let { PackVersions.installedSha256(it.activePath, it.signedPayloadSha256) })
+        }
         val stagingRoot = File(root, ".staging").apply { mkdirs() }
         stagingRoot.listFiles()?.forEach { it.deleteRecursively() }
         val stage = File(stagingRoot, java.util.UUID.randomUUID().toString()).apply { check(mkdirs()) }
@@ -213,7 +220,10 @@ class PackInstaller(private val context: Context) {
             require(root.usableSpace > pack.length() * 2 + 32L * 1024 * 1024) { "فضای خالی کافی نیست / Insufficient storage" }
             val sha256 = hash(pack)
             require(name.sha256 == null || sha256 == name.sha256) { "هش بسته با نام فایل یکی نیست / Package hash does not match the file name" }
-            val payload = DirectSongPack.payload(song, language, name.version, sha256)
+            require(announced.sha256 == null || sha256 == announced.sha256) {
+                "فایل روی هاست با فایل ثبت‌شده در کاتالوگ یکی نیست / The hosted file does not match the catalog (sha256)"
+            }
+            val payload = DirectSongPack.payload(song, language, name.version, sha256, PackVersions.announced(source).version)
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip")
             decrypt(pack, zip, payload)
@@ -282,7 +292,8 @@ class PackInstaller(private val context: Context) {
             val lesson = PackVerifier.strictJson(File(output, "lesson.json").readBytes(), 4 * 1024 * 1024)
             val schema = context.assets.open("lesson.schema.json").use { PackVerifier.strictJson(it.readBytes(), 131072) }
             // Direct packs: the version is the one inside the authenticated pack (release), else the file name's.
-            if(direct) payload.addProperty("contentVersionCode", DirectSongPack.version(lesson, payload.get("contentVersionCode")?.asInt))
+            if(direct) payload.addProperty("contentVersionCode",
+                DirectSongPack.version(lesson, payload.get("contentVersionCode")?.asInt, payload.get("catalogVersion")?.asInt))
             LessonValidation(schema).apply { validate(lesson); semantics(lesson); release(lesson, payload.n("contentVersionCode")) }
             val song = lesson.s("songId"); val language = lesson.s("targetLanguage")
             require(expectedSong == null || song == expectedSong) {
@@ -295,7 +306,9 @@ class PackInstaller(private val context: Context) {
             val bundled = manifest == null && !direct
             if(direct) {
                 // Checked again under the install lock with the version inside the pack: it only grows.
-                DirectSongPack.check(payload.n("contentVersionCode").toInt(), dao.installed(song)?.activeVersionCode, dao.seen(song)?.highestVersionCode)
+                val installed = dao.installed(song)
+                DirectSongPack.check(payload.n("contentVersionCode").toInt(), installed?.activeVersionCode, dao.seen(song)?.highestVersionCode,
+                    spec.s("sha256"), installed?.let { PackVersions.installedSha256(it.activePath, it.signedPayloadSha256) })
             } else if(manifest == null) {
                 require(dao.seen(song) == null) { "Unsigned test/bundled content cannot replace a signed publisher download" }
                 val old = dao.installed(song)

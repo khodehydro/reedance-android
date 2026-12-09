@@ -56,8 +56,8 @@ def check(name, url, size, sha256, cover):
     return f'{name}: pack {status}; {cover_status(cover) if cover else "no cover link"}', ok
 
 
-def check_song(name, url, language, cover):
-    """A pack-only song (install/DirectSongPack.kt)."""
+def check_song(name, url, language, cover, package_version=None, package_sha256=None):
+    """A pack-only song (install/DirectSongPack.kt); optional catalog packageVersion/packageSha256 must match."""
     import io
     import re
     import zipfile
@@ -71,6 +71,8 @@ def check_song(name, url, language, cover):
     problems = []
     if versioned and versioned.group(2) != sha:
         problems.append('sha256 does not match the file name')
+    if package_sha256 and package_sha256 != sha:
+        problems.append('sha256 does not match catalog packageSha256 (hosted file differs from the reviewed one)')
     if len(data) < 50 or data[:8] != b'RDPACK1\0':
         return f'{name}: NOT AN RDPACK ({len(data)} bytes)', False
     length = data[8]
@@ -91,6 +93,10 @@ def check_song(name, url, language, cover):
     version = (lesson.get('release') or {}).get('contentVersionCode') or (int(versioned.group(1)) if versioned else 1)
     if versioned and lesson.get('release') and lesson['release'].get('contentVersionCode') != int(versioned.group(1)):
         problems.append('release.contentVersionCode does not match the file name')
+    if package_version is not None and not (lesson.get('release') or {}).get('contentVersionCode') and not versioned:
+        problems.append('catalog announces packageVersion but the pack has no release (re-export with Studio 1.0.31+)')
+    if package_version is not None and version != package_version:
+        problems.append(f'version {version} does not match catalog packageVersion {package_version}')
     if lesson.get('songId') != name:
         problems.append(f'songId is {lesson.get("songId")!r}, catalog expects {name!r}')
     if lesson.get('targetLanguage') != language:
@@ -106,7 +112,8 @@ def main():
     for song, source in distribution['songs'].items():
         if source.get('manifestUrl') or source.get('manifestAsset') or not source.get('packageUrl'):
             continue
-        results.append(check_song(song, source['packageUrl'], source.get('language'), catalog.get(song, {}).get('coverUrl')))
+        results.append(check_song(song, source['packageUrl'], source.get('language'), catalog.get(song, {}).get('coverUrl'),
+                                      source.get('packageVersion'), source.get('packageSha256')))
     reetalk = json.loads((ASSETS / 'reetalk_catalog.json').read_text(encoding='utf-8'))
     for dialogue, entry in reetalk['scenarioMetadata'].items():
         if entry.get('downloadUrl'):

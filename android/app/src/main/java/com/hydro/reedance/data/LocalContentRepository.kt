@@ -48,6 +48,11 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
             if(source.has("manifestUrl") || bundledManifestReady || com.hydro.reedance.install.DirectSongPack.isDirect(source)) {
                 song.addProperty("remotePackReady", true)
             }
+            // The reviewed pack's version/hash (panel catalog `packageVersion`/`packageSha256`), only when well-formed:
+            // they drive the update button (PackVersions) and the installer checks the download against them.
+            val announced = com.hydro.reedance.install.PackVersions.announced(source)
+            announced.version?.let { song.addProperty("packageVersion", it) }
+            announced.sha256?.let { song.addProperty("packageSha256", it) }
             if(actualId.isNotEmpty()) song.addProperty("id", actualId)
         }
         val replacedPreviewIds = mutableSetOf<String>()
@@ -64,6 +69,9 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
                     if(!has("access")) addProperty("access", "free")
                     addProperty("bundled", row.state == "BUNDLED")
                     addProperty("directTest", row.state == "DIRECT_TEST")
+                    // What is on the device, for the update button (never inferred from the catalog).
+                    addProperty("installedVersion", row.activeVersionCode)
+                    com.hydro.reedance.install.PackVersions.installedSha256(row.activePath, row.signedPayloadSha256)?.let { addProperty("installedSha256", it) }
                 }
             }
         }

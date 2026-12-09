@@ -320,11 +320,11 @@ class AssetTests(unittest.TestCase):
                 self.assertRegex(entry['coverUrl'], '^' + re.escape(base) + r'[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)$')
                 self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack'}, distribution['songs'][song])
         direct = (ASSETS / 'main/java/com/hydro/reedance/install/DirectSongPack.kt').read_text()
-        for token in ['private val fixed = Regex("^[a-z0-9][a-z0-9_-]{0,63}\\\\.rdpack$")', 'fun version(lesson: JsonObject, nameVersion: Int?): Int',
-                      'return nameVersion ?: 1']:
+        for token in ['private val fixed = Regex("^[a-z0-9][a-z0-9_-]{0,63}\\\\.rdpack$")', 'fun version(lesson: JsonObject, nameVersion: Int?, catalogVersion: Int? = null): Int',
+                      'nameVersion ?: 1']:
             self.assertIn(token, direct)
         installer = (ASSETS / 'main/java/com/hydro/reedance/install/PackInstaller.kt').read_text()
-        self.assertIn('if(direct) payload.addProperty("contentVersionCode", DirectSongPack.version(lesson, payload.get("contentVersionCode")?.asInt))', installer)
+        self.assertIn('DirectSongPack.version(lesson, payload.get("contentVersionCode")?.asInt, payload.get("catalogVersion")?.asInt))', installer)
         self.assertIn('require(name.sha256 == null || sha256 == name.sha256)', installer)
         # Every download/validation failure explains itself (no bare "Failed requirement.").
         for token in ['Download is larger than expected', 'Host not allowed', 'Pack songId does not match the catalog',
@@ -942,7 +942,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('require((if(reeTalk) count in 2..3 else count in 2..4) && input.u16() == count)', zip_rules)
         self.assertNotIn('count == 3', zip_rules)
         installer = (install / 'ReeTalkInstaller.kt').read_text()
-        for token in ['internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?)',
+        for token in ['internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?, val sha256: String? = null)',
                       'val cover = if(media.has("cover"))',
                       'require(dir.list()?.toSet() == setOf("dialogue.json", audio.name) + listOfNotNull(cover?.name))',
                       'installed.cover?.let { "cover" to it }', 'installed.cover?.let { cover ->',
@@ -952,6 +952,42 @@ class AssetTests(unittest.TestCase):
         self.assertIn('artworkPath = cover?.path, artworkUrl = coverUrl', (ui / 'DialogueLearning.kt').read_text())
         self.assertIn('installed?.toReader(scenario?.coverUrl.orEmpty())', (ui / 'ReeTalkCatalog.kt').read_text())
         self.assertIn('ReeTalkCatalogCover(demo.artworkUrl, modifier, fallback = demo.artwork)', (ui / 'DialogueReader.kt').read_text())
+
+    def test_package_versions_follow_the_handoff(self):
+        # reedance-site-doc docs/package-version-handoff.md: installed version tracked, Update only for a higher
+        # catalog packageVersion, sha/version checked, no rollback, old install kept until the new one is active.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        versions = (java / 'install/PackVersions.kt').read_text()
+        for token in ['announced.version == null -> Update.UNKNOWN', 'announced.version > installed.version -> Update.AVAILABLE',
+                      'announced.version < installed.version -> Update.UP_TO_DATE', '-> Update.CONFLICT',
+                      'require(version > current)', 'require(version >= highestSeen)', 'Regex("[a-f0-9]{64}")']:
+            self.assertIn(token, versions)
+        direct = (java / 'install/DirectSongPack.kt').read_text()
+        self.assertIn('require(nameVersion != null || catalogVersion == null)', direct)
+        self.assertIn('require(catalogVersion == null || version == catalogVersion)', direct)
+        installer = (java / 'install/PackInstaller.kt').read_text()
+        self.assertIn('require(announced.sha256 == null || sha256 == announced.sha256)', installer)
+        self.assertIn('val announced = DirectSongPack.announced(source, name)', installer)
+        repository = (java / 'data/LocalContentRepository.kt').read_text()
+        for token in ['song.addProperty("packageVersion", it)', 'song.addProperty("packageSha256", it)', 'addProperty("installedVersion", row.activeVersionCode)']:
+            self.assertIn(token, repository)
+        reetalk = (java / 'install/ReeTalkInstaller.kt').read_text()
+        for token in ['File(root, ".state")', 'PackVersions.requireInstallable(spec.version, spec.sha256, installedNow, record?.highestSeen)',
+                      'saveRecord(spec.id, ReeTalkInstallRecord(spec.version, spec.sha256, maxOf(spec.version, record?.highestSeen ?: 0)))',
+                      'private fun adoptLegacy(spec: ReeTalkPackSpec)', 'check(temp.renameTo(File(stateRoot, "$id.json")))']:
+            self.assertIn(token, reetalk)
+        # The new folder is complete before the record switches; the old folder is removed only once replaced.
+        self.assertLess(reetalk.index('check(output.renameTo(active))'), reetalk.index('saveRecord(spec.id, ReeTalkInstallRecord(spec.version'))
+        self.assertLess(reetalk.index('PackVersions.requireInstallable('), reetalk.index('transport.download('))
+        ui = java / 'ui'
+        update = (ui / 'PackUpdate.kt').read_text()
+        self.assertIn('if(state != Update.AVAILABLE && state != Update.CONFLICT) return', update)
+        song = (ui / 'Song.kt').read_text()
+        self.assertIn('val update = songUpdate(song)', song)
+        self.assertIn('model.installPackage(songId)', song)
+        catalog = (ui / 'ReeTalkCatalog.kt').read_text()
+        self.assertIn('ReeTalkUpdate(pack, installed,', catalog)
+        self.assertIn('if(entry.has("packageVersion")) entry.n("packageVersion") else entry.n("contentVersionCode")', catalog)
 
     def test_reetalk_catalog_category_ids_match_content_repo(self):
         # Pinned from reetalk-docs (categoryIdSourceRevision); the installer requires dialogue.json categoryId == topics[].id.

@@ -12,11 +12,40 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import kotlin.math.abs
 
-/** Direct-link profile: authority is the size/hash pinned in the APK, not a publisher manifest. */
+/**
+ * Direct-link profile, no manifest: authority is the trusted catalog's size/hash/version (`packageSizeBytes`,
+ * `packageSha256`, `packageVersion`; bundled `reetalk_catalog.json` today), checked against the pack's own
+ * `dialogue.json` (`dialogueId`, `categoryId`, `targetLanguage`, `contentVersionCode`).
+ */
 internal data class ReeTalkPackSpec(val id: String, val categoryId: String, val language: String,
     val url: String, val bytes: Long, val sha256: String, val version: Int)
-/** [cover] is null for packs exported without one (Studio 1.0.24+); the UI then shows the catalog coverUrl. */
-internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?)
+/**
+ * [cover] is null for packs exported without one (Studio 1.0.24+); the UI then shows the catalog coverUrl.
+ * [sha256] is the installed pack's hash when known (the version is `dialogue.contentVersionCode`).
+ */
+internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?, val sha256: String? = null) {
+    val version: Int get() = dialogue.get("contentVersionCode")?.asInt ?: 0
+}
+
+/**
+ * What is installed for one dialogue id, persisted separately from the files (`reetalk/.state/<id>.json`):
+ * the active [version]/[sha256] (folder `<id>-<sha256>`) and the [highestSeen] version, so an older pack is
+ * never installed again (no rollback), even if the catalog lists it.
+ */
+internal data class ReeTalkInstallRecord(val version: Int, val sha256: String, val highestSeen: Int) {
+    init { require(version in 1..Int.MAX_VALUE && highestSeen >= version && sha256.matches(PackVersions.SHA256)) }
+    fun toJson() = JsonObject().apply {
+        addProperty("version", version); addProperty("sha256", sha256); addProperty("highestSeenVersion", highestSeen)
+    }
+    companion object {
+        fun parse(json: JsonObject) = ReeTalkInstallRecord(json.n("version").toInt(), json.s("sha256"), json.n("highestSeenVersion").toInt())
+    }
+}
+
+/** Update state of [spec] (the catalog's pack) against what is installed. */
+internal fun reeTalkUpdate(spec: ReeTalkPackSpec, installed: InstalledReeTalk?): Update =
+    PackVersions.state(PackVersions.Announced(spec.version, spec.sha256),
+        PackVersions.Installed(installed?.version?.takeIf { it > 0 }, installed?.sha256))
 
 /**
  * The media files a ReeTalk folder must hold, exactly: dialogue.json, the audio, and the cover only when
@@ -38,21 +67,89 @@ internal class ReeTalkInstaller(context: Context) {
     private val root = File(app.filesDir, "reetalk")
     private val transport by lazy { PackInstaller(app) }
 
-    suspend fun installed(spec: ReeTalkPackSpec): InstalledReeTalk? = withContext(Dispatchers.IO) {
-        val active = path(spec)
-        if(!active.isDirectory) null else readContent(active, spec)
+    private val stateRoot = File(root, ".state")
+
+    /**
+     * The installed version of [spec]'s dialogue — the catalog's or an older/newer one (kept and usable offline
+     * until an update succeeds). Compare with [reeTalkUpdate].
+     */
+    suspend fun installed(spec: ReeTalkPackSpec): InstalledReeTalk? = withContext(Dispatchers.IO) { activeLocked(spec) }
+
+    /**
+     * Active content from the record; installs from before the record existed are adopted once. Reads without
+     * the install lock (a long download must not block opening other dialogues): the record changes atomically
+     * and only after the new folder is complete.
+     */
+    private fun activeLocked(spec: ReeTalkPackSpec): InstalledReeTalk? {
+        path(spec)
+        val record = record(spec.id) ?: return adoptLegacy(spec)
+        val dir = File(root, "${spec.id}-${record.sha256}")
+        if(!dir.isDirectory) return null
+        return readContent(dir, spec.copy(version = record.version, sha256 = record.sha256)).copy(sha256 = record.sha256)
+    }
+
+    /** Older builds kept only folders `<id>-<sha>`: the valid one with the highest version becomes the record. */
+    private fun adoptLegacy(spec: ReeTalkPackSpec): InstalledReeTalk? {
+        val pattern = Regex(Regex.escape(spec.id) + "-([a-f0-9]{64})")
+        val best = root.listFiles()?.mapNotNull { dir ->
+            val sha = pattern.matchEntire(dir.name)?.groupValues?.get(1) ?: return@mapNotNull null
+            if(!dir.isDirectory) return@mapNotNull null
+            try {
+                val json = File(dir, "dialogue.json").takeIf { it.isFile && it.length() in 1..(4L * 1024 * 1024) } ?: return@mapNotNull null
+                val version = PackVersions.announced(PackVerifier.strictJson(json.readBytes(), 4 * 1024 * 1024), "contentVersionCode").version
+                    ?: return@mapNotNull null
+                readContent(dir, spec.copy(version = version, sha256 = sha)).copy(sha256 = sha)
+            } catch(_: Exception) { null }
+        }?.maxByOrNull { it.version } ?: return null
+        saveRecord(spec.id, ReeTalkInstallRecord(best.version, best.sha256!!, best.version))
+        return best
+    }
+
+    private fun record(id: String): ReeTalkInstallRecord? {
+        val file = File(stateRoot, "$id.json")
+        if(!file.isFile) return null
+        return try { ReeTalkInstallRecord.parse(PackVerifier.strictJson(file.readBytes(), 4096)) } catch(_: Exception) { null }
+    }
+
+    /** Atomic: a temp file renamed over the record, so an interruption leaves the old or the new record. */
+    private fun saveRecord(id: String, record: ReeTalkInstallRecord) {
+        check(stateRoot.isDirectory || stateRoot.mkdirs())
+        val temp = File(stateRoot, ".$id.${java.util.UUID.randomUUID()}.tmp")
+        try {
+            java.io.FileOutputStream(temp).use { out -> out.write(record.toJson().toString().toByteArray()); out.fd.sync() }
+            check(temp.renameTo(File(stateRoot, "$id.json"))) { "Could not save the dialogue version" }
+        } finally { temp.delete() }
+    }
+
+    /** Folders of replaced versions (an id with a record, a different sha) are removed under the lock. */
+    private fun removeReplaced() {
+        root.listFiles()?.forEach { dir ->
+            val match = FOLDER.matchEntire(dir.name) ?: return@forEach
+            val record = record(match.groupValues[1]) ?: return@forEach
+            if(record.sha256 != match.groupValues[2]) dir.deleteRecursively()
+        }
     }
 
     suspend fun install(spec: ReeTalkPackSpec, allowed: () -> Boolean,
         progress: suspend (String, Long, Long) -> Unit): InstalledReeTalk = lock.withLock { withContext(Dispatchers.IO) {
         check(allowed()) { "Premium required" }
         val active = path(spec)
-        if(active.isDirectory) {
-            val cached = try { readContent(active, spec) } catch(_: Exception) { null }
-            if(cached != null) return@withContext cached
-            check(active.deleteRecursively()) { "Could not repair the incomplete installation" }
-        }
         check(root.isDirectory || root.mkdirs())
+        val current = try { activeLocked(spec) } catch(_: Exception) { null }
+        val record = record(spec.id)
+        if(current != null && current.sha256 == spec.sha256 && current.version == spec.version) return@withContext current
+        // Same version with other bytes, an older pack, or one below the highest ever installed: refused, the
+        // installed version stays.
+        // A damaged folder of exactly this pack may be downloaded again (repair).
+        val repair = current == null && record != null && record.version == spec.version && record.sha256 == spec.sha256
+        val installedNow = when {
+            current != null -> PackVersions.Installed(current.version, current.sha256)
+            record != null && !repair -> PackVersions.Installed(record.version, record.sha256)
+            else -> PackVersions.Installed(null, null)
+        }
+        PackVersions.requireInstallable(spec.version, spec.sha256, installedNow, record?.highestSeen)
+        removeReplaced()
+        if(active.exists()) check(active.deleteRecursively()) { "Could not repair the incomplete installation" }
         require(root.usableSpace > spec.bytes * 3 + 32L * 1024 * 1024)
         // Any abandoned staging directory is private and can be removed under the installer lock.
         root.listFiles()?.filter { it.name.startsWith(".stage-") }?.forEach { it.deleteRecursively() }
@@ -76,8 +173,14 @@ internal class ReeTalkInstaller(context: Context) {
             verifyMedia(result)
             currentCoroutineContext().ensureActive()
             check(allowed()) { "Premium required" }
-            check(output.renameTo(active)) { "Could not activate dialogue" }
-            InstalledReeTalk(result.dialogue, File(active, result.audio.name), result.cover?.let { File(active, it.name) })
+            withContext(NonCancellable) {
+                check(output.renameTo(active)) { "Could not activate dialogue" }
+                // The record switches only now; until then the previous version stays the active one.
+                try {
+                    saveRecord(spec.id, ReeTalkInstallRecord(spec.version, spec.sha256, maxOf(spec.version, record?.highestSeen ?: 0)))
+                } catch(e: Exception) { active.deleteRecursively(); throw e }
+            }
+            InstalledReeTalk(result.dialogue, File(active, result.audio.name), result.cover?.let { File(active, it.name) }, spec.sha256)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
 
@@ -129,6 +232,7 @@ internal class ReeTalkInstaller(context: Context) {
 
     companion object {
         private val lock = Mutex()
+        private val FOLDER = Regex("([a-z]{2}-t[0-9]{2}-s[0-9]{2})-([a-f0-9]{64})")
     }
 }
 
