@@ -225,7 +225,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             val foreign = data.isForeignLyric(line)
                             val active by remember(activeLineId, lineId) { derivedStateOf { activeLineId.value == lineId } }
                             LyricLine(line, mode, active, songLanguage = lesson?.s("targetLanguage").orEmpty(), single = singleLyric, playing = playing && active && activePlayback?.songId == songId,
-                                highlighted = if(foreign) emptySet() else highlightedLexemes,
+                                highlighted = highlightedLexemes, // LyricLine never bolds a foreign line (isBoldLyricToken).
                                 onPlay = {
                                     if(playing && active && activePlayback?.songId == songId) model.pause()
                                     else model.playFromLine(songId, line.n("startMs"))

@@ -53,3 +53,14 @@ internal fun JsonObject.lessonHighlights(): LessonHighlights? {
 
 /** The reason in the interface language, or the other language when only one was written. */
 internal fun HighlightItem.reason(fa: Boolean): String = if(fa) reasonFa.ifBlank { reasonEn } else reasonEn.ifBlank { reasonFa }
+
+/**
+ * Studio 1.0.29 lyric rule: a token is drawn bold ⇔ it has a `lexemeId`, that id is in `highlights.vocabulary`
+ * ([highlighted], e.g. [LessonHighlights.lexemeIds]) and its line is in the song's language. Every repeat and
+ * inflected form with the same id is bold; the text (`surface`) is never compared.
+ */
+internal fun isBoldLyricToken(token: JsonObject, highlighted: Set<String>, foreign: Boolean): Boolean {
+    if(foreign || highlighted.isEmpty()) return false
+    val id = token.s("lexemeId")
+    return id.isNotEmpty() && id in highlighted
+}

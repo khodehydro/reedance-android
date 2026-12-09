@@ -99,4 +99,32 @@ class LessonHighlightsTest {
         assertTrue(HighlightItem("idioms", "i", JsonObject(), "", "", sourceIndex = 1).unlocked(preview))
         assertTrue(withHighlights(all).lessonHighlights()!!.vocabulary.all { it.unlocked(preview) })
     }
+
+    // Studio 1.0.29: key words are bold in the lyrics, matched by lexemeId only, never on a foreign line.
+    private fun token(surface: String, id: String? = null) = JsonObject().apply {
+        addProperty("surface", surface); id?.let { addProperty("lexemeId", it) }
+    }
+
+    @Test fun lyricTokensAreBoldOnlyByLexemeIdOnSongLanguageLines() {
+        val key = setOf("en:remember")
+        assertTrue(isBoldLyricToken(token("remember", "en:remember"), key, foreign = false))
+        assertTrue(isBoldLyricToken(token("remembered", "en:remember"), key, foreign = false)) // any form, every repeat
+        assertFalse(isBoldLyricToken(token("remember", "en:remember"), key, foreign = true))
+        assertFalse(isBoldLyricToken(token("remember"), key, foreign = false)) // same text, no id: never guessed
+        assertFalse(isBoldLyricToken(token("night", "en:night"), key, foreign = false))
+        assertFalse(isBoldLyricToken(token("remember", "en:remember"), emptySet(), foreign = false))
+    }
+
+    @Test fun goldenStudioSampleBoldsKeepAndStepInTheLyrics() {
+        val sample = JsonParser.parseString(javaClass.getResourceAsStream("/android-0.1.7-sample.lesson.json")!!
+            .readBytes().decodeToString()).asJsonObject
+        val highlighted = sample.lessonHighlights()!!.lexemeIds
+        assertEquals(setOf("en:keep", "en:step"), highlighted)
+        val bold = sample.a("lyrics").flatMap { line ->
+            line.a("tokens").filter { isBoldLyricToken(it, highlighted, sample.isForeignLyric(line)) }.map { it.s("surface") }
+        }
+        assertEquals(listOf("step.", "keep"), bold)
+        // A lesson without highlights has no bold words.
+        assertNull(golden.lessonHighlights())
+    }
 }

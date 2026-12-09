@@ -7,8 +7,11 @@ import com.hydro.reedance.data.tr
 import java.text.BreakIterator
 import java.util.Locale
 
-internal data class StoryGloss(val text: String, val meaningFa: String, val meaningEn: String) {
+internal data class StoryGloss(val text: String, val meaningFa: String, val meaningEn: String,
+    val lexemeId: String? = null) {
     fun meaning(fa: Boolean) = if(fa) meaningFa.ifBlank { meaningEn } else meaningEn.ifBlank { meaningFa }
+    /** Borrowed from the song lyrics (Studio 1.0.30 `words[].lexemeId`): drawn bold. */
+    val fromSong: Boolean get() = lexemeId != null
 }
 internal data class StoryLine(val text: String, val meaningFa: String = "", val meaningEn: String = "", val words: List<StoryGloss> = emptyList(),
     val startMs: Int? = null, val endMs: Int? = null) {
@@ -52,7 +55,8 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
                 page.isJsonPrimitive && page.asJsonPrimitive.isString -> storyProse(page.asString, locale)
                 page.isJsonObject -> page.asJsonObject.a("lines").map { line ->
                     StoryLine(line.s("text"), line.tr("meaning", true), line.tr("meaning", false),
-                        line.a("words").map { StoryGloss(it.s("text"), it.tr("meaning", true), it.tr("meaning", false)) },
+                        line.a("words").map { StoryGloss(it.s("text"), it.tr("meaning", true), it.tr("meaning", false),
+                            it.s("lexemeId").ifBlank { null }) },
                         line.storyTime("startMs"), line.storyTime("endMs"))
                 }
                 else -> emptyList()
@@ -60,6 +64,26 @@ internal fun lessonStory(lesson: JsonObject?, songId: String): LessonStory? {
         }.orEmpty().ifEmpty { listOf(storyProse(story?.s("text").orEmpty(), locale)).filter { it.isNotEmpty() } }
     return if(title.isNotBlank() && pages.isNotEmpty() && locale.isNotBlank()) LessonStory(title, locale, pages)
     else null
+}
+
+/**
+ * Character ranges of `line.text` to draw bold (song words, Studio 1.0.30). Walks `words` in order, exactly like
+ * the studio's `storySegments`: each `text` is searched from the end of the previous match, case-sensitive first,
+ * then ignoring case. A word that cannot be found is skipped and does not move the cursor; a found word without
+ * `lexemeId` still moves it, so repeats resolve correctly. The text itself is never altered.
+ */
+internal fun storyBoldRanges(line: StoryLine): List<IntRange> {
+    val ranges = mutableListOf<IntRange>()
+    var cursor = 0
+    for(word in line.words) {
+        if(word.text.isEmpty()) continue
+        var at = line.text.indexOf(word.text, cursor)
+        if(at < 0) at = line.text.indexOf(word.text, cursor, ignoreCase = true)
+        if(at < 0) continue
+        if(word.fromSong) ranges += at until at + word.text.length
+        cursor = at + word.text.length
+    }
+    return ranges
 }
 
 private fun JsonObject.storyTime(key: String): Int? = get(key)

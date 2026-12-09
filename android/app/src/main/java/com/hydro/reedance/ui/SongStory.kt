@@ -27,10 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -409,6 +413,7 @@ internal fun storyPageStarts(heights: List<Int>, availableHeight: Int, spacing: 
     val lineHeight = listOf(26, 32, 39)[size].sp
     val glossSize = listOf(13, 15, 18)[size].sp
     val playLabel = tr("پخش از این سطر", "Play from this line")
+    val songWordLabel = tr("واژهٔ آهنگ", "Song word")
     lines.forEachIndexed { index, line ->
         val target = accent.copy(alpha = if(index == activeIndex) .18f else 0f)
         val highlight = if(reduced) target else animateColorAsState(target, tween(180), label = "Narration line").value
@@ -423,8 +428,11 @@ internal fun storyPageStarts(heights: List<Int>, availableHeight: Int, spacing: 
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                         verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         line.words.forEach { word ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(word.text, fontFamily = FontFamily.Serif, fontSize = font, textAlign = TextAlign.Center)
+                            // Studio 1.0.30: a word borrowed from the song is bold; its meaning below is not.
+                            Column(if(word.fromSong) Modifier.semantics { stateDescription = songWordLabel } else Modifier,
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(word.text, fontFamily = FontFamily.Serif, fontSize = font, textAlign = TextAlign.Center,
+                                    fontWeight = if(word.fromSong) FontWeight.Bold else null)
                                 if(word.meaning(fa).isNotBlank()) Text(word.meaning(fa), fontSize = glossSize,
                                     color = ink.copy(alpha = .77f), textAlign = TextAlign.Center)
                             }
@@ -432,7 +440,15 @@ internal fun storyPageStarts(heights: List<Int>, availableHeight: Int, spacing: 
                     }
                 }
             } else {
-                Text(line.text, fontFamily = FontFamily.Serif, fontSize = font, lineHeight = lineHeight, textAlign = TextAlign.Center)
+                // Song words bold inside the full line (same walk as the studio). Measured by StoryViewport through this
+                // same composable, so pagination accounts for the wider bold glyphs.
+                val styled = remember(line) {
+                    buildAnnotatedString {
+                        append(line.text)
+                        storyBoldRanges(line).forEach { addStyle(SpanStyle(fontWeight = FontWeight.Bold), it.first, it.last + 1) }
+                    }
+                }
+                Text(styled, fontFamily = FontFamily.Serif, fontSize = font, lineHeight = lineHeight, textAlign = TextAlign.Center)
                 if(mode == 1 && line.meaning(fa).isNotBlank()) Text(line.meaning(fa), fontSize = glossSize,
                     color = ink.copy(alpha = .77f), textAlign = TextAlign.Center)
             }
