@@ -218,6 +218,12 @@ import com.hydro.reedance.domain.PremiumEntitlement
     val onMainTab = page in mainTabRoutes
     val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }
     var lastShellPage by remember { mutableStateOf(page) }
+    // RTL-correct hand-off with the scrollers inside the tabs (PagerHandoff.kt).
+    val mainHandoff = rememberPagerHandoff(mainPager)
+    // All three tabs stay composed once the app is idle, so no tab is built in the middle of a swipe
+    // (with one neighbour only, Study was composed while the finger moved from Home to Explore).
+    var mainBeyond by remember { mutableIntStateOf(1) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(1_200); mainBeyond = mainTabRoutes.size - 1 }
     LaunchedEffect(page) {
         val index = mainTabRoutes.indexOf(page)
         val slide = lastShellPage in mainTabRoutes
@@ -234,8 +240,9 @@ import com.hydro.reedance.domain.PremiumEntitlement
         }
     }
     // Entering Explore from Home shows Songs; from Study, Artists (its edge segments meet the neighbours).
+    // Set only once a neighbour has settled: during a drag Explore is on screen and must not jump.
     LaunchedEffect(mainPager) {
-        snapshotFlow { mainPager.currentPage }.collect { index ->
+        snapshotFlow { mainPager.settledPage }.collect { index ->
             val segment = when(mainTabRoutes[index]) { "home" -> 0; StudyHubRoute -> 1; else -> null }
             if(segment != null && explorePager.currentPage != segment) explorePager.requestScrollToPage(segment)
         }
@@ -291,7 +298,8 @@ import com.hydro.reedance.domain.PremiumEntitlement
             CompositionLocalProvider(LocalOverlayBottomInset provides padding.calculateBottomPadding()) {
                 if(mountedPages.any { it in mainTabRoutes }) Box(Modifier.visiblePageLayout(onMainTab)) {
                     HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail,
-                        beyondViewportPageCount = 1, key = { mainTabRoutes[it] }) { index ->
+                        beyondViewportPageCount = mainBeyond, key = { mainTabRoutes[it] },
+                        pageNestedScrollConnection = mainHandoff) { index ->
                         val route = mainTabRoutes[index]
                         pageStates.SaveableStateProvider(route) {
                             CompositionLocalProvider(LocalPageActive provides (page == route)) {

@@ -973,6 +973,21 @@ class AssetTests(unittest.TestCase):
         catalog = (ui / 'Catalog.kt').read_text()
         self.assertNotIn('userScrollEnabled = false', catalog)  # Songs ⇄ Artists scroll first (nested)
 
+    def test_pagers_hand_off_smoothly_in_rtl(self):
+        # Main tabs and song sections use the RTL-correct hand-off with their inner scrollers (no sticking or
+        # reversed movement in Persian) and keep all tabs composed so nothing is built mid-swipe.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        handoff = (ui / 'PagerHandoff.kt').read_text()
+        for token in ['internal fun toScroll(x: Float) = if(rtl) x else -x', 'override suspend fun onPreFling(available: Velocity): Velocity',
+                      'internal fun pagerHandoffDelta(fraction: Float, space: Float, scrollDelta: Float): Float',
+                      'internal fun pagerHandoffTarget(']:
+            self.assertIn(token, handoff)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('pageNestedScrollConnection = mainHandoff', app)
+        self.assertIn('beyondViewportPageCount = mainBeyond', app)
+        self.assertNotIn('snapshotFlow { mainPager.currentPage }', app)  # Explore never jumps while on screen
+        self.assertIn('pageNestedScrollConnection = rememberPagerHandoff(sectionPager)', (ui / 'Song.kt').read_text())
+
     def test_lyric_line_reply_quotes_the_line_in_the_comment(self):
         # List-mode lyrics: the bubble on a line opens the discussion with that line quoted ("> line" + comment).
         java = ASSETS / 'main/java/com/hydro/reedance'

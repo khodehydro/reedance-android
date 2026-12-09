@@ -356,7 +356,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
             }
         }
         if(commentsOn) HorizontalPager(sectionPager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1,
-            key = { it }) { page ->
+            key = { it }, pageNestedScrollConnection = rememberPagerHandoff(sectionPager)) { page ->
             if(page == 0) playbackPage(Modifier.fillMaxSize())
             else {
                 CommentsPane(commentThread, Modifier.fillMaxSize(), lineQuote = replyLine, onLineQuote = { replyLine = it },
