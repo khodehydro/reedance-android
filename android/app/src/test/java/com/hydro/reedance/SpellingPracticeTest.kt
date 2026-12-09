@@ -10,16 +10,23 @@ import org.junit.Test
 import kotlin.random.Random
 
 class SpellingPracticeTest {
-    @Test fun theWholeWordIsWrittenFromItsMeaning() {
-        assertEquals(listOf(0, 1, 2, 3, 4), spellingBlanks("smart")) // nothing of the word is shown
-        assertEquals(listOf(0, 1, 2, 3, 5, 6), spellingBlanks("give up")) // the space is never a blank
-        assertTrue(spellingClean(blanks = 8, wrongTries = 2, revealed = 0))
-        assertFalse(spellingClean(blanks = 8, wrongTries = 3, revealed = 0))
+    @Test fun someLettersAreBlankNeverNoneAndNeverAll() {
+        repeat(50) { seed ->
+            val blanks = spellingBlanks("smart", seed)
+            assertEquals(2, blanks.size) // 35% of 5 letters: s m _ _ t
+            assertFalse(0 in blanks) // the first letter stays as a clue
+            assertEquals(blanks.sorted(), blanks)
+        }
+        assertEquals(1, spellingBlanks("go", 1).size)
+        assertEquals(3, spellingBlanks("smart", 1, level = 3).size) // known words get more blanks, never all
+        assertFalse(4 in spellingBlanks("give up", 3, level = 3)) // the space is never a blank
+        assertTrue(spellingClean(blanks = 2, wrongTries = 1, revealed = 0))
+        assertFalse(spellingClean(blanks = 2, wrongTries = 2, revealed = 0))
         assertFalse(spellingClean(blanks = 8, wrongTries = 0, revealed = 1))
     }
 
     @Test fun onlyLatinLettersAreHidden() {
-        assertEquals(listOf(1, 2, 3, 4), spellingBlanks("çocuk"))
+        repeat(20) { assertFalse(0 in spellingBlanks("çocuk", it)) }
         assertNull(spellingText("привет")) // Cyrillic is not supported yet
         assertNull(spellingText("a"))
         assertNull(spellingText("rock'n'roll!"))
@@ -29,6 +36,7 @@ class SpellingPracticeTest {
     @Test fun statsRoundTripAndLevel() {
         val stats = SpellingStats().after(true, 5).after(true, 6).after(false, 7)
         assertEquals(SpellingStats(2, 1, 7), SpellingStats.decode(stats.encode()))
+        assertEquals(2, stats.level)
         assertEquals(SpellingStats(), SpellingStats.decode("garbage"))
     }
 

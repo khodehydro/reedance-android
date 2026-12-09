@@ -52,6 +52,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 /** «املانویس» — spelling with the songs' key words, written by hand on a whiteboard (see SpellingPractice.kt). */
 internal const val SpellingRoute = "spelling"
@@ -112,7 +113,9 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
                 val words = model.spellingWords(language)
                 val stats = prefs.stats(language)
                 withContext(Dispatchers.Default) { LetterRecognizer.warmUp() }
-                cards = pickSpellingRound(words, stats).map { word -> SpellingCard(word, spellingBlanks(word.word)) }
+                cards = pickSpellingRound(words, stats).map { word ->
+                    SpellingCard(word, spellingBlanks(word.word, Random.nextInt(), stats[word.key]?.level ?: 0))
+                }
             } catch(cancelled: CancellationException) { throw cancelled }
             catch(_: Exception) { failed = true }
         }
@@ -122,8 +125,8 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
         failed || current?.isEmpty() == true -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Heading(studySectionTitle(SpellingRoute), if(failed) tr("بارگیری واژه‌ها ممکن نبود.", "Could not load the words.") else
-                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شوند: معنی فارسی را می‌بینی، واژه را به یاد می‌آوری و حرف‌به‌حرف با دست روی تخته می‌نویسی. یک آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شوند.",
-                    "Practise the songs’ key words: see the Persian meaning, recall the word and write it letter by letter on the board. Download a song with key words (new format) in your current language. Latin-alphabet languages are supported for now."))
+                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شوند: معنی فارسی و واژه با چند حرف جاافتاده را می‌بینی و حرف‌های جاافتاده را با دست روی تخته می‌نویسی. یک آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شوند.",
+                    "Practise the songs’ key words: see the Persian meaning and the word with some letters missing, and write the missing letters by hand on the board. Download a song with key words (new format) in your current language. Latin-alphabet languages are supported for now."))
             if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
             else Action(tr("کشف آهنگ‌ها", "Explore songs"), onClick = explore)
         }
@@ -214,7 +217,7 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface, contentColor = colors.onSurface) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                // Only the Persian meaning is shown; the word itself has to be recalled.
+                // The Persian meaning, never the whole word: only some letters are shown.
                 val meaning = card.word.translationFa.ifBlank { card.word.translationEn }
                 PersianText(meaning, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
                 SpellingSlots(word, blanks, step, revealed, feedback == BoardFeedback.WRONG)
@@ -222,8 +225,7 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
                     finished -> if(spellingClean(blanks.size, wrongTotal, revealed.size)) tr("آفرین! درست نوشتی.", "Well done!") else tr("این واژه دوباره می‌آید.", "This word will come back.")
                     feedback == BoardFeedback.WRONG -> tr("درست نبود یا تشخیص داده نشد؛ دوباره بنویس.", "Not right or not recognised — write it again.")
                     hint -> tr("راهنما روی تخته است؛ رویش بنویس.", "Trace the guide on the board.")
-                    step == 0 -> tr("واژهٔ این معنی را حدس بزن و حرف اولش را روی تخته بنویس.", "Recall the word for this meaning and write its first letter on the board.")
-                    else -> tr("حرف بعدی را بنویس.", "Write the next letter.")
+                    else -> tr("حرف جاافتادهٔ مشخص‌شده را روی تخته بنویس.", "Write the highlighted missing letter on the board.")
                 }, style = MaterialTheme.typography.bodySmall, color = if(feedback == BoardFeedback.WRONG) SpellingWrong else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center)
                 if(card.word.songTitle.isNotBlank()) Text(tr("از آهنگ «${card.word.songTitle}»", "From “${card.word.songTitle}”"),

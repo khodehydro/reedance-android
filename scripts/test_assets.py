@@ -1007,9 +1007,10 @@ class AssetTests(unittest.TestCase):
         for token in ['awaitEachGesture', 'LetterRecognizer.acceptsRanking(ranking, expected)', 'delay(650)', 'UiIcons.Eraser', 'UiIcons.Bulb',
                       'getSharedPreferences("spelling_progress"', 'model.spellingWords(language)']:
             self.assertIn(token, ui)
-        # The word is recalled from its Persian meaning (no letter shown), and any handwriting is supported:
-        # handwritten forms + slant/tail variants + the learner's own letters.
-        self.assertIn('internal fun spellingBlanks(word: String): List<Int> = word.indices.filter { isSpellableLetter(word[it]) }', practice)
+        # Persian meaning + the word with only some letters blank (never the whole word, never all blanks), and any
+        # handwriting is supported: handwritten forms + slant/tail variants + the learner's own letters.
+        self.assertIn('val wanted = (letters * ratio).roundToInt().coerceIn(1, maxOf(1, letters - 1))', practice)
+        self.assertIn('spellingBlanks(word.word, Random.nextInt(), stats[word.key]?.level ?: 0)', ui)
         self.assertIn('val meaning = card.word.translationFa.ifBlank { card.word.translationEn }', ui)
         self.assertNotIn('card.word.translationEn.ifBlank', ui)
         for token in ['val handwritten: List<Pair<Char, List<LetterStroke>>>', 'fun variants()', 'slant(strokes, .28f)', 'withTail(strokes)']:
