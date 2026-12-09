@@ -20,6 +20,10 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
+import com.hydro.reedance.comments.CommentServices
+import com.hydro.reedance.comments.CommentThread
+import com.hydro.reedance.comments.CommentThreadKind
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -88,8 +92,15 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val visibleLyricIndices = remember(lines, access) {
         lines.take(access.limit("lyrics")).mapIndexed { index, line -> line.s("id") to index }.toMap()
     }
+    // Two sections: playback/lesson and the song's comments and discussion (assets/comments_config.json).
+    val commentsContext = LocalContext.current
+    val commentsOn = remember(commentsContext) { CommentServices.config(commentsContext).enabledFor(CommentThreadKind.SONG) }
+    val commentThread = remember(songId) { CommentThread(CommentThreadKind.SONG, songId) }
+    var section by rememberSaveable(songId) { mutableIntStateOf(0) }
+    val showComments = commentsOn && section == 1
+    BackHandler(showComments && LocalPageActive.current) { section = 0 }
     val draggingLyrics by scroll.interactionSource.collectIsDraggedAsState()
-    val followLyrics = available && tab == 0 && !singleLyric && autoScroll && playing && activePlayback?.songId == songId
+    val followLyrics = available && !showComments && tab == 0 && !singleLyric && autoScroll && playing && activePlayback?.songId == songId
     val currentListIndex = if(followLyrics) visibleLyricIndices[activeLineId.value]?.plus(lyricListOffset) else null
     val userDragging by rememberUpdatedState(draggingLyrics)
     // Smooth follow: each new line glides the list one step so the playing line rests ~1/3 from the top
@@ -157,7 +168,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         model.toggleBookmark("song", songId, songId)
                     }
                 }
-                AnimatedVisibility(available && compactController,
+                if(commentsOn) LessonSectionSwitch(section, rememberCommentCount(commentThread), { section = it }, tr("پخش و درس", "Playback"),
+                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+                AnimatedVisibility(available && compactController && !showComments,
                     enter = fadeIn(tween(motionDuration)) + expandVertically(tween(motionDuration)),
                     exit = fadeOut(tween(motionDuration)) + shrinkVertically(tween(motionDuration))) {
                     Column {
@@ -175,7 +188,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 }
             }
         }
-        LazyColumn(state = scroll, modifier = Modifier.weight(1f), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        if(showComments) CommentsPane(commentThread, Modifier.weight(1f))
+        else LazyColumn(state = scroll, modifier = Modifier.weight(1f), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             if(entryState == SongEntryState.ERROR) {
                 item(key = "load-error") { Panel {
                     Text(tr("خواندن آهنگ ناموفق بود؛ فایل قبلی تغییری نکرده است.", "Could not read the song. The existing download is unchanged."))

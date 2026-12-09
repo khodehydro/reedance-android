@@ -761,9 +761,51 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LocalTargetFont provides targetFontFor(settings.targetLanguage)', (ui / 'Theme.kt').read_text())
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
         # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24);
-        # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26).
-        self.assertIn('versionName = "0.1.6"', (ASSETS.parent / 'build.gradle.kts').read_text())
-        self.assertIn('versionCode = 7', (ASSETS.parent / 'build.gradle.kts').read_text())
+        # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26); 0.1.7 adds comments (local test store).
+        self.assertIn('versionName = "0.1.7"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        self.assertIn('versionCode = 8', (ASSETS.parent / 'build.gradle.kts').read_text())
+
+    def test_comments_config_store_and_ios_sections(self):
+        main = ASSETS / 'main'
+        ui = main / 'java/com/hydro/reedance/ui'
+        comments = main / 'java/com/hydro/reedance/comments'
+        config = json.loads((main / 'assets/comments_config.json').read_text())
+        source = (comments / 'CommentsConfig.kt').read_text()
+        # Every switch in the asset is read by the app (the server will send the same JSON later).
+        for key in ['enabled', 'showDates', 'dateStyle', 'allowLikes', 'showLikeCounts', 'allowReplies', 'allowReports',
+                    'allowDelete', 'showAvatars', 'visibleReplies', 'maxLength', 'minLength', 'maxNameLength',
+                    'showLocalNotice', 'demoSamples']:
+            self.assertIn(key, config)
+            self.assertIn('"%s"' % key, source)
+        self.assertEqual({'songs': True, 'reetalk': True}, config['sections'])
+        self.assertIn(config['dateStyle'], ['relative', 'date', 'datetime'])
+        self.assertIn('fun fromGregorian', (comments / 'JalaliDate.kt').read_text())
+        repo = (comments / 'LocalCommentRepository.kt').read_text()
+        self.assertIn('withContext(Dispatchers.IO)', repo)
+        self.assertIn('BuildConfig.DEMO_BUILD && config(context).demoSamples', repo)
+        self.assertIn('interface CommentRepository', (comments / 'Comments.kt').read_text())
+        # Store JSON is written by hand: release shrinking renames classes, so no Gson reflection.
+        self.assertNotIn('Gson()', (comments / 'LocalCommentStore.kt').read_text())
+        pane = (ui / 'Comments.kt').read_text()
+        for token in ['config.showDates', 'config.showLikeCounts', 'config.allowReplies', 'config.allowReports',
+                      'commentDateLabel(', 'CommentReportReason.entries', 'WindowInsets.ime', 'ReedanceBottomSheet(']:
+            self.assertIn(token, pane)
+        song = (ui / 'Song.kt').read_text()
+        self.assertIn('LessonSectionSwitch(section, rememberCommentCount(commentThread)', song)
+        self.assertIn('if(showComments) CommentsPane(commentThread, Modifier.weight(1f))', song)
+        self.assertIn('val followLyrics = available && !showComments', song)
+        reetalk = (ui / 'ReeTalkCatalog.kt').read_text()
+        self.assertIn('CommentThread(CommentThreadKind.REETALK', reetalk)
+        self.assertIn('sections.SaveableStateProvider("reader:', reetalk)
+        self.assertIn('android:windowSoftInputMode="adjustResize"', (main / 'AndroidManifest.xml').read_text())
+        icons = json.loads((main / 'assets/uicons-provenance.json').read_text())['icons']
+        for name in ['Comment', 'CommentFilled', 'Heart', 'HeartFilled', 'MoreDots', 'Flag', 'SendFilled', 'Trash', 'Copy']:
+            self.assertIn('val %s = R.drawable.%s' % (name, icons[name]['drawable']), (ui / 'Icons.kt').read_text())
+            self.assertIn('android:pathData="M', (main / 'res/drawable' / (icons[name]['drawable'] + '.xml')).read_text())
+        import re
+        for name in ['Comments.kt', 'SegmentedControl.kt']:
+            self.assertIsNone(re.search(r'\b(?:Button|TextButton|OutlinedButton|IconButton|FilledIconButton|RadioButton|Switch|FilterChip)\(',
+                (ui / name).read_text()), name)
 
     def test_app_text_uses_the_website_estedad_font_and_each_language_has_a_complete_font(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

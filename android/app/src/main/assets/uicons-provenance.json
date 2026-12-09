@@ -374,6 +374,60 @@
       "codepoint": "0xf7e2",
       "drawable": "uicon_add_to_home",
       "style": "Regular Rounded"
+    },
+    "Comment": {
+      "glyph": "comment",
+      "codepoint": "0xf4b8",
+      "drawable": "uicon_comment",
+      "style": "Regular Rounded"
+    },
+    "CommentFilled": {
+      "glyph": "comment",
+      "codepoint": "0xf4b0",
+      "drawable": "uicon_comment_filled",
+      "style": "Solid Rounded"
+    },
+    "Heart": {
+      "glyph": "heart",
+      "codepoint": "0xf7a0",
+      "drawable": "uicon_heart",
+      "style": "Regular Rounded"
+    },
+    "HeartFilled": {
+      "glyph": "heart",
+      "codepoint": "0xf794",
+      "drawable": "uicon_heart_filled",
+      "style": "Solid Rounded"
+    },
+    "MoreDots": {
+      "glyph": "menu-dots",
+      "codepoint": "0xf927",
+      "drawable": "uicon_menu_dots",
+      "style": "Regular Rounded"
+    },
+    "Flag": {
+      "glyph": "flag",
+      "codepoint": "0xf695",
+      "drawable": "uicon_flag",
+      "style": "Regular Rounded"
+    },
+    "SendFilled": {
+      "glyph": "paper-plane",
+      "codepoint": "0xf9e6",
+      "drawable": "uicon_paper_plane_filled",
+      "style": "Solid Rounded"
+    },
+    "Trash": {
+      "glyph": "trash",
+      "codepoint": "0xfe17",
+      "drawable": "uicon_trash",
+      "style": "Regular Rounded"
+    },
+    "Copy": {
+      "glyph": "copy-alt",
+      "codepoint": "0xf4db",
+      "drawable": "uicon_copy",
+      "style": "Regular Rounded"
     }
   }
 }

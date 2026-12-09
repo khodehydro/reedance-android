@@ -1,0 +1,19 @@
+{
+  "$comment": "Comment UI switches (read by comments/CommentsConfig.kt). The server will send the same JSON later. dateStyle: relative | date | datetime.",
+  "enabled": true,
+  "sections": { "songs": true, "reetalk": true },
+  "showDates": true,
+  "dateStyle": "relative",
+  "allowLikes": true,
+  "showLikeCounts": true,
+  "allowReplies": true,
+  "allowReports": true,
+  "allowDelete": true,
+  "showAvatars": true,
+  "visibleReplies": 2,
+  "maxLength": 500,
+  "minLength": 2,
+  "maxNameLength": 24,
+  "showLocalNotice": true,
+  "demoSamples": true
+}

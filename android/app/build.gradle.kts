@@ -18,8 +18,8 @@ android {
         applicationId = "com.hydro.reedance"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.7"
         buildConfigField("String", "BUILD_DATE", "\"${LocalDate.now(ZoneOffset.UTC)}\"")
         val instagramAppId = providers.gradleProperty("REEDANCE_INSTAGRAM_APP_ID")
             .orElse(providers.environmentVariable("REEDANCE_INSTAGRAM_APP_ID")).getOrElse("")

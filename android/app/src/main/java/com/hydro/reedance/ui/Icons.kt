@@ -79,6 +79,15 @@ object UiIcons {
     val All = R.drawable.uicon_all
     val Search = R.drawable.uicon_search
     val Globe = R.drawable.uicon_globe
+    val Comment = R.drawable.uicon_comment
+    val CommentFilled = R.drawable.uicon_comment_filled
+    val Heart = R.drawable.uicon_heart
+    val HeartFilled = R.drawable.uicon_heart_filled
+    val MoreDots = R.drawable.uicon_menu_dots
+    val Flag = R.drawable.uicon_flag
+    val SendFilled = R.drawable.uicon_paper_plane_filled
+    val Trash = R.drawable.uicon_trash
+    val Copy = R.drawable.uicon_copy
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)

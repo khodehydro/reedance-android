@@ -12,6 +12,10 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import com.hydro.reedance.comments.CommentServices
+import com.hydro.reedance.comments.CommentThread
+import com.hydro.reedance.comments.CommentThreadKind
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +85,8 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
     var categoryIndex by rememberSaveable { mutableIntStateOf(initialCategory) }
     var scenarioIndex by rememberSaveable { mutableIntStateOf(-1) }
     var showDemo by rememberSaveable { mutableStateOf(false) }
+    // A lesson page has two sections: the dialogue reader and its comments (assets/comments_config.json).
+    var section by rememberSaveable(categoryIndex, scenarioIndex) { mutableIntStateOf(0) }
     val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     val category = topics.getOrNull(categoryIndex)
     val scenario = category?.scenarios?.getOrNull(scenarioIndex)
@@ -100,6 +106,7 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
     }
     fun back() {
         when {
+            section == 1 -> section = 0
             scenarioIndex >= 0 -> scenarioIndex = -1
             categoryIndex >= 0 -> categoryIndex = -1
             else -> exit()
@@ -127,10 +134,14 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
     LaunchedEffect(demo?.id) { if(demo != null) pauseSong() }
     var paperIndex by rememberDialoguePreference("paper", 0, DialoguePaper.entries.indices)
     var dim by rememberDialogueToggle("dim", false)
+    val commentsOn = remember(context) { CommentServices.config(context).enabledFor(CommentThreadKind.REETALK) }
+    val commentThread = remember(scenario?.id, demo?.id) { (scenario?.id ?: demo?.id)?.let { CommentThread(CommentThreadKind.REETALK, it) } }
+    val showSections = commentsOn && demo != null && commentThread != null
+    val sections = rememberSaveableStateHolder()
     DialoguePalette(enabled = demo != null, paperIndex = paperIndex, dim = dim) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
-            HeaderSurface {
+            HeaderSurface { Column {
                 Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                     .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     PressIconButton(::back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
@@ -142,10 +153,16 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                         else -> ReeTalkName
                     }, style = MaterialTheme.typography.titleLarge)
                 }
-            }
+                if(showSections && commentThread != null) LessonSectionSwitch(section, rememberCommentCount(commentThread), { section = it },
+                    tr("گفت‌وگو", "Dialogue"), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+            } }
             if(demo != null) key(demo.id) {
-                DialogueReader(demo, paperIndex, dim, onPaperChange = { paperIndex = (paperIndex + 1) % DialoguePaper.entries.size },
-                    onDimChange = { dim = !dim })
+                // The reader keeps its tab and page while the comments are open.
+                if(showSections && section == 1 && commentThread != null) CommentsPane(commentThread, Modifier.weight(1f))
+                else sections.SaveableStateProvider("reader:${demo.id}") {
+                    DialogueReader(demo, paperIndex, dim, onPaperChange = { paperIndex = (paperIndex + 1) % DialoguePaper.entries.size },
+                        onDimChange = { dim = !dim })
+                }
             } else if(checking) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             } else key(category?.id, scenario?.id) {
