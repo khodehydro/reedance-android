@@ -976,7 +976,9 @@ class AssetTests(unittest.TestCase):
     def test_playback_shows_a_small_rounded_cover_beside_the_title(self):
         song = (ASSETS / 'main/java/com/hydro/reedance/ui/Song.kt').read_text()
         player = song.split('@Composable private fun PlayerPanel')[1].split('@Composable private fun CompactSongController')[0]
-        self.assertIn('private val PlayerCoverShape = RoundedCornerShape(12.dp)', song)
+        self.assertIn('private val PlayerCoverShape = RoundedCornerShape(PlayerCoverRadius)', song)
+        self.assertIn('cornerRadius = PlayerCoverRadius)', player)  # the catalog cover must not round itself into a circle
+        self.assertIn('cornerRadius = cornerRadius)', (ASSETS / 'main/java/com/hydro/reedance/ui/SongArtwork.kt').read_text())
         self.assertIn('private val PlayerCoverSize = 52.dp', song)
         self.assertIn('SongArtwork(data.s("songId"), data.s("title"), coverPath,', player)
         self.assertIn('.clip(PlayerCoverShape)', player)

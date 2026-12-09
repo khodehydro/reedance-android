@@ -425,7 +425,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     }
 }
 private val PlayerCoverSize = 52.dp
-private val PlayerCoverShape = RoundedCornerShape(12.dp)
+private val PlayerCoverRadius = 12.dp
+private val PlayerCoverShape = RoundedCornerShape(PlayerCoverRadius)
 
 @Composable private fun PlayerPanel(model: AppModel, data: JsonObject, coverPath: String?, coverUrl: String) {
     val playing by model.playing.collectAsStateWithLifecycle()
@@ -442,7 +443,8 @@ private val PlayerCoverShape = RoundedCornerShape(12.dp)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     SongArtwork(data.s("songId"), data.s("title"), coverPath,
-                        Modifier.size(PlayerCoverSize).clip(PlayerCoverShape).background(colors.surfaceContainerHigh), coverUrl = coverUrl)
+                        Modifier.size(PlayerCoverSize).clip(PlayerCoverShape).background(colors.surfaceContainerHigh), coverUrl = coverUrl,
+                        cornerRadius = PlayerCoverRadius)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Foreign(data.s("title"), large = true)
                         Text(data.s("artist"), style = MaterialTheme.typography.bodySmall, color = colors.onSurface)
