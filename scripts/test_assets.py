@@ -973,13 +973,17 @@ class AssetTests(unittest.TestCase):
         catalog = (ui / 'Catalog.kt').read_text()
         self.assertNotIn('userScrollEnabled = false', catalog)  # Songs ⇄ Artists scroll first (nested)
 
-    def test_playback_shows_the_song_cover_with_rounded_corners(self):
+    def test_playback_shows_a_small_rounded_cover_beside_the_title(self):
         song = (ASSETS / 'main/java/com/hydro/reedance/ui/Song.kt').read_text()
         player = song.split('@Composable private fun PlayerPanel')[1].split('@Composable private fun CompactSongController')[0]
-        self.assertIn('private val PlayerCoverShape = RoundedCornerShape(24.dp)', song)
+        self.assertIn('private val PlayerCoverShape = RoundedCornerShape(12.dp)', song)
+        self.assertIn('private val PlayerCoverSize = 52.dp', song)
         self.assertIn('SongArtwork(data.s("songId"), data.s("title"), coverPath,', player)
         self.assertIn('.clip(PlayerCoverShape)', player)
-        self.assertIn('(PlayerCoverSize + PlayerCoverGap + 140.dp).roundToPx()', song)  # compact bar waits for the cover
+        # Small cover beside title and artist, not above them; the card keeps its size.
+        row = player.split('SongArtwork(')[1].split('WaveSeekBar(')[0]
+        self.assertIn('Foreign(data.s("title"), large = true)', row)
+        self.assertIn('val collapseThreshold = with(LocalDensity.current) { 140.dp.roundToPx() }', song)
 
     def test_pagers_hand_off_smoothly_in_rtl(self):
         # Main tabs and song sections use the RTL-correct hand-off with their inner scrollers (no sticking or
