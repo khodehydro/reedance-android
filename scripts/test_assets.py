@@ -837,8 +837,14 @@ class AssetTests(unittest.TestCase):
                       'commentDateLabel(', 'CommentReportReason.entries', 'WindowInsets.ime', 'ReedanceBottomSheet(']:
             self.assertIn(token, pane)
         song = (ui / 'Song.kt').read_text()
-        self.assertIn('LessonSectionSwitch(section, rememberCommentCount(commentThread)', song)
-        self.assertIn('if(showComments) CommentsPane(commentThread, Modifier.weight(1f), lineQuote = replyLine', song)
+        self.assertIn('LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(commentThread)', song)
+        self.assertIn('CommentsPane(commentThread, Modifier.fillMaxSize(), lineQuote = replyLine', song)
+        # Playback ⇄ Discussion is swipeable (HorizontalPager) and stays in sync with the switch.
+        for token in ['val sectionPager = rememberPagerState(initialPage = if(commentsOn) section else 0) { if(commentsOn) 2 else 1 }',
+                      'if(commentsOn) HorizontalPager(sectionPager,', 'snapshotFlow { sectionPager.settledPage }',
+                      'sectionPager.animateScrollToPage(target)', 'LessonSectionSwitch(sectionPager.targetPage,',
+                      '} else playbackPage(Modifier.weight(1f))']:
+            self.assertIn(token, song)
         self.assertIn('val followLyrics = available && !showComments', song)
         reetalk = (ui / 'ReeTalkCatalog.kt').read_text()
         self.assertIn('CommentThread(CommentThreadKind.REETALK', reetalk)

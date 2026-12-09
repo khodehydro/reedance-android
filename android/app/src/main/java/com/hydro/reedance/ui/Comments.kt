@@ -151,7 +151,8 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     fun toggleLike(comment: Comment) = guarded { repository.setLiked(thread, comment.id, !comment.likedByMe) }
     // Arriving with a lyric line to answer: open the keyboard so the user only types the comment.
     LaunchedEffect(lineQuote) {
-        if(lineQuote != null) { delay(80); runCatching { input.requestFocus() }; keyboard?.show() }
+        // After the section pager has slid over (~300 ms).
+        if(lineQuote != null) { delay(350); runCatching { input.requestFocus() }; keyboard?.show() }
     }
 
     Column(modifier.fillMaxWidth()) {

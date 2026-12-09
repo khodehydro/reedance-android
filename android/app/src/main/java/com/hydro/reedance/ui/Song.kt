@@ -1,5 +1,7 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import kotlinx.coroutines.flow.first
 import com.hydro.reedance.comments.cleanCommentQuote
 import com.hydro.reedance.install.Update
@@ -101,6 +103,23 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val commentThread = remember(songId) { CommentThread(CommentThreadKind.SONG, songId) }
     var section by rememberSaveable(songId) { mutableIntStateOf(0) }
     val showComments = commentsOn && section == 1
+    val sectionFocus = androidx.compose.ui.platform.LocalFocusManager.current
+    val sectionKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val sectionPager = rememberPagerState(initialPage = if(commentsOn) section else 0) { if(commentsOn) 2 else 1 }
+    // Tapping the switch (or a line's reply bubble) scrolls the pager; a swipe that settles updates the section.
+    LaunchedEffect(section, commentsOn) {
+        val target = if(commentsOn) section else 0
+        if(sectionPager.currentPage != target || sectionPager.currentPageOffsetFraction != 0f) {
+            if(reducedMotion) sectionPager.scrollToPage(target) else sectionPager.animateScrollToPage(target)
+        }
+    }
+    LaunchedEffect(sectionPager) {
+        snapshotFlow { sectionPager.settledPage }.collect { page ->
+            if(commentsOn) section = page
+            // Back on Playback: the comment composer's keyboard goes away.
+            if(page == 0) { sectionFocus.clearFocus(); sectionKeyboard?.hide() }
+        }
+    }
     // "Reply to this line": the lyric line handed to the composer as a quote.
     var replyLine by rememberSaveable(songId) { mutableStateOf<String?>(null) }
     BackHandler(showComments && LocalPageActive.current) { section = 0 }
@@ -178,7 +197,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         model.toggleBookmark("song", songId, songId)
                     }
                 }
-                if(commentsOn) LessonSectionSwitch(section, rememberCommentCount(commentThread), { section = it }, tr("پخش و درس", "Playback"),
+                if(commentsOn) LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(commentThread), { section = it }, tr("پخش و درس", "Playback"),
                     Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
                 AnimatedVisibility(available && compactController && !showComments,
                     enter = fadeIn(tween(motionDuration)) + expandVertically(tween(motionDuration)),
@@ -198,155 +217,164 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 }
             }
         }
-        if(showComments) CommentsPane(commentThread, Modifier.weight(1f), lineQuote = replyLine, onLineQuote = { replyLine = it },
-            onOpenQuote = { quote ->
-                // A quote in a comment: back to the lyric list at that line (when it is still in the lesson).
-                val index = lines.take(access.limit("lyrics")).indexOfFirst { cleanCommentQuote(it.s("text")) == quote }
-                if(index >= 0) {
-                    section = 0; setTab(0); singleLyric = false
-                    scope.launch {
-                        val target = index + lyricListOffset
-                        snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > target }
-                        scroll.animateScrollToItem(target)
-                        selectedLineId = null
-                    }
-                }
-            })
-        else LazyColumn(state = scroll, modifier = Modifier.weight(1f), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            if(entryState == SongEntryState.ERROR) {
-                item(key = "load-error") { Panel {
-                    Text(tr("خواندن آهنگ ناموفق بود؛ فایل قبلی تغییری نکرده است.", "Could not read the song. The existing download is unchanged."))
-                    Action(tr("تلاش دوباره", "Retry")) { reload++ }
-                } }
-            } else if(entryState == SongEntryState.LOADING) {
-                item(key = "loading") { Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            } else if(entryState == SongEntryState.NOT_INSTALLED) {
-                item(key = "song-not-downloaded") { Panel {
-                    Text(tr("این آهنگ هنوز دانلود نشده است.", "This song hasn’t been downloaded yet."))
-                    Action(tr("رفتن به دانلود آهنگ", "Go to song download"), onClick = download)
-                } }
-            } else {
-                val data = lesson!!
-                item(key = "player", contentType = "player") { PlayerPanel(model, data) }
-                item(key = "tabs") {
-                    // One list item (lyricListOffset counts it): the update card and the essentials entry share it.
-                    if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PackUpdateCard(update, song.get("packageVersion")?.asInt, updateTried && installBusy,
-                            installTransfer?.fraction?.takeIf { installTransfer?.phase == "download" }, updateTried && !installBusy) {
-                            if(access.preview) subscriptionInfo = true
-                            else { updateTried = true; model.installPackage(songId) }
-                        }
-                        LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
-                            autoScroll = autoScroll, onAutoScroll = setAutoScroll)
-                        highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
-                    }
-                }
-                if(tab in 1..3 && highlights != null) item(key = "highlights-only") { HighlightsOnlyChip(onlyHighlights, setOnlyHighlights) }
-                val openWord: (JsonObject) -> Unit = { selectedWord = it }
-                val unlock = { subscriptionInfo = true }
-                when(tab) {
-                    0 -> {
-                        item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن و روی حباب برای پاسخ به خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, or the bubble to reply to the line.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن بزن.", "Tap a word for its meaning, the card for line notes, or play to listen."), style = MaterialTheme.typography.bodySmall) }
-                        val visibleLines = lines.take(access.limit("lyrics"))
-                        val renderLine: @Composable (JsonObject) -> Unit = { line ->
-                            val lineId = line.s("id")
-                            val foreign = data.isForeignLyric(line)
-                            val active by remember(activeLineId, lineId) { derivedStateOf { activeLineId.value == lineId } }
-                            LyricLine(line, mode, active, songLanguage = lesson?.s("targetLanguage").orEmpty(), single = singleLyric, playing = playing && active && activePlayback?.songId == songId,
-                                highlighted = highlightedLexemes, // LyricLine never bolds a foreign line (isBoldLyricToken).
-                                onPlay = {
-                                    if(playing && active && activePlayback?.songId == songId) model.pause()
-                                    else model.playFromLine(songId, line.n("startMs"))
-                                }, onLine = if(!singleLyric && !foreign && lineId in visibleLyricIndices) ({ selectedLineId = lineId }) else null,
-                                onReply = if(commentsOn && !singleLyric && lineId in visibleLyricIndices) ({ replyLine = line.s("text"); section = 1 }) else null,
-                                onToken = if(foreign) null else { token ->
-                                if(access.preview && token.s("lexemeId") !in wordsById) subscriptionInfo = true
-                                else selectedWord = wordsById[token.s("lexemeId")] ?: JsonObject().apply {
-                                    addProperty("lemma", token.s("surface")); addProperty("translationFa", token.s("translationFa")); addProperty("translationEn", token.s("translationEn"))
-                                    add("example", JsonObject().apply {
-                                        addProperty("text", line.s("text"))
-                                        addProperty("translationFa", line.s("translationFa"))
-                                        addProperty("translationEn", line.s("translationEn"))
-                                    })
-                                }
-                            })
-                        }
-                        if(singleLyric) {
-                            item(key = "single-lyric", contentType = "single-lyric") {
-                                TimedLyricBox(model, songId, lines, visibleLines, renderLine)
+        // Playback ⇄ Discussion: swipe between the two sections, or tap the switch above (kept in sync).
+        val playbackPage: @Composable (Modifier) -> Unit = { modifier ->
+            LazyColumn(state = scroll, modifier = modifier, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                if(entryState == SongEntryState.ERROR) {
+                    item(key = "load-error") { Panel {
+                        Text(tr("خواندن آهنگ ناموفق بود؛ فایل قبلی تغییری نکرده است.", "Could not read the song. The existing download is unchanged."))
+                        Action(tr("تلاش دوباره", "Retry")) { reload++ }
+                    } }
+                } else if(entryState == SongEntryState.LOADING) {
+                    item(key = "loading") { Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                } else if(entryState == SongEntryState.NOT_INSTALLED) {
+                    item(key = "song-not-downloaded") { Panel {
+                        Text(tr("این آهنگ هنوز دانلود نشده است.", "This song hasn’t been downloaded yet."))
+                        Action(tr("رفتن به دانلود آهنگ", "Go to song download"), onClick = download)
+                    } }
+                } else {
+                    val data = lesson!!
+                    item(key = "player", contentType = "player") { PlayerPanel(model, data) }
+                    item(key = "tabs") {
+                        // One list item (lyricListOffset counts it): the update card and the essentials entry share it.
+                        if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PackUpdateCard(update, song.get("packageVersion")?.asInt, updateTried && installBusy,
+                                installTransfer?.fraction?.takeIf { installTransfer?.phase == "download" }, updateTried && !installBusy) {
+                                if(access.preview) subscriptionInfo = true
+                                else { updateTried = true; model.installPackage(songId) }
                             }
-                            items(lines.drop(access.limit("lyrics")), key = { "locked-lyric-${it.s("id")}" }, contentType = { "lyric" }) { line ->
-                                LockedLessonItem(onUnlock = { subscriptionInfo = true }) { renderLine(line) }
-                            }
-                        } else {
-                            itemsIndexed(lines, key = { _, line -> "lyric-${line.s("id")}" }, contentType = { _, _ -> "lyric" }) { index, line ->
-                                if(index < access.limit("lyrics")) renderLine(line)
-                                else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { renderLine(line) }
-                            }
+                            LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
+                                autoScroll = autoScroll, onAutoScroll = setAutoScroll)
+                            highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                         }
-                        if(lines.size > access.limit("lyrics")) item(key = "lyrics-preview") { PremiumPreview() }
                     }
-                    1 -> if(highlightFilter) {
-                        val notes = highlights!!.grammar
-                        if(notes.isEmpty()) item(key = "grammar-highlights-empty") { HighlightsEmptyNote() }
-                        itemsIndexed(notes, key = { _, it -> "grammar-highlight-${it.id}" }, contentType = { _, _ -> "note" }) { index, item ->
-                            HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
-                        }
-                    } else { itemsIndexed(data.a("grammar"), key = { _, it -> "grammar-${it.s("id")}" }, contentType = { _, _ -> "note" }) { index, note ->
-                            val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar"), tonal = true) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.preview) } }
-                            if(index < access.limit("grammar")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
-                        }
-                        if(data.a("grammar").size > access.limit("grammar")) item(key = "grammar-preview") { PremiumPreview() }
-                    }
-                    2 -> if(highlightFilter) {
-                        // Tables are hidden while only the highlighted words are shown.
-                        val words = highlights!!.vocabulary
-                        if(words.isEmpty()) item(key = "word-highlights-empty") { HighlightsEmptyNote() }
-                        itemsIndexed(words, key = { _, it -> "word-highlight-${it.id}" }, contentType = { _, _ -> "word" }) { index, item ->
-                            HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
-                        }
-                    } else {
-                        if(!access.preview) items(data.a("vocabularyTables"), contentType = { "table" }) { Panel { LearningTable(it) } }
-                        itemsIndexed(data.teachingVocabulary(), key = { _, it -> "word-${it.s("lexemeId")}" }, contentType = { _, _ -> "word" }) { index, word ->
-                            val content: @Composable () -> Unit = { Panel {
-                                WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
-                                    openRelatedSongWord(data, id, access, { subscriptionInfo = true }) { selectedWord = it }
+                    if(tab in 1..3 && highlights != null) item(key = "highlights-only") { HighlightsOnlyChip(onlyHighlights, setOnlyHighlights) }
+                    val openWord: (JsonObject) -> Unit = { selectedWord = it }
+                    val unlock = { subscriptionInfo = true }
+                    when(tab) {
+                        0 -> {
+                            item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن و روی حباب برای پاسخ به خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, or the bubble to reply to the line.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن بزن.", "Tap a word for its meaning, the card for line notes, or play to listen."), style = MaterialTheme.typography.bodySmall) }
+                            val visibleLines = lines.take(access.limit("lyrics"))
+                            val renderLine: @Composable (JsonObject) -> Unit = { line ->
+                                val lineId = line.s("id")
+                                val foreign = data.isForeignLyric(line)
+                                val active by remember(activeLineId, lineId) { derivedStateOf { activeLineId.value == lineId } }
+                                LyricLine(line, mode, active, songLanguage = lesson?.s("targetLanguage").orEmpty(), single = singleLyric, playing = playing && active && activePlayback?.songId == songId,
+                                    highlighted = highlightedLexemes, // LyricLine never bolds a foreign line (isBoldLyricToken).
+                                    onPlay = {
+                                        if(playing && active && activePlayback?.songId == songId) model.pause()
+                                        else model.playFromLine(songId, line.n("startMs"))
+                                    }, onLine = if(!singleLyric && !foreign && lineId in visibleLyricIndices) ({ selectedLineId = lineId }) else null,
+                                    onReply = if(commentsOn && !singleLyric && lineId in visibleLyricIndices) ({ replyLine = line.s("text"); section = 1 }) else null,
+                                    onToken = if(foreign) null else { token ->
+                                    if(access.preview && token.s("lexemeId") !in wordsById) subscriptionInfo = true
+                                    else selectedWord = wordsById[token.s("lexemeId")] ?: JsonObject().apply {
+                                        addProperty("lemma", token.s("surface")); addProperty("translationFa", token.s("translationFa")); addProperty("translationEn", token.s("translationEn"))
+                                        add("example", JsonObject().apply {
+                                            addProperty("text", line.s("text"))
+                                            addProperty("translationFa", line.s("translationFa"))
+                                            addProperty("translationEn", line.s("translationEn"))
+                                        })
+                                    }
                                 })
-                                CardFooter({ SongCardAudio(model, data, word, "vocabulary", access, { subscriptionInfo = true }, index < access.limit("vocabulary"), tonal = true) }) {
-                                    ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)
+                            }
+                            if(singleLyric) {
+                                item(key = "single-lyric", contentType = "single-lyric") {
+                                    TimedLyricBox(model, songId, lines, visibleLines, renderLine)
                                 }
-                            } }
-                            if(index < access.limit("vocabulary")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
+                                items(lines.drop(access.limit("lyrics")), key = { "locked-lyric-${it.s("id")}" }, contentType = { "lyric" }) { line ->
+                                    LockedLessonItem(onUnlock = { subscriptionInfo = true }) { renderLine(line) }
+                                }
+                            } else {
+                                itemsIndexed(lines, key = { _, line -> "lyric-${line.s("id")}" }, contentType = { _, _ -> "lyric" }) { index, line ->
+                                    if(index < access.limit("lyrics")) renderLine(line)
+                                    else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { renderLine(line) }
+                                }
+                            }
+                            if(lines.size > access.limit("lyrics")) item(key = "lyrics-preview") { PremiumPreview() }
                         }
-                        if(data.teachingVocabulary().size > access.limit("vocabulary") || (access.preview && data.a("vocabularyTables").isNotEmpty())) item(key = "words-preview") { PremiumPreview() }
-                    }
-                    3 -> if(highlightFilter) {
-                        if(highlights!!.phrases.isEmpty()) item(key = "phrase-highlights-empty") { HighlightsEmptyNote() }
-                        listOf("idioms" to highlights.idioms, "sentences" to highlights.sentences).forEach { (type, picks) ->
-                            if(picks.isNotEmpty()) item(key = "$type-highlights-heading") { Text(if(type == "idioms") tr("اصطلاحات", "Expressions") else tr("جمله‌های کاربردی", "Useful sentences"), style = MaterialTheme.typography.titleLarge) }
-                            itemsIndexed(picks, key = { _, it -> "$type-highlight-${it.id}" }, contentType = { _, _ -> "phrase" }) { index, item ->
+                        1 -> if(highlightFilter) {
+                            val notes = highlights!!.grammar
+                            if(notes.isEmpty()) item(key = "grammar-highlights-empty") { HighlightsEmptyNote() }
+                            itemsIndexed(notes, key = { _, it -> "grammar-highlight-${it.id}" }, contentType = { _, _ -> "note" }) { index, item ->
                                 HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
                             }
+                        } else { itemsIndexed(data.a("grammar"), key = { _, it -> "grammar-${it.s("id")}" }, contentType = { _, _ -> "note" }) { index, note ->
+                                val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar"), tonal = true) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.preview) } }
+                                if(index < access.limit("grammar")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
+                            }
+                            if(data.a("grammar").size > access.limit("grammar")) item(key = "grammar-preview") { PremiumPreview() }
                         }
-                    } else listOf("idioms", "sentences").forEach { type ->
-                        val foreignIds = data.foreignLyricIds()
-                        val cards = data.a(type).filterNot { it.s("lineId") in foreignIds }
-                        item(key = "$type-heading") { Text(if(type == "idioms") tr("اصطلاحات", "Expressions") else tr("جمله‌های کاربردی", "Useful sentences"), style = MaterialTheme.typography.titleLarge) }
-                        itemsIndexed(cards, key = { _, it -> "$type-${it.s("id")}" }, contentType = { _, _ -> "phrase" }) { index, item ->
-                            val content: @Composable () -> Unit = { Panel {
-                                PhraseLearningContent(item)
-                                CardFooter({ SongCardAudio(model, data, item, type, access, { subscriptionInfo = true }, index < access.limit(type), tonal = true) }) {
-                                    ShareableSaveAction(model, data, item, type, item.s("id"), !access.preview)
+                        2 -> if(highlightFilter) {
+                            // Tables are hidden while only the highlighted words are shown.
+                            val words = highlights!!.vocabulary
+                            if(words.isEmpty()) item(key = "word-highlights-empty") { HighlightsEmptyNote() }
+                            itemsIndexed(words, key = { _, it -> "word-highlight-${it.id}" }, contentType = { _, _ -> "word" }) { index, item ->
+                                HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
+                            }
+                        } else {
+                            if(!access.preview) items(data.a("vocabularyTables"), contentType = { "table" }) { Panel { LearningTable(it) } }
+                            itemsIndexed(data.teachingVocabulary(), key = { _, it -> "word-${it.s("lexemeId")}" }, contentType = { _, _ -> "word" }) { index, word ->
+                                val content: @Composable () -> Unit = { Panel {
+                                    WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
+                                        openRelatedSongWord(data, id, access, { subscriptionInfo = true }) { selectedWord = it }
+                                    })
+                                    CardFooter({ SongCardAudio(model, data, word, "vocabulary", access, { subscriptionInfo = true }, index < access.limit("vocabulary"), tonal = true) }) {
+                                        ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)
+                                    }
+                                } }
+                                if(index < access.limit("vocabulary")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
+                            }
+                            if(data.teachingVocabulary().size > access.limit("vocabulary") || (access.preview && data.a("vocabularyTables").isNotEmpty())) item(key = "words-preview") { PremiumPreview() }
+                        }
+                        3 -> if(highlightFilter) {
+                            if(highlights!!.phrases.isEmpty()) item(key = "phrase-highlights-empty") { HighlightsEmptyNote() }
+                            listOf("idioms" to highlights.idioms, "sentences" to highlights.sentences).forEach { (type, picks) ->
+                                if(picks.isNotEmpty()) item(key = "$type-highlights-heading") { Text(if(type == "idioms") tr("اصطلاحات", "Expressions") else tr("جمله‌های کاربردی", "Useful sentences"), style = MaterialTheme.typography.titleLarge) }
+                                itemsIndexed(picks, key = { _, it -> "$type-highlight-${it.id}" }, contentType = { _, _ -> "phrase" }) { index, item ->
+                                    HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
                                 }
-                            } }
-                            if(index < access.limit(type)) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
+                            }
+                        } else listOf("idioms", "sentences").forEach { type ->
+                            val foreignIds = data.foreignLyricIds()
+                            val cards = data.a(type).filterNot { it.s("lineId") in foreignIds }
+                            item(key = "$type-heading") { Text(if(type == "idioms") tr("اصطلاحات", "Expressions") else tr("جمله‌های کاربردی", "Useful sentences"), style = MaterialTheme.typography.titleLarge) }
+                            itemsIndexed(cards, key = { _, it -> "$type-${it.s("id")}" }, contentType = { _, _ -> "phrase" }) { index, item ->
+                                val content: @Composable () -> Unit = { Panel {
+                                    PhraseLearningContent(item)
+                                    CardFooter({ SongCardAudio(model, data, item, type, access, { subscriptionInfo = true }, index < access.limit(type), tonal = true) }) {
+                                        ShareableSaveAction(model, data, item, type, item.s("id"), !access.preview)
+                                    }
+                                } }
+                                if(index < access.limit(type)) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
+                            }
+                            if(cards.size > access.limit(type)) item(key = "$type-preview") { PremiumPreview() }
                         }
-                        if(cards.size > access.limit(type)) item(key = "$type-preview") { PremiumPreview() }
                     }
+                    item(key = "telegram-channel") { SongTelegramCard() }
                 }
-                item(key = "telegram-channel") { SongTelegramCard() }
             }
         }
+        if(commentsOn) HorizontalPager(sectionPager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1,
+            key = { it }) { page ->
+            if(page == 0) playbackPage(Modifier.fillMaxSize())
+            else {
+                CommentsPane(commentThread, Modifier.fillMaxSize(), lineQuote = replyLine, onLineQuote = { replyLine = it },
+                    onOpenQuote = { quote ->
+                        // A quote in a comment: back to the lyric list at that line (when it is still in the lesson).
+                        val index = lines.take(access.limit("lyrics")).indexOfFirst { cleanCommentQuote(it.s("text")) == quote }
+                        if(index >= 0) {
+                            section = 0; setTab(0); singleLyric = false
+                            scope.launch {
+                                val target = index + lyricListOffset
+                                snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > target }
+                                scroll.animateScrollToItem(target)
+                                selectedLineId = null
+                            }
+                        }
+                    })
+            }
+        } else playbackPage(Modifier.weight(1f))
     }
     if(subscriptionInfo) AlertDialog(
         onDismissRequest = { subscriptionInfo = false },
