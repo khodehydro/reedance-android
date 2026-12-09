@@ -93,3 +93,35 @@ internal fun commentInitials(name: String): String =
     name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
         .joinToString("") { word -> String(Character.toChars(word.codePointAt(0))).uppercase() }
         .ifEmpty { "?" }
+
+/**
+ * A lyric line quoted at the start of a comment ("reply to this line"). Stored as plain text — `> line`, a
+ * newline, then the comment — so the local store and any server (panel API: just `text`) keep it unchanged,
+ * and an app without this feature still shows a readable quote.
+ */
+internal data class QuotedComment(val quote: String?, val body: String)
+
+/** Longest quote kept (code points); longer lines end with "…". */
+internal const val MAX_COMMENT_QUOTE = 200
+
+/** One line, single spaces, at most [MAX_COMMENT_QUOTE] code points; `null` when nothing is left. */
+internal fun cleanCommentQuote(line: String): String? {
+    val single = line.replace(Regex("\\s+"), " ").trim().removePrefix(">").trim()
+    if(single.isEmpty()) return null
+    val count = single.codePointCount(0, single.length)
+    if(count <= MAX_COMMENT_QUOTE) return single
+    return single.substring(0, single.offsetByCodePoints(0, MAX_COMMENT_QUOTE - 1)).trimEnd() + "…"
+}
+
+/** The text to post: the quote (if any) on its own `> ` line above the already normalized [body]. */
+internal fun quoteCommentText(quote: String?, body: String): String =
+    cleanCommentQuote(quote.orEmpty())?.let { "> $it\n$body" } ?: body
+
+/** Splits a posted text back into quote and comment; text without a leading `> ` line has no quote. */
+internal fun splitCommentQuote(text: String): QuotedComment {
+    if(!text.startsWith("> ")) return QuotedComment(null, text)
+    val end = text.indexOf('\n').let { if(it < 0) text.length else it }
+    val quote = text.substring(2, end).trim()
+    if(quote.isEmpty()) return QuotedComment(null, text)
+    return QuotedComment(quote, text.substring(end).trim())
+}

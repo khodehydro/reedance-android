@@ -79,8 +79,14 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
  * Comments and discussion of one song or ReeTalk lesson: sort, threads with one level of replies, likes,
  * report, delete own, and a composer pinned above the keyboard. What is shown follows [CommentsConfig].
  */
+/**
+ * [lineQuote]: a lyric line the user chose to answer ("reply to this line"); it is shown above the composer and
+ * posted as a quote (`> line`) before the comment. [onLineQuote] clears it (cancel / sent). [onOpenQuote], when
+ * set, makes a quote in a comment tappable (the song page jumps to that line).
+ */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable internal fun CommentsPane(thread: CommentThread, modifier: Modifier = Modifier) {
+@Composable internal fun CommentsPane(thread: CommentThread, modifier: Modifier = Modifier, lineQuote: String? = null,
+    onLineQuote: (String?) -> Unit = {}, onOpenQuote: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     val fa = LocalFa.current
     val repository = remember(context) { CommentServices.repository(context) }
@@ -124,10 +130,11 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
         if(sending) return
         sending = true
         val target = replyTo
+        val quoted = quoteCommentText(lineQuote, text)
         guarded {
             try {
-                val posted = repository.post(thread, author, text, target)
-                draft = ""; replyToId = null; keyboard?.hide()
+                val posted = repository.post(thread, author, quoted, target)
+                draft = ""; replyToId = null; onLineQuote(null); keyboard?.hide()
                 if(posted.parentId != null) {
                     if(posted.parentId !in expanded) expanded = expanded + posted.parentId
                 } else {
@@ -142,6 +149,10 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
         scope.launch { delay(50); runCatching { input.requestFocus() }; keyboard?.show() }
     }
     fun toggleLike(comment: Comment) = guarded { repository.setLiked(thread, comment.id, !comment.likedByMe) }
+    // Arriving with a lyric line to answer: open the keyboard so the user only types the comment.
+    LaunchedEffect(lineQuote) {
+        if(lineQuote != null) { delay(80); runCatching { input.requestFocus() }; keyboard?.show() }
+    }
 
     Column(modifier.fillMaxWidth()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list,
@@ -174,7 +185,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surface) {
                         Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 6.dp)) {
                             val row: @Composable (Comment, Boolean) -> Unit = { comment, reply ->
-                                CommentRow(comment, reply, config, now, comment.id in revealed,
+                                CommentRow(comment, reply, config, now, comment.id in revealed, onOpenQuote,
                                     onReveal = { revealed = revealed + comment.id },
                                     onReply = { startReply(comment) }, onLike = { toggleLike(comment) },
                                     onMore = { actionsFor = comment })
@@ -195,14 +206,14 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                 }
             }
         }
-        CommentComposer(draft, { if(it.length <= config.maxLength + 50) draft = it }, replyTo, myName, config, sending, input,
-            onCancelReply = { replyToId = null }, onName = { askName = true }, onSend = ::send)
+        CommentComposer(draft, { if(it.length <= config.maxLength + 50) draft = it }, replyTo, lineQuote, myName, config, sending, input,
+            onCancelReply = { replyToId = null }, onCancelQuote = { onLineQuote(null) }, onName = { askName = true }, onSend = ::send)
     }
 
     actionsFor?.let { comment ->
         CommentActionsSheet(comment, config, onDismiss = { actionsFor = null },
             onReply = { actionsFor = null; startReply(comment) },
-            onCopy = { actionsFor = null; clipboard.setText(AnnotatedString(comment.text)); toast(if(fa) "متن نظر کپی شد." else "Comment copied.") },
+            onCopy = { actionsFor = null; clipboard.setText(AnnotatedString(splitCommentQuote(comment.text).body.ifBlank { comment.text })); toast(if(fa) "متن نظر کپی شد." else "Comment copied.") },
             onReport = { actionsFor = null; reportFor = comment },
             onDelete = { actionsFor = null; deleteFor = comment })
     }
@@ -262,7 +273,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable private fun CommentRow(comment: Comment, reply: Boolean, config: CommentsConfig, now: Long, revealed: Boolean,
-    onReveal: () -> Unit, onReply: () -> Unit, onLike: () -> Unit, onMore: () -> Unit) {
+    onOpenQuote: ((String) -> Unit)?, onReveal: () -> Unit, onReply: () -> Unit, onLike: () -> Unit, onMore: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val fa = LocalFa.current
     val hiddenByReport = comment.reportedByMe && !revealed
@@ -294,7 +305,12 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 Text(tr("نمایش", "Show"), Modifier.clip(InsetControlShape).clickable(role = Role.Button, onClick = onReveal)
                     .padding(horizontal = 8.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = colors.primary)
-            } else PersianText(comment.text, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                val (quote, body) = remember(comment.text) { splitCommentQuote(comment.text) }
+                if(quote != null) CommentLineQuote(quote, Modifier.padding(end = 8.dp, top = 2.dp, bottom = 2.dp),
+                    onOpen = onOpenQuote?.let { open -> { open(quote) } })
+                if(body.isNotBlank()) PersianText(body, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+            }
             Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if(config.allowReplies) Text(tr("پاسخ", "Reply"), Modifier.clip(InsetControlShape)
                     .clickable(role = Role.Button, onClickLabel = tr("پاسخ به ${comment.authorName}", "Reply to ${comment.authorName}"), onClick = onReply)
@@ -330,8 +346,26 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     }
 }
 
-@Composable private fun CommentComposer(draft: String, onDraft: (String) -> Unit, replyTo: Comment?, myName: String?,
-    config: CommentsConfig, sending: Boolean, input: FocusRequester, onCancelReply: () -> Unit, onName: () -> Unit, onSend: () -> Unit) {
+/**
+ * A quoted lyric line: a blue bar at the leading edge and the line in the song's language (laid out by its own
+ * direction, so an English line stays left-to-right in the Persian UI). Tappable when [onOpen] is set.
+ */
+@Composable internal fun CommentLineQuote(quote: String, modifier: Modifier = Modifier, maxLines: Int = 3, onOpen: (() -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    val label = tr("نقل از خط آهنگ", "Quoted lyric line")
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(10.dp)).background(colors.surfaceContainerHigh)
+        .then(if(onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = tr("رفتن به این خط", "Go to this line"), onClick = onOpen) else Modifier)
+        .semantics { contentDescription = "$label: $quote" }) {
+        Box(Modifier.width(3.dp).fillMaxHeight().background(colors.primary))
+        Text(quote, Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 7.dp),
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content), color = colors.onSurfaceVariant,
+            maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable private fun CommentComposer(draft: String, onDraft: (String) -> Unit, replyTo: Comment?, lineQuote: String?, myName: String?,
+    config: CommentsConfig, sending: Boolean, input: FocusRequester, onCancelReply: () -> Unit, onCancelQuote: () -> Unit,
+    onName: () -> Unit, onSend: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val canSend = !sending && normalizeCommentText(draft, config) != null
     val length = draft.codePointCount(0, draft.length)
@@ -344,6 +378,15 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                     style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 PressTextButton(onCancelReply) { Text(tr("لغو", "Cancel")) }
             }
+            // "Reply to this line": the line is added as a quote, the user writes only the comment.
+            if(lineQuote != null) Row(Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(start = 16.dp, end = 4.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("پاسخ به این خط", "Replying to this line"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    CommentLineQuote(cleanCommentQuote(lineQuote) ?: lineQuote, maxLines = 2)
+                }
+                PressTextButton(onCancelQuote) { Text(tr("لغو", "Cancel")) }
+            }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val nameLabel = tr("نام نمایشی: ${myName ?: "انتخاب نشده"}", "Display name: ${myName ?: "not set"}")
@@ -355,6 +398,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                     }
                 }
                 val placeholder = if(replyTo != null) tr("پاسخ به ${replyTo.authorName}…", "Reply to ${replyTo.authorName}…")
+                    else if(lineQuote != null) tr("دربارهٔ این خط بنویس…", "Write about this line…")
                     else tr("نظرت را بنویس یا سؤالت را بپرس…", "Add a comment or ask a question…")
                 Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainerHigh)
                     .padding(horizontal = 14.dp, vertical = 9.dp), contentAlignment = Alignment.CenterStart) {
@@ -388,7 +432,8 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(comment.authorName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(comment.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(splitCommentQuote(comment.text).body.ifBlank { comment.text }, style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
                 Column {

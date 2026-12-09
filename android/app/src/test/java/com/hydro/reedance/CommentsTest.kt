@@ -121,4 +121,28 @@ class CommentsTest {
         assertTrue(a.all { it.createdAtMs < now })
         assertTrue(a.all { it.parentId == null || it.createdAtMs > a.first { r -> r.id == it.parentId }.createdAtMs })
     }
+
+    @Test fun lyricLineQuoteRoundTripsAsPlainText() {
+        val text = quoteCommentText("  The sun   goes\tdown  ", "این خط خیلی قشنگه")
+        assertEquals("> The sun goes down\nاین خط خیلی قشنگه", text)
+        assertEquals(QuotedComment("The sun goes down", "این خط خیلی قشنگه"), splitCommentQuote(text))
+        // No quote: the text is unchanged and parses back without one.
+        assertEquals("سلام", quoteCommentText(null, "سلام"))
+        assertEquals("سلام", quoteCommentText("   ", "سلام"))
+        assertEquals(QuotedComment(null, "سلام\n> نه"), splitCommentQuote("سلام\n> نه"))
+        assertEquals(QuotedComment(null, ">no space"), splitCommentQuote(">no space"))
+        assertEquals(QuotedComment("only quote", ""), splitCommentQuote("> only quote"))
+        // A multi-line body keeps its lines; the quote is only the first line.
+        assertEquals(QuotedComment("line", "a\n\nb"), splitCommentQuote("> line\na\n\nb"))
+    }
+
+    @Test fun longQuotesAreCutOnCodePoints() {
+        val long = "😀".repeat(MAX_COMMENT_QUOTE + 10)
+        val cut = cleanCommentQuote(long)!!
+        assertEquals(MAX_COMMENT_QUOTE, cut.codePointCount(0, cut.length))
+        assertTrue(cut.endsWith("…"))
+        assertEquals("a > b", cleanCommentQuote("> a > b"))
+        assertNull(cleanCommentQuote(" \n "))
+        assertEquals(cleanCommentQuote("Hello  world"), splitCommentQuote(quoteCommentText("Hello\nworld", "x")).quote)
+    }
 }

@@ -1,5 +1,7 @@
 package com.hydro.reedance.ui
 
+import kotlinx.coroutines.flow.first
+import com.hydro.reedance.comments.cleanCommentQuote
 import com.hydro.reedance.install.Update
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -99,6 +101,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val commentThread = remember(songId) { CommentThread(CommentThreadKind.SONG, songId) }
     var section by rememberSaveable(songId) { mutableIntStateOf(0) }
     val showComments = commentsOn && section == 1
+    // "Reply to this line": the lyric line handed to the composer as a quote.
+    var replyLine by rememberSaveable(songId) { mutableStateOf<String?>(null) }
     BackHandler(showComments && LocalPageActive.current) { section = 0 }
     val draggingLyrics by scroll.interactionSource.collectIsDraggedAsState()
     val followLyrics = available && !showComments && tab == 0 && !singleLyric && autoScroll && playing && activePlayback?.songId == songId
@@ -194,7 +198,20 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 }
             }
         }
-        if(showComments) CommentsPane(commentThread, Modifier.weight(1f))
+        if(showComments) CommentsPane(commentThread, Modifier.weight(1f), lineQuote = replyLine, onLineQuote = { replyLine = it },
+            onOpenQuote = { quote ->
+                // A quote in a comment: back to the lyric list at that line (when it is still in the lesson).
+                val index = lines.take(access.limit("lyrics")).indexOfFirst { cleanCommentQuote(it.s("text")) == quote }
+                if(index >= 0) {
+                    section = 0; setTab(0); singleLyric = false
+                    scope.launch {
+                        val target = index + lyricListOffset
+                        snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > target }
+                        scroll.animateScrollToItem(target)
+                        selectedLineId = null
+                    }
+                }
+            })
         else LazyColumn(state = scroll, modifier = Modifier.weight(1f), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             if(entryState == SongEntryState.ERROR) {
                 item(key = "load-error") { Panel {
@@ -229,7 +246,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 val unlock = { subscriptionInfo = true }
                 when(tab) {
                     0 -> {
-                        item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن بزن.", "Tap a word for its meaning, the card for line notes, or play to listen."), style = MaterialTheme.typography.bodySmall) }
+                        item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن و روی حباب برای پاسخ به خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, or the bubble to reply to the line.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن بزن.", "Tap a word for its meaning, the card for line notes, or play to listen."), style = MaterialTheme.typography.bodySmall) }
                         val visibleLines = lines.take(access.limit("lyrics"))
                         val renderLine: @Composable (JsonObject) -> Unit = { line ->
                             val lineId = line.s("id")
@@ -241,6 +258,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     if(playing && active && activePlayback?.songId == songId) model.pause()
                                     else model.playFromLine(songId, line.n("startMs"))
                                 }, onLine = if(!singleLyric && !foreign && lineId in visibleLyricIndices) ({ selectedLineId = lineId }) else null,
+                                onReply = if(commentsOn && !singleLyric && lineId in visibleLyricIndices) ({ replyLine = line.s("text"); section = 1 }) else null,
                                 onToken = if(foreign) null else { token ->
                                 if(access.preview && token.s("lexemeId") !in wordsById) subscriptionInfo = true
                                 else selectedWord = wordsById[token.s("lexemeId")] ?: JsonObject().apply {

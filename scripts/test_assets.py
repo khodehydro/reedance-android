@@ -838,7 +838,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, pane)
         song = (ui / 'Song.kt').read_text()
         self.assertIn('LessonSectionSwitch(section, rememberCommentCount(commentThread)', song)
-        self.assertIn('if(showComments) CommentsPane(commentThread, Modifier.weight(1f))', song)
+        self.assertIn('if(showComments) CommentsPane(commentThread, Modifier.weight(1f), lineQuote = replyLine', song)
         self.assertIn('val followLyrics = available && !showComments', song)
         reetalk = (ui / 'ReeTalkCatalog.kt').read_text()
         self.assertIn('CommentThread(CommentThreadKind.REETALK', reetalk)
@@ -952,6 +952,24 @@ class AssetTests(unittest.TestCase):
         self.assertIn('artworkPath = cover?.path, artworkUrl = coverUrl', (ui / 'DialogueLearning.kt').read_text())
         self.assertIn('installed?.toReader(scenario?.coverUrl.orEmpty())', (ui / 'ReeTalkCatalog.kt').read_text())
         self.assertIn('ReeTalkCatalogCover(demo.artworkUrl, modifier, fallback = demo.artwork)', (ui / 'DialogueReader.kt').read_text())
+
+    def test_lyric_line_reply_quotes_the_line_in_the_comment(self):
+        # List-mode lyrics: the bubble on a line opens the discussion with that line quoted ("> line" + comment).
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        model = (java / 'comments/Comments.kt').read_text()
+        for token in ['internal fun quoteCommentText(quote: String?, body: String): String', '"> $it\\n$body"',
+                      'internal fun splitCommentQuote(text: String): QuotedComment', 'internal const val MAX_COMMENT_QUOTE = 200']:
+            self.assertIn(token, model)
+        line = (java / 'ui/LyricLine.kt').read_text()
+        self.assertIn('onReply: (() -> Unit)? = null', line)
+        self.assertIn('if(onReply != null && !single) PressIconButton(onReply', line)
+        song = (java / 'ui/Song.kt').read_text()
+        self.assertIn('onReply = if(commentsOn && !singleLyric && lineId in visibleLyricIndices) ({ replyLine = line.s("text"); section = 1 }) else null', song)
+        self.assertIn('lineQuote = replyLine, onLineQuote = { replyLine = it }', song)
+        comments = (java / 'ui/Comments.kt').read_text()
+        for token in ['val quoted = quoteCommentText(lineQuote, text)', 'repository.post(thread, author, quoted, target)',
+                      'splitCommentQuote(comment.text)', 'CommentLineQuote(quote,', 'tr("پاسخ به این خط", "Replying to this line")']:
+            self.assertIn(token, comments)
 
     def test_package_versions_follow_the_handoff(self):
         # reedance-site-doc docs/package-version-handoff.md: installed version tracked, Update only for a higher

@@ -23,7 +23,7 @@ import java.util.Locale
 /** A play action at the start of the original line; translation sits below the text, not the button. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun LyricLine(line: JsonObject, mode: Int, active: Boolean, onPlay: () -> Unit, onToken: ((JsonObject) -> Unit)?, playing: Boolean = false, single: Boolean = false, onLine: (() -> Unit)? = null, songLanguage: String = "",
-    highlighted: Set<String> = emptySet()) {
+    highlighted: Set<String> = emptySet(), onReply: (() -> Unit)? = null) {
     val fa = LearningLanguage.persian
     val interfaceDirection = LayoutDirection.Rtl
     val lineAction = if(onLine == null) Modifier else Modifier.clip(GroupedCardShape)
@@ -72,6 +72,11 @@ import java.util.Locale
                     if(mode == 1) CompositionLocalProvider(LocalLayoutDirection provides interfaceDirection) {
                         Text(com.hydro.reedance.domain.BidiText.anchorLatin(line.tr("translation", fa)), Modifier.fillMaxWidth(), style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), textAlign = if(single) TextAlign.Center else if(fa) TextAlign.Right else TextAlign.Left)
                     }
+                }
+                // "Reply to this line" (list mode): opens the discussion with this line already quoted.
+                if(onReply != null && !single) PressIconButton(onReply, Modifier.size(40.dp)) {
+                    AppIcon(UiIcons.Comment, tr("پاسخ به این خط: ${line.s("text")}", "Reply to this line: ${line.s("text")}"), Modifier.size(17.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f))
                 }
             }
         }
