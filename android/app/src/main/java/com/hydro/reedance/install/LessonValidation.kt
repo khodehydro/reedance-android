@@ -74,6 +74,17 @@ class LessonValidation(private val root: JsonObject) {
         }
     }
 
+    /**
+     * Studio 1.0.28 `release`: the version inside the pack must be the one the pack is installed as (the `vNNNNNN`
+     * of the file name, or the signed manifest's code). A lesson without the block (before 1.0.31) is accepted.
+     */
+    fun release(lesson: JsonObject, contentVersionCode: Long) {
+        if(!lesson.has("release")) return
+        require(lesson.obj("release").n("contentVersionCode") == contentVersionCode) {
+            "نسخهٔ داخل بسته با نام فایل یکی نیست / Pack release version does not match the file name"
+        }
+    }
+
     fun semantics(lesson: JsonObject) {
         validateStoryTiming(lesson)
         val lang = lesson.s("targetLanguage")
@@ -151,6 +162,23 @@ class LessonValidation(private val root: JsonObject) {
                 "choice" -> { val ids = q.a("options").map { it.s("id") }; require(ids.toSet().size == ids.size && q.s("correctId") in ids) }
                 "match" -> { val ids = q.a("pairs").map { it.s("id") }; require(ids.toSet().size == ids.size && (!q.has("meaningOrder") || q.strings("meaningOrder").toSet() == ids.toSet())) }
                 "order" -> { val ids = q.a("chunks").map { it.s("id") }; require(ids.toSet().size == ids.size && (!q.has("presentationOrder") || q.strings("presentationOrder").toSet() == ids.toSet())) }
+            }
+        }
+        // Studio 1.0.30 song words in the story: a story word may link only a card that is heard in the song,
+        // i.e. a vocabulary entry linked from a token on a song-language lyric line (same rule as the studio).
+        val songWords = lesson.a("lyrics").filter { it.s("id") !in foreignIds }
+            .flatMap { line -> line.a("tokens").mapNotNull { it.s("lexemeId").ifBlank { null } } }.toSet()
+        if(lesson.has("story") && lesson.get("story").isJsonObject) {
+            lesson.obj("story").getAsJsonArray("pages")?.filter { it.isJsonObject }?.forEach { page ->
+                page.asJsonObject.a("lines").forEach { line ->
+                    line.a("words").forEach { word ->
+                        if(word.has("lexemeId")) {
+                            val id = word.s("lexemeId")
+                            require(id in knownWords) { "Unknown story word" }
+                            require(id in songWords) { "Story word not in the song" }
+                        }
+                    }
+                }
             }
         }
         // Studio 1.0.26 `highlights`: an ordered pick of existing cards. Optional; a lesson without it is unchanged.
