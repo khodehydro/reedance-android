@@ -720,7 +720,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, model)
         song = (source / 'ui/Song.kt').read_text()
         for token in ['lesson?.lessonHighlights()', 'SongHighlightsEntry(it) { showHighlights = true }',
-                      'HighlightsOnlyChip(onlyHighlights, setOnlyHighlights)', 'highlighted = if(foreign) emptySet() else highlightedLexemes',
+                      'HighlightsOnlyChip(onlyHighlights, setOnlyHighlights)', 'highlighted = highlightedLexemes',
                       'SongHighlightsSheet(model, lesson, picks, access']:
             self.assertIn(token, song)
         ui = (source / 'ui/SongHighlights.kt').read_text()
@@ -728,14 +728,63 @@ class AssetTests(unittest.TestCase):
                       'ShareableSaveAction(model, data, card', 'LockedLessonItem(onUnlock = onUnlock)', 'getSharedPreferences("song_highlights"']:
             self.assertIn(token, ui)
         lyric = (source / 'ui/LyricLine.kt').read_text()
-        for token in ['stateDescription = importantLabel', 'PathEffect.dashPathEffect', 'tr("واژهٔ مهم", "Key word")']:
+        # Studio 1.0.29: key words are bold (the 0.1.6 dotted underline is gone); foreign lines never are.
+        for token in ['stateDescription = importantLabel', 'isBoldLyricToken(token, highlighted, foreign)',
+                      'baseStyle.copy(fontWeight = FontWeight.Bold)', 'tr("واژهٔ مهم", "Key word")']:
             self.assertIn(token, lyric)
+        self.assertNotIn('dashPathEffect', lyric)
+        self.assertIn('internal fun isBoldLyricToken(', model)
+
+    def test_song_update_017_release_story_words_and_direct_packs(self):
+        """Studio 1.0.31 songs (Android 0.1.7): release block, story-word lexemeIds, bare .rdpack installs."""
+        schema = load(ASSETS / 'main/assets/lesson.schema.json')
+        self.assertEqual(schema, load(ROOT / 'contracts/v1/lesson.schema.json'))
+        fragments = ROOT / 'contracts/v1/fragments'
+        release = load(fragments / 'lesson-release.fragment.json')
+        self.assertEqual(release['$defs']['release'], schema['$defs']['release'])
+        self.assertEqual(release['properties']['release'], schema['properties']['release'])
+        self.assertFalse(schema['$defs']['release']['additionalProperties'])
+        story = load(fragments / 'lesson-story-words.fragment.json')
+        self.assertEqual(story['defs']['storyGloss']['properties']['lexemeId'], schema['$defs']['storyGloss']['properties']['lexemeId'])
+        self.assertFalse(schema['$defs']['storyGloss']['additionalProperties'])
+        validator = Draft202012Validator(schema)
+        sample = load(ASSETS / 'test/resources/android-0.1.7-sample.lesson.json')
+        validator.validate(sample)
+        self.assertEqual(8, sample['release']['contentVersionCode'])
+        validator.validate(load(FIX / 'lesson.json'))
+        for change in [{'contentVersionCode': 0}, {'displayVersion': '1.2'}, {'releasedAt': '2026-11-25T10:00:00'}, {'channel': 'beta'}]:
+            self.assertFalse(validator.is_valid(dict(sample, release=dict(sample['release'], **change))), change)
+        packs = list((ASSETS / 'test/resources').glob('v*.rdpack'))
+        self.assertEqual(1, len(packs))
+        name = re.fullmatch(r'v([0-9]{6})-([a-f0-9]{64})\.rdpack', packs[0].name)
+        self.assertEqual(('000008', hashlib.sha256(packs[0].read_bytes()).hexdigest()), name.groups())
+        source = ASSETS / 'main/java/com/hydro/reedance'
+        direct = (source / 'install/DirectSongPack.kt').read_text()
+        for token in ['Regex("^v([0-9]{6,10})-([a-f0-9]{64})\\\\.rdpack$")', 'const val MAX_BYTES = 268_435_456L',
+                      'uri.scheme == "https"', 'addProperty("encryptionKeyId", "enc-main")', '!source.has("manifestUrl")']:
+            self.assertIn(token, direct)
+        installer = (source / 'install/PackInstaller.kt').read_text()
+        for token in ['if(DirectSongPack.isDirect(source))', 'private suspend fun installDirect(', 'require(hash(pack) == name.sha256)',
+                      'release(lesson, payload.n("contentVersionCode"))', 'direct -> "DIRECT"',
+                      'if(manifest != null || direct) dao.saveSeen(', '"VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD"']:
+            self.assertIn(token, installer)
+        validation = (source / 'install/LessonValidation.kt').read_text()
+        for token in ['fun release(lesson: JsonObject, contentVersionCode: Long)', '"Unknown story word"', '"Story word not in the song"']:
+            self.assertIn(token, validation)
+        for name in ['data/AppModel.kt', 'data/LibraryContentLoader.kt', 'data/LocalContentRepository.kt']:
+            self.assertIn('"DIRECT"', (source / name).read_text(), name)
+        stories = (source / 'ui/StorySync.kt').read_text()
+        self.assertIn('internal fun storyBoldRanges(line: StoryLine): List<IntRange>', stories)
+        self.assertIn('ignoreCase = true', stories)
+        reader = (source / 'ui/SongStory.kt').read_text()
+        for token in ['storyBoldRanges(line).forEach', 'fontWeight = if(word.fromSong) FontWeight.Bold else null']:
+            self.assertIn(token, reader)
 
     def test_target_languages_have_one_source_matching_the_studio_schema(self):
         lesson_bytes = (ASSETS / 'main/assets/lesson.schema.json').read_bytes()
-        # Studio's vendored contracts/lesson.schema.json (19f7705b…) plus contracts/lesson-highlights.fragment.json
-        # (Studio 1.0.26); the studio should vendor this file next.
-        self.assertEqual('f9c412ecc35ba9e911f6a37b95f2eadf9f50515f8b76a6893b6a42c5660f89f7', hashlib.sha256(lesson_bytes).hexdigest())
+        # Studio's vendored contracts/lesson.schema.json (19f7705b…) plus the highlights (1.0.26), release (1.0.28) and
+        # story-words (1.0.30) fragments, copied in contracts/v1/fragments; the studio should vendor this file next.
+        self.assertEqual('0ae2bb95714d7920d9a58daaa9490715d567ecc517d0620d3c6240a43ad5330f', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
