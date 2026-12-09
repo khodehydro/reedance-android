@@ -145,6 +145,11 @@ class PackInstaller(private val context: Context) {
         // A signed latest.json may ship inside the APK (assets/packs/<song>/latest.json); the
         // package then comes from the configured packageUrl and is checked against that manifest.
         val manifestAsset = source.s("manifestAsset")
+        // Studio 1.0.28+: a song published as a bare .rdpack (no latest.json). A signed manifest still wins.
+        if(DirectSongPack.isDirect(source)) {
+            val language = source.s("language"); require(language in TARGET_LANGUAGE_CODES)
+            return@withContext installDirect(song, source.s("packageUrl"), language, config.strings("allowedHosts").toSet(), progress)
+        }
         require(source.has("manifestUrl") || manifestAsset.isNotEmpty()) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
         require(manifestAsset.isEmpty() || manifestAsset == "packs/$song/latest.json") { "Invalid bundled manifest path" }
         val language = source.s("language"); require(language in TARGET_LANGUAGE_CODES)
@@ -185,6 +190,33 @@ class PackInstaller(private val context: Context) {
             validateAndActivate(stage, zip, payload, song, language, manifest, progress)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
+    /**
+     * A song pack straight from its `packageUrl` (DirectSongPack): name and version checked before the download,
+     * then HTTPS from an allowed host (≤ 256 MiB), sha256 = name, GCM decryption, validation, activation. The version
+     * is recorded in SeenManifest only after the pack is active, so an older pack can never replace it.
+     */
+    private suspend fun installDirect(song: String, packageUrl: String, language: String, hosts: Set<String>,
+        progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        val name = DirectSongPack.parse(packageUrl)
+        val seen = dao.seen(song)
+        DirectSongPack.check(name, dao.installed(song)?.activeVersionCode, seen?.highestVersionCode, seen?.packageSha256)
+        val stagingRoot = File(root, ".staging").apply { mkdirs() }
+        stagingRoot.listFiles()?.forEach { it.deleteRecursively() }
+        val stage = File(stagingRoot, java.util.UUID.randomUUID().toString()).apply { check(mkdirs()) }
+        try {
+            require(root.usableSpace > 64L * 1024 * 1024) { "فضای خالی کافی نیست / Insufficient storage" }
+            val pack = File(stage, "download.part")
+            progress("download", 0, 0)
+            download(packageUrl, pack, DirectSongPack.MAX_BYTES, hosts) { bytes, total -> progress("download", bytes, total) }
+            require(root.usableSpace > pack.length() * 2 + 32L * 1024 * 1024) { "فضای خالی کافی نیست / Insufficient storage" }
+            require(hash(pack) == name.sha256) { "هش بسته با نام فایل یکی نیست / Package hash does not match the file name" }
+            val payload = DirectSongPack.payload(song, language, name)
+            progress("decrypt", pack.length(), pack.length())
+            val zip = File(stage, "authenticated.zip")
+            decrypt(pack, zip, payload)
+            return validateAndActivate(stage, zip, payload, song, language, null, progress, direct = true)
+        } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
+    }
     /** Bundled bytes are authenticated by the signed APK and use the same app key as network exports. */
     suspend fun installBundled(song: String, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
         require(song.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*")))
@@ -239,25 +271,32 @@ class PackInstaller(private val context: Context) {
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     }
     private suspend fun validateAndActivate(stage: File, zip: File, payload: JsonObject,
-        expectedSong: String?, expectedLanguage: String?, manifest: File?, progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        expectedSong: String?, expectedLanguage: String?, manifest: File?, progress: suspend (String, Long, Long) -> Unit,
+        direct: Boolean = false): JsonObject {
             val output = File(stage, "content"); StrictPackZip.extract(zip, output)
             progress("validate", 0, 0)
             require(File(output, "lesson.json").length() <= 4 * 1024 * 1024)
             val lesson = PackVerifier.strictJson(File(output, "lesson.json").readBytes(), 4 * 1024 * 1024)
             val schema = context.assets.open("lesson.schema.json").use { PackVerifier.strictJson(it.readBytes(), 131072) }
-            LessonValidation(schema).apply { validate(lesson); semantics(lesson) }
+            LessonValidation(schema).apply { validate(lesson); semantics(lesson); release(lesson, payload.n("contentVersionCode")) }
             val song = lesson.s("songId"); val language = lesson.s("targetLanguage")
             require(expectedSong == null || song == expectedSong)
             require(expectedLanguage == null || language == expectedLanguage)
             val spec = payload.obj("package")
-            val bundled = manifest == null
-            if(manifest == null) {
+            val bundled = manifest == null && !direct
+            if(direct) {
+                // Re-checked under the install lock: the version only grows, and the highest seen code may repeat
+                // only with the same bytes.
+                val seen = dao.seen(song)
+                DirectSongPack.check(DirectSongPack.PackName(payload.n("contentVersionCode").toInt(), spec.s("sha256")),
+                    dao.installed(song)?.activeVersionCode, seen?.highestVersionCode, seen?.packageSha256)
+            } else if(manifest == null) {
                 require(dao.seen(song) == null) { "Unsigned test/bundled content cannot replace a signed publisher download" }
                 val old = dao.installed(song)
                 require(old == null || payload.n("contentVersionCode") > old.activeVersionCode) { "Test/bundled version must increase" }
             }
             val mappings = lesson.a("vocabulary").associate { it.s("lexemeId") to it.s("normalizedKey") }
-            dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT_TEST", "LOCAL_PASSWORD") }.forEach { previous ->
+            dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }.forEach { previous ->
                 val oldFile = File(previous.activePath, "lesson.json")
                 require(oldFile.length() <= 4 * 1024 * 1024 && oldFile.isFile)
                 val old = PackVerifier.strictJson(oldFile.readBytes(), 4 * 1024 * 1024)
@@ -310,12 +349,12 @@ class PackInstaller(private val context: Context) {
                 try {
                     database.withTransaction {
                         // Rows saved as "DIRECT_TEST" by older debug builds stay readable; new installs never use it.
-                        val state = if(manifest != null) "VERIFIED" else "BUNDLED"
+                        val state = when { manifest != null -> "VERIFIED"; direct -> "DIRECT"; else -> "BUNDLED" }
                         val provenance = if(manifest != null) {
                             PackVerifier.sha256(PackVerifier.base64(PackVerifier.strictJson(manifest.readBytes(), 32768).s("payload")))
                         } else "$state:${spec.s("sha256")}"
                         dao.saveInstalled(InstalledPackage(song, version, provenance, target.path, state, System.currentTimeMillis()))
-                        if(manifest != null) dao.saveSeen(SeenManifest(song, version, spec.s("sha256")))
+                        if(manifest != null || direct) dao.saveSeen(SeenManifest(song, version, spec.s("sha256")))
                     }
                 } catch(e: Exception) { target.deleteRecursively(); throw e }
                 File(target, ".activation-pending").delete(); syncDirectory(target)

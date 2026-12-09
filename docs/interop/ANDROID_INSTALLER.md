@@ -91,6 +91,25 @@ Keystore-wrapped password-derived `enc-main` key. Unknown signers remain errors;
 network errors do not silently fall back to unsigned local trust. The app does
 not invent a production host or learn a trusted signer from an untrusted file.
 
+### Pack-only song download: `DIRECT` (0.1.7, Studio 1.0.31)
+
+A song published without `latest.json` is a single `v<NNNNNN>-<sha256>.rdpack` (with `cover.jpg` beside it).
+Its distribution entry is `{packageUrl, language}` with no `manifestUrl`/`manifestAsset`; when a signed manifest
+is also configured, the manifest path wins. `install/DirectSongPack.kt` holds the pure rules,
+`PackInstaller.installDirect` the IO:
+
+1. The file name must match `^v([0-9]{6,10})-([a-f0-9]{64})\.rdpack$` with a canonical 6-digit zero-padded
+   version in 1..2^31-1; the URL must be https, with no user info, query or fragment.
+2. Anti-rollback **before** downloading: the version must be above the installed version (equal → "already
+   installed") and not below `SeenManifest.highestVersionCode`; the highest seen version may be installed again
+   only with the same sha256 (e.g. after the song was removed).
+3. Download from `allowedHosts` (≤ 256 MiB, free space checked), then sha256 of the file = the name's hash.
+4. AES-GCM decryption with `enc-main` (synthetic payload, as for bundled packs), then the normal strict ZIP,
+   schema, semantics and media validation; `release.contentVersionCode` must equal the file name number, and the
+   lesson's songId/language must equal the catalog entry. The version is re-checked under the install lock.
+5. Activation with state `DIRECT` (part of the lexeme-identity check), and `SeenManifest` is written only after
+   full success.
+
 ## Shared installation safeguards
 
 WorkManager persists requests; interrupted transfers restart from zero. A

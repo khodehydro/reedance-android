@@ -403,7 +403,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     /** Index new installed-song vocabulary once; assigned levels and solved words survive restarts. */
     suspend fun syncGameWords(targetLanguage: String, subscribed: Boolean): List<GameWordDefinition> {
         val installedIds = withContext(Dispatchers.IO) {
-            dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT_TEST", "LOCAL_PASSWORD") }
+            dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }
                 .map { it.songId }.toSet()
         }
         val sources = catalog.value.filter { song ->
