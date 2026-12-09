@@ -20,11 +20,12 @@ internal const val StudyHubRoute = "study"
 internal const val StoriesRoute = "stories"
 internal const val DialoguesRoute = "dialogues"
 internal const val ReeTalkName = "ReeTalk"
-internal val studySectionRoutes = setOf("review", "gym", "game", "library", StoriesRoute, DialoguesRoute)
+internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, "game", "library", StoriesRoute, DialoguesRoute)
 
 @Composable internal fun studySectionTitle(route: String): String = when(route) {
     "review" -> tr("مرور", "Review")
     "gym" -> tr("باشگاه", "Gym")
+    SpellingRoute -> tr("املانویس", "SpellPad")
     "game" -> tr("بازی", "Game")
     "library" -> tr("کتابخانه", "Library")
     DialoguesRoute -> ReeTalkName
@@ -38,6 +39,7 @@ private data class StudyTile(val route: String, val icon: Int, val backdrop: Int
 private val studyTiles = listOf(
     StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, ReviewBlue),
     StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, Color(0xFF12A150)),
+    StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, Color(0xFF4F46E5)),
     StudyTile("game", UiIcons.Game, UiIcons.GameFilled, Color(0xFF8B3DF5)),
     StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, Color(0xFFE8590C)),
     StudyTile(StoriesRoute, UiIcons.HeadphonesFilled, UiIcons.HeadphonesFilled, Color(0xFFE83E8C)),

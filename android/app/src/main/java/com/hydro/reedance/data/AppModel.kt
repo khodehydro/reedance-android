@@ -453,6 +453,23 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         return definitions
     }
 
+    /** SpellPad words: key words (`highlights.vocabulary`) of installed songs in [targetLanguage], open cards only. */
+    internal suspend fun spellingWords(targetLanguage: String): List<SpellingWord> {
+        val subscribed = PremiumEntitlement.active.value
+        val paid = catalog.value.filter { it.s("access") == "paid" }.map { it.s("id") }.toSet()
+        val words = mutableListOf<SpellingWord>()
+        for(row in withContext(Dispatchers.IO) { dao.installedPackages() }.sortedBy { it.songId }) {
+            val source = try { content.installedLesson(row.songId) }
+            catch(cancelled: CancellationException) { throw cancelled }
+            catch(_: Exception) { null }
+            if(source == null || source.s("targetLanguage") != targetLanguage || source.s("songId") != row.songId) continue
+            words += withContext(Dispatchers.Default) {
+                source.spellingWords(row.songId, LessonAccess(premium = row.songId in paid, subscribed = subscribed))
+            }
+        }
+        return words.distinctWords()
+    }
+
     internal suspend fun gymRound(targetLanguage: String): List<GymQuestion> {
         val history = dao.questionHistory().associate { PracticeKey(it.songId, it.questionId) to it.lastAnswered }
         val candidates = mutableListOf<GymQuestion>()

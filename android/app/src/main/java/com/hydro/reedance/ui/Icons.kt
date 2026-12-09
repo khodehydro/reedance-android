@@ -88,6 +88,11 @@ object UiIcons {
     val SendFilled = R.drawable.uicon_paper_plane_filled
     val Trash = R.drawable.uicon_trash
     val Copy = R.drawable.uicon_copy
+    val Pencil = R.drawable.uicon_pencil
+    val PencilFilled = R.drawable.uicon_pencil_filled
+    val Eraser = R.drawable.uicon_eraser
+    val Bulb = R.drawable.uicon_bulb
+    val Skip = R.drawable.uicon_skip
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)

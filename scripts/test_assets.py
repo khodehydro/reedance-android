@@ -987,6 +987,31 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Foreign(data.s("title"), large = true)', row)
         self.assertIn('val collapseThreshold = with(LocalDensity.current) { 140.dp.roundToPx() }', song)
 
+    def test_spellpad_handwriting_spelling_with_song_key_words(self):
+        # «املانویس»: meaning + word with blanks (sm _ _ t); missing letters are handwritten on a whiteboard and
+        # recognised on the device ($P recognizer, no model download). Words: songs' highlights.vocabulary only.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        hub = (java / 'ui/StudyHub.kt').read_text()
+        self.assertIn('SpellingRoute, "game"', hub)
+        self.assertIn('SpellingRoute -> tr("املانویس", "SpellPad")', hub)
+        self.assertIn('StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled', hub)
+        self.assertIn('SpellingRoute -> SpellingScreen(model) { navigate("explore") }', (java / 'ui/App.kt').read_text())
+        practice = (java / 'domain/SpellingPractice.kt').read_text()
+        self.assertIn('val highlights = lessonHighlights() ?: return emptyList()', practice)
+        self.assertIn('highlights.vocabulary.filter { it.unlocked(access) }', practice)
+        recognizer = (java / 'domain/LetterRecognizer.kt').read_text()
+        for token in ['internal object LetterRecognizer', 'fun accepts(points: List<Point>, expected: Char): Boolean', "'z' to listOf("]:
+            self.assertIn(token, recognizer)
+        self.assertNotIn('mlkit', (ASSETS.parent / 'build.gradle.kts').read_text())  # fully offline
+        ui = (java / 'ui/Spelling.kt').read_text()
+        for token in ['awaitEachGesture', 'LetterRecognizer.accepts(points, expected)', 'delay(650)', 'UiIcons.Eraser', 'UiIcons.Bulb',
+                      'getSharedPreferences("spelling_progress"', 'model.spellingWords(language)']:
+            self.assertIn(token, ui)
+        icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
+        for name in ['Pencil', 'PencilFilled', 'Eraser', 'Bulb', 'Skip']:
+            self.assertIn('val %s = R.drawable.%s' % (name, icons[name]['drawable']), (java / 'ui/Icons.kt').read_text())
+            self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).exists())
+
     def test_pagers_hand_off_smoothly_in_rtl(self):
         # Main tabs and song sections use the RTL-correct hand-off with their inner scrollers (no sticking or
         # reversed movement in Persian) and keep all tabs composed so nothing is built mid-swipe.

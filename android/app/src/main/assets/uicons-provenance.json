@@ -428,6 +428,36 @@
       "codepoint": "0xf4db",
       "drawable": "uicon_copy",
       "style": "Regular Rounded"
+    },
+    "Pencil": {
+      "glyph": "pencil",
+      "codepoint": "0xfa29",
+      "drawable": "uicon_pencil",
+      "style": "Regular Rounded"
+    },
+    "PencilFilled": {
+      "glyph": "pencil",
+      "codepoint": "0xfa17",
+      "drawable": "uicon_pencil_filled",
+      "style": "Solid Rounded"
+    },
+    "Eraser": {
+      "glyph": "eraser",
+      "codepoint": "0xf5e2",
+      "drawable": "uicon_eraser",
+      "style": "Regular Rounded"
+    },
+    "Bulb": {
+      "glyph": "bulb",
+      "codepoint": "0xf304",
+      "drawable": "uicon_bulb",
+      "style": "Regular Rounded"
+    },
+    "Skip": {
+      "glyph": "forward",
+      "codepoint": "0xf6c7",
+      "drawable": "uicon_skip",
+      "style": "Regular Rounded"
     }
   }
 }

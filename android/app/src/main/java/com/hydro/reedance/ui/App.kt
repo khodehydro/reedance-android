@@ -461,6 +461,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         "quiz" -> QuizScreen(model, { navigate("song-playback") }, { navigate("review") })
         "review" -> ReviewScreen(model)
         "gym" -> GymScreen(model) { navigate("explore") }
+        SpellingRoute -> SpellingScreen(model) { navigate("explore") }
         "library" -> LibraryScreen(model, openSong)
         "profile" -> ProfileScreen(model, { navigate("library") }) { setPremiumReturnPage("profile"); navigate("premium") }
     }
