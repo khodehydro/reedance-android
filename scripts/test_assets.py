@@ -138,7 +138,7 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('Reedance Originals', player)
         self.assertIn('Foreign(data.s("title"), large = true)', player)
         self.assertIn('Text(data.s("artist")', player)
-        self.assertIn('PlayerPanel(model, data)', song)
+        self.assertIn('PlayerPanel(model, data, coverPath, song.s("coverUrl"))', song)
         nav = (ui / 'FloatingNavigation.kt').read_text()
         self.assertIn('color = Color(0xFF0A2EFE), contentColor = Color.White', nav)
         self.assertIn('val tint = Color.White', nav)
@@ -972,6 +972,14 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('mainTabSwipe(', app)  # the old flick-to-switch gesture is replaced
         catalog = (ui / 'Catalog.kt').read_text()
         self.assertNotIn('userScrollEnabled = false', catalog)  # Songs ⇄ Artists scroll first (nested)
+
+    def test_playback_shows_the_song_cover_with_rounded_corners(self):
+        song = (ASSETS / 'main/java/com/hydro/reedance/ui/Song.kt').read_text()
+        player = song.split('@Composable private fun PlayerPanel')[1].split('@Composable private fun CompactSongController')[0]
+        self.assertIn('private val PlayerCoverShape = RoundedCornerShape(24.dp)', song)
+        self.assertIn('SongArtwork(data.s("songId"), data.s("title"), coverPath,', player)
+        self.assertIn('.clip(PlayerCoverShape)', player)
+        self.assertIn('(PlayerCoverSize + PlayerCoverGap + 140.dp).roundToPx()', song)  # compact bar waits for the cover
 
     def test_pagers_hand_off_smoothly_in_rtl(self):
         # Main tabs and song sections use the RTL-correct hand-off with their inner scrollers (no sticking or

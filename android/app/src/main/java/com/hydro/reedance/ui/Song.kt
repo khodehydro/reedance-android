@@ -20,7 +20,9 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.blur
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -72,7 +74,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     var selectedWord by remember { mutableStateOf<JsonObject?>(null) }
     val scroll = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val collapseThreshold = with(LocalDensity.current) { 140.dp.roundToPx() }
+    // The compact controller appears once the cover and most of the full controller have scrolled away.
+    val collapseThreshold = with(LocalDensity.current) { (PlayerCoverSize + PlayerCoverGap + 140.dp).roundToPx() }
     val compactController by remember(scroll, collapseThreshold) { derivedStateOf {
         scroll.firstVisibleItemIndex > 0 || scroll.firstVisibleItemScrollOffset > collapseThreshold
     } }
@@ -234,7 +237,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     } }
                 } else {
                     val data = lesson!!
-                    item(key = "player", contentType = "player") { PlayerPanel(model, data) }
+                    item(key = "player", contentType = "player") { PlayerPanel(model, data, coverPath, song.s("coverUrl")) }
                     item(key = "tabs") {
                         // One list item (lyricListOffset counts it): the update card and the essentials entry share it.
                         if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -423,7 +426,11 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
         ItemBookmarkButton(saved, { model.toggleBookmark(type, id) })
     }
 }
-@Composable private fun PlayerPanel(model: AppModel, data: JsonObject) {
+private val PlayerCoverSize = 216.dp
+private val PlayerCoverGap = 16.dp
+private val PlayerCoverShape = RoundedCornerShape(24.dp)
+
+@Composable private fun PlayerPanel(model: AppModel, data: JsonObject, coverPath: String?, coverUrl: String) {
     val playing by model.playing.collectAsStateWithLifecycle()
     val position by model.position.collectAsStateWithLifecycle()
     val duration by model.duration.collectAsStateWithLifecycle()
@@ -433,6 +440,12 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface, contentColor = colors.onSurface) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Song cover with rounded corners (installed pack cover, else the catalog image or the generated art).
+            Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = PlayerCoverGap - 6.dp), contentAlignment = Alignment.Center) {
+                SongArtwork(data.s("songId"), data.s("title"), coverPath,
+                    Modifier.size(PlayerCoverSize).shadow(14.dp, PlayerCoverShape, clip = false).clip(PlayerCoverShape)
+                        .background(colors.surfaceContainerHigh), coverUrl = coverUrl)
+            }
             Foreign(data.s("title"), large = true)
             Text(data.s("artist"), style = MaterialTheme.typography.bodySmall, color = colors.onSurface)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
