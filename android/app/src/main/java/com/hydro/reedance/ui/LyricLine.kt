@@ -53,18 +53,18 @@ import java.util.Locale
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = if(single) Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(2.dp)) {
                         val importantLabel = tr("واژهٔ مهم", "Key word")
                         val foreign = alternateLyricLanguage(songLanguage, line.s("language")) != null
-                        // Studio 1.0.29: key words (highlights.vocabulary, matched by lexemeId only) are bold; the other words use
-                        // the regular weight (the theme's titleMedium is Bold, which would hide the difference). Fixed per line,
-                        // never changing with time, so FlowRow lays out once.
+                        // Studio 1.0.29: key words (highlights.vocabulary, matched by lexemeId only) are bold and in the theme's
+                        // blue (primary); the other words use the regular weight and colour (the theme's titleMedium is Bold,
+                        // which would hide the difference). Fixed per line, never changing with time, so FlowRow lays out once.
                         val baseStyle = MaterialTheme.typography.titleMedium.target().copy(fontWeight = FontWeight.Normal)
-                        val boldStyle = baseStyle.copy(fontWeight = FontWeight.Bold)
+                        val keyStyle = baseStyle.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         line.a("tokens").forEach { token ->
-                            // A song highlight: bold (a shape, not only a colour) and a TalkBack state.
+                            // A song highlight: bold and blue (a shape, not only a colour) and a TalkBack state.
                             val important = isBoldLyricToken(token, highlighted, foreign)
                             val action = if(onToken == null) Modifier else Modifier.clickable(onClickLabel = tr("معنی واژه", "Word meaning")) { onToken(token) }
                             val mark = if(!important) Modifier else Modifier.semantics { stateDescription = importantLabel }
                             Column(action.then(mark).padding(horizontal = 3.dp, vertical = 8.dp), horizontalAlignment = if(single) Alignment.CenterHorizontally else Alignment.Start) {
-                                Text(token.s("surface"), style = if(important) boldStyle else baseStyle)
+                                Text(token.s("surface"), style = if(important) keyStyle else baseStyle)
                                 if(mode == 2) Text(token.tr("translation", fa), style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), color = MaterialTheme.colorScheme.primary)
                             }
                         }

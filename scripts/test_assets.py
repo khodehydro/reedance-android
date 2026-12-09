@@ -726,7 +726,8 @@ class AssetTests(unittest.TestCase):
         lyric = (source / 'ui/LyricLine.kt').read_text()
         # Studio 1.0.29: key words are bold (the 0.1.6 dotted underline is gone); foreign lines never are.
         for token in ['stateDescription = importantLabel', 'isBoldLyricToken(token, highlighted, foreign)',
-                      'baseStyle.copy(fontWeight = FontWeight.Bold)', 'tr("واژهٔ مهم", "Key word")']:
+                      'baseStyle.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)',
+                      'style = if(important) keyStyle else baseStyle', 'tr("واژهٔ مهم", "Key word")']:
             self.assertIn(token, lyric)
         self.assertNotIn('dashPathEffect', lyric)
         self.assertIn('internal fun isBoldLyricToken(', model)
