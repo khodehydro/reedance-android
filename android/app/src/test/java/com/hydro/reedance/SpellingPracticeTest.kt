@@ -10,22 +10,16 @@ import org.junit.Test
 import kotlin.random.Random
 
 class SpellingPracticeTest {
-    @Test fun blanksHideSomeLettersButNeverAllAndKeepTheFirstLetter() {
-        repeat(50) { seed ->
-            val blanks = spellingBlanks("smart", seed)
-            assertEquals(2, blanks.size) // 35% of 5 letters
-            assertFalse(0 in blanks)
-            assertEquals(blanks.sorted(), blanks)
-        }
-        assertEquals(1, spellingBlanks("go", 1).size)
-        assertEquals(3, spellingBlanks("smart", 1, level = 3).size) // known words get harder
-        val phrase = spellingBlanks("give up", 3, level = 3)
-        assertFalse(4 in phrase) // the space is never a blank
+    @Test fun theWholeWordIsWrittenFromItsMeaning() {
+        assertEquals(listOf(0, 1, 2, 3, 4), spellingBlanks("smart")) // nothing of the word is shown
+        assertEquals(listOf(0, 1, 2, 3, 5, 6), spellingBlanks("give up")) // the space is never a blank
+        assertTrue(spellingClean(blanks = 8, wrongTries = 2, revealed = 0))
+        assertFalse(spellingClean(blanks = 8, wrongTries = 3, revealed = 0))
+        assertFalse(spellingClean(blanks = 8, wrongTries = 0, revealed = 1))
     }
 
     @Test fun onlyLatinLettersAreHidden() {
-        val word = "çocuk"
-        repeat(20) { assertFalse(0 in spellingBlanks(word, it)) }
+        assertEquals(listOf(1, 2, 3, 4), spellingBlanks("çocuk"))
         assertNull(spellingText("привет")) // Cyrillic is not supported yet
         assertNull(spellingText("a"))
         assertNull(spellingText("rock'n'roll!"))
@@ -35,7 +29,6 @@ class SpellingPracticeTest {
     @Test fun statsRoundTripAndLevel() {
         val stats = SpellingStats().after(true, 5).after(true, 6).after(false, 7)
         assertEquals(SpellingStats(2, 1, 7), SpellingStats.decode(stats.encode()))
-        assertEquals(2, stats.level)
         assertEquals(SpellingStats(), SpellingStats.decode("garbage"))
     }
 
@@ -66,5 +59,29 @@ class SpellingPracticeTest {
         assertFalse(LetterRecognizer.accepts(ink('x'), 'o'))
         assertFalse(LetterRecognizer.accepts(ink('m'), 'l'))
         assertFalse(LetterRecognizer.accepts(emptyList(), 'a'))
+    }
+
+    @Test fun handwrittenFormsAreReadAsTheirLetter() {
+        fun ink(strokes: List<LetterStroke>, slant: Float = 0f) = strokes.withIndex()
+            .flatMap { (stroke, points) -> points.map { LetterRecognizer.Point((it.first + slant * (1f - it.second)) * 200, it.second * 200, stroke) } }
+        // every handwritten form (the "fish" a, looped l/e/f/g/y …), upright and slanted like real handwriting
+        for((letter, strokes) in LetterTemplates.handwritten) {
+            assertTrue("$letter", LetterRecognizer.accepts(ink(strokes), letter))
+            assertTrue("$letter slanted", LetterRecognizer.accepts(ink(strokes, .22f), letter))
+        }
+        val fish = LetterTemplates.handwritten.first { it.first == 'a' }.second
+        assertFalse(LetterRecognizer.accepts(ink(fish), 'l'))
+    }
+
+    @Test fun personalLettersAreLearnedAndStored() {
+        // a squiggle no template knows, taught as "k"
+        val squiggle = listOf(0f to 0f, 50f to 80f, 100f to 0f, 150f to 80f, 200f to 0f, 120f to 160f)
+            .map { LetterRecognizer.Point(it.first, it.second, 0) }
+        val cloud = LetterRecognizer.learn(squiggle)!!
+        val stored = LetterRecognizer.decodeCloud(LetterRecognizer.encodeCloud(cloud))!!
+        assertEquals(LetterRecognizer.CLOUD_SIZE, stored.size)
+        val shifted = squiggle.map { it.copy(x = it.x * 1.1f + 30f, y = it.y + 12f) }
+        assertTrue(LetterRecognizer.accepts(shifted, 'k', mapOf('k' to listOf(stored))))
+        assertNull(LetterRecognizer.decodeCloud("1,2"))
     }
 }

@@ -2,13 +2,12 @@ package com.hydro.reedance.domain
 
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.s
-import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
  * «املانویس» (SpellPad): spelling practice with the song's key words (`highlights.vocabulary`, the new
- * lesson structure). The meaning is shown, some letters of the word are blank (باهوش → sm _ _ t) and the
- * learner writes each missing letter by hand, left to right, on a whiteboard ([LetterRecognizer]).
+ * lesson structure). Only the Persian meaning is shown (باهوش → _ _ _ _ _): the learner recalls the word and
+ * writes it letter by letter, left to right, on a whiteboard ([LetterRecognizer]).
  */
 internal data class SpellingWord(
     val songId: String,
@@ -40,26 +39,17 @@ internal fun spellingText(lemma: String): String? {
 }
 
 /**
- * Indices to leave blank, ascending. About 35% of the letters at [level] 0, 10% more per level up to 3
- * (better-known words get harder), at least one, never every letter, and the first letter stays as a clue
- * whenever the word is long enough. Only spellable letters are hidden. Deterministic for a [seed].
+ * Indices to write, ascending: every spellable letter, so the word is recalled from its meaning rather than
+ * copied. Spaces, apostrophes, hyphens and letters the recognizer cannot read (ç, é, ß …) stay visible.
  */
-internal fun spellingBlanks(word: String, seed: Int, level: Int = 0): List<Int> {
-    val letters = word.count { it.isLetter() }
-    val spellable = word.indices.filter { isSpellableLetter(word[it]) }
-    if(spellable.isEmpty()) return emptyList()
-    val ratio = .35f + .10f * level.coerceIn(0, 3)
-    val wanted = (letters * ratio).roundToInt().coerceIn(1, maxOf(1, letters - 1)).coerceAtMost(spellable.size)
-    val firstLetter = word.indexOfFirst { it.isLetter() }
-    val pool = if(letters >= 3 && spellable.size - 1 >= wanted) spellable - firstLetter else spellable
-    return pool.shuffled(Random(seed)).take(wanted).sorted()
-}
+internal fun spellingBlanks(word: String): List<Int> = word.indices.filter { isSpellableLetter(word[it]) }
+
+/** A word counts as known when no letter was shown and at most a quarter of its letters needed a second try. */
+internal fun spellingClean(blanks: Int, wrongTries: Int, revealed: Int): Boolean =
+    revealed == 0 && wrongTries <= maxOf(1, blanks / 4)
 
 /** What the learner did with one word, kept between sessions. */
 internal data class SpellingStats(val correct: Int = 0, val mistakes: Int = 0, val lastAt: Long = 0L) {
-    /** Harder blanks for words already spelled right a few times. */
-    val level: Int get() = (correct - mistakes / 2).coerceIn(0, 3)
-
     fun encode() = "$correct,$mistakes,$lastAt"
 
     companion object {

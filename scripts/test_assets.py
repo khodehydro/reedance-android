@@ -1000,12 +1000,22 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val highlights = lessonHighlights() ?: return emptyList()', practice)
         self.assertIn('highlights.vocabulary.filter { it.unlocked(access) }', practice)
         recognizer = (java / 'domain/LetterRecognizer.kt').read_text()
-        for token in ['internal object LetterRecognizer', 'fun accepts(points: List<Point>, expected: Char): Boolean', "'z' to listOf("]:
+        for token in ['internal object LetterRecognizer', 'fun accepts(points: List<Point>, expected: Char, personal: Map<Char, List<List<Point>>> = emptyMap()): Boolean', "'z' to listOf("]:
             self.assertIn(token, recognizer)
         self.assertNotIn('mlkit', (ASSETS.parent / 'build.gradle.kts').read_text())  # fully offline
         ui = (java / 'ui/Spelling.kt').read_text()
-        for token in ['awaitEachGesture', 'LetterRecognizer.accepts(points, expected)', 'delay(650)', 'UiIcons.Eraser', 'UiIcons.Bulb',
+        for token in ['awaitEachGesture', 'LetterRecognizer.acceptsRanking(ranking, expected)', 'delay(650)', 'UiIcons.Eraser', 'UiIcons.Bulb',
                       'getSharedPreferences("spelling_progress"', 'model.spellingWords(language)']:
+            self.assertIn(token, ui)
+        # The word is recalled from its Persian meaning (no letter shown), and any handwriting is supported:
+        # handwritten forms + slant/tail variants + the learner's own letters.
+        self.assertIn('internal fun spellingBlanks(word: String): List<Int> = word.indices.filter { isSpellableLetter(word[it]) }', practice)
+        self.assertIn('val meaning = card.word.translationFa.ifBlank { card.word.translationEn }', ui)
+        self.assertNotIn('card.word.translationEn.ifBlank', ui)
+        for token in ['val handwritten: List<Pair<Char, List<LetterStroke>>>', 'fun variants()', 'slant(strokes, .28f)', 'withTail(strokes)']:
+            self.assertIn(token, recognizer)
+        for token in ['getSharedPreferences("spelling_handwriting"', 'LetterRecognizer.rank(points, personal)',
+                      '"درست نوشتم؛ دست‌خطم را یاد بگیر"', 'LetterRecognizer.learn(taught)']:
             self.assertIn(token, ui)
         icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
         for name in ['Pencil', 'PencilFilled', 'Eraser', 'Bulb', 'Skip']:

@@ -52,7 +52,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
 /** «املانویس» — spelling with the songs' key words, written by hand on a whiteboard (see SpellingPractice.kt). */
 internal const val SpellingRoute = "spelling"
@@ -61,9 +60,25 @@ private val SpellingRight = Color(0xFF12A150)
 private val SpellingRevealed = Color(0xFFE8590C)
 private val SpellingWrong = Color(0xFFE5484D)
 
-/** Per-word results, so weak words come back first and known words get more blanks. */
+/** Per-word results (weak words come back first) and the learner's own handwritten letters. */
 private class SpellingPrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("spelling_progress", Context.MODE_PRIVATE)
+    private val ink = context.applicationContext.getSharedPreferences("spelling_handwriting", Context.MODE_PRIVATE)
+
+    /** Personal templates per letter, newest last (see [LetterRecognizer.rank]). */
+    fun handwriting(): Map<Char, List<List<LetterRecognizer.Point>>> = ink.all.mapNotNull { (key, value) ->
+        val letter = key.singleOrNull() ?: return@mapNotNull null
+        letter to (value as? String).orEmpty().split('|').mapNotNull { LetterRecognizer.decodeCloud(it) }
+    }.toMap()
+
+    /** Keeps the last [MAX_PERSONAL] samples of a letter. */
+    fun learn(letter: Char, cloud: List<LetterRecognizer.Point>): Map<Char, List<List<LetterRecognizer.Point>>> {
+        val key = letter.lowercaseChar().toString()
+        val samples = (ink.getString(key, null)?.split('|').orEmpty().filter { it.isNotBlank() } + LetterRecognizer.encodeCloud(cloud))
+            .takeLast(MAX_PERSONAL)
+        ink.edit().putString(key, samples.joinToString("|")).apply()
+        return handwriting()
+    }
 
     fun stats(language: String): Map<String, SpellingStats> = prefs.all.mapNotNull { (key, value) ->
         if(key.startsWith("$language|")) key.removePrefix("$language|") to SpellingStats.decode(value as? String) else null
@@ -75,6 +90,8 @@ private class SpellingPrefs(context: Context) {
         prefs.edit().putString(key, next.encode()).apply()
     }
 }
+
+private const val MAX_PERSONAL = 6
 
 private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
 
@@ -94,9 +111,8 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
             try {
                 val words = model.spellingWords(language)
                 val stats = prefs.stats(language)
-                cards = pickSpellingRound(words, stats).map { word ->
-                    SpellingCard(word, spellingBlanks(word.word, Random.nextInt(), stats[word.key]?.level ?: 0))
-                }
+                withContext(Dispatchers.Default) { LetterRecognizer.warmUp() }
+                cards = pickSpellingRound(words, stats).map { word -> SpellingCard(word, spellingBlanks(word.word)) }
             } catch(cancelled: CancellationException) { throw cancelled }
             catch(_: Exception) { failed = true }
         }
@@ -106,19 +122,21 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
         failed || current?.isEmpty() == true -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Heading(studySectionTitle(SpellingRoute), if(failed) tr("بارگیری واژه‌ها ممکن نبود.", "Could not load the words.") else
-                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شوند: معنی را می‌بینی و حرف‌های جاافتاده را با دست روی تخته می‌نویسی. یک آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شوند.",
-                    "Practise the songs’ key words: see the meaning and write the missing letters by hand on the board. Download a song with key words (new format) in your current language. Latin-alphabet languages are supported for now."))
+                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شوند: معنی فارسی را می‌بینی، واژه را به یاد می‌آوری و حرف‌به‌حرف با دست روی تخته می‌نویسی. یک آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شوند.",
+                    "Practise the songs’ key words: see the Persian meaning, recall the word and write it letter by letter on the board. Download a song with key words (new format) in your current language. Latin-alphabet languages are supported for now."))
             if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
             else Action(tr("کشف آهنگ‌ها", "Explore songs"), onClick = explore)
         }
         current == null -> if(active) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         else -> key(current) {
-            SpellingSession(current, { card, clean -> prefs.record(language, card.word, clean) }) { round++ }
+            SpellingSession(current, prefs, { card, clean -> prefs.record(language, card.word, clean) }) { round++ }
         }
     }
 }
 
-@Composable private fun SpellingSession(cards: List<SpellingCard>, record: (SpellingCard, Boolean) -> Unit, nextRound: () -> Unit) {
+@Composable private fun SpellingSession(cards: List<SpellingCard>, prefs: SpellingPrefs, record: (SpellingCard, Boolean) -> Unit, nextRound: () -> Unit) {
+    var handwriting by remember { mutableStateOf<Map<Char, List<List<LetterRecognizer.Point>>>>(emptyMap()) }
+    LaunchedEffect(prefs) { handwriting = withContext(Dispatchers.IO) { prefs.handwriting() } }
     var index by remember { mutableIntStateOf(0) }
     var clean by remember { mutableIntStateOf(0) }
     val missed = remember { mutableStateListOf<SpellingWord>() }
@@ -127,7 +145,7 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
         return
     }
     key(index) {
-        SpellingWordPlay(cards[index], index, cards.size) { wasClean ->
+        SpellingWordPlay(cards[index], index, cards.size, { handwriting }, { letter, cloud -> handwriting = prefs.learn(letter, cloud) }) { wasClean ->
             record(cards[index], wasClean)
             if(wasClean) clean++ else missed += cards[index].word
             index++
@@ -137,7 +155,9 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
 
 private enum class BoardFeedback { IDLE, RIGHT, WRONG }
 
-@Composable private fun SpellingWordPlay(card: SpellingCard, position: Int, total: Int, done: (Boolean) -> Unit) {
+@Composable private fun SpellingWordPlay(card: SpellingCard, position: Int, total: Int,
+    handwriting: () -> Map<Char, List<List<LetterRecognizer.Point>>>, learn: (Char, List<LetterRecognizer.Point>) -> Unit,
+    done: (Boolean) -> Unit) {
     val word = card.word.word
     val blanks = card.blanks
     val haptics = LocalHapticFeedback.current
@@ -151,6 +171,8 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
     val live = remember { mutableStateListOf<Offset>() }
     var drawing by remember { mutableStateOf(false) }
     var inkVersion by remember { mutableIntStateOf(0) }
+    // The last rejected letter: the learner may say it was right ("learn my handwriting").
+    var rejected by remember { mutableStateOf<List<LetterRecognizer.Point>?>(null) }
     val finished = step >= blanks.size
     val expected = blanks.getOrNull(step)?.let { word[it] }
     // A pause after the pen lifts ends the letter (so two-stroke letters like t, x, k or i fit).
@@ -159,16 +181,20 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
         delay(650)
         if(drawing) return@LaunchedEffect
         val points = strokes.flatMapIndexed { stroke, list -> list.map { LetterRecognizer.Point(it.x, it.y, stroke) } }
-        val accepted = withContext(Dispatchers.Default) { LetterRecognizer.accepts(points, expected) }
-        if(accepted) {
+        val personal = handwriting()
+        val ranking = withContext(Dispatchers.Default) { LetterRecognizer.rank(points, personal) }
+        if(LetterRecognizer.acceptsRanking(ranking, expected)) {
             feedback = BoardFeedback.RIGHT
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            // A near miss (accepted, but not the first guess) is remembered so this hand is read better next time.
+            if(ranking.firstOrNull()?.letter != expected.lowercaseChar()) LetterRecognizer.learn(points)?.let { learn(expected, it) }
             delay(260)
-            strokes.clear(); tries = 0; hint = false; step++
+            strokes.clear(); tries = 0; hint = false; rejected = null; step++
         } else {
             feedback = BoardFeedback.WRONG
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             tries++; wrongTotal++
+            rejected = points
             delay(520)
             strokes.clear()
             if(tries >= 2) hint = true
@@ -178,33 +204,46 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
     LaunchedEffect(finished) {
         if(finished) {
             delay(1_400)
-            done(revealed.isEmpty() && wrongTotal <= 1)
+            done(spellingClean(blanks.size, wrongTotal, revealed.size))
         }
     }
     val colors = MaterialTheme.colorScheme
-    val fa = LocalFa.current
     Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SpellingProgress(position, total)
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface, contentColor = colors.onSurface) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                val meaning = if(fa) card.word.translationFa.ifBlank { card.word.translationEn } else card.word.translationEn.ifBlank { card.word.translationFa }
-                Text(meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                // Only the Persian meaning is shown; the word itself has to be recalled.
+                val meaning = card.word.translationFa.ifBlank { card.word.translationEn }
+                PersianText(meaning, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
                 SpellingSlots(word, blanks, step, revealed, feedback == BoardFeedback.WRONG)
                 Text(when {
-                    finished -> if(revealed.isEmpty() && wrongTotal <= 1) tr("آفرین! درست نوشتی.", "Well done!") else tr("این واژه دوباره می‌آید.", "This word will come back.")
-                    feedback == BoardFeedback.WRONG -> tr("تشخیص داده نشد؛ دوباره بنویس.", "Not recognised — write it again.")
+                    finished -> if(spellingClean(blanks.size, wrongTotal, revealed.size)) tr("آفرین! درست نوشتی.", "Well done!") else tr("این واژه دوباره می‌آید.", "This word will come back.")
+                    feedback == BoardFeedback.WRONG -> tr("درست نبود یا تشخیص داده نشد؛ دوباره بنویس.", "Not right or not recognised — write it again.")
                     hint -> tr("راهنما روی تخته است؛ رویش بنویس.", "Trace the guide on the board.")
-                    else -> tr("حرف مشخص‌شده را روی تخته بنویس.", "Write the highlighted letter on the board.")
+                    step == 0 -> tr("واژهٔ این معنی را حدس بزن و حرف اولش را روی تخته بنویس.", "Recall the word for this meaning and write its first letter on the board.")
+                    else -> tr("حرف بعدی را بنویس.", "Write the next letter.")
                 }, style = MaterialTheme.typography.bodySmall, color = if(feedback == BoardFeedback.WRONG) SpellingWrong else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center)
                 if(card.word.songTitle.isNotBlank()) Text(tr("از آهنگ «${card.word.songTitle}»", "From “${card.word.songTitle}”"),
                     style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }
-        Whiteboard(strokes, live, feedback, ghost = if(hint && !finished) expected else null, enabled = !finished && feedback == BoardFeedback.IDLE,
-            onDown = { drawing = true }, onUp = { drawing = false; inkVersion++ }, modifier = Modifier.fillMaxWidth().weight(1f))
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            Whiteboard(strokes, live, feedback, ghost = if(hint && !finished) expected else null, enabled = !finished && feedback == BoardFeedback.IDLE,
+                onDown = { drawing = true; rejected = null }, onUp = { drawing = false; inkVersion++ }, modifier = Modifier.fillMaxSize())
+            // My handwriting was right: accept the letter and learn this way of writing it.
+            val taught = rejected
+            if(taught != null && expected != null && feedback == BoardFeedback.IDLE) Surface(onClick = {
+                LetterRecognizer.learn(taught)?.let { learn(expected, it) }
+                rejected = null; strokes.clear(); tries = 0; hint = false; step++
+            }, modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp), shape = CircleShape,
+                color = colors.primary.copy(alpha = .12f), contentColor = colors.primary) {
+                Text(tr("درست نوشتم؛ دست‌خطم را یاد بگیر", "I wrote it right — learn my handwriting"),
+                    Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BoardTool(UiIcons.Eraser, tr("پاک کن", "Clear"), Modifier.weight(1f), enabled = strokes.isNotEmpty() && !finished) {
                 strokes.clear(); live.clear()
@@ -212,7 +251,7 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
             BoardTool(UiIcons.Bulb, tr("راهنما", "Hint"), Modifier.weight(1f), enabled = !hint && !finished) { hint = true }
             BoardTool(UiIcons.Skip, tr("نشانم بده", "Show me"), Modifier.weight(1f), enabled = !finished && feedback == BoardFeedback.IDLE) {
                 blanks.getOrNull(step)?.let { revealed += it }
-                strokes.clear(); live.clear(); tries = 0; hint = false; step++
+                strokes.clear(); live.clear(); tries = 0; hint = false; rejected = null; step++
             }
         }
     }
@@ -355,7 +394,6 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
 
 @Composable private fun SpellingSummary(total: Int, clean: Int, missed: List<SpellingWord>, nextRound: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val fa = LocalFa.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -365,8 +403,8 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
             missed.forEach { word ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(word.word, style = MaterialTheme.typography.titleMedium.target(), fontWeight = FontWeight.Bold)
-                    Text(if(fa) word.translationFa.ifBlank { word.translationEn } else word.translationEn.ifBlank { word.translationFa },
-                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    PersianText(word.translationFa.ifBlank { word.translationEn }, Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, fillWidth = false)
                 }
             }
         }
