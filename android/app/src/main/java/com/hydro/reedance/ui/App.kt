@@ -4,6 +4,7 @@ import android.util.DisplayMetrics
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.launch
@@ -183,16 +184,6 @@ import com.hydro.reedance.domain.PremiumEntitlement
             navigateAction(DialoguesRoute)
         }
     }
-    val swipeNavigateLatest = rememberUpdatedState<(String) -> Unit>({ destination ->
-        val exploreTarget = explorePageForMainSwipe(page, destination, explorePager.settledPage)
-        if(page == "explore" && exploreTarget != null) {
-            shellScope.launch { explorePager.animateScrollToPage(exploreTarget) }
-        } else {
-            if(exploreTarget != null) explorePager.requestScrollToPage(exploreTarget)
-            navigate(destination)
-        }
-    })
-    val swipeNavigate = remember { { destination: String -> swipeNavigateLatest.value(destination) } }
     val openSongLatest = rememberUpdatedState<(String) -> Unit>({ id -> openSong(id) })
     val openSongAction = remember { { id: String -> openSongLatest.value(id) } }
     val openStoryLatest = rememberUpdatedState<(String) -> Unit>({ id ->
@@ -222,9 +213,35 @@ import com.hydro.reedance.domain.PremiumEntitlement
         })
     }
     BackHandler(page != "home") { goBack() }
+    // Home ⇄ Explore ⇄ Study: one pager that follows the finger (like Playback ⇄ Discussion). The bar or a link
+    // slides it; a swipe that settles navigates. Explore's Songs/Artists pager scrolls first (nested scrolling).
+    val onMainTab = page in mainTabRoutes
+    val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }
+    var lastShellPage by remember { mutableStateOf(page) }
+    LaunchedEffect(page) {
+        val index = mainTabRoutes.indexOf(page)
+        val slide = lastShellPage in mainTabRoutes
+        lastShellPage = page
+        if(index >= 0 && (mainPager.currentPage != index || mainPager.currentPageOffsetFraction != 0f)) {
+            // Coming back from a song or a section: jump; between main tabs: slide.
+            if(slide) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)
+        }
+    }
+    LaunchedEffect(mainPager) {
+        snapshotFlow { mainPager.settledPage }.collect { index ->
+            val route = mainTabRoutes[index]
+            if(currentPage in mainTabRoutes && route != currentPage) navigateAction(route)
+        }
+    }
+    // Entering Explore from Home shows Songs; from Study, Artists (its edge segments meet the neighbours).
+    LaunchedEffect(mainPager) {
+        snapshotFlow { mainPager.currentPage }.collect { index ->
+            val segment = when(mainTabRoutes[index]) { "home" -> 0; StudyHubRoute -> 1; else -> null }
+            if(segment != null && explorePager.currentPage != segment) explorePager.requestScrollToPage(segment)
+        }
+    }
     SearchDismissHost {
-     Box(Modifier.fillMaxSize().mainTabSwipe(page, page in mainTabRoutes && !independent,
-         LocalLayoutDirection.current, swipeNavigate)) {
+     Box(Modifier.fillMaxSize()) {
       val scaffoldInsets = if(artistDetail || page == "song-story" || page == "premium" || page == DialoguesRoute) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if(!artistDetail && !songPage && page != "premium" && page != DialoguesRoute) Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -254,7 +271,8 @@ import com.hydro.reedance.domain.PremiumEntitlement
                 if(started) activePlayback?.let { active ->
                     MiniPlayer(active, playing, model::toggleActivePlayback, { openSongAction(active.songId) })
                 }
-                FloatingNavigation(page, compact = false, onNavigate = navigateAction)
+                // While swiping, the bar's highlight follows the page under the finger.
+                FloatingNavigation(if(onMainTab) mainTabRoutes[mainPager.targetPage] else page, compact = false, onNavigate = navigateAction)
             }
         }
     }) { padding ->
@@ -271,7 +289,41 @@ import com.hydro.reedance.domain.PremiumEntitlement
                 .clipToBounds()
         ) {
             CompositionLocalProvider(LocalOverlayBottomInset provides padding.calculateBottomPadding()) {
-                mountedPages.forEach { mountedPage ->
+                if(mountedPages.any { it in mainTabRoutes }) Box(Modifier.visiblePageLayout(onMainTab)) {
+                    HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail,
+                        beyondViewportPageCount = 1, key = { mainTabRoutes[it] }) { index ->
+                        val route = mainTabRoutes[index]
+                        pageStates.SaveableStateProvider(route) {
+                            CompositionLocalProvider(LocalPageActive provides (page == route)) {
+                                Box(Modifier.fillMaxSize()) {
+                                    ShellPageContent(
+                                        page = route,
+                                        model = model,
+                                        songId = "",
+                                        songTab = 0,
+                                        setSongTab = setSongTabAction,
+                                        navigate = navigateAction,
+                                        openSong = openSongAction,
+                                        openStory = openStoryAction,
+                                        starter = starterAction,
+                                        setPremiumReturnPage = setPremiumReturnAction,
+                                        songReturnPage = songReturnPage,
+                                        explorePager = explorePager,
+                                        exploreArtistKey = exploreArtistKey,
+                                        setExploreArtist = { exploreArtistKey = it },
+                                        initialDialogueCategory = initialDialogueCategory,
+                                        openDialogues = openDialogues,
+                                        reeTalkTopics = reeTalkTopics,
+                                        dialogueVisit = dialogueVisit,
+                                        targetLanguage = settings.targetLanguage,
+                                        closeDialogues = { navigateAction(studyReturnPage) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                mountedPages.filter { it !in mainTabRoutes }.forEach { mountedPage ->
                     val active = page == mountedPage
                     key(mountedPage) {
                         pageStates.SaveableStateProvider(mountedPage) {

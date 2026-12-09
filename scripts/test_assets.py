@@ -959,6 +959,20 @@ class AssetTests(unittest.TestCase):
         self.assertIn('installed?.toReader(scenario?.coverUrl.orEmpty())', (ui / 'ReeTalkCatalog.kt').read_text())
         self.assertIn('ReeTalkCatalogCover(demo.artworkUrl, modifier, fallback = demo.artwork)', (ui / 'DialogueReader.kt').read_text())
 
+    def test_main_tabs_swipe_as_one_pager(self):
+        # Home ⇄ Explore ⇄ Study follow the finger (HorizontalPager), like Playback ⇄ Discussion on the song page.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        app = (ui / 'App.kt').read_text()
+        for token in ['val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }',
+                      'HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail,',
+                      'snapshotFlow { mainPager.settledPage }', 'if(slide) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)',
+                      'FloatingNavigation(if(onMainTab) mainTabRoutes[mainPager.targetPage] else page,',
+                      'mountedPages.filter { it !in mainTabRoutes }.forEach { mountedPage ->']:
+            self.assertIn(token, app)
+        self.assertNotIn('mainTabSwipe(', app)  # the old flick-to-switch gesture is replaced
+        catalog = (ui / 'Catalog.kt').read_text()
+        self.assertNotIn('userScrollEnabled = false', catalog)  # Songs ⇄ Artists scroll first (nested)
+
     def test_lyric_line_reply_quotes_the_line_in_the_comment(self):
         # List-mode lyrics: the bubble on a line opens the discussion with that line quoted ("> line" + comment).
         java = ASSETS / 'main/java/com/hydro/reedance'

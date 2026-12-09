@@ -273,8 +273,9 @@ private val artistSpace = Regex("\\s+")
         val visibleArtists = remember(artists, term) {
             artists.filter { it.name.contains(term, true) || it.nameFa.contains(term, true) }
         }
-        // The shell sequences both Explore segments before moving to the next main tab.
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f), userScrollEnabled = false) { page ->
+        // Swipeable inside the shell's main-tab pager: Songs ⇄ Artists scroll first, then (nested scrolling)
+        // the drag continues to Home or Study.
+        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
             val threshold = with(LocalDensity.current) { 40.dp.toPx() }
             val scrollConnection = remember(page, threshold) {
                 LibraryScrollConnection(threshold) { collapsed ->
