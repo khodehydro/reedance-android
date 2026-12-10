@@ -51,6 +51,32 @@ class EssentialWordsTest {
         assertTrue(words.all { spellingBlanks(it.word, 7).isNotEmpty() })
     }
 
+    @Test fun coreWordsAreMarkedInTheStoryAndTappedWordsHaveMeanings() {
+        book.lessons.forEach { lesson ->
+            val storyTokens = lesson.storyPages.flatten().flatMap { it.a("tokens") }
+            // Every core word appears in its lesson's story (shown bold and blue).
+            assertEquals(lesson.songId, lesson.coreIds, storyTokens.filter(lesson::isCore).map { it.s("lexemeId") }.toSet())
+            (lesson.sentences + lesson.storyPages.flatten()).forEach { line ->
+                line.a("tokens").forEach { token ->
+                    val card = lesson.tokenCard(token, line)
+                    assertTrue(card.s("lemma").isNotBlank())
+                    assertTrue("${lesson.songId} ${token.s("surface")}", card.s("translationFa").isNotBlank())
+                }
+            }
+        }
+        val first = book.lessons.first()
+        val line = first.sentences.first()
+        val abandon = line.a("tokens").first { it.s("surface") == "abandon" }
+        assertTrue(first.isCore(abandon))
+        assertTrue(first.tokenCard(abandon, line).has("tables")) // the full core card
+        val never = line.a("tokens").first { it.s("surface") == "Never" }
+        val card = first.tokenCard(never, line)
+        assertEquals("never", card.s("lemma").lowercase())
+        assertEquals(line.s("text"), card.obj("example").s("text"))
+        assertEquals("data", tokenWord("data."))
+        assertEquals("Never", tokenWord("“Never"))
+    }
+
     @Test fun bestScoreIsKept() {
         val scores = decodeEssentialScores("a=3/15;b=15/15;bad;c=1/0")
         assertEquals(mapOf("a" to (3 to 15), "b" to (15 to 15)), scores)

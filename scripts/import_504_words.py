@@ -3,8 +3,10 @@
 
 Source: khodehydro/reednace-contents-doc, folder `en/504-words/Lesson NN/Lesson NN.rddraft.json`
 (42 Studio drafts, 12 core words each). Only what the app shows is kept: the 12 core word cards,
-the 12 learning sentences, idioms/sentences (also used to translate order questions), the 15
-questions and the story text. Token glosses, the extra ~80 cards and the curation metadata are dropped.
+the 12 learning sentences and the story with their word tokens (surface, Persian gloss, lexemeId — tapping a
+word shows its meaning; the core words are bold), a light glossary of the lesson's other cards (lemma, meaning,
+pronunciation, part of speech), idioms/sentences (also used to translate order questions) and the 15 questions.
+English glosses, the other cards' tables/examples and the curation metadata are dropped.
 
 Usage: python3 scripts/import_504_words.py /path/to/reednace-contents-doc [commit]
 Writes android/app/src/main/assets/vocab504.json (compact, UTF-8).
@@ -22,6 +24,16 @@ WORDS_PER_LESSON = 12
 
 def pick(obj, *keys):
     return {k: obj[k] for k in keys if obj.get(k) not in (None, '', [])}
+
+
+def tokens(line):
+    return [pick(t, 'surface', 'translationFa', 'lexemeId') for t in line.get('tokens', [])]
+
+
+def glossary(draft, core):
+    ids = {w['lexemeId'] for w in core}
+    return [pick(card, 'lexemeId', 'lemma', 'translationFa', 'ipa', 'faReading', 'partFa', 'partEn')
+            for card in draft['vocabulary'] if card.get('lexemeId') and card['lexemeId'] not in ids]
 
 
 def core_words(draft):
@@ -46,6 +58,7 @@ def lesson(number, draft):
         if q['type'] == 'typing':
             assert q.get('accepted') and len(gap.findall(q.get('context', ''))) == 1, q['id']
     story = draft['story']
+    core = core_words(draft)
     return {
         'number': number,
         'songId': draft['songId'],
@@ -53,8 +66,10 @@ def lesson(number, draft):
         'level': draft['level'],
         'locale': draft.get('locale', 'en-US'),
         'targetLanguage': 'en',
-        'lyrics': [pick(line, 'id', 'text', 'translationFa', 'translationEn') for line in draft['lyrics']],
-        'vocabulary': core_words(draft),
+        'lyrics': [{**pick(line, 'id', 'text', 'translationFa', 'translationEn'), 'tokens': tokens(line)}
+                   for line in draft['lyrics']],
+        'vocabulary': core,
+        'glossary': glossary(draft, core),
         'idioms': [pick(i, 'id', 'text', 'translationFa', 'translationEn', 'contextFa', 'contextEn', 'lineId')
                    for i in draft.get('idioms', [])],
         'sentences': [pick(s, 'id', 'text', 'translationFa', 'translationEn', 'contextFa', 'contextEn', 'lineId')
@@ -62,7 +77,8 @@ def lesson(number, draft):
         'questions': draft['questions'],
         'story': {
             'title': story['title'],
-            'pages': [[pick(line, 'id', 'text', 'translationFa') for line in page['lines']] for page in story['pages']],
+            'pages': [[{**pick(line, 'id', 'text', 'translationFa'), 'tokens': tokens(line)} for line in page['lines']]
+                      for page in story['pages']],
         },
     }
 
@@ -79,7 +95,7 @@ def main():
     words = [w['lemma'].lower() for l in lessons for w in l['vocabulary']]
     assert len(words) == LESSONS * WORDS_PER_LESSON
     data = {
-        'formatVersion': 1,
+        'formatVersion': 2,
         'source': {'repository': 'khodehydro/reednace-contents-doc', 'path': 'en/504-words', 'commit': commit},
         'noticeFa': credits.get('noticeFa', ''),
         'noticeEn': credits.get('noticeEn', ''),

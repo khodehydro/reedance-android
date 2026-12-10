@@ -21,6 +21,34 @@ internal class EssentialLesson(val source: JsonObject) {
     val storyTitle: String = source.obj("story").s("title")
     val storyPages: List<List<JsonObject>> =
         source.obj("story").getAsJsonArray("pages")?.map { page -> page.asJsonArray.map { it.asJsonObject } } ?: emptyList()
+    /** lexemeIds of the 12 core words: bold and blue wherever they appear in the sentences and the story. */
+    val coreIds: Set<String> = words.map { it.s("lexemeId") }.filter(String::isNotBlank).toSet()
+    private val cards: Map<String, JsonObject> by lazy {
+        (source.a("glossary") + words).filter { it.s("lexemeId").isNotBlank() }.associateBy { it.s("lexemeId") }
+    }
+    /** True for a token of one of the lesson's core words. */
+    fun isCore(token: JsonObject): Boolean = token.s("lexemeId").let { it.isNotEmpty() && it in coreIds }
+
+    /**
+     * The card shown when a word of a sentence or the story is tapped: the full card of a core word; otherwise the
+     * lesson's glossary entry (or the token's own gloss) with the tapped line as its example.
+     */
+    fun tokenCard(token: JsonObject, line: JsonObject): JsonObject {
+        val id = token.s("lexemeId")
+        if(id in coreIds) cards[id]?.let { return it }
+        val known = cards[id]
+        return JsonObject().apply {
+            addProperty("lexemeId", id)
+            addProperty("lemma", known?.s("lemma")?.takeIf(String::isNotBlank) ?: tokenWord(token.s("surface")))
+            addProperty("translationFa", token.s("translationFa").ifBlank { known?.s("translationFa").orEmpty() })
+            for(key in listOf("ipa", "faReading", "partFa", "partEn")) known?.s(key)?.takeIf(String::isNotBlank)?.let { addProperty(key, it) }
+            add("example", JsonObject().apply {
+                addProperty("text", line.s("text"))
+                line.s("translationFa").takeIf(String::isNotBlank)?.let { addProperty("translationFa", it) }
+            })
+        }
+    }
+
     /** The lesson's questions in the authored order; ones the app cannot show are left out. */
     val questions: List<GymQuestion> by lazy { preparePracticeQuestions(source) }
 }
@@ -42,6 +70,10 @@ internal fun parseEssentialWords(text: String): EssentialWordsBook {
     }.filter { it.songId.isNotBlank() }.sortedBy { it.number }
     return EssentialWordsBook(lessons, root.s("noticeFa"), root.s("noticeEn"))
 }
+
+/** A token's surface without the punctuation around it: "data." → "data", "“Never" → "Never". */
+internal fun tokenWord(surface: String): String =
+    surface.trim().trim { !it.isLetterOrDigit() }.ifBlank { surface.trim() }
 
 /** "504 · Lesson 07" — shown as the word's source in SpellPad. */
 internal fun essentialLessonLabel(number: Int): String = "504 · Lesson %02d".format(number)

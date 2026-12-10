@@ -1,6 +1,17 @@
 package com.hydro.reedance.ui
 
 import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -182,7 +193,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
             when(part) {
                 LessonPart.WORDS -> EssentialWordList(model, lesson)
                 LessonPart.SENTENCES -> EssentialSentences(model, lesson)
-                LessonPart.STORY -> EssentialStory(lesson)
+                LessonPart.STORY -> EssentialStory(model, lesson)
                 LessonPart.PRACTICE -> {
                     var round by remember { mutableIntStateOf(0) }
                     var lastScore by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -222,61 +233,139 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
     val fa = LearningLanguage.persian
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "hint") { MeaningHint() }
         items(lesson.words, key = { it.s("lexemeId").ifBlank { it.s("lemma") } }) { word ->
             val colors = MaterialTheme.colorScheme
             Surface(Modifier.fillMaxWidth().clip(GroupedCardShape).clickable(role = Role.Button) { opened = word },
                 shape = GroupedCardShape, color = colors.surfaceContainerLow,
                 border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .4f))) {
-                Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f, fill = false)) { Foreign(word.s("lemma")) }
-                            word.tr("part", fa).takeIf { it.isNotBlank() }?.let { PartOfSpeechBadge(it) }
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // The English word and its pronunciation share the left edge; the part of speech sits at the end.
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.weight(1f)) { Foreign(word.s("lemma"), large = true) }
+                                word.tr("part", fa).takeIf { it.isNotBlank() }?.let { PartOfSpeechBadge(it) }
+                            }
                         }
-                        PersianText(word.tr("translation", fa), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                        listOf(word.s("faReading"), word.s("ipa")).filter { it.isNotBlank() }.joinToString("  ·  ").takeIf { it.isNotBlank() }?.let {
-                            PersianText(it, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                        }
-                    }
-                    PressIconButton({ model.speak(word.s("lemma"), lesson.source.s("locale", "en-US")) }) {
-                        AppIcon(UiIcons.Volume, tr("تلفظ", "Pronounce"), Modifier.size(20.dp))
+                        // Pronunciation (audio + written) right under the word, then the meaning (blurred until tapped).
+                        PronunciationUnderWord(word) { model.speak(word.s("lemma"), lesson.source.s("locale", "en-US")) }
+                        BlurredMeaning(word.tr("translation", fa),
+                            MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                     }
                 }
             }
         }
     }
-    opened?.let { word ->
-        ReedanceBottomSheet(onDismissRequest = { opened = null }) {
-            key(word) {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    WordLearningContent(word)
-                    PressOutlinedButton({ model.speak(word.s("lemma"), lesson.source.s("locale", "en-US")) }) {
-                        AppIcon(UiIcons.Volume, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(tr("شنیدن تلفظ", "Hear it"))
-                    }
-                    Spacer(Modifier.height(24.dp))
+    opened?.let { word -> EssentialWordSheet(model, lesson, word) { opened = null } }
+}
+
+/** Listen button, IPA and the Persian reading on one line under the word, aligned with it (left, like the word). */
+@Composable private fun PronunciationUnderWord(word: JsonObject, speak: () -> Unit) {
+    val ipa = word.s("ipa")
+    val reading = word.s("faReading")
+    val colors = MaterialTheme.colorScheme
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = speak), shape = CircleShape,
+                color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
+                Box(contentAlignment = Alignment.Center) { AppIcon(UiIcons.Volume, tr("تلفظ", "Pronounce"), Modifier.size(18.dp)) }
+            }
+            if(ipa.isNotBlank()) Text(ipa, style = MaterialTheme.typography.bodyMedium.forIpa(ipa), color = colors.onSurfaceVariant)
+            if(reading.isNotBlank()) Text(reading, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable private fun MeaningHint() {
+    PersianText(tr("اول معنی را حدس بزن، بعد روی معنیِ تار بزن تا نمایان شود.", "Guess first, then tap a blurred meaning to reveal it."),
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * A meaning hidden behind a blur until tapped (tap again to hide it). Blur needs Android 12+; older devices cover
+ * the text with a tinted bar of the same size instead.
+ */
+@Composable private fun BlurredMeaning(text: String, style: TextStyle) {
+    if(text.isBlank()) return
+    var shown by rememberSaveable(text) { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val label = if(shown) tr("پنهان کردن معنی", "Hide meaning") else tr("نمایش معنی", "Show meaning")
+    val hiddenState = tr("معنی پنهان است", "Meaning hidden")
+    Box(Modifier.fillMaxWidth().clip(InsetControlShape)
+        .background(if(!shown && !canBlur) colors.surfaceContainerHighest else Color.Transparent)
+        .clickable(onClickLabel = label) { shown = !shown }
+        .semantics { if(!shown) stateDescription = hiddenState }
+        .padding(horizontal = 4.dp, vertical = 3.dp)) {
+        val hide = when {
+            shown -> Modifier
+            canBlur -> Modifier.blur(9.dp)
+            else -> Modifier.alpha(0f)
+        }
+        PersianText(text, hide, style = style)
+    }
+}
+
+/** Full card of a word (from the list, a sentence or the story) with its pronunciation audio. */
+@Composable private fun EssentialWordSheet(model: AppModel, lesson: EssentialLesson, word: JsonObject, dismiss: () -> Unit) {
+    ReedanceBottomSheet(onDismissRequest = dismiss) {
+        key(word) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                WordLearningContent(word)
+                if(word.s("lemma").isNotBlank()) PressOutlinedButton({ model.speak(word.s("lemma"), lesson.source.s("locale", "en-US")) }) {
+                    AppIcon(UiIcons.Volume, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tr("شنیدن تلفظ", "Hear it"))
                 }
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
 }
 
+/**
+ * A sentence as tappable words (tokens carry their Persian gloss): a tap opens the word's meaning. The lesson's
+ * core words are bold and in the theme's blue, like song key words.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun TokenLine(line: JsonObject, lesson: EssentialLesson, style: TextStyle, onToken: (JsonObject) -> Unit) {
+    val tokens = line.a("tokens")
+    if(tokens.isEmpty()) { Foreign(line.s("text")); return }
+    val base = style.target().copy(fontWeight = FontWeight.Normal)
+    val key = base.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+    val label = tr("معنی واژه", "Word meaning")
+    val keyLabel = tr("واژهٔ درس", "Lesson word")
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+            tokens.forEach { token ->
+                val core = lesson.isCore(token)
+                val mark = if(core) Modifier.semantics { stateDescription = keyLabel } else Modifier
+                Text(token.s("surface"), Modifier.clip(TokenShape).clickable(onClickLabel = label) { onToken(token) }.then(mark)
+                    .padding(horizontal = 2.dp, vertical = 3.dp), style = if(core) key else base)
+            }
+        }
+    }
+}
+
+private val TokenShape = RoundedCornerShape(6.dp)
+
 @Composable private fun EssentialSentences(model: AppModel, lesson: EssentialLesson) {
     val fa = LearningLanguage.persian
     val extras = remember(lesson) { lesson.source.a("idioms") + lesson.source.a("sentences") }
+    var opened by remember { mutableStateOf<JsonObject?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "hint") {
+            PersianText(tr("روی هر واژه بزن تا معنی‌اش را ببینی؛ ترجمهٔ جمله با زدن روی بخش تار نمایان می‌شود.",
+                "Tap a word to see its meaning; tap the blurred part to reveal the translation."),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         items(lesson.sentences, key = { "line:" + it.s("id") }) { line ->
             LearningSection(tr("جملهٔ ${digits(line.s("id").substringAfterLast('-'), true)}", "Sentence ${line.s("id").substringAfterLast('-')}")) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Box(Modifier.weight(1f)) { Foreign(line.s("text")) }
-                    PressIconButton({ model.speak(line.s("text"), lesson.source.s("locale", "en-US")) }, Modifier.size(40.dp)) {
-                        AppIcon(UiIcons.Volume, tr("شنیدن", "Listen"), Modifier.size(18.dp))
-                    }
-                }
+                TokenLine(line, lesson, MaterialTheme.typography.titleMedium) { token -> opened = lesson.tokenCard(token, line) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
-                PersianText(line.tr("translation", fa), style = MaterialTheme.typography.bodyMedium)
+                BlurredMeaning(line.tr("translation", fa), MaterialTheme.typography.bodyMedium)
             }
         }
         if(extras.isNotEmpty()) item(key = "extras") {
@@ -287,16 +376,22 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
             Panel { PhraseLearningContent(phrase) }
         }
     }
+    opened?.let { word -> EssentialWordSheet(model, lesson, word) { opened = null } }
 }
 
-@Composable private fun EssentialStory(lesson: EssentialLesson) {
-    var translations by rememberSaveable { mutableStateOf(true) }
+@Composable private fun EssentialStory(model: AppModel, lesson: EssentialLesson) {
+    // Translations start hidden: read the story first, then check.
+    var translations by rememberSaveable { mutableStateOf(false) }
+    var opened by remember { mutableStateOf<JsonObject?>(null) }
     val colors = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "title") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Foreign(lesson.storyTitle, large = true)
+                PersianText(tr("واژه‌های درس پررنگ و آبی‌اند؛ روی هر واژه بزن تا معنی‌اش را ببینی.",
+                    "Lesson words are bold and blue; tap any word to see its meaning."),
+                    style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 PressTextButton({ translations = !translations }) {
                     AppIcon(if(translations) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -311,7 +406,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
                         color = colors.onSurfaceVariant)
                     lines.forEach { line ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Foreign(line.s("text"))
+                            TokenLine(line, lesson, MaterialTheme.typography.bodyLarge) { token -> opened = lesson.tokenCard(token, line) }
                             if(translations && line.s("translationFa").isNotBlank()) PersianText(line.s("translationFa"),
                                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
@@ -320,4 +415,5 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
             }
         }
     }
+    opened?.let { word -> EssentialWordSheet(model, lesson, word) { opened = null } }
 }

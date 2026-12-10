@@ -1028,7 +1028,7 @@ class AssetTests(unittest.TestCase):
         # word cards, sentences, a story, the authored questions (choice/match/typing/order) and per-lesson
         # spelling; all 504 words also join SpellPad for English.
         data = load(ASSETS / 'main/assets/vocab504.json')
-        self.assertEqual(1, data['formatVersion'])
+        self.assertEqual(2, data['formatVersion'])
         self.assertEqual(42, len(data['lessons']))
         words = [w['lemma'].lower() for l in data['lessons'] for w in l['vocabulary']]
         self.assertEqual(504, len(words))
@@ -1038,6 +1038,11 @@ class AssetTests(unittest.TestCase):
         for lesson in data['lessons']:
             self.assertEqual(15, len(lesson['questions']), lesson['songId'])
             self.assertEqual(12, len(lesson['lyrics']))
+            # Sentences and the story keep their tokens (tap a word for its meaning); core words are marked by lexemeId.
+            self.assertTrue(all(line['tokens'] and all(t['translationFa'] for t in line['tokens']) for line in lesson['lyrics']))
+            core = {w['lexemeId'] for w in lesson['vocabulary']}
+            story = {t.get('lexemeId') for page in lesson['story']['pages'] for line in page for t in line['tokens']}
+            self.assertTrue(core <= story, lesson['songId'])
             self.assertTrue(all(q['promptFa'] for q in lesson['questions']))
             for q in lesson['questions']:
                 if q['type'] == 'typing':
@@ -1055,6 +1060,14 @@ class AssetTests(unittest.TestCase):
         for token in ['LessonPracticeSession(model, lesson.questions', 'WordSetSpelling(words, EssentialWordsLanguage)',
                       'WordLearningContent(word)', 'model.speak(', 'BackHandler(open != null)']:
             self.assertIn(token, ui)
+        # Pronunciation under the word; meanings blurred until tapped; story translation hidden by default; lesson
+        # words bold + blue in sentences and the story; tapped words open a sheet; no sentence audio (word audio only).
+        for token in ['PronunciationUnderWord(word) { model.speak(word.s("lemma")', 'canBlur -> Modifier.blur(9.dp)',
+                      'var translations by rememberSaveable { mutableStateOf(false) }',
+                      'val key = base.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)',
+                      'opened = lesson.tokenCard(token, line)', 'BlurredMeaning(line.tr("translation", fa)']:
+            self.assertIn(token, ui)
+        self.assertNotIn('model.speak(line.s("text")', ui)
         self.assertIn('onGrade = model::recordGym', (java / 'ui/Quiz.kt').read_text())
         self.assertIn('@Composable internal fun WordSetSpelling(words: List<SpellingWord>, language: String)', (java / 'ui/Spelling.kt').read_text())
 
