@@ -254,27 +254,12 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
 
 @Composable internal fun rememberStoreSocial(thread: CommentThread, publishedLikes: Int?, commentsOn: Boolean): StoreSocial {
     val context = LocalContext.current
-    val likeRepository = remember(context) { CommentServices.likes(context) }
-    val likes by remember(thread, publishedLikes) { likeRepository.observe(thread, publishedLikes) }.collectAsStateWithLifecycle(initialValue = null)
+    // Shared with the playback pages (ContentLikeControls.kt): a like given here shows there, and back.
+    val likes = rememberContentLikes(thread, publishedLikes)
     val comments by remember(thread, commentsOn) {
         if(commentsOn) CommentServices.repository(context).observe(thread) else kotlinx.coroutines.flow.flowOf(emptyList<Comment>())
     }.collectAsStateWithLifecycle(initialValue = null)
-    val scope = rememberCoroutineScope()
-    val failed = tr("انجام نشد؛ دوباره تلاش کن.", "That didn't work. Please try again.")
-    val current = rememberUpdatedState(likes)
-    val toggle = remember(thread) {
-        {
-            current.value?.let { now ->
-                scope.launch {
-                    try { likeRepository.setLiked(thread, !now.likedByMe) }
-                    catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                    catch(_: Exception) { android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_SHORT).show() }
-                }
-            }
-            Unit
-        }
-    }
-    return StoreSocial(likes, comments, toggle)
+    return StoreSocial(likes.likes, comments, likes.toggle)
 }
 
 /** The App Store "Get" pill (the user's call: Get, not Download) with the cloud-download icon. */

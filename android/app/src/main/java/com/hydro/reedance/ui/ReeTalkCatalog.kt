@@ -179,8 +179,13 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                         scenario != null -> tr(scenario.fa, scenario.en)
                         category != null -> tr(category.fa, category.en)
                         else -> ReeTalkName
-                    }, Modifier.weight(1f, fill = false).alpha(titleAlpha), style = MaterialTheme.typography.titleLarge,
+                    }, Modifier.weight(1f, fill = demo != null && scenario != null).alpha(titleAlpha), style = MaterialTheme.typography.titleLarge,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // While reading a downloaded lesson: like it here too (same likes as its download page).
+                    if(demo != null && scenario != null) {
+                        Spacer(Modifier.width(8.dp))
+                        LikePill(rememberContentLikes(CommentThread(CommentThreadKind.REETALK, scenario.id), scenario.likeCount))
+                    }
                 }
                 if(showSections && commentThread != null) LessonSectionSwitch(section, rememberCommentCount(commentThread), { section = it },
                     tr("گفت‌وگو", "Dialogue"), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))

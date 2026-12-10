@@ -2287,6 +2287,25 @@ class AssetTests(unittest.TestCase):
         self.assertIn('AccountServices.requireSignIn(commentsContext) { updateTried = true; model.installPackage(songId) }', (java / 'ui/Song.kt').read_text())
         self.assertIn('AccountServices.requireSignIn(context) { startGet() }', (java / 'ui/ReeTalkCatalog.kt').read_text())
 
+    def test_playback_pages_can_like_downloaded_content_with_its_count(self):
+        # After downloading: like a song on its playback card and a ReeTalk lesson in its reader header, with the
+        # count, sharing the download page's likes (same thread key, same repository).
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        controls = (ui / 'ContentLikeControls.kt').read_text()
+        for token in ['@Composable internal fun rememberContentLikes(thread: CommentThread, publishedLikes: Int?): ContentLikeState',
+                      'CommentServices.likes(context)', 'repository.setLiked(thread, !now.likedByMe)', '@Composable internal fun PlaybackLikeButton(',
+                      '@Composable internal fun LikePill(', 'compactCount(it.count, fa)', 'stateDescription = stateText']:
+            self.assertIn(token, controls)
+        self.assertIn('val likes = rememberContentLikes(thread, publishedLikes)', (ui / 'SongDownloadScreen.kt').read_text())
+        song = (ui / 'Song.kt').read_text()
+        self.assertIn('val songLikes = rememberContentLikes(commentThread, song.get("likeCount")', song)
+        self.assertIn('PlayerPanel(model, data, coverPath, song.s("coverUrl"), songLikes)', song)
+        panel = song.split('@Composable private fun PlayerPanel(')[1].split('WaveSeekBar(')[0]
+        self.assertIn('PlaybackLikeButton(likes)', panel)
+        self.assertIn('private val PlayerCoverSize = 52.dp', song)  # the card keeps its size
+        reetalk = (ui / 'ReeTalkCatalog.kt').read_text()
+        self.assertIn('LikePill(rememberContentLikes(CommentThread(CommentThreadKind.REETALK, scenario.id), scenario.likeCount))', reetalk)
+
     def test_reetalk_download_page_matches_the_song_store_page(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         talk = (ui / 'ReeTalkCatalog.kt').read_text()

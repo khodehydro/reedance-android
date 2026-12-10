@@ -103,6 +103,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val commentsContext = LocalContext.current
     val commentsOn = remember(commentsContext) { CommentServices.config(commentsContext).enabledFor(CommentThreadKind.SONG) }
     val commentThread = remember(songId) { CommentThread(CommentThreadKind.SONG, songId) }
+    val songLikes = rememberContentLikes(commentThread, song.get("likeCount")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt)
     var section by rememberSaveable(songId) { mutableIntStateOf(0) }
     val showComments = commentsOn && section == 1
     val sectionFocus = androidx.compose.ui.platform.LocalFocusManager.current
@@ -236,7 +237,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     } }
                 } else {
                     val data = lesson!!
-                    item(key = "player", contentType = "player") { PlayerPanel(model, data, coverPath, song.s("coverUrl")) }
+                    item(key = "player", contentType = "player") { PlayerPanel(model, data, coverPath, song.s("coverUrl"), songLikes) }
                     item(key = "tabs") {
                         // One list item (lyricListOffset counts it): the update card and the essentials entry share it.
                         if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -429,7 +430,7 @@ private val PlayerCoverSize = 52.dp
 private val PlayerCoverRadius = 12.dp
 private val PlayerCoverShape = RoundedCornerShape(PlayerCoverRadius)
 
-@Composable private fun PlayerPanel(model: AppModel, data: JsonObject, coverPath: String?, coverUrl: String) {
+@Composable private fun PlayerPanel(model: AppModel, data: JsonObject, coverPath: String?, coverUrl: String, likes: ContentLikeState) {
     val playing by model.playing.collectAsStateWithLifecycle()
     val position by model.position.collectAsStateWithLifecycle()
     val duration by model.duration.collectAsStateWithLifecycle()
@@ -450,6 +451,8 @@ private val PlayerCoverShape = RoundedCornerShape(PlayerCoverRadius)
                         Foreign(data.s("title"), large = true)
                         Text(data.s("artist"), style = MaterialTheme.typography.bodySmall, color = colors.onSurface)
                     }
+                    // Like after downloading too: same likes as the download page; fits the cover height.
+                    PlaybackLikeButton(likes)
                 }
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
