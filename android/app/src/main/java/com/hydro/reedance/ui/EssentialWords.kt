@@ -2,7 +2,11 @@ package com.hydro.reedance.ui
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
@@ -252,6 +256,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 
 @Composable private fun EssentialWordList(model: AppModel, lesson: EssentialLesson) {
     var opened by remember { mutableStateOf<JsonObject?>(null) }
+    val speaking by model.speaking.collectAsStateWithLifecycle()
     val fa = LearningLanguage.persian
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -271,7 +276,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
                             }
                         }
                         // Pronunciation (audio + written) right under the word, then the meaning (blurred until tapped).
-                        PronunciationUnderWord(word) { model.speak(word.s("lemma"), lesson.source.s("locale", "en-US")) }
+                        PronunciationUnderWord(word, speaking == speakKey(word)) { speakWord(model, lesson, word) }
                         BlurredMeaning(word.tr("translation", fa),
                             MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                     }
@@ -283,15 +288,25 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 }
 
 /** Listen button, IPA and the Persian reading on one line under the word, aligned with it (left, like the word). */
-@Composable private fun PronunciationUnderWord(word: JsonObject, speak: () -> Unit) {
+@Composable private fun PronunciationUnderWord(word: JsonObject, playing: Boolean, speak: () -> Unit) {
     val ipa = word.s("ipa")
     val reading = word.s("faReading")
     val colors = MaterialTheme.colorScheme
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = speak), shape = CircleShape,
-                color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
-                Box(contentAlignment = Alignment.Center) { AppIcon(UiIcons.Volume, tr("تلفظ", "Pronounce"), Modifier.size(18.dp)) }
+            // Blue (filled icon) while the word is being pronounced, back to normal when it ends.
+            val reduced = LocalReducedMotion.current
+            val container by animateColorAsState(if(playing) colors.primary else colors.secondaryContainer,
+                if(reduced) snap() else tween(180), label = "speak-container")
+            val ink by animateColorAsState(if(playing) colors.onPrimary else colors.onSecondaryContainer,
+                if(reduced) snap() else tween(180), label = "speak-ink")
+            val state = if(playing) tr("در حال پخش", "Playing") else ""
+            Surface(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = speak)
+                .semantics { if(state.isNotEmpty()) stateDescription = state }, shape = CircleShape,
+                color = container, contentColor = ink) {
+                Box(contentAlignment = Alignment.Center) {
+                    AppIcon(if(playing) UiIcons.VolumeFilled else UiIcons.Volume, tr("تلفظ", "Pronounce"), Modifier.size(18.dp))
+                }
             }
             if(ipa.isNotBlank()) Text(ipa, style = MaterialTheme.typography.bodyMedium.forIpa(ipa), color = colors.onSurfaceVariant)
             if(reading.isNotBlank()) Text(reading, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
@@ -330,13 +345,27 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 }
 
 /** Full card of a word (from the list, a sentence or the story) with its pronunciation audio. */
+private fun speakKey(word: JsonObject) = "504|" + word.s("lemma")
+private fun speakWord(model: AppModel, lesson: EssentialLesson, word: JsonObject) =
+    model.speak(word.s("lemma"), lesson.source.s("locale", "en-US"), speakKey(word))
+
 @Composable private fun EssentialWordSheet(model: AppModel, lesson: EssentialLesson, word: JsonObject, dismiss: () -> Unit) {
+    val speaking by model.speaking.collectAsStateWithLifecycle()
+    val playing = speaking == speakKey(word)
+    val colors = MaterialTheme.colorScheme
+    val reduced = LocalReducedMotion.current
+    val container by animateColorAsState(if(playing) colors.primary else Color.Transparent,
+        if(reduced) snap() else tween(180), label = "sheet-speak-container")
+    val ink by animateColorAsState(if(playing) colors.onPrimary else colors.primary,
+        if(reduced) snap() else tween(180), label = "sheet-speak-ink")
     ReedanceBottomSheet(onDismissRequest = dismiss) {
         key(word) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 WordLearningContent(word)
-                if(word.s("lemma").isNotBlank()) PressOutlinedButton({ model.speak(word.s("lemma"), lesson.source.s("locale", "en-US")) }) {
-                    AppIcon(UiIcons.Volume, null, Modifier.size(18.dp))
+                if(word.s("lemma").isNotBlank()) PressOutlinedButton({ speakWord(model, lesson, word) },
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = container, contentColor = ink),
+                    border = BorderStroke(1.dp, if(playing) colors.primary else colors.outline)) {
+                    AppIcon(if(playing) UiIcons.VolumeFilled else UiIcons.Volume, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr("شنیدن تلفظ", "Hear it"))
                 }

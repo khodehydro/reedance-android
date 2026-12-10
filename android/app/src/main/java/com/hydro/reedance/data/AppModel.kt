@@ -330,10 +330,25 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     fun seek(ms: Long) { controller?.seekTo(ms.coerceIn(0, duration.value)); position.value = ms.coerceIn(0, duration.value); checkpoint(force = true) }
     fun toggleRepeat() { repeat.value = !repeat.value; controller?.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
     fun toggleMute() { muted.value = !muted.value; controller?.volume = if(muted.value) 0f else 1f }
-    fun speak(text: String, locale: String = "en-GB") {
+    private val speakingNow = MutableStateFlow<String?>(null)
+    private val speakRequests = java.util.concurrent.atomic.AtomicLong()
+    /** The [speak] key being pronounced right now (buttons light up while it plays), or null. */
+    val speaking: StateFlow<String?> = speakingNow.asStateFlow()
+    fun speak(text: String, locale: String = "en-GB", key: String = text) {
+        val request = speakRequests.incrementAndGet()
+        fun stop() { if(speakRequests.get() == request) speakingNow.compareAndSet(key, null) }
+        speakingNow.value = key // Lit at once: voice lookup can take a moment.
         operation("تلفظ در دسترس نیست / Pronunciation unavailable") {
-            val engine = speech ?: Speech(getApplication<Application>()).also { speech = it }
-            if(!engine.say(text, locale)) message.value = "صدای آفلاین نصب نیست؛ متن را بخوانید / No offline voice installed; use the text"
+            try {
+                val engine = speech ?: Speech(getApplication<Application>()).also { speech = it }
+                if(!engine.say(text, locale, onFinished = { stop() })) {
+                    stop()
+                    message.value = "صدای آفلاین نصب نیست؛ متن را بخوانید / No offline voice installed; use the text"
+                } else {
+                    // Some engines never report the end; never leave a button lit.
+                    viewModelScope.launch { delay(12_000); stop() }
+                }
+            } catch(error: Exception) { stop(); throw error }
         }
     }
     fun lyricsOverlay(enabled: Boolean) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.lyricsOverlay(enabled) } }

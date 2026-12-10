@@ -1062,12 +1062,19 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, ui)
         # Pronunciation under the word; meanings blurred until tapped; story translation hidden by default; lesson
         # words bold + blue in sentences and the story; tapped words open a sheet; no sentence audio (word audio only).
-        for token in ['PronunciationUnderWord(word) { model.speak(word.s("lemma")', 'canBlur -> Modifier.blur(9.dp)',
+        for token in ['canBlur -> Modifier.blur(9.dp)',
                       'var translations by rememberSaveable { mutableStateOf(false) }',
                       'val key = base.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)',
                       'opened = lesson.tokenCard(token, line)', 'BlurredMeaning(line.tr("translation", fa)']:
             self.assertIn(token, ui)
         self.assertNotIn('model.speak(line.s("text")', ui)
+        # The word's audio button lights up (blue, filled icon) while it plays and goes back when the utterance ends.
+        self.assertIn('PronunciationUnderWord(word, speaking == speakKey(word))', ui)
+        self.assertIn('if(playing) colors.primary else colors.secondaryContainer', ui)
+        self.assertIn('val speaking: StateFlow<String?> = speakingNow.asStateFlow()', model)
+        speech = (java / 'media/Speech.kt').read_text()
+        self.assertIn('override fun onDone(utteranceId: String?) { end(utteranceId) }', speech)
+        self.assertIn('override fun onStop(utteranceId: String?, interrupted: Boolean) { end(utteranceId) }', speech)
         # Swipe between Words / Lines / Story / Quiz / Spell like the song page: one pager for segments and swipes.
         for token in ['HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = beyond',
                       'pageNestedScrollConnection = rememberPagerHandoff(pager)', 'snapshotFlow { pager.settledPage }',
