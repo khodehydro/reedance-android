@@ -181,7 +181,7 @@ internal object ReviewWidgets {
         val songs = buildMap {
             for(songId in cards.map { it.songId }.distinct()) {
                 // 504 Essential Words cards come from the bundled lessons, not from an installed pack.
-                val lesson = try { if(isEssentialSongId(songId)) EssentialWordsStore.book(app).lesson(songId)?.source else repository.installedLesson(songId) }
+                val lesson = try { if(isEssentialSongId(songId)) VocabStore.lesson(app, songId)?.source else repository.installedLesson(songId) }
                 catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null } ?: continue
                 put(songId, WidgetSong(lesson.s("targetLanguage"), lesson.teachingVocabulary().associate { word ->
                     word.s("lexemeId") to WidgetWord(word.s("lemma"),

@@ -20,13 +20,14 @@ internal const val StudyHubRoute = "study"
 internal const val StoriesRoute = "stories"
 internal const val DialoguesRoute = "dialogues"
 internal const val ReeTalkName = "ReeTalk"
-internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, "game", "library", StoriesRoute, DialoguesRoute)
+internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library", StoriesRoute, DialoguesRoute)
 
 @Composable internal fun studySectionTitle(route: String): String = when(route) {
     "review" -> tr("لایتنر", "Leitner") // spaced repetition with Leitner boxes
     "gym" -> tr("باشگاه", "Gym")
     SpellingRoute -> tr("املانویس", "SpellPad")
     EssentialWordsRoute -> tr("۵۰۴ واژه", "504 Words")
+    Words1100Route -> tr("۱۱۰۰ واژه", "1100 Words")
     "game" -> tr("بازی", "Game")
     "library" -> tr("کتابخانه", "Library")
     DialoguesRoute -> ReeTalkName
@@ -43,6 +44,7 @@ private val studyTiles = listOf(
     StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, Color(0xFF12A150)),
     StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, Color(0xFF4F46E5)),
     StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, EssentialWordsColor, language = "en"),
+    StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, Words1100Color, language = "en"),
     StudyTile("game", UiIcons.Game, UiIcons.GameFilled, Color(0xFF8B3DF5)),
     StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, Color(0xFFE8590C)),
     StudyTile(StoriesRoute, UiIcons.HeadphonesFilled, UiIcons.HeadphonesFilled, Color(0xFFE83E8C)),

@@ -992,7 +992,7 @@ class AssetTests(unittest.TestCase):
         # recognised on the device ($P recognizer, no model download). Words: songs' highlights.vocabulary only.
         java = ASSETS / 'main/java/com/hydro/reedance'
         hub = (java / 'ui/StudyHub.kt').read_text()
-        self.assertIn('SpellingRoute, EssentialWordsRoute, "game"', hub)
+        self.assertIn('SpellingRoute, EssentialWordsRoute, Words1100Route, "game"', hub)
         self.assertIn('SpellingRoute -> tr("املانویس", "SpellPad")', hub)
         self.assertIn('StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled', hub)
         self.assertIn('SpellingRoute -> SpellingScreen(model) { navigate("explore") }', (java / 'ui/App.kt').read_text())
@@ -1067,6 +1067,49 @@ class AssetTests(unittest.TestCase):
         self.assertIn('score = 0; coins = 0', physics)
         self.assertNotIn('327', physics)
 
+    def test_1100_words_in_english_learn_like_504(self):
+        # 1100 Words You Need to Know (reednace-contents-doc en/1100-words): 46 weeks × 4 days, 5 words and an idiom
+        # per day; an index for the list/SpellPad and one file per lesson, read when it is opened.
+        folder = ASSETS / 'main/assets/vocab1100'
+        index = load(folder / 'index.json')
+        self.assertEqual(1, index['formatVersion'])
+        self.assertEqual('en/1100-words', index['source']['path'])
+        lessons = index['lessons']
+        self.assertEqual(184, len(lessons))
+        self.assertEqual(184, len(list(folder.glob('en-1100-words-w*-d*.json'))))
+        self.assertEqual(list(range(1, 185)), [l['number'] for l in lessons])
+        self.assertEqual({'B2', 'C1', 'C2'}, {l['level'] for l in lessons})
+        self.assertEqual(920, sum(len(l['words']) for l in lessons))
+        self.assertTrue(index['noticeFa'] and index['noticeEn'])
+        for info in lessons:
+            self.assertEqual(f"en-1100-words-w{info['week']:02d}-d{info['day']}", info['songId'])
+            self.assertEqual((info['week'] - 1) * 4 + info['day'], info['number'])
+            self.assertEqual(5, len(info['words']), info['songId'])
+            lesson = load(folder / f"{info['songId']}.json")
+            self.assertEqual(info['songId'], lesson['songId'])
+            self.assertEqual([w['lexemeId'] for w in info['words']], [w['lexemeId'] for w in lesson['vocabulary']])
+            self.assertEqual(1, len(lesson['idioms']), info['songId'])
+            self.assertEqual(15, len(lesson['questions']), info['songId'])
+            core = {w['lexemeId'] for w in lesson['vocabulary']}
+            story = {t.get('lexemeId') for page in lesson['story']['pages'] for line in page for t in line['tokens']}
+            self.assertTrue(core <= story, info['songId'])
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        domain = (java / 'domain/EssentialWords.kt').read_text()
+        for token in ['E1100("1100", "en-1100-words-", 5)', 'internal fun isEssentialSongId(songId: String): Boolean = vocabBookOf(songId) != null',
+                      '"1100 · Week %02d · Day %d".format(week, day)']:
+            self.assertIn(token, domain)
+        hub = (java / 'ui/StudyHub.kt').read_text()
+        self.assertIn('StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, Words1100Color, language = "en")', hub)
+        self.assertIn('Words1100Route -> tr("۱۱۰۰ واژه", "1100 Words")', hub)
+        self.assertIn('Words1100Route -> EssentialWordsScreen(model, VocabBook.E1100)', (java / 'ui/App.kt').read_text())
+        ui = (java / 'ui/EssentialWords.kt').read_text()
+        for token in ['internal const val Words1100Route = "words1100"', '"C2" -> tr("سطح C2 · تسلط", "Level C2 · Proficient")',
+                      'model.vocabLesson(id)', 'tr("هفتهٔ ${digits("$week", true)} · روز ${digits("$day", true)}", "Week $week · Day $day")']:
+            self.assertIn(token, ui)
+        store = (java / 'data/EssentialWordsStore.kt').read_text()
+        self.assertIn('parseWords1100Index(read(context, Words1100Index))', store)
+        self.assertIn('override fun removeEldestEntry(', store)
+
     def test_504_essential_words_in_english_learn_and_spellpad(self):
         # 504 Essential Words (khodehydro/reednace-contents-doc en/504-words): 42 bundled lessons of 12 words with
         # word cards, sentences, a story, the authored questions (choice/match/typing/order) and per-lesson
@@ -1096,28 +1139,28 @@ class AssetTests(unittest.TestCase):
         hub = (java / 'ui/StudyHub.kt').read_text()
         self.assertIn('StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, EssentialWordsColor, language = "en")', hub)
         self.assertIn('it.language == null || it.language == targetLanguage', hub)
-        self.assertIn('EssentialWordsRoute -> EssentialWordsScreen(model)', (java / 'ui/App.kt').read_text())
+        self.assertIn('EssentialWordsRoute -> EssentialWordsScreen(model, VocabBook.E504)', (java / 'ui/App.kt').read_text())
         model = (java / 'data/AppModel.kt').read_text()
-        self.assertIn('if(targetLanguage == EssentialWordsLanguage) words += essentialWords().spellingWords()', model)
+        self.assertIn('if(targetLanguage == EssentialWordsLanguage) VocabBook.entries.forEach { words += vocabCatalog(it).spellingWords() }', model)
         self.assertIn('assets.open(EssentialWordsAsset)', (java / 'data/EssentialWordsStore.kt').read_text())
         # «لایتنر» (was «مرور»): 504 words can be marked for the Leitner box (one word, or all 12 of a lesson) and are
         # reviewed there and on the widget from the bundled lessons, without an installed pack.
         self.assertIn('"review" -> tr("لایتنر", "Leitner")', hub)
         for token in ['fun toggleEssentialLeitner(songId: String, lexemeId: String)', 'fun addEssentialLessonToLeitner(',
                       'prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId)',
-                      'if(isEssentialSongId(songId)) essentialWords().lesson(songId)?.source else content.installedLesson(songId)']:
+                      'if(isEssentialSongId(songId)) vocabLesson(songId)?.source else content.installedLesson(songId)']:
             self.assertIn(token, model)
         self.assertIn('suspend fun deleteReview(id: String, song: String)', (java / 'data/Database.kt').read_text())
         review = (java / 'ui/ReviewScreen.kt').read_text()
         self.assertIn('due.filter { it.songId in installed || isEssentialSongId(it.songId) }', review)
         self.assertIn('EssentialReviewAudio(model, reviewLesson, word)', review)
-        self.assertIn('EssentialWordsStore.book(app).lesson(songId)?.source', (java / 'widget/ReviewWidget.kt').read_text())
+        self.assertIn('VocabStore.lesson(app, songId)?.source', (java / 'widget/ReviewWidget.kt').read_text())
         for token in ['LeitnerMark(essentialWordKey(lesson.songId, word.s("lexemeId")) in leitner)', 'LessonLeitnerAction(model, lesson, leitner)',
                       'tr("افزودن به لایتنر", "Add to Leitner")']:
             self.assertIn(token, (java / 'ui/EssentialWords.kt').read_text())
         ui = (java / 'ui/EssentialWords.kt').read_text()
         for token in ['LessonPracticeSession(model, lesson.questions', 'WordSetSpelling(words, EssentialWordsLanguage)',
-                      'WordLearningContent(word)', 'model.speak(', 'BackHandler(open != null)']:
+                      'WordLearningContent(word)', 'model.speak(', 'BackHandler(openId != null)']:
             self.assertIn(token, ui)
         # Pronunciation under the word; meanings blurred until tapped; story translation hidden by default; lesson
         # words bold + blue in sentences and the story; tapped words open a sheet; no sentence audio (word audio only).

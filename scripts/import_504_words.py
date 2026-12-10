@@ -36,7 +36,7 @@ def glossary(draft, core):
             for card in draft['vocabulary'] if card.get('lexemeId') and card['lexemeId'] not in ids]
 
 
-def core_words(draft):
+def core_words(draft, count=WORDS_PER_LESSON):
     table = draft['vocabularyTables'][0]
     assert 'Core' in table['titleEn'], table['titleEn']
     by_lemma = {}
@@ -48,17 +48,17 @@ def core_words(draft):
         card = by_lemma[row[0].lower()]
         words.append(pick(card, 'lexemeId', 'lemma', 'translationFa', 'translationEn', 'ipa', 'faReading',
                           'partFa', 'partEn', 'example', 'tables', 'synonyms', 'antonyms'))
-    assert len(words) == WORDS_PER_LESSON, (draft['songId'], len(words))
+    assert len(words) == count, (draft['songId'], len(words))
     return words
 
 
-def lesson(number, draft):
+def lesson(number, draft, count=WORDS_PER_LESSON):
     gap = re.compile('_{2,}')
     for q in draft['questions']:
         if q['type'] == 'typing':
             assert q.get('accepted') and len(gap.findall(q.get('context', ''))) == 1, q['id']
     story = draft['story']
-    core = core_words(draft)
+    core = core_words(draft, count)
     return {
         'number': number,
         'songId': draft['songId'],

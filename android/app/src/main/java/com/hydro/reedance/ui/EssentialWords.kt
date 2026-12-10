@@ -53,6 +53,8 @@ import kotlinx.coroutines.withContext
 
 internal const val EssentialWordsRoute = "words504"
 internal val EssentialWordsColor = Color(0xFFB45309)
+internal const val Words1100Route = "words1100"
+internal val Words1100Color = Color(0xFF0F766E)
 
 private const val PersianNumerals = "۰۱۲۳۴۵۶۷۸۹"
 private fun digits(value: String, fa: Boolean): String =
@@ -72,73 +74,115 @@ private class EssentialScores(context: Context) {
 
 private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 
-@Composable internal fun EssentialWordsScreen(model: AppModel) {
+@Composable internal fun bookTitle(book: VocabBook): String = when(book) {
+    VocabBook.E504 -> tr("۵۰۴ واژهٔ ضروری", "504 Essential Words")
+    VocabBook.E1100 -> tr("۱۱۰۰ واژه که باید بدانید", "1100 Words You Need to Know")
+}
+
+internal fun bookColor(book: VocabBook): Color = when(book) {
+    VocabBook.E504 -> EssentialWordsColor
+    VocabBook.E1100 -> Words1100Color
+}
+
+/** "Lesson 7" (504) or "Week 3 · Day 2" (1100). */
+@Composable private fun lessonName(book: VocabBook, number: Int, week: Int, day: Int): String = when(book) {
+    VocabBook.E504 -> tr("درس ${digits("$number", true)}", "Lesson $number")
+    VocabBook.E1100 -> tr("هفتهٔ ${digits("$week", true)} · روز ${digits("$day", true)}", "Week $week · Day $day")
+}
+
+/** A word book of Learn (504 or 1100): its lesson list, and a lesson once one is opened. */
+@Composable internal fun EssentialWordsScreen(model: AppModel, book: VocabBook = VocabBook.E504) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scoresStore = remember(context) { EssentialScores(context) }
     var scores by remember { mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap()) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    val book by produceState<EssentialWordsBook?>(null, attempt) {
+    val catalog by produceState<VocabCatalog?>(null, attempt, book) {
         failed = false
         value = try {
             scores = withContext(Dispatchers.IO) { scoresStore.load() }
-            model.essentialWords()
+            model.vocabCatalog(book)
         } catch(cancelled: CancellationException) { throw cancelled }
         catch(_: Exception) { failed = true; null }
     }
-    var openId by rememberSaveable { mutableStateOf<String?>(null) }
-    var part by rememberSaveable { mutableStateOf(LessonPart.WORDS) }
-    val loaded = book
-    val open = openId?.let { id -> loaded?.lesson(id) }
-    BackHandler(open != null) { openId = null }
+    var openId by rememberSaveable(book) { mutableStateOf<String?>(null) }
+    var part by rememberSaveable(book) { mutableStateOf(LessonPart.WORDS) }
+    val loaded = catalog
+    // 1100 lessons are read from their own file when opened.
+    var lessonFailed by remember { mutableStateOf(false) }
+    val open by produceState<EssentialLesson?>(null, openId, attempt) {
+        lessonFailed = false
+        val id = openId
+        value = if(id == null) null else try { model.vocabLesson(id).also { if(it == null) lessonFailed = true } }
+            catch(cancelled: CancellationException) { throw cancelled }
+            catch(_: Exception) { lessonFailed = true; null }
+    }
+    BackHandler(openId != null) { openId = null }
+    val shown = open?.takeIf { it.songId == openId }
     when {
         settings.targetLanguage != EssentialWordsLanguage -> Column(Modifier.fillMaxSize().padding(24.dp)) {
-            Heading(tr("۵۰۴ واژهٔ ضروری", "504 Essential Words"),
+            Heading(bookTitle(book),
                 tr("این بخش برای انگلیسی است. زبان آموزشی را از بالای صفحهٔ خانه روی انگلیسی بگذار.",
                     "This section is for English. Switch the learning language to English from the top of Home."))
         }
-        failed -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Heading(tr("۵۰۴ واژهٔ ضروری", "504 Essential Words"), tr("بارگیری درس‌ها ممکن نبود.", "Could not load the lessons."))
+        failed || lessonFailed -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Heading(bookTitle(book), tr("بارگیری درس‌ها ممکن نبود.", "Could not load the lessons."))
             Action(tr("تلاش دوباره", "Try again")) { attempt++ }
+            if(lessonFailed) PressOutlinedButton({ openId = null }) { Text(tr("همهٔ درس‌ها", "All lessons")) }
         }
         loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        open == null -> EssentialLessonList(loaded, scores) { lesson -> part = LessonPart.WORDS; openId = lesson.songId }
-        else -> key(open.songId) {
-            EssentialLessonScreen(model, open, part, { part = it }, scores[open.songId],
-                next = loaded.lessons.firstOrNull { it.number == open.number + 1 },
-                onScore = { correct, total -> scores = scoresStore.save(open.songId, correct, total) },
+        openId == null -> EssentialLessonList(loaded, scores) { lesson -> part = LessonPart.WORDS; openId = lesson.songId }
+        shown == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = bookColor(book)) }
+        else -> key(shown.songId) {
+            val info = loaded.info(shown.songId)
+            EssentialLessonScreen(model, book, shown, part, { part = it }, scores[shown.songId],
+                next = info?.let { loaded.next(it) },
+                onScore = { correct, total -> scores = scoresStore.save(shown.songId, correct, total) },
                 openLesson = { lesson -> part = LessonPart.WORDS; openId = lesson.songId },
                 close = { openId = null })
         }
     }
 }
 
-@Composable private fun EssentialLessonList(book: EssentialWordsBook, scores: Map<String, Pair<Int, Int>>, open: (EssentialLesson) -> Unit) {
+@Composable private fun EssentialLessonList(catalog: VocabCatalog, scores: Map<String, Pair<Int, Int>>, open: (VocabLessonInfo) -> Unit) {
     val fa = LocalFa.current
-    val done = book.lessons.count { scores[it.songId] != null }
+    val book = catalog.book
+    val lessons = catalog.lessons
+    val done = lessons.count { scores[it.songId] != null }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "heading") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                Heading(tr("۵۰۴ واژهٔ ضروری", "504 Essential Words"),
-                    tr("${digits("${book.lessons.size}", true)} درس، هر درس ۱۲ واژه با معنی، جمله، داستان، تمرین و املا.",
-                        "${book.lessons.size} lessons of 12 words, each with meanings, sentences, a story, practice and spelling."))
-                LinearProgressIndicator(progress = { if(book.lessons.isEmpty()) 0f else done / book.lessons.size.toFloat() },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(InsetControlShape), color = EssentialWordsColor)
-                Text(tr("${digits("$done", true)} از ${digits("${book.lessons.size}", true)} درس تمرین شده",
-                    "$done of ${book.lessons.size} lessons practised"),
+                val perLesson = book.wordsPerLesson
+                Heading(bookTitle(book), when(book) {
+                    VocabBook.E504 -> tr("${digits("${lessons.size}", true)} درس، هر درس ${digits("$perLesson", true)} واژه با معنی، جمله، داستان، تمرین و املا.",
+                        "${lessons.size} lessons of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
+                    VocabBook.E1100 -> tr("${digits("46", true)} هفته، هر هفته ${digits("4", true)} روز و هر روز ${digits("$perLesson", true)} واژه و یک اصطلاح، با معنی، جمله، داستان، تمرین و املا.",
+                        "46 weeks of 4 days, each day $perLesson words and an idiom, with meanings, sentences, a story, practice and spelling.")
+                })
+                LinearProgressIndicator(progress = { if(lessons.isEmpty()) 0f else done / lessons.size.toFloat() },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(InsetControlShape), color = bookColor(book))
+                Text(tr("${digits("$done", true)} از ${digits("${lessons.size}", true)} درس تمرین شده",
+                    "$done of ${lessons.size} lessons practised"),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        book.levels.forEach { (level, lessons) ->
+        catalog.levels.forEach { (level, inLevel) ->
             item(key = "level:$level") {
                 Text(levelTitle(level), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
             }
-            items(lessons, key = { it.songId }) { lesson -> EssentialLessonRow(lesson, scores[lesson.songId], fa) { open(lesson) } }
+            // 1100 Words: each week is a small heading over its four days.
+            if(book == VocabBook.E1100) inLevel.groupBy { it.week }.forEach { (week, days) ->
+                item(key = "week:$week") {
+                    Text(tr("هفتهٔ ${digits("$week", true)}", "Week $week"), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                }
+                items(days, key = { it.songId }) { lesson -> EssentialLessonRow(book, lesson, scores[lesson.songId], fa) { open(lesson) } }
+            } else items(inLevel, key = { it.songId }) { lesson -> EssentialLessonRow(book, lesson, scores[lesson.songId], fa) { open(lesson) } }
         }
         item(key = "notice") {
-            val notice = if(fa) book.noticeFa else book.noticeEn
+            val notice = if(fa) catalog.noticeFa else catalog.noticeEn
             if(notice.isNotBlank()) PersianText(notice, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -149,29 +193,34 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
     "B1" -> tr("سطح B1 · متوسط", "Level B1 · Intermediate")
     "B2" -> tr("سطح B2 · بالاتر از متوسط", "Level B2 · Upper intermediate")
     "C1" -> tr("سطح C1 · پیشرفته", "Level C1 · Advanced")
+    "C2" -> tr("سطح C2 · تسلط", "Level C2 · Proficient")
     else -> level
 }
 
-@Composable private fun EssentialLessonRow(lesson: EssentialLesson, score: Pair<Int, Int>?, fa: Boolean, open: () -> Unit) {
+@Composable private fun EssentialLessonRow(book: VocabBook, lesson: VocabLessonInfo, score: Pair<Int, Int>?, fa: Boolean, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth().clip(GroupedCardShape).clickable(role = Role.Button, onClick = open),
         shape = GroupedCardShape, color = colors.surfaceContainerLow,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .4f))) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Surface(shape = NestedTileShape, color = EssentialWordsColor, contentColor = Color.White) {
+            Surface(shape = NestedTileShape, color = bookColor(book), contentColor = Color.White) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    Text(digits("%02d".format(lesson.number), fa), style = MaterialTheme.typography.titleMedium)
+                    if(book == VocabBook.E1100) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // The week, and the day of that week under it.
+                        Text(digits("%02d".format(lesson.week), fa), style = MaterialTheme.typography.titleSmall)
+                        Text(tr("روز ${digits("${lesson.day}", true)}", "Day ${lesson.day}"), style = MaterialTheme.typography.labelSmall)
+                    } else Text(digits("%02d".format(lesson.number), fa), style = MaterialTheme.typography.titleMedium)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(tr("درس ${digits("${lesson.number}", true)}", "Lesson ${lesson.number}") + " · " + lesson.storyTitle,
+                Text(lessonName(book, lesson.number, lesson.week, lesson.day) + " · " + lesson.storyTitle,
                     style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 Text(lesson.words.joinToString(" · ") { it.s("lemma") }, style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant, maxLines = 2)
             }
             if(score != null) {
                 val perfect = score.first == score.second
-                Surface(shape = InsetControlShape, color = if(perfect) EssentialWordsColor else colors.surfaceContainerHigh,
+                Surface(shape = InsetControlShape, color = if(perfect) bookColor(book) else colors.surfaceContainerHigh,
                     contentColor = if(perfect) Color.White else colors.onSurface) {
                     Text(digits("${score.first}/${score.second}", fa), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium)
@@ -181,8 +230,8 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
     }
 }
 
-@Composable private fun EssentialLessonScreen(model: AppModel, lesson: EssentialLesson, part: LessonPart, setPart: (LessonPart) -> Unit,
-    score: Pair<Int, Int>?, next: EssentialLesson?, onScore: (Int, Int) -> Unit, openLesson: (EssentialLesson) -> Unit, close: () -> Unit) {
+@Composable private fun EssentialLessonScreen(model: AppModel, book: VocabBook, lesson: EssentialLesson, part: LessonPart, setPart: (LessonPart) -> Unit,
+    score: Pair<Int, Int>?, next: VocabLessonInfo?, onScore: (Int, Int) -> Unit, openLesson: (VocabLessonInfo) -> Unit, close: () -> Unit) {
     val parts = LessonPart.entries
     val reducedMotion = LocalReducedMotion.current
     // Like the song page: the segments and a horizontal swipe move the same pager (RTL-correct hand-off with
@@ -204,7 +253,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("درس ${digits("${lesson.number}", true)}", "Lesson ${lesson.number}") + " · " + lesson.level,
+                    Text(lessonName(book, lesson.number, lesson.week, lesson.day) + " · " + lesson.level,
                         style = MaterialTheme.typography.titleLarge)
                     Text(lesson.storyTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
@@ -231,7 +280,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
                                 Action(tr("املای واژه‌های این درس", "Spell this lesson’s words")) { setPart(LessonPart.SPELLING) }
                                 PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
                                 if(next != null) PressOutlinedButton({ openLesson(next) }) {
-                                    Text(tr("درس بعد (${digits("${next.number}", true)})", "Next lesson (${next.number})"))
+                                    Text(tr("درس بعد", "Next lesson") + " (" + lessonName(book, next.number, next.week, next.day) + ")")
                                 }
                             }
                         }

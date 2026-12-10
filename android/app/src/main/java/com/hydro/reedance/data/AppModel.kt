@@ -411,7 +411,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         return dao.dueReviews(System.currentTimeMillis()).filter { it.songId in ids && it.songId == lesson.value?.s("songId") }
     }
     suspend fun lessonForReview(songId: String): JsonObject? =
-        if(isEssentialSongId(songId)) essentialWords().lesson(songId)?.source else content.installedLesson(songId)
+        if(isEssentialSongId(songId)) vocabLesson(songId)?.source else content.installedLesson(songId)
 
     fun gameWordProgress(targetLanguage: String): Flow<List<GameWordProgress>> = dao.gameWords(targetLanguage)
 
@@ -493,13 +493,17 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
                 source.spellingWords(row.songId, LessonAccess(premium = row.songId in paid, subscribed = subscribed))
             }
         }
-        // 504 Essential Words (bundled, English only) come after the songs' key words.
-        if(targetLanguage == EssentialWordsLanguage) words += essentialWords().spellingWords()
+        // 504 Essential Words and 1100 Words (bundled, English only) come after the songs' key words.
+        if(targetLanguage == EssentialWordsLanguage) VocabBook.entries.forEach { words += vocabCatalog(it).spellingWords() }
         return words.distinctWords()
     }
 
     /** The bundled 504 Essential Words lessons, parsed once. */
     internal suspend fun essentialWords(): EssentialWordsBook = EssentialWordsStore.book(getApplication<Application>())
+    /** A word book's lesson list (504 or 1100). */
+    internal suspend fun vocabCatalog(book: VocabBook): VocabCatalog = VocabStore.catalog(getApplication<Application>(), book)
+    /** One lesson of either word book (1100 lessons are read from their own file). */
+    internal suspend fun vocabLesson(songId: String): EssentialLesson? = VocabStore.lesson(getApplication<Application>(), songId)
 
     /** Keys (songId|lexemeId) of the 504 words in the Leitner box. */
     val essentialLeitner: StateFlow<Set<String>> = dao.reviews()

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.PremiumEntitlement
+import com.hydro.reedance.domain.VocabBook
 
 // [destination] must stay the last parameter: StarterActivity passes it as a trailing lambda.
 @Composable fun ReedanceApp(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {},
@@ -462,7 +463,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         "review" -> ReviewScreen(model)
         "gym" -> GymScreen(model) { navigate("explore") }
         SpellingRoute -> SpellingScreen(model) { navigate("explore") }
-        EssentialWordsRoute -> EssentialWordsScreen(model)
+        EssentialWordsRoute -> EssentialWordsScreen(model, VocabBook.E504)
+        Words1100Route -> EssentialWordsScreen(model, VocabBook.E1100)
         "library" -> LibraryScreen(model, openSong)
         "profile" -> ProfileScreen(model, { navigate("library") }) { setPremiumReturnPage("profile"); navigate("premium") }
     }
