@@ -159,8 +159,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
             { id: String -> details = false; openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
         }, showTables = !access.preview)
     }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LeitnerBackdrop(palette)
+    StudyPage(palette) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -209,77 +208,24 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }
 }
 
-/**
- * Leitner colours, light and dark: a pink → yellow wash behind the big title, white cards on light grey (deep grey on
- * near-black in dark mode), a white "Don't know" and a pink "I know it", a dark counter strip and a yellow Ask pill.
- */
-internal class LeitnerColors(val dark: Boolean) {
-    val glowStart = if(dark) Color(0xFF6E1F4A) else Color(0xFFFFB8D6)
-    val glowEnd = if(dark) Color(0xFF5E5310) else Color(0xFFFFF27C)
-    val card = if(dark) Color(0xFF1E1E21) else Color.White
-    val sheet = if(dark) Color(0xFF2A2A2F).copy(alpha = .88f) else Color.White.copy(alpha = .66f)
-    val chip = if(dark) Color(0xFF2E2E33) else Color(0xFFF0F0F4)
-    val repeat = if(dark) Color(0xFF1E1E21) else Color.White
-    val repeatInk = if(dark) Color(0xFFF2F2F2) else Color(0xFF17171A)
-    val know = if(dark) Color(0xFF5B2742) else Color(0xFFF9C3DB)
-    val knowInk = if(dark) Color(0xFFFFD3E6) else Color(0xFF2A0C1B)
-    val bar = if(dark) Color(0xFF2A2A2F) else Color(0xFF1B1B1E)
-    val barInk = if(dark) Color(0xFFF2F2F2) else Color.White
-    val ask = if(dark) Color(0xFFE9DD52) else Color(0xFFF7EE6E)
-    val askInk = Color(0xFF242200)
-    val dot = if(dark) Color(0xFFFF8CBF) else Color(0xFFF9C3DB)
-    val word = if(dark) Color(0xFFF7F7F7) else Color(0xFF111113)
-    val title = if(dark) listOf(Color(0xFFF5F5F5), Color(0xFFB9B9C0)) else listOf(Color(0xFF1C1C1F), Color(0xFF5C5C66))
-}
-
-@Composable internal fun leitnerColors(): LeitnerColors {
-    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
-    return remember(dark) { LeitnerColors(dark) }
-}
+/** Leitner's palette: the shared study look washed in the Leitner tile's blue. */
+@Composable internal fun leitnerColors(): StudyPalette = studyPalette(ReviewBlue)
 
 /** The idle speaker circle on Leitner cards. */
 @Composable internal fun leitnerChip(): Color = leitnerColors().chip
 
-/** Pink → yellow wash at the top, melting into the page background. */
-@Composable private fun LeitnerBackdrop(palette: LeitnerColors) {
-    val background = MaterialTheme.colorScheme.background
-    Box(Modifier.fillMaxWidth().height(440.dp)
-        .background(Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd), start = Offset.Zero, end = Offset(Float.POSITIVE_INFINITY, 0f)))
-        .background(Brush.verticalGradient(0f to background.copy(alpha = 0f), .45f to background.copy(alpha = .25f), 1f to background)))
-}
-
-/** Back, the big two-tone title and a round progress badge (where the mockup has its avatar). */
-@Composable private fun LeitnerHeader(palette: LeitnerColors, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
+/** Back, the big title and the round progress badge. */
+@Composable private fun LeitnerHeader(palette: StudyPalette, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit) {
     val fa = LocalFa.current
     val total = reviewed + remaining
-    val reduced = LocalReducedMotion.current
-    val progress by animateFloatAsState(if(total == 0) 0f else reviewed.toFloat() / total, tween(if(reduced) 0 else 420), label = "Review progress")
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Surface(shape = CircleShape, color = palette.card.copy(alpha = if(palette.dark) .55f else .7f), contentColor = colors.onSurface) {
-            PressIconButton(onBack, Modifier.size(40.dp)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back"), Modifier.size(20.dp)) }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(tr("لایتنر", "Leitner"), style = MaterialTheme.typography.displayMedium.copy(
-                    brush = Brush.verticalGradient(palette.title), fontWeight = FontWeight.Black, letterSpacing = (-1).sp))
-                Text(when {
-                    stage != null -> tr("خانهٔ ${JalaliText.digits(stage, true)} از ۵ · ${JalaliText.digits(remaining, true)} واژه آمادهٔ مرور",
-                        "Stage $stage of 5 · $remaining words ready")
-                    remaining > 0 -> tr("${JalaliText.digits(remaining, true)} واژه آمادهٔ مرور", "$remaining words ready")
-                    else -> tr("جعبه‌های مرور هوشمند", "Your spaced-repetition boxes")
-                }, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            }
-            val description = if(fa) "${JalaliText.digits(reviewed, true)} از ${JalaliText.digits(total, true)} مرور شده" else "$reviewed of $total reviewed"
-            Box(Modifier.padding(top = 6.dp).size(56.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-                Surface(Modifier.matchParentSize(), shape = CircleShape, color = palette.card, shadowElevation = 3.dp) {}
-                CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(48.dp), color = ReviewGreen,
-                    trackColor = palette.chip, strokeWidth = 4.dp, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
-                    gapSize = 0.dp)
-                AppIcon(UiIcons.ReviewFilled, null, Modifier.size(20.dp), tint = ReviewBlue)
-            }
-        }
-    }
+    StudySectionHeader(palette, tr("لایتنر", "Leitner"), when {
+        stage != null -> tr("خانهٔ ${JalaliText.digits(stage, true)} از ۵ · ${JalaliText.digits(remaining, true)} واژه آمادهٔ مرور",
+            "Stage $stage of 5 · $remaining words ready")
+        remaining > 0 -> tr("${JalaliText.digits(remaining, true)} واژه آمادهٔ مرور", "$remaining words ready")
+        else -> tr("جعبه‌های مرور هوشمند", "Your spaced-repetition boxes")
+    }, if(total == 0) 0f else reviewed.toFloat() / total,
+        if(fa) "${JalaliText.digits(reviewed, true)} از ${JalaliText.digits(total, true)} مرور شده" else "$reviewed of $total reviewed",
+        UiIcons.ReviewFilled, onBack)
 }
 
 /**
@@ -322,7 +268,7 @@ internal class LeitnerColors(val dark: Boolean) {
 }
 
 /** The white word card over the translucent "Word in use" sheet tucked beneath it (as in the mockup). */
-@Composable private fun LeitnerCardStack(palette: LeitnerColors, word: JsonObject, revealed: Boolean, onToggle: () -> Unit,
+@Composable private fun LeitnerCardStack(palette: StudyPalette, word: JsonObject, revealed: Boolean, onToggle: () -> Unit,
     audio: @Composable () -> Unit) {
     val tuck = 26.dp
     Column(Modifier.fillMaxWidth()) {
@@ -337,7 +283,7 @@ internal class LeitnerColors(val dark: Boolean) {
 }
 
 /** Part of speech, speaker, the big word; tap anywhere to reveal or hide the meaning. */
-@Composable private fun ReviewFlashcard(palette: LeitnerColors, word: JsonObject, revealed: Boolean, onToggle: () -> Unit,
+@Composable private fun ReviewFlashcard(palette: StudyPalette, word: JsonObject, revealed: Boolean, onToggle: () -> Unit,
     audio: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val fa = LearningLanguage.persian
@@ -393,7 +339,7 @@ internal class LeitnerColors(val dark: Boolean) {
 }
 
 /** "Word in use": the example with the word highlighted; its translation after the reveal. */
-@Composable private fun WordInUsePanel(palette: LeitnerColors, word: JsonObject, revealed: Boolean, modifier: Modifier, topInset: Dp) {
+@Composable private fun WordInUsePanel(palette: StudyPalette, word: JsonObject, revealed: Boolean, modifier: Modifier, topInset: Dp) {
     val colors = MaterialTheme.colorScheme
     val example = word.obj("example")
     val original = example.s("text")
@@ -418,31 +364,25 @@ internal class LeitnerColors(val dark: Boolean) {
     }
 }
 
-/** A dark strip: stage dots, the "12/30" counter, cards left. */
-@Composable private fun LeitnerDeckBar(palette: LeitnerColors, stage: Int, reviewed: Int, remaining: Int) {
+/** The dark strip: five stage dots, the "12/30" counter, cards left. */
+@Composable private fun LeitnerDeckBar(palette: StudyPalette, stage: Int, reviewed: Int, remaining: Int) {
     val fa = LocalFa.current
     val total = reviewed + remaining
     val position = (reviewed + 1).coerceAtMost(total.coerceAtLeast(1))
-    Surface(Modifier.fillMaxWidth(), shape = InsetControlShape, color = palette.bar, contentColor = palette.barInk) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            val stageLabel = tr("خانهٔ ${JalaliText.digits(stage, true)} از ۵", "Stage $stage of 5")
-            Row(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = stageLabel },
-                horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                repeat(5) { box ->
-                    Box(Modifier.size(if(box + 1 == stage) 9.dp else 7.dp).clip(CircleShape)
-                        .background(if(box < stage) palette.dot else palette.barInk.copy(alpha = .22f)))
-                }
+    val stageLabel = tr("خانهٔ ${JalaliText.digits(stage, true)} از ۵", "Stage $stage of 5")
+    StudyCounterBar(palette, JalaliText.digits("$position/$total", fa), tr("${JalaliText.digits(remaining, true)} مانده", "$remaining left")) {
+        Row(Modifier.semantics(mergeDescendants = true) { contentDescription = stageLabel },
+            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(5) { box ->
+                Box(Modifier.size(if(box + 1 == stage) 9.dp else 7.dp).clip(CircleShape)
+                    .background(if(box < stage) palette.dot else palette.barInk.copy(alpha = .22f)))
             }
-            Text(JalaliText.digits("$position/$total", fa), style = MaterialTheme.typography.labelLarge,
-                color = palette.barInk.copy(alpha = .7f), textAlign = TextAlign.Center)
-            Text(tr("${JalaliText.digits(remaining, true)} مانده", "$remaining left"), Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium, color = palette.barInk.copy(alpha = .7f), textAlign = TextAlign.End)
         }
     }
 }
 
 /** "Need to know more?" with the yellow Ask pill: the word's meaning, example, related words and tables. */
-@Composable private fun LeitnerAskBar(palette: LeitnerColors, onAsk: () -> Unit) {
+@Composable private fun LeitnerAskBar(palette: StudyPalette, onAsk: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, shadowElevation = if(palette.dark) 0.dp else 2.dp) {
         Row(Modifier.fillMaxWidth().clickable(enabled = LocalDeckInteractive.current, role = Role.Button, onClick = onAsk)
@@ -490,16 +430,8 @@ internal class LeitnerColors(val dark: Boolean) {
     }
 }
 
-@Composable private fun ReviewEmptyState(palette: LeitnerColors, message: String, celebrate: Boolean) {
-    Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = LargePanelShape, color = palette.card,
-        shadowElevation = if(palette.dark) 0.dp else 8.dp) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 36.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if(celebrate) "🎉" else "📚", fontSize = 44.sp)
-            Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        }
-    }
-}
+@Composable private fun ReviewEmptyState(palette: StudyPalette, message: String, celebrate: Boolean) =
+    StudyMessageCard(palette, if(celebrate) "🎉" else "📚", message)
 
 /** Range of the reviewed word inside its example (exact match first, then an inflected form sharing its stem). */
 internal fun exampleHighlightRange(text: String, lemma: String): IntRange? {

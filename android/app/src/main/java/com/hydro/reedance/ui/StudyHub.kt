@@ -20,6 +20,8 @@ internal const val StudyHubRoute = "study"
 internal const val StoriesRoute = "stories"
 internal const val DialoguesRoute = "dialogues"
 internal const val ReeTalkName = "ReeTalk"
+/** Sections in the shared study look (StudySectionStyle.kt), each washed in its tile colour; they draw their own header. */
+internal val studyStyledRoutes = setOf("review", "gym")
 internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library", StoriesRoute, DialoguesRoute)
 
 @Composable internal fun studySectionTitle(route: String): String = when(route) {
@@ -41,7 +43,7 @@ private data class StudyTile(val route: String, val icon: Int, val backdrop: Int
 // Bright, saturated tiles matching the Review flashcard blue; all keep white text legible.
 private val studyTiles = listOf(
     StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, ReviewBlue),
-    StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, Color(0xFF12A150)),
+    StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, GymGreen),
     StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, Color(0xFF4F46E5)),
     StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, EssentialWordsColor, language = "en"),
     StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, Words1100Color, language = "en"),

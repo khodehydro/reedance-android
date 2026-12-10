@@ -253,10 +253,11 @@ import com.hydro.reedance.domain.VocabBook
     }
     SearchDismissHost {
      Box(Modifier.fillMaxSize()) {
-      // Leitner draws its own edge-to-edge header (gradient under the status bar, big title, back).
-      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "premium" || page == DialoguesRoute || page == "review") WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
+      // Leitner and Gym draw their own edge-to-edge header (wash under the status bar, big title, back): StudySectionStyle.kt.
+      val ownStudyHeader = page in studyStyledRoutes
+      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "premium" || page == DialoguesRoute || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        if(!artistDetail && !songPage && page != "premium" && page != DialoguesRoute && page != "review") Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if(!artistDetail && !songPage && page != "premium" && page != DialoguesRoute && !ownStudyHeader) Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if(page == "quiz" || page == "profile" || studySection) {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                 if(page == "quiz") Text(tr("آزمون", "Practice"), style = MaterialTheme.typography.titleLarge)
@@ -468,7 +469,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         "game" -> GameScreen(model) { setPremiumReturnPage("game"); navigate("premium") }
         "quiz" -> QuizScreen(model, { navigate("song-playback") }, { navigate("review") })
         "review" -> ReviewScreen(model, onBack = closeDialogues) // back to where Leitner was opened from
-        "gym" -> GymScreen(model) { navigate("explore") }
+        "gym" -> GymScreen(model, onBack = closeDialogues) { navigate("explore") }
         SpellingRoute -> SpellingScreen(model) { navigate("explore") }
         EssentialWordsRoute -> EssentialWordsScreen(model, VocabBook.E504)
         Words1100Route -> EssentialWordsScreen(model, VocabBook.E1100)

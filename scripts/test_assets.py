@@ -1880,27 +1880,42 @@ class AssetTests(unittest.TestCase):
         # The Leitner card is white (dark grey in dark mode): its speaker is the tonal round button.
         self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)', (ui / 'ReviewScreen.kt').read_text())
 
-    def test_leitner_follows_the_pastel_card_mockup_in_light_and_dark(self):
-        # Pink → yellow wash behind a big title, a white word card over a "Word in use" sheet, Repeat / Got it pills,
-        # a dark counter strip and a yellow Ask pill; every colour has a light and a dark value.
+    def test_leitner_and_gym_share_the_pastel_card_look_washed_in_their_tile_colour(self):
+        # The flash-card mockup look (wash behind a big title, white cards, tinted pill, dark counter strip, accent pill)
+        # is shared by Leitner and Gym; each washes in its own Study-hub tile colour, in light and dark mode.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        style = (ui / 'StudySectionStyle.kt').read_text()
+        for token in ['internal class StudyPalette(val dark: Boolean, val tile: Color)', 'val partner = washPartner(tile)',
+                      'hsv[0] = ((hsv[0] - 40f) % 360f + 360f) % 360f', 'MaterialTheme.colorScheme.background.luminance() < .5f',
+                      'Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd)', 'brush = Brush.verticalGradient(palette.title)',
+                      '@Composable internal fun StudySectionHeader(', '@Composable internal fun StudyCounterBar(', 'PressIconButton(onBack',
+                      'internal val GymGreen = Color(0xFF12A150)']:
+            self.assertIn(token, style)
+        palette = style.split('internal class StudyPalette')[1].split('@Composable internal fun studyPalette')[0]
+        for line in [l for l in palette.splitlines() if l.strip().startswith('val ') and '= if(dark)' in l]:
+            self.assertRegex(line, r'if\(dark\) (?:listOf\(|lerp\()?(?:Color|tile|partner)')
         review = (ui / 'ReviewScreen.kt').read_text()
-        for token in ['internal class LeitnerColors(val dark: Boolean)', 'MaterialTheme.colorScheme.background.luminance() < .5f',
-                      'Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd)', 'tr("لایتنر", "Leitner")',
-                      'brush = Brush.verticalGradient(palette.title)', 'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })',
-                      'tr("کاربرد واژه", "Word in use")', 'LeitnerDeckBar(palette, card.stage, reviewedThisSession, due.size)',
-                      'LeitnerAskBar(palette) { reveal = true; details = true }', 'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)',
-                      'PressIconButton(onBack']:
+        for token in ['studyPalette(ReviewBlue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")',
+                      'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', 'tr("کاربرد واژه", "Word in use")',
+                      'LeitnerDeckBar(palette, card.stage, reviewedThisSession, due.size)', 'LeitnerAskBar(palette) { reveal = true; details = true }',
+                      'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)']:
             self.assertIn(token, review)
-        palette = review.split('internal class LeitnerColors')[1].split('@Composable internal fun leitnerColors')[0]
-        for line in [l for l in palette.splitlines() if l.strip().startswith('val ') and 'if(dark)' in l]:
-            self.assertRegex(line, r'if\(dark\) (?:listOf\()?Color\(0x[0-9A-F]{8}\)')
+        quiz = (ui / 'Quiz.kt').read_text()
+        for token in ['val palette = if(gym) studyPalette(GymGreen) else null', 'GymPracticeHeading(palette, index.toFloat() / questionCount.coerceAtLeast(1), onBack)',
+                      'StudySectionHeader(palette, tr("باشگاه", "Gym")', 'Panel(cardModifier, tone = cardTone)',
+                      'Deck(questionIndex, sheetColor = palette?.tile ?: MaterialTheme.colorScheme.primary)', 'StudyCounterBar(palette, JalaliText.digits(',
+                      'GymRoundSummary(palette, title, correctCount, questionCount)', 'PracticeSession(model, current, 0, gym = true, onBack = onBack']:
+            self.assertIn(token, quiz)
         buttons = (ui / 'ReviewAnswerButtons.kt').read_text()
         for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
             self.assertIn(token, buttons)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('page != DialoguesRoute && page != "review") Surface(', app)
+        self.assertIn('page != DialoguesRoute && !ownStudyHeader) Surface(', app)
         self.assertIn('"review" -> ReviewScreen(model, onBack = closeDialogues)', app)
+        self.assertIn('"gym" -> GymScreen(model, onBack = closeDialogues)', app)
+        hub = (ui / 'StudyHub.kt').read_text()
+        self.assertIn('internal val studyStyledRoutes = setOf("review", "gym")', hub)
+        self.assertIn('StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, GymGreen)', hub)
         self.assertIn('val idle = leitnerChip()', (ui / 'EssentialWords.kt').read_text())
 
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):

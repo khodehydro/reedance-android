@@ -9,6 +9,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.hydro.reedance.comments.JalaliText
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,7 +101,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) { CircularProgressIndicator() }
 }
 
-@Composable fun GymScreen(model: AppModel, explore: () -> Unit) {
+@Composable fun GymScreen(model: AppModel, onBack: () -> Unit = {}, explore: () -> Unit) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val installed by model.installedIds.collectAsStateWithLifecycle()
     val active = LocalPageActive.current
@@ -111,24 +116,35 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         }
     }
     val current = entries
+    val palette = studyPalette(GymGreen)
     when {
-        failed || current?.isEmpty() == true -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Heading(tr("تمرین", "Gym"), if(failed) tr("بارگیری سؤال‌ها ممکن نبود.", "Could not load questions.") else
-                tr("برای تمرین، یک بستهٔ آهنگِ دارای سؤال برای زبان فعلی نصب کن.", "Install a song lesson with questions for your current language to get started."))
-            if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
-            else Action(tr("کشف آهنگ‌ها", "Explore songs"), onClick = explore)
+        failed || current?.isEmpty() == true -> StudyPage(palette) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                GymPracticeHeading(palette, 0f, onBack)
+                StudyMessageCard(palette, if(failed) "⚠️" else "🏋️", if(failed) tr("بارگیری سؤال‌ها ممکن نبود.", "Could not load questions.") else
+                    tr("برای تمرین، یک بستهٔ آهنگِ دارای سؤال برای زبان فعلی نصب کن.", "Install a song lesson with questions for your current language to get started.")) {
+                    if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
+                    else Action(tr("کشف آهنگ‌ها", "Explore songs"), onClick = explore)
+                }
+            }
         }
-        current == null -> if(active) QuizLoading()
+        current == null -> StudyPage(palette) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
+                GymPracticeHeading(palette, 0f, onBack)
+                if(active) QuizLoading()
+            }
+        }
         else -> key(current) {
-            PracticeSession(model, current, 0, gym = true, onGrade = model::recordGym) {
-                Action(tr("دور بعد", "Next round")) { round++ }
+            PracticeSession(model, current, 0, gym = true, onBack = onBack, onGrade = model::recordGym) {
+                Action(tr("دور بعد", "Next round"), Modifier.fillMaxWidth()) { round++ }
             }
         }
     }
 }
 
 @Composable private fun PracticeSession(
-    model: AppModel, entries: List<GymQuestion>, skipped: Int, gym: Boolean = false,
+    model: AppModel, entries: List<GymQuestion>, skipped: Int, gym: Boolean = false, onBack: () -> Unit = {},
     onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit,
     initial: PracticeProgress? = null,
     onProgress: ((PracticeProgress?) -> Unit)? = null,
@@ -184,18 +200,29 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         if(index >= questionCount && questionCount > 0) finished?.invoke(grades.count { it.second.correct }, questionCount)
     }
     val inset = LocalOverlayBottomInset.current
+    // Gym wears the shared study look (StudySectionStyle.kt) in its tile's green; song and word-book practice keep theirs.
+    val palette = if(gym) studyPalette(GymGreen) else null
+    val cardTone = palette?.card ?: MaterialTheme.colorScheme.surface
+    val cardModifier = if(palette != null && !palette.dark) Modifier.shadow(8.dp, GroupedCardShape) else Modifier
+    val correctCount = grades.count { it.second.correct }
+    if(palette != null) StudyBackdrop(palette)
+    val edges = if(gym) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier
+    val side = if(gym) 20.dp else 24.dp
+    val top = if(gym) 4.dp else 24.dp
     if(index >= questionCount) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp + inset),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            modifier = Modifier.fillMaxSize().then(edges),
+            contentPadding = PaddingValues(start = side, end = side, top = top, bottom = 24.dp + inset),
+            verticalArrangement = Arrangement.spacedBy(if(gym) 16.dp else 20.dp)
         ) {
-            if(gym) item(key = "gym-heading") { GymPracticeHeading() }
+            if(palette != null) item(key = "gym-heading") { GymPracticeHeading(palette, 1f, onBack) }
             if(skipped > 0) item(key = "skipped") { SkippedPracticeQuestions(skipped) }
             item(key = "summary") {
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Heading(if(questionCount == 0 && skipped > 0) tr("سؤال معتبری در دسترس نیست", "No valid questions available") else if(questionCount == 0) tr("فعلاً مروری نداری", "All caught up") else tr("یک قدم جلوتر!", "One step further!"), tr("پیشرفتت روی همین دستگاه ذخیره شد.", "Your progress is saved on this device."))
-                    Text("${grades.count { it.second.correct }} / ${questionCount}", style = MaterialTheme.typography.headlineLarge)
+                val title = if(questionCount == 0 && skipped > 0) tr("سؤال معتبری در دسترس نیست", "No valid questions available") else if(questionCount == 0) tr("فعلاً مروری نداری", "All caught up") else tr("یک قدم جلوتر!", "One step further!")
+                if(palette != null) GymRoundSummary(palette, title, correctCount, questionCount)
+                else Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Heading(title, tr("پیشرفتت روی همین دستگاه ذخیره شد.", "Your progress is saved on this device."))
+                    Text("${correctCount} / ${questionCount}", style = MaterialTheme.typography.headlineLarge)
                 }
             }
             items(grades.size, key = { "answer:$it" }, contentType = { "answer" }) { gradeIndex ->
@@ -205,7 +232,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                 val (userAnswer, g) = grades[gradeIndex]
                 val wording = questionPersian(q, appPersian)
                 val choiceLanguage = if(q.s("type") == "choice") wording else fa
-                Panel {
+                Panel(cardModifier, tone = cardTone) {
                     PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleMedium)
                     Text(if(g.correct) tr("✓ درست", "✓ Correct") else tr("نیاز به مرور", "Needs review"))
                     Text(tr("پاسخ تو", "Your answer"), style = MaterialTheme.typography.labelMedium)
@@ -229,8 +256,8 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             item(key = "finish") { Column(verticalArrangement = Arrangement.spacedBy(20.dp)) { finish() } }
         }
     } else {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp + inset), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            if(gym) GymPracticeHeading()
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(edges).padding(start = side, end = side, top = top, bottom = 24.dp + inset), verticalArrangement = Arrangement.spacedBy(if(gym) 16.dp else 20.dp)) {
+            if(palette != null) GymPracticeHeading(palette, index.toFloat() / questionCount.coerceAtLeast(1), onBack)
             if(skipped > 0) SkippedPracticeQuestions(skipped)
             val questionIndex = index
             val entry = entries[questionIndex]
@@ -261,7 +288,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                     }
                 }
             }
-            QuestionProgress(questionIndex, questionCount, data.s("title").takeIf { gym })
+            if(palette == null) QuestionProgress(questionIndex, questionCount, null)
             // Saved song practice resumes automatically; this lets the learner start the round over.
             if(onProgress != null && (questionIndex > 0 || checked != null)) {
                 PressTextButton({
@@ -273,19 +300,20 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                 }
             }
             if(saveFailed) Text(tr("پاسخ ذخیره نشد؛ دوباره امتحان کن.", "Could not save your answer. Try again."), color = MaterialTheme.colorScheme.error)
-            Deck(questionIndex) {
+            Deck(questionIndex, sheetColor = palette?.tile ?: MaterialTheme.colorScheme.primary) {
                 // English and Persian wording each align by their own direction, as in ReeTalk.
                 CompositionLocalProvider(LocalReeTalkTextAlignment provides true) {
-                Panel {
+                Panel(cardModifier, tone = cardTone) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) {
                                 q.questionText("skill", wording).takeIf { it.isNotBlank() }?.let { skill ->
-                                    Surface(shape = InsetControlShape, color = MaterialTheme.colorScheme.surfaceContainer,
-                                        contentColor = MaterialTheme.colorScheme.primary) {
+                                    val skillInk = palette?.knowInk ?: MaterialTheme.colorScheme.primary
+                                    Surface(shape = InsetControlShape, color = palette?.know ?: MaterialTheme.colorScheme.surfaceContainer,
+                                        contentColor = skillInk) {
                                         Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
                                             PersianText(skill, style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.primary, fillWidth = false)
+                                                color = skillInk, fillWidth = false)
                                         }
                                     }
                                 }
@@ -347,6 +375,15 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                 }
                 }
             }
+            // As under the Leitner card: the song, "3/10", answers right so far.
+            if(palette != null) {
+                val persianDigits = LocalFa.current
+                StudyCounterBar(palette, JalaliText.digits("${questionIndex + 1}/$questionCount", persianDigits),
+                    tr("${JalaliText.digits(correctCount, true)} درست", "$correctCount right")) {
+                    Text(data.s("title"), style = MaterialTheme.typography.labelMedium, color = palette.barInk.copy(alpha = .85f),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
@@ -378,8 +415,31 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     }
 }
 
-@Composable private fun GymPracticeHeading() {
-    Heading(tr("تمرین", "Gym"), tr("سؤال‌هایی از آهنگ‌های نصب‌شده", "Mixed questions from your installed songs"))
+/** The Gym header in the shared study look: back, big title, round progress with the dumbbell. */
+@Composable private fun GymPracticeHeading(palette: StudyPalette, progress: Float, onBack: () -> Unit) {
+    val fa = LocalFa.current
+    val percent = (progress.coerceIn(0f, 1f) * 100).toInt()
+    StudySectionHeader(palette, tr("باشگاه", "Gym"), tr("سؤال‌هایی از آهنگ‌های نصب‌شده", "Mixed questions from your installed songs"),
+        progress, if(fa) "${JalaliText.digits(percent, true)}٪ از این دور" else "$percent% of this round", UiIcons.DumbbellFilled, onBack)
+}
+
+/** End of a Gym round: the score in a white card with a ring in the Gym green. */
+@Composable private fun GymRoundSummary(palette: StudyPalette, title: String, correct: Int, total: Int) {
+    val fa = LocalFa.current
+    StudyCard(palette) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(progress = { if(total == 0) 0f else correct.toFloat() / total }, modifier = Modifier.fillMaxSize(),
+                    color = palette.accent, trackColor = palette.chip, strokeWidth = 7.dp, strokeCap = StrokeCap.Round, gapSize = 0.dp)
+                Text(JalaliText.digits("$correct/$total", fa), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                Text(tr("پیشرفتت روی همین دستگاه ذخیره شد.", "Your progress is saved on this device."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 @Composable private fun SkippedPracticeQuestions(skipped: Int) {
