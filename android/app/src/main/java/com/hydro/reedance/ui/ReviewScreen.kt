@@ -36,6 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
+import com.hydro.reedance.comments.JalaliText
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -71,7 +78,7 @@ import kotlinx.coroutines.launch
 
 internal val ReviewBlue = Color(0xFF3557F5)
 
-@Composable fun ReviewScreen(model: AppModel) {
+@Composable fun ReviewScreen(model: AppModel, onBack: () -> Unit = {}) {
     val reviews by model.reviews.collectAsStateWithLifecycle()
     val pageActive = LocalPageActive.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -144,29 +151,29 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }
     var reveal by remember(card?.songId, card?.lexemeId) { mutableStateOf(false) }
     var chosen by remember(card) { mutableStateOf<ReviewGrade?>(null) }
+    var details by remember(card) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
-        verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        ReviewProgressHeader(card?.stage, reviewedThisSession, due.size)
-        if(card != null && word != null) {
-            ReviewDeck("${card.songId}:${card.lexemeId}") {
-                ReviewFlashcard(word, card.stage, reveal, { reveal = !reveal }) {
-                    if(reviewLesson != null && isEssentialSongId(card.songId)) EssentialReviewAudio(model, reviewLesson, word)
-                    else if(reviewLesson != null) {
-                        SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, compact = true)
+    val palette = leitnerColors()
+    if(pageActive && details && word != null) ReedanceBottomSheet({ details = false }) {
+        LeitnerDetails(word, reviewLesson?.let { source ->
+            { id: String -> details = false; openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
+        }, showTables = !access.preview)
+    }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LeitnerBackdrop(palette)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LeitnerHeader(palette, card?.stage, reviewedThisSession, due.size, onBack)
+            if(card != null && word != null) {
+                ReviewDeck("${card.songId}:${card.lexemeId}") {
+                    LeitnerCardStack(palette, word, reveal, { reveal = !reveal }) {
+                        if(reviewLesson != null && isEssentialSongId(card.songId)) EssentialReviewAudio(model, reviewLesson, word)
+                        else if(reviewLesson != null) {
+                            SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)
+                        }
                     }
                 }
-            }
-            WordInUsePanel(word, reveal) { content ->
-                if(content) {
-                    RelatedWordSections(word, reviewLesson?.let { source ->
-                        { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
-                    })
-                    if(!access.preview) word.a("tables").forEach { LearningTable(it) }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ReviewAnswerButtons(enabled = reveal && chosen == null, selected = chosen) { grade ->
                     if(chosen == null) {
                         chosen = grade
@@ -180,54 +187,103 @@ internal val ReviewBlue = Color(0xFF3557F5)
                         }
                     }
                 }
-                if(!reveal) Text(tr("اول معنی را ببین، بعد بگو بلد بودی یا نه.", "Check the meaning first, then say whether you knew it."),
+                LeitnerDeckBar(palette, card.stage, reviewedThisSession, due.size)
+                LeitnerAskBar(palette) { reveal = true; details = true }
+                if(!reveal) Text(tr("اول روی کارت بزن و معنی را ببین، بعد بگو بلد بودی یا نه.", "Tap the card to see the meaning, then say whether you knew it."),
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(palette, when {
+                reviews.isEmpty() -> tr("در تب لغت‌های آهنگ یا در بخش «۵۰۴ واژه»، واژه‌ای را نشان کن تا به جعبه‌ات بیاید.", "Save a word in a song lesson or in 504 Words to start your collection.")
+                due.any { it.songId !in installed && !isEssentialSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.")
+                else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due.")
+            }, celebrate = reviews.isNotEmpty() && due.isEmpty())
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    tr("بلد نیستم: از هر خانه‌ای که باشد به خانهٔ اول برمی‌گردد و فردا دوباره می‌آید.", "Don't know: back to stage one from any stage, due again tomorrow."),
+                    tr("بلدم: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "I know it: next stage in 2, 4, 8 or 16 days.")
+                ).forEach { line ->
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(when {
-            reviews.isEmpty() -> tr("در تب لغت‌های آهنگ یا در بخش «۵۰۴ واژه»، واژه‌ای را نشان کن تا به جعبه‌ات بیاید.", "Save a word in a song lesson or in 504 Words to start your collection.")
-            due.any { it.songId !in installed && !isEssentialSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.")
-            else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due.")
-        }, celebrate = reviews.isNotEmpty() && due.isEmpty())
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                tr("😞 بلد نیستم: از هر خانه‌ای که باشد به خانهٔ اول برمی‌گردد و فردا دوباره می‌آید.", "😞 Don't know: back to stage one from any stage, due again tomorrow."),
-                tr("😆 بلدم: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "😆 I know it: next stage in 2, 4, 8 or 16 days.")
-            ).forEach { line ->
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-/** Stage and a green bar for the cards answered in this visit. */
-@Composable private fun ReviewProgressHeader(stage: Int?, reviewed: Int, remaining: Int) {
-    val colors = MaterialTheme.colorScheme
-    val total = reviewed + remaining
-    val target = if(total == 0) 0f else reviewed.toFloat() / total
-    val reduced = LocalReducedMotion.current
-    val progress by animateFloatAsState(target, tween(if(reduced) 0 else 420), label = "Review progress")
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .4f))) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(UiIcons.Star, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-                Spacer(Modifier.width(6.dp))
-                Text(if(stage != null) tr("خانهٔ $stage از 5", "Stage $stage of 5") else tr("$remaining واژه آمادهٔ مرور", "$remaining words ready"),
-                    Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-            }
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
-                color = ReviewGreen, trackColor = colors.surfaceVariant, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
-                gapSize = 0.dp, drawStopIndicator = {})
-            if(stage != null) Text(tr("$remaining واژه آمادهٔ مرور", "$remaining words ready to review"),
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }
 
 /**
- * The answered card is tossed aside (sliding off and tilting) while the next card rises from the
- * back of the stack — from where the peeking sheets sit — and settles in front.
+ * Leitner colours, light and dark: a pink → yellow wash behind the big title, white cards on light grey (deep grey on
+ * near-black in dark mode), a white "Don't know" and a pink "I know it", a dark counter strip and a yellow Ask pill.
+ */
+internal class LeitnerColors(val dark: Boolean) {
+    val glowStart = if(dark) Color(0xFF6E1F4A) else Color(0xFFFFB8D6)
+    val glowEnd = if(dark) Color(0xFF5E5310) else Color(0xFFFFF27C)
+    val card = if(dark) Color(0xFF1E1E21) else Color.White
+    val sheet = if(dark) Color(0xFF2A2A2F).copy(alpha = .88f) else Color.White.copy(alpha = .66f)
+    val chip = if(dark) Color(0xFF2E2E33) else Color(0xFFF0F0F4)
+    val repeat = if(dark) Color(0xFF1E1E21) else Color.White
+    val repeatInk = if(dark) Color(0xFFF2F2F2) else Color(0xFF17171A)
+    val know = if(dark) Color(0xFF5B2742) else Color(0xFFF9C3DB)
+    val knowInk = if(dark) Color(0xFFFFD3E6) else Color(0xFF2A0C1B)
+    val bar = if(dark) Color(0xFF2A2A2F) else Color(0xFF1B1B1E)
+    val barInk = if(dark) Color(0xFFF2F2F2) else Color.White
+    val ask = if(dark) Color(0xFFE9DD52) else Color(0xFFF7EE6E)
+    val askInk = Color(0xFF242200)
+    val dot = if(dark) Color(0xFFFF8CBF) else Color(0xFFF9C3DB)
+    val word = if(dark) Color(0xFFF7F7F7) else Color(0xFF111113)
+    val title = if(dark) listOf(Color(0xFFF5F5F5), Color(0xFFB9B9C0)) else listOf(Color(0xFF1C1C1F), Color(0xFF5C5C66))
+}
+
+@Composable internal fun leitnerColors(): LeitnerColors {
+    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
+    return remember(dark) { LeitnerColors(dark) }
+}
+
+/** The idle speaker circle on Leitner cards. */
+@Composable internal fun leitnerChip(): Color = leitnerColors().chip
+
+/** Pink → yellow wash at the top, melting into the page background. */
+@Composable private fun LeitnerBackdrop(palette: LeitnerColors) {
+    val background = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxWidth().height(440.dp)
+        .background(Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd), start = Offset.Zero, end = Offset(Float.POSITIVE_INFINITY, 0f)))
+        .background(Brush.verticalGradient(0f to background.copy(alpha = 0f), .45f to background.copy(alpha = .25f), 1f to background)))
+}
+
+/** Back, the big two-tone title and a round progress badge (where the mockup has its avatar). */
+@Composable private fun LeitnerHeader(palette: LeitnerColors, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val fa = LocalFa.current
+    val total = reviewed + remaining
+    val reduced = LocalReducedMotion.current
+    val progress by animateFloatAsState(if(total == 0) 0f else reviewed.toFloat() / total, tween(if(reduced) 0 else 420), label = "Review progress")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Surface(shape = CircleShape, color = palette.card.copy(alpha = if(palette.dark) .55f else .7f), contentColor = colors.onSurface) {
+            PressIconButton(onBack, Modifier.size(40.dp)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back"), Modifier.size(20.dp)) }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("لایتنر", "Leitner"), style = MaterialTheme.typography.displayMedium.copy(
+                    brush = Brush.verticalGradient(palette.title), fontWeight = FontWeight.Black, letterSpacing = (-1).sp))
+                Text(when {
+                    stage != null -> tr("خانهٔ ${JalaliText.digits(stage, true)} از ۵ · ${JalaliText.digits(remaining, true)} واژه آمادهٔ مرور",
+                        "Stage $stage of 5 · $remaining words ready")
+                    remaining > 0 -> tr("${JalaliText.digits(remaining, true)} واژه آمادهٔ مرور", "$remaining words ready")
+                    else -> tr("جعبه‌های مرور هوشمند", "Your spaced-repetition boxes")
+                }, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            val description = if(fa) "${JalaliText.digits(reviewed, true)} از ${JalaliText.digits(total, true)} مرور شده" else "$reviewed of $total reviewed"
+            Box(Modifier.padding(top = 6.dp).size(56.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+                Surface(Modifier.matchParentSize(), shape = CircleShape, color = palette.card, shadowElevation = 3.dp) {}
+                CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(48.dp), color = ReviewGreen,
+                    trackColor = palette.chip, strokeWidth = 4.dp, strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    gapSize = 0.dp)
+                AppIcon(UiIcons.ReviewFilled, null, Modifier.size(20.dp), tint = ReviewBlue)
+            }
+        }
+    }
+}
+
+/**
+ * The answered card is tossed aside (sliding off and tilting) while the next card rises into place.
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable private fun ReviewDeck(cardKey: String, content: @Composable () -> Unit) {
@@ -240,19 +296,12 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val counter = remember { intArrayOf(0) }
     if(cardKey !in zOrder) zOrder[cardKey] = -(++counter[0]).toFloat()
     val settle = CubicBezierEasing(.2f, .8f, .25f, 1f)
-    // Bottom room keeps the tilted card's corner clear of the "Word in use" header below.
-    Box(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 14.dp)) {
-        Box(Modifier.matchParentSize().padding(horizontal = 18.dp).graphicsLayer {
-            translationY = -22.dp.toPx(); rotationZ = 3.5f * sign; scaleX = .96f
-        }.clip(LargePanelShape).background(ReviewBlue.copy(alpha = .28f)))
-        Box(Modifier.matchParentSize().padding(horizontal = 10.dp).graphicsLayer {
-            translationY = -12.dp.toPx(); rotationZ = 1f * sign; scaleX = .985f
-        }.clip(LargePanelShape).background(ReviewBlue.copy(alpha = .5f)))
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         AnimatedContent(cardKey, transitionSpec = {
             if(reduced) (EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform(clip = false))
             else (fadeIn(tween(220, delayMillis = 60)) +
                 scaleIn(tween(520, easing = settle), initialScale = .92f) +
-                slideIn(tween(520, easing = settle)) { size -> IntOffset(0, -(size.height * .09f).toInt()) })
+                slideIn(tween(520, easing = settle)) { size -> IntOffset(0, (size.height * .06f).toInt()) })
                 .togetherWith(fadeOut(tween(260, delayMillis = 140)) +
                     slideOut(tween(420, easing = FastOutLinearInEasing)) { size -> IntOffset(sign * (size.width * 1.15f).toInt(), (size.height * .06f).toInt()) })
                 .apply { targetContentZIndex = zOrder[targetState] ?: 0f } // the outgoing card stays on top while it leaves
@@ -272,100 +321,179 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }
 }
 
-/** A tilted blue flashcard: tap anywhere to reveal or hide the meaning at its bottom edge. */
-@Composable private fun ReviewFlashcard(word: JsonObject, stage: Int, revealed: Boolean, onToggle: () -> Unit,
+/** The white word card over the translucent "Word in use" sheet tucked beneath it (as in the mockup). */
+@Composable private fun LeitnerCardStack(palette: LeitnerColors, word: JsonObject, revealed: Boolean, onToggle: () -> Unit,
     audio: @Composable () -> Unit) {
+    val tuck = 26.dp
+    Column(Modifier.fillMaxWidth()) {
+        ReviewFlashcard(palette, word, revealed, onToggle, audio)
+        WordInUsePanel(palette, word, revealed, Modifier.padding(horizontal = 8.dp).layout { measurable, constraints ->
+            // Pull the sheet up under the card; the parent only reserves the part that shows.
+            val placeable = measurable.measure(constraints)
+            val overlap = tuck.roundToPx().coerceAtMost(placeable.height)
+            layout(placeable.width, placeable.height - overlap) { placeable.place(0, -overlap) }
+        }.zIndex(-1f), topInset = tuck)
+    }
+}
+
+/** Part of speech, speaker, the big word; tap anywhere to reveal or hide the meaning. */
+@Composable private fun ReviewFlashcard(palette: LeitnerColors, word: JsonObject, revealed: Boolean, onToggle: () -> Unit,
+    audio: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val fa = LearningLanguage.persian
-    val sign = if(LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val part = word.tr("part", fa)
     val meaning = word.tr("translation", fa)
+    val lemma = word.s("lemma")
     val state = if(revealed) tr("معنی نمایان است", "Meaning shown") else tr("معنی پنهان است", "Meaning hidden")
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 6.dp).graphicsLayer { rotationZ = -2.5f * sign },
-        shape = LargePanelShape, color = ReviewBlue, contentColor = Color.White, shadowElevation = 6.dp) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 250.dp)
+    val size = when { lemma.length <= 8 -> 50.sp; lemma.length <= 12 -> 40.sp; lemma.length <= 18 -> 32.sp; else -> 26.sp }
+    Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = palette.word,
+        shadowElevation = if(palette.dark) 0.dp else 8.dp) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 196.dp)
             .clickable(enabled = LocalDeckInteractive.current, role = Role.Button,
                 onClickLabel = if(revealed) tr("پنهان کردن معنی", "Hide meaning") else tr("نمایش معنی", "Reveal meaning"),
                 onClick = onToggle)
             .semantics { stateDescription = state }
-            .padding(20.dp)) {
-            Text(tr("خانهٔ $stage", "STAGE $stage"), Modifier.align(Alignment.TopStart),
-                style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = .75f))
-            Box(Modifier.align(Alignment.TopEnd)) { audio() }
-            Column(Modifier.fillMaxWidth().align(Alignment.Center).padding(top = 40.dp, bottom = 52.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(word.s("lemma"), style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = FontWeight.Bold, textDirection = TextDirection.Ltr), textAlign = TextAlign.Center)
-                        if(part.isNotBlank()) Text(part, Modifier.padding(start = 4.dp, top = 2.dp),
-                            style = MaterialTheme.typography.labelMedium, fontStyle = FontStyle.Italic,
-                            color = Color.White.copy(alpha = .85f))
+            .padding(start = 22.dp, end = 16.dp, top = 16.dp, bottom = 20.dp)) {
+            // An English card: part of speech and word read from the left, as in the mockup.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Column {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(part, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                            color = colors.onSurfaceVariant)
+                        Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.Center) { audio() }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(lemma, Modifier.fillMaxWidth(), style = MaterialTheme.typography.displaySmall.copy(fontSize = size, lineHeight = size * 1.15f,
+                        fontWeight = FontWeight.Black, letterSpacing = (-1).sp, textDirection = TextDirection.Ltr), textAlign = TextAlign.Left,
+                        maxLines = 2)
+                    val readings = listOf(word.s("ipa"), word.s("reading"), if(fa) word.s("faReading") else "")
+                        .filter { it.isNotBlank() }.distinct()
+                    readings.forEach { reading ->
+                        Text(reading, style = MaterialTheme.typography.titleMedium.forIpa(reading).copy(textDirection = TextDirection.Content),
+                            color = colors.onSurfaceVariant)
                     }
                 }
-                val readings = listOf(word.s("ipa"), word.s("reading"), if(fa) word.s("faReading") else "")
-                    .filter { it.isNotBlank() }.distinct()
-                readings.forEach { reading ->
-                    Text(reading, style = MaterialTheme.typography.titleMedium.forIpa(reading).copy(textDirection = TextDirection.Content),
-                        color = Color.White.copy(alpha = .88f), textAlign = TextAlign.Center)
-                }
             }
-            Crossfade(revealed, Modifier.fillMaxWidth().align(Alignment.BottomCenter), label = "Review meaning") { shown ->
-                if(shown) Text(meaning, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content), textAlign = TextAlign.Center)
-                else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(UiIcons.Eye, null, Modifier.size(18.dp), tint = Color.White.copy(alpha = .8f))
+            Spacer(Modifier.height(14.dp))
+            Crossfade(revealed, Modifier.fillMaxWidth(), label = "Review meaning") { shown ->
+                if(shown) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = .5f))
+                    Text(meaning, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold, textDirection = TextDirection.Content))
+                }
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(UiIcons.Eye, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                     Spacer(Modifier.width(8.dp))
                     Text(tr("برای دیدن معنی بزن", "Tap to see the meaning"), style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = .8f))
+                        color = colors.onSurfaceVariant)
                 }
             }
         }
     }
 }
 
-/** "Word in use": the example with the word highlighted; translation and extras only after reveal. */
-@Composable private fun WordInUsePanel(word: JsonObject, revealed: Boolean, extras: @Composable ColumnScope.(Boolean) -> Unit) {
+/** "Word in use": the example with the word highlighted; its translation after the reveal. */
+@Composable private fun WordInUsePanel(palette: LeitnerColors, word: JsonObject, revealed: Boolean, modifier: Modifier, topInset: Dp) {
     val colors = MaterialTheme.colorScheme
     val example = word.obj("example")
     val original = example.s("text")
     val translation = example.tr("translation", LearningLanguage.persian)
-    if(original.isBlank() && !revealed) return
-    var expanded by rememberSaveable(word.s("lexemeId")) { mutableStateOf(false) }
-    val highlight = if(colors.surface.luminance() < .5f) Color(0xFF9DB0FF) else ReviewBlue
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .4f))) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth().clip(InsetControlShape)
-                .clickable(role = Role.Button, onClickLabel = if(expanded) tr("پنهان کردن مثال", "Hide example") else tr("نمایش مثال", "Show example")) { expanded = !expanded }
-                .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("💡", fontSize = 18.sp)
-                Spacer(Modifier.width(8.dp))
-                Text(tr("کاربرد واژه", "Word in use"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold)
-                AppIcon(if(expanded) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(20.dp),
-                    tint = colors.onSurfaceVariant)
+    if(original.isBlank()) return
+    val highlight = if(palette.dark) Color(0xFF9DB0FF) else ReviewBlue
+    Surface(modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.sheet,
+        border = BorderStroke(1.dp, if(palette.dark) Color.White.copy(alpha = .06f) else Color.White.copy(alpha = .9f)),
+        shadowElevation = if(palette.dark) 0.dp else 3.dp) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = topInset + 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("کاربرد واژه", "Word in use"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(highlightedExample(original, word.s("lemma"), highlight), Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
+                    color = colors.onSurfaceVariant)
             }
-            AnimatedVisibility(expanded, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if(original.isNotBlank()) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(highlightedExample(original, word.s("lemma"), highlight), Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic,
-                                textDirection = TextDirection.Ltr, textAlign = TextAlign.Left))
-                    }
-                    if(revealed && translation.isNotBlank()) PersianText(translation, style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant)
-                    extras(revealed)
-                }
+            AnimatedVisibility(revealed && translation.isNotBlank(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                PersianText(translation, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant.copy(alpha = .85f))
             }
         }
     }
 }
 
-@Composable private fun ReviewEmptyState(message: String, celebrate: Boolean) {
+/** A dark strip: stage dots, the "12/30" counter, cards left. */
+@Composable private fun LeitnerDeckBar(palette: LeitnerColors, stage: Int, reviewed: Int, remaining: Int) {
+    val fa = LocalFa.current
+    val total = reviewed + remaining
+    val position = (reviewed + 1).coerceAtMost(total.coerceAtLeast(1))
+    Surface(Modifier.fillMaxWidth(), shape = InsetControlShape, color = palette.bar, contentColor = palette.barInk) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val stageLabel = tr("خانهٔ ${JalaliText.digits(stage, true)} از ۵", "Stage $stage of 5")
+            Row(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = stageLabel },
+                horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(5) { box ->
+                    Box(Modifier.size(if(box + 1 == stage) 9.dp else 7.dp).clip(CircleShape)
+                        .background(if(box < stage) palette.dot else palette.barInk.copy(alpha = .22f)))
+                }
+            }
+            Text(JalaliText.digits("$position/$total", fa), style = MaterialTheme.typography.labelLarge,
+                color = palette.barInk.copy(alpha = .7f), textAlign = TextAlign.Center)
+            Text(tr("${JalaliText.digits(remaining, true)} مانده", "$remaining left"), Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium, color = palette.barInk.copy(alpha = .7f), textAlign = TextAlign.End)
+        }
+    }
+}
+
+/** "Need to know more?" with the yellow Ask pill: the word's meaning, example, related words and tables. */
+@Composable private fun LeitnerAskBar(palette: LeitnerColors, onAsk: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .4f))) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, shadowElevation = if(palette.dark) 0.dp else 2.dp) {
+        Row(Modifier.fillMaxWidth().clickable(enabled = LocalDeckInteractive.current, role = Role.Button, onClick = onAsk)
+            .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = palette.chip, contentColor = colors.onSurfaceVariant) {
+                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { AppIcon(UiIcons.CommentFilled, null, Modifier.size(15.dp)) }
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(tr("بیشتر دربارهٔ این واژه؟", "Need to know more?"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant)
+            Surface(shape = InsetControlShape, color = palette.ask, contentColor = palette.askInk) {
+                Text(tr("ببین", "Ask"), Modifier.padding(horizontal = 18.dp, vertical = 9.dp), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** The Ask sheet: meaning, example with its translation, synonyms/antonyms and the word's tables. */
+@Composable private fun LeitnerDetails(word: JsonObject, openRelated: ((String) -> Unit)?, showTables: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val fa = LearningLanguage.persian
+    val example = word.obj("example")
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(word.s("lemma"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Black, textDirection = TextDirection.Ltr, textAlign = TextAlign.Left))
+        }
+        Text(word.tr("translation", fa), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold,
+            textDirection = TextDirection.Content))
+        if(example.s("text").isNotBlank()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(tr("کاربرد واژه", "Word in use"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(highlightedExample(example.s("text"), word.s("lemma"), if(colors.background.luminance() < .5f) Color(0xFF9DB0FF) else ReviewBlue),
+                    Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left))
+            }
+            example.tr("translation", fa).takeIf { it.isNotBlank() }?.let {
+                PersianText(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        }
+        RelatedWordSections(word, openRelated)
+        if(showTables) word.a("tables").forEach { LearningTable(it) }
+    }
+}
+
+@Composable private fun ReviewEmptyState(palette: LeitnerColors, message: String, celebrate: Boolean) {
+    Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = LargePanelShape, color = palette.card,
+        shadowElevation = if(palette.dark) 0.dp else 8.dp) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 36.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if(celebrate) "🎉" else "📚", fontSize = 44.sp)
             Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)

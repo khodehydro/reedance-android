@@ -1877,14 +1877,37 @@ class AssetTests(unittest.TestCase):
         reetalk = (ui / 'DialogueReader.kt').read_text()
         self.assertIn('CompactClipButton(playing >= 0, tr("شنیدن در مکالمه", "Hear it in the conversation"), true, tonal = true)', reetalk)
         self.assertNotIn('ClipButtons(clips.size, clips.indexOfFirst', reetalk)
-        # The Review flashcard keeps its white-on-colour speaker.
-        self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, compact = true)', (ui / 'ReviewScreen.kt').read_text())
+        # The Leitner card is white (dark grey in dark mode): its speaker is the tonal round button.
+        self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)', (ui / 'ReviewScreen.kt').read_text())
+
+    def test_leitner_follows_the_pastel_card_mockup_in_light_and_dark(self):
+        # Pink → yellow wash behind a big title, a white word card over a "Word in use" sheet, Repeat / Got it pills,
+        # a dark counter strip and a yellow Ask pill; every colour has a light and a dark value.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        review = (ui / 'ReviewScreen.kt').read_text()
+        for token in ['internal class LeitnerColors(val dark: Boolean)', 'MaterialTheme.colorScheme.background.luminance() < .5f',
+                      'Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd)', 'tr("لایتنر", "Leitner")',
+                      'brush = Brush.verticalGradient(palette.title)', 'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })',
+                      'tr("کاربرد واژه", "Word in use")', 'LeitnerDeckBar(palette, card.stage, reviewedThisSession, due.size)',
+                      'LeitnerAskBar(palette) { reveal = true; details = true }', 'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)',
+                      'PressIconButton(onBack']:
+            self.assertIn(token, review)
+        palette = review.split('internal class LeitnerColors')[1].split('@Composable internal fun leitnerColors')[0]
+        for line in [l for l in palette.splitlines() if l.strip().startswith('val ') and 'if(dark)' in l]:
+            self.assertRegex(line, r'if\(dark\) (?:listOf\()?Color\(0x[0-9A-F]{8}\)')
+        buttons = (ui / 'ReviewAnswerButtons.kt').read_text()
+        for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
+            self.assertIn(token, buttons)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('page != DialoguesRoute && page != "review") Surface(', app)
+        self.assertIn('"review" -> ReviewScreen(model, onBack = closeDialogues)', app)
+        self.assertIn('val idle = leitnerChip()', (ui / 'EssentialWords.kt').read_text())
 
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         source = (ui / 'ReviewAnswerButtons.kt').read_text()
-        self.assertIn('GradeOption(ReviewGrade.DontKnow, "😞", "بلد نیستم"', source)
-        self.assertIn('GradeOption(ReviewGrade.Know, "😆", "بلدم"', source)
+        self.assertIn('GradeOption(ReviewGrade.DontKnow, UiIcons.Repeat, null, "بلد نیستم", "Don\'t know")', source)
+        self.assertIn('GradeOption(ReviewGrade.Know, null, "👍", "بلدم", "I know it")', source)
         self.assertIn('EmojiGradeButton(option, enabled, option.grade == selected, Modifier.weight(1f))', source)
         self.assertIn('ReviewAnswerButtons(enabled = reveal && chosen == null, selected = chosen)', (ui / 'ReviewScreen.kt').read_text())
 
@@ -1912,8 +1935,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('stateDescription = state', source)
         self.assertIn('RevealButton(answer, { answer = !answer })', (ui / 'Components.kt').read_text())
         review = (ui / 'ReviewScreen.kt').read_text()
-        self.assertEqual(1, review.count('ReviewFlashcard(word, card.stage, reveal, { reveal = !reveal })'))
-        self.assertIn('if(expanded) UiIcons.EyeClosed else UiIcons.Eye', review)
+        self.assertEqual(1, review.count('ReviewFlashcard(palette, word, revealed, onToggle, audio)'))
+        self.assertIn('LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', review)
         icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
         self.assertEqual('eye', icons['Eye']['glyph'])
         self.assertEqual('eye-crossed', icons['EyeClosed']['glyph'])

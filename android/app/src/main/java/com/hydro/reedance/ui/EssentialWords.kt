@@ -592,15 +592,17 @@ private val TokenShape = RoundedCornerShape(6.dp)
     }
 }
 
-/** Pronunciation on a 504 card in the Leitner deck: white on the blue card, filled while it plays. */
+/** Pronunciation on a 504/1100 card in the Leitner deck: a soft grey circle on the white card, blue while it plays. */
 @Composable internal fun EssentialReviewAudio(model: AppModel, lesson: JsonObject, word: JsonObject) {
     val speaking by model.speaking.collectAsStateWithLifecycle()
     val key = speakKey(word)
     val playing = speaking == key
     val reduced = LocalReducedMotion.current
-    val container by animateColorAsState(if(playing) Color.White else Color.White.copy(alpha = .18f),
+    val idle = leitnerChip()
+    val container by animateColorAsState(if(playing) ReviewBlue else idle,
         if(reduced) snap() else tween(180), label = "review-speak-container")
-    val ink by animateColorAsState(if(playing) ReviewBlue else Color.White, if(reduced) snap() else tween(180), label = "review-speak-ink")
+    val ink by animateColorAsState(if(playing) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+        if(reduced) snap() else tween(180), label = "review-speak-ink")
     Surface(Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) {
         model.speak(word.s("lemma"), lesson.s("locale", "en-US"), key)
     }, shape = CircleShape, color = container, contentColor = ink) {
