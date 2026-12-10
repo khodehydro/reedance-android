@@ -103,6 +103,56 @@ class BoatGameTest {
         assertTrue(g.clock > clock)
     }
 
+    @Test fun wordsComeFromSongWordsWithTheirMeaning() {
+        fun d(lemma: String, fa: String, lang: String = "en", en: String = "") = GameWordDefinition(lang, "s", lemma, "t", lemma, lemma, fa, en)
+        val words = boatWordsFrom(listOf(d("Don't", "نکن"), d("cat", "گربه"), d("CAT", "گربه"), d("a", "یک"),
+            d("house", ""), d("tree", "", en = "tree"), d("Işık", "نور", "tr"), d("İyi", "خوب", "tr")))
+        assertEquals(listOf("dont", "cat", "tree", "ışık", "iyi"), words.map { it.letters })
+        assertEquals("نکن", words[0].meaning); assertEquals("Don't", words[0].display)
+        assertEquals("tree", words[2].meaning) // English when there is no Persian meaning
+    }
+
+    @Test fun lettersSpellTheWordInOrderAndWrongOnesCostALife() {
+        val g = game()
+        g.setWords(listOf(BoatWord("cat", "cat", "گربه")), "abcdefghijklmnopqrstuvwxyz")
+        g.start()
+        assertEquals('c', g.needed)
+        fun hit(c: Char) { g.letters += BoatLetter(g.playerX, g.playerY - 4f, c, 0f); g.step(1 / 60f); g.enemies.clear(); g.gates.clear() }
+        hit('c'); assertEquals(1, g.filled); assertEquals('a', g.needed); assertTrue(g.letterRight)
+        hit('t'); assertEquals(1, g.filled); assertEquals(BoatGame.MaxLives - 1, g.lives); assertTrue(g.letterWrong)
+        hit('a'); hit('t')
+        assertTrue(g.wordDone); assertEquals(1, g.wordsDone); assertEquals(null, g.needed)
+        assertEquals(2 + 2 + 2 + 5 + 3, g.score)
+        assertEquals("a finished word mends a mistake", BoatGame.MaxLives, g.lives)
+        repeat(100) { g.step(1 / 60f); g.enemies.clear(); g.gates.clear() }
+        assertEquals("cat", g.word?.letters); assertEquals(0, g.filled); assertEquals('c', g.needed)
+        hit('x'); hit('y'); assertEquals(BoatPhase.PLAYING, g.phase); hit('z')
+        assertEquals(BoatPhase.OVER, g.phase); assertEquals(BoatEnd.LETTERS, g.end)
+    }
+
+    @Test fun theNextLetterComesOftenButNotAlwaysAndAmongOthers() {
+        val g = BoatGame(seed = 3).apply { resize(700f) }
+        g.setWords(listOf(BoatWord("elephant", "elephant", "فیل")), "abcdefghijklmnopqrstuvwxyz")
+        g.start()
+        val seen = mutableSetOf<BoatLetter>()
+        var groupsWith = 0; var groups = 0; var drySpell = 0; var longestDry = 0; var withOthers = 0
+        repeat(60 * 200) {
+            g.step(1 / 60f); g.enemies.clear(); g.gates.clear()
+            val fresh = g.letters.filter { it !in seen }
+            if(fresh.isNotEmpty()) {
+                seen += fresh; groups++
+                if(fresh.any { it.char == g.needed }) { groupsWith++; drySpell = 0; if(fresh.size > 1) withOthers++ } else { drySpell++; longestDry = maxOf(longestDry, drySpell) }
+            }
+            g.letters.removeAll { it.y > g.playerY - 60f } // the boat never touches them here
+        }
+        val share = groupsWith.toFloat() / groups
+        assertTrue("groups: $groups", groups > 100)
+        assertTrue("share $share", share in .35f..0.8f)
+        assertTrue("dry $longestDry", longestDry <= 3)
+        assertTrue("mixed with spare letters: $withOthers", withOthers > groupsWith / 4)
+        assertEquals(0, g.filled)
+    }
+
     @Test fun recordsMerge() {
         assertEquals(12, BoatGame.best(12, 5)); assertEquals(20, BoatGame.best(12, 20))
         assertEquals(Int.MAX_VALUE, BoatGame.totalCoins(Int.MAX_VALUE - 1, 5))

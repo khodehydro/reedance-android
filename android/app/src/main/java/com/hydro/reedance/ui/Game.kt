@@ -146,7 +146,7 @@ private val gameTiles = listOf(
         onDispose { GameSounds.dispose() }
     }
     when(kind) {
-        GameKind.BOAT -> BoatGameScreen(Modifier.fillMaxSize(), exit = back)
+        GameKind.BOAT -> BoatGameScreen(model, Modifier.fillMaxSize(), exit = back)
         else -> Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }

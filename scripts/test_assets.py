@@ -1030,7 +1030,7 @@ class AssetTests(unittest.TestCase):
         # A hub of tiles like Learn; every game runs full screen in its own activity.
         self.assertIn('HubTile(gameTitle(tile.kind)', game)
         self.assertIn('launcher.launch(GameActivity.intent(context, kind))', game)
-        self.assertIn('GameKind.BOAT -> BoatGameScreen(Modifier.fillMaxSize(), exit = back)', game)
+        self.assertIn('GameKind.BOAT -> BoatGameScreen(model, Modifier.fillMaxSize(), exit = back)', game)
         self.assertIn('WordGame(model, premium)', game)
         self.assertIn('HoneycombPuzzle(', game)
         self.assertNotIn('PillTabs(', game)
@@ -1055,7 +1055,15 @@ class AssetTests(unittest.TestCase):
         self.assertIn('withFrameNanos', boat)
         physics = (java / 'domain/BoatGame.kt').read_text()
         self.assertIn('playerVx += (target - playerVx) * (1f - exp(-k * d))', physics)
-        self.assertIn('150f + 175f * (1f - exp(-elapsed / 70f))', physics)
+        self.assertIn('140f + 165f * (1f - exp(-elapsed / 80f))', physics)
+        # Spelling on the water: words of the downloaded songs, meaning on top, letters among other letters.
+        self.assertIn('model.syncGameWords(language, subscribed)', boat)
+        self.assertIn('boatWordsFrom(definitions)', boat)
+        self.assertIn('WordCard(word, filled, wordComplete, lives, wrongCount', boat)
+        self.assertIn('model.speak(done.display, locale', boat)
+        self.assertIn('val includeNeed = sinceNeeded >= 2 ||', physics)
+        self.assertIn('fromWord.isNotEmpty() && random.nextFloat() < .45f', physics)
+        self.assertIn('const val MaxLives = 3', physics)
         self.assertIn('score = 0; coins = 0', physics)
         self.assertNotIn('327', physics)
 

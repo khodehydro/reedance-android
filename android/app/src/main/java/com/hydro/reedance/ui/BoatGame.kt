@@ -3,11 +3,19 @@ package com.hydro.reedance.ui
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -52,7 +60,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -60,7 +73,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import com.hydro.reedance.data.AppModel
+import com.hydro.reedance.domain.BoatEnd
+import com.hydro.reedance.domain.BoatWord
+import com.hydro.reedance.domain.PremiumEntitlement
+import com.hydro.reedance.domain.boatWordsFrom
+import com.hydro.reedance.domain.targetLanguageOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.hydro.reedance.domain.BoatGame
 import com.hydro.reedance.domain.BoatGate
 import com.hydro.reedance.domain.BoatPhase
@@ -90,7 +114,12 @@ private class BoatRecords(context: Context) {
     }
 }
 
-@Composable internal fun BoatGameScreen(modifier: Modifier = Modifier, exit: () -> Unit) {
+/**
+ * The boat game spells words: the Persian meaning of a word from the downloaded songs is shown at the top and its
+ * letters float on the river one group at a time among other letters; sailing into the right next letter fills it
+ * in, a wrong letter costs one of three lives (a finished word gives one back), and a finished word is spoken.
+ */
+@Composable internal fun BoatGameScreen(model: AppModel, modifier: Modifier = Modifier, exit: () -> Unit) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val records = remember(context) { BoatRecords(context) }
@@ -110,6 +139,30 @@ private class BoatRecords(context: Context) {
     var bank by remember { mutableIntStateOf(records.coins) }
     var keySteer by remember { mutableIntStateOf(0) }
     var touchSteer by remember { mutableIntStateOf(0) }
+    // The word on the water, mirrored for the top card.
+    var hudWord by remember { mutableStateOf<BoatWord?>(null) }
+    var filled by remember { mutableIntStateOf(0) }
+    var lives by remember { mutableIntStateOf(BoatGame.MaxLives) }
+    var wordComplete by remember { mutableStateOf(false) }
+    var wrongCount by remember { mutableIntStateOf(0) }
+    val learned = remember { mutableStateListOf<BoatWord>() }
+    /** Words of the downloaded songs: -1 while they are being gathered. */
+    var wordCount by remember { mutableIntStateOf(-1) }
+
+    val settings by model.settings.collectAsStateWithLifecycle()
+    val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
+    val language = settings.targetLanguage
+    val locale = targetLanguageOf(language)?.defaultLocale ?: "en-GB"
+    LaunchedEffect(language, subscribed) {
+        wordCount = -1
+        val definitions = try { withContext(Dispatchers.IO) { model.syncGameWords(language, subscribed) } }
+            catch(cancelled: CancellationException) { throw cancelled }
+            catch(_: Exception) { emptyList() }
+        val words = withContext(Dispatchers.Default) { boatWordsFrom(definitions) }
+        game.setWords(words, targetLanguageOf(language)?.alphabet.orEmpty())
+        hudWord = game.word; filled = 0; lives = game.lives
+        wordCount = words.size
+    }
 
     LaunchedEffect(game, running) {
         if(!running) { game.pause(); touchSteer = 0; keySteer = 0; phase = game.phase; return@LaunchedEffect }
@@ -120,9 +173,19 @@ private class BoatRecords(context: Context) {
                 last = now
                 game.steer = if(touchSteer != 0) touchSteer else keySteer
                 game.step(dt)
-                if(game.gemTaken || game.gateThreaded) {
+                if(game.gemTaken || game.gateThreaded || game.letterRight) {
                     GameSounds.connect()
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                if(game.letterWrong && !game.crashed) {
+                    GameSounds.release()
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    wrongCount++
+                }
+                if(game.wordDone) game.word?.let { done ->
+                    GameSounds.win()
+                    learned += done
+                    model.speak(done.display, locale, "boat:" + done.key)
                 }
                 if(game.crashed) {
                     GameSounds.incorrect()
@@ -134,6 +197,11 @@ private class BoatRecords(context: Context) {
                 if(phase != game.phase) phase = game.phase
                 if(score != game.score) score = game.score
                 if(runCoins != game.coins) runCoins = game.coins
+                if(hudWord !== game.word) hudWord = game.word
+                if(filled != game.filled) filled = game.filled
+                if(lives != game.lives) lives = game.lives
+                val complete = game.wordDoneAt >= 0f
+                if(wordComplete != complete) wordComplete = complete
                 tick++
             }
         }
@@ -147,6 +215,7 @@ private class BoatRecords(context: Context) {
     fun restart() {
         showOver = false; newRecord = false; touchSteer = 0
         game.restart(); phase = game.phase; score = 0; runCoins = 0
+        learned.clear(); hudWord = game.word; filled = 0; lives = game.lives; wordComplete = false
         runCatching { focus.requestFocus() }
     }
 
@@ -164,7 +233,7 @@ private class BoatRecords(context: Context) {
                 }
                 if(event.type == KeyEventType.KeyDown) {
                     keySteer = dir
-                    if(game.phase == BoatPhase.READY) game.start() else if(game.phase == BoatPhase.PAUSED) game.resume()
+                    if(game.phase == BoatPhase.READY) { if(wordCount >= 0) game.start() } else if(game.phase == BoatPhase.PAUSED) game.resume()
                 } else if(event.type == KeyEventType.KeyUp && keySteer == dir) keySteer = 0
                 true
             }
@@ -184,7 +253,10 @@ private class BoatRecords(context: Context) {
                                 else if(!change.previousPressed) {
                                     fingers.remove(change.id)
                                     when(game.phase) {
-                                        BoatPhase.READY -> { game.start(); waking += change.id; runCatching { focus.requestFocus() } }
+                                        BoatPhase.READY -> {
+                                            if(wordCount >= 0) { game.start(); runCatching { focus.requestFocus() } }
+                                            waking += change.id
+                                        }
                                         BoatPhase.PAUSED -> { game.resume(); waking += change.id }
                                         else -> Unit
                                     }
@@ -200,22 +272,26 @@ private class BoatRecords(context: Context) {
             }
             .semantics { contentDescription = description }
         ) {
+            val measurer = rememberTextMeasurer(cacheSize = 64)
             Canvas(Modifier.fillMaxSize()) {
                 tick // redraw every frame
-                drawBoatWorld(game)
+                drawBoatWorld(game, measurer)
             }
             // The score, big and top-left (beside the way back), the gems top-right, as in the original.
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
-                Text("$score", Modifier.align(Alignment.TopStart).padding(start = 68.dp, top = 6.dp), color = Color.White,
-                    style = HudStyle.copy(fontSize = 64.sp, letterSpacing = (-2).sp))
+                Text("$score", Modifier.align(Alignment.TopStart).padding(start = 66.dp, top = 12.dp), color = Color.White,
+                    style = HudStyle.copy(fontSize = 44.sp, letterSpacing = (-1.5).sp))
                 Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${bank + if(phase == BoatPhase.OVER) 0 else runCoins}", color = Color.White, style = HudStyle.copy(fontSize = 30.sp))
                     Canvas(Modifier.size(28.dp)) { drawDiamond(Offset(size.width / 2, size.height / 2), size.minDimension, 1f) }
                 }
+                val word = hudWord
+                if(word != null && phase != BoatPhase.READY) WordCard(word, filled, wordComplete, lives, wrongCount,
+                    Modifier.align(Alignment.TopCenter).padding(start = 14.dp, end = 14.dp, top = 76.dp))
             }
             AnimatedVisibility(phase == BoatPhase.READY, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
-                StartCard(best)
+                StartCard(best, wordCount)
             }
             AnimatedVisibility(phase == BoatPhase.PAUSED, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
                 Overlay {
@@ -229,13 +305,15 @@ private class BoatRecords(context: Context) {
             }
             AnimatedVisibility(showOver, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
                 Overlay {
-                    Text(tr("قایقت به مانع برخورد کرد", "Your boat hit an obstacle"), color = Color.White.copy(alpha = .9f),
+                    Text(if(game.end == BoatEnd.LETTERS) tr("سه حرف اشتباه گرفتی", "Three wrong letters")
+                        else tr("قایقت به مانع برخورد کرد", "Your boat hit an obstacle"), color = Color.White.copy(alpha = .9f),
                         style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
                     Text(tr("پایان بازی", "Game over"), color = Color.White, style = HudStyle.copy(fontSize = 46.sp))
                     Text(tr("امتیاز: $score", "Score: $score"), color = Color.White, style = HudStyle.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Text(if(newRecord) tr("رکورد تازه! 🎉", "New best! 🎉") else tr("بهترین: $best", "Best: $best"),
                         color = if(newRecord) Color(0xFFFFDF35) else Color.White.copy(alpha = .85f),
                         style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                    RunWords(learned, hudWord.takeIf { !wordComplete && game.wordMode })
                     Spacer(Modifier.height(10.dp))
                     YellowButton(tr("دوباره بازی کن", "Play again")) { restart() }
                     QuietButton(tr("خروج از بازی", "Leave game"), exit)
@@ -267,7 +345,7 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
     }
 }
 
-@Composable private fun StartCard(best: Int) {
+@Composable private fun StartCard(best: Int, wordCount: Int) {
     Box(Modifier.fillMaxSize()) {
         // Quiet hints on both halves: this is the whole control scheme.
         Row(Modifier.fillMaxSize()) {
@@ -277,15 +355,106 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
         }
         Overlay {
             Text(tr("قایق‌ران", "Boat run"), color = Color.White, style = HudStyle.copy(fontSize = 44.sp))
-            Text(tr("سمت چپ یا راست صفحه را لمس کن و نگه دار تا قایق به همان سمت برود. از قایق‌های تیره و بویه‌ها دوری کن و الماس جمع کن.",
-                "Touch and hold the left or right side to steer that way. Avoid the dark boats and the buoys, collect gems."),
+            Text(tr("سمت چپ یا راست صفحه را لمس کن و نگه دار تا قایق به همان سمت برود.",
+                "Touch and hold the left or right side to steer that way."),
                 color = Color.White.copy(alpha = .92f), style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp))
+            when {
+                wordCount > 0 -> Text(tr("معنی یک واژه از آهنگ‌هایت بالا می‌آید؛ حرف‌هایش را به ترتیب از روی آب بگیر. حرف‌های دیگر هم می‌آیند: حرف اشتباه یک جان کم می‌کند.",
+                    "A word's meaning from your songs shows at the top; pick up its letters in order. Other letters float too: a wrong one costs a life."),
+                    color = Color.White, style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp))
+                wordCount == 0 -> Text(tr("هنوز واژه‌ای نداری: یک آهنگ دانلود کن تا حرف‌های واژه‌هایش روی آب بیایند. فعلاً بدون واژه بازی کن.",
+                    "No words yet: download a song and its words' letters will float in. For now, play without words."),
+                    color = Color(0xFFFFE9A8), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp))
+                else -> Text(tr("در حال آماده کردن واژه‌ها…", "Getting your words ready…"),
+                    color = Color.White.copy(alpha = .85f), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
+            }
+            Text(tr("از قایق‌های تیره و بویه‌ها دوری کن و الماس جمع کن.", "Avoid the dark boats and the buoys, collect gems."),
+                color = Color.White.copy(alpha = .92f), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp))
             Text(tr("از زیر پل بین دو بویه رد شو: ۲ امتیاز اضافه", "Pass under the bridge between the buoys: +2"),
                 color = Color(0xFFFFDF35), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
             if(best > 0) Text(tr("بهترین امتیاز: $best", "Best: $best"), color = Color.White, style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
             Spacer(Modifier.height(6.dp))
-            Text(tr("برای شروع لمس کن", "Tap to start"), color = Color.White, style = HudStyle.copy(fontSize = 20.sp))
+            if(wordCount >= 0) Text(tr("برای شروع لمس کن", "Tap to start"), color = Color.White, style = HudStyle.copy(fontSize = 20.sp))
         }
+    }
+}
+
+/**
+ * The top card: the meaning, one box per letter (filled ones in yellow, the next one outlined), and the lives.
+ * A wrong letter shakes it red; a finished word turns it green for a moment.
+ */
+@Composable private fun WordCard(word: BoatWord, filled: Int, complete: Boolean, lives: Int, wrongCount: Int, modifier: Modifier) {
+    val shake = remember { Animatable(0f) }
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(wrongCount) {
+        if(wrongCount == 0) return@LaunchedEffect
+        launch { flash.snapTo(1f); flash.animateTo(0f, tween(550)) }
+        shake.snapTo(0f)
+        shake.animateTo(0f, keyframes { durationMillis = 380; 12f at 60; -10f at 130; 7f at 200; -4f at 270 })
+    }
+    val pulse by rememberInfiniteTransition(label = "next-letter").animateFloat(.35f, 1f,
+        infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "next-letter-alpha")
+    val base = if(complete) Color(0xE012A150) else Color(0xB3032A4A)
+    val tone = androidx.compose.ui.graphics.lerp(base, Color(0xE0D93A4A), flash.value)
+    Surface(modifier.offset { IntOffset(shake.value.dp.roundToPx(), 0) }.widthIn(max = 420.dp), shape = RoundedCornerShape(18.dp),
+        color = tone, contentColor = Color.White) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(word.meaning, style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val n = word.letters.length
+                val gap = 5.dp
+                val box = minOf(32.dp, (maxWidth - gap * (n - 1)) / n)
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    word.letters.forEachIndexed { index, c ->
+                        val done = complete || index < filled
+                        val next = !complete && index == filled
+                        Box(Modifier.size(box, box * 1.2f).clip(RoundedCornerShape(8.dp))
+                            .background(if(done) Color(0xFFFFDF35) else Color.White.copy(alpha = .14f))
+                            .then(if(next) Modifier.border(2.dp, Color.White.copy(alpha = pulse), RoundedCornerShape(8.dp)) else Modifier),
+                            contentAlignment = Alignment.Center) {
+                            if(done) Text(c.toString(), color = Color(0xFF302308),
+                                style = TextStyle(fontSize = (box.value * .6f).sp, fontWeight = FontWeight.Black))
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(BoatGame.MaxLives) { i ->
+                    Text("♥", color = if(i < lives) Color(0xFFFF5A6E) else Color.White.copy(alpha = .28f),
+                        style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Black))
+                }
+                if(complete) Text("  " + word.display, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Black))
+            }
+        }
+    }
+}
+
+/** On the end screen: the words finished in this run (and the answer of the one left open). */
+@Composable private fun RunWords(learned: List<BoatWord>, open: BoatWord?) {
+    if(learned.isEmpty() && open == null) return
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if(learned.isNotEmpty()) Text(tr("واژه‌های کامل‌شده: ${learned.size}", "Words spelled: ${learned.size}"), color = Color.White,
+            style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
+        learned.takeLast(5).forEach { w -> WordLine(w, Color(0xFFB9F6CA)) }
+        if(open != null) {
+            Text(tr("واژهٔ نیمه‌کاره:", "Unfinished word:"), color = Color.White.copy(alpha = .85f),
+                style = HudStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            WordLine(open, Color(0xFFFFE9A8))
+        }
+    }
+}
+
+@Composable private fun WordLine(word: BoatWord, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(word.display, color = color, style = HudStyle.copy(fontSize = 16.sp))
+        }
+        Text("—  " + word.meaning, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
     }
 }
 
@@ -368,7 +537,7 @@ private fun DrawScope.fillStroke(path: Path, fill: Color?, stroke: Color?, width
 
 private val scratch = Path()
 
-private fun DrawScope.drawBoatWorld(game: BoatGame) {
+private fun DrawScope.drawBoatWorld(game: BoatGame, measurer: TextMeasurer) {
     val k = size.width / BoatWorldWidth
     val h = size.height / k
     scale(k, k, pivot = Offset.Zero) {
@@ -401,7 +570,42 @@ private fun DrawScope.drawBoatWorld(game: BoatGame) {
                 drawDiamond(Offset.Zero, 37f * (1f + t * .5f), 1f - t)
             }
         }
-        drawPlayer(game)
+    }
+    // Letters are drawn in screen pixels so the glyphs stay crisp; the boat sails over them.
+    drawLetters(game, k, measurer)
+    scale(k, k, pivot = Offset.Zero) { drawPlayer(game) }
+}
+
+/** A letter rides a small lifebuoy: cream disc, orange ring, dark outline — all alike, whichever comes next. */
+private fun DrawScope.drawLetters(game: BoatGame, k: Float, measurer: TextMeasurer) {
+    if(game.letters.isEmpty()) return
+    val style = TextStyle(fontSize = (19f * k).toSp(), fontWeight = FontWeight.Black)
+    for(l in game.letters) {
+        val t = if(l.taken) ((game.clock - l.takenAt) / .5f).coerceIn(0f, 1f) else 0f
+        val alpha = 1f - t
+        if(alpha <= 0f) continue
+        val bob = sin(game.clock * 2.4f + l.phase) * 1.8f
+        val rise = if(l.right) t * 26f else 0f
+        val center = Offset(l.x * k, (l.y + bob - rise) * k)
+        val grow = when { l.right -> 1f + t * .45f; l.taken -> 1f - t * .45f; else -> 1f }
+        val r = 17f * k * grow
+        val pulse = .5f + .5f * sin(game.clock * 2.2f + l.phase)
+        if(!l.taken) {
+            drawOval(Color(0xFF087BB5), Offset(center.x - r * 1.1f, center.y + r * .45f), Size(r * 2.2f, r * .9f), alpha = .26f)
+            drawCircle(Color(0xFFA0EAFF), r * (1.18f + .14f * pulse), center, alpha = .32f * (1f - pulse * .6f), style = Stroke(1.3f * k))
+        }
+        val fill = when {
+            l.right -> Color(0xFF34D399)
+            l.taken && !l.dissolved -> Color(0xFFFF6B6B)
+            else -> Color(0xFFFFFBF0)
+        }
+        drawCircle(fill, r, center, alpha = alpha)
+        drawCircle(Color(0xFFF47A39), r * .8f, center, alpha = .9f * alpha, style = Stroke(2.6f * k * grow))
+        drawCircle(Color(0xFF18223D), r, center, alpha = alpha, style = Stroke(2.2f * k))
+        val layout = measurer.measure(l.char.toString(), style)
+        withTransform({ scale(grow, grow, pivot = center) }) {
+            drawText(layout, Color(0xFF18223D), Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f), alpha = alpha)
+        }
     }
 }
 

@@ -40,6 +40,41 @@ internal class BoatGate(var y: Float) {
     }
 }
 
+/** A word to spell on the water: [letters] are collected in order (normalised, lowercase). */
+internal class BoatWord(val letters: String, val display: String, val meaning: String, val key: String = display)
+
+/** A floating letter. Every letter looks the same: only the meaning tells which one comes next. */
+internal class BoatLetter(var x: Float, var y: Float, val char: Char, val phase: Float) {
+    var taken = false
+    var takenAt = 0f
+    /** Taken as the right next letter (drawn green) or wrong (red); [dissolved] when its word ended. */
+    var right = false
+    var dissolved = false
+}
+
+internal enum class BoatEnd { CRASH, LETTERS }
+
+/** Lowercase letters of a lemma that the boat collects ("Don't" → "dont"); Turkish İ/I keep their own letters. */
+internal fun boatLetters(lemma: String, language: String): String {
+    val letters = lemma.filter { it.isLetter() }
+    return if(language == "tr") letters.lowercase(java.util.Locale.forLanguageTag("tr")) else letters.lowercase()
+}
+
+/**
+ * The words of a run from the game words of the downloaded songs: one per spelling, 2–10 letters, playable
+ * lengths first, with the Persian meaning (English when a word has none).
+ */
+internal fun boatWordsFrom(definitions: List<GameWordDefinition>): List<BoatWord> {
+    val words = definitions.mapNotNull { d ->
+        val letters = boatLetters(d.lemma, d.targetLanguage)
+        val meaning = d.translationFa.ifBlank { d.translationEn }.trim()
+        if(letters.length !in 2..10 || meaning.isBlank()) null
+        else BoatWord(letters, d.lemma.trim(), meaning, gameWordKey(d.songId, d.lexemeId))
+    }.distinctBy { it.letters }
+    val comfortable = words.filter { it.letters.length in 3..8 }
+    return if(comfortable.size >= 3) comfortable else words
+}
+
 /** A foam bubble of a wake or a splash; it rides the water and fades. */
 internal class Foam(var x: Float, var y: Float, var vx: Float, var vy: Float, val life: Float, val radius: Float,
     val bright: Boolean) { var age = 0f }
@@ -85,7 +120,49 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
     val foam = mutableListOf<Foam>()
     val ripples = mutableListOf<Ripple>()
 
+    /** The words of this run (empty: no letters, gems only) and the spare letters of the language. */
+    private var words: List<BoatWord> = emptyList()
+    private var alphabet = "abcdefghijklmnopqrstuvwxyz"
+    private val deck = ArrayDeque<BoatWord>()
+    val letters = mutableListOf<BoatLetter>()
+    var word: BoatWord? = null
+        private set
+    /** Letters of [word] collected so far. */
+    var filled = 0
+        private set
+    var wordsDone = 0
+        private set
+    /** Wrong letters left before the run ends. */
+    var lives = MaxLives
+        private set
+    /** When the current word was completed (it stays on show for a moment), or -1. */
+    var wordDoneAt = -1f
+        private set
+    var wrongAt = -1f
+        private set
+    var end = BoatEnd.CRASH
+        private set
+    private var sinceNeeded = 0
+    private var nextLetterAt = 0f
+
+    /** The next letter to collect, or null between words and without words. */
+    val needed: Char? get() = if(wordDoneAt >= 0f) null else word?.letters?.getOrNull(filled)
+    val wordMode: Boolean get() = words.isNotEmpty()
+
+    fun setWords(list: List<BoatWord>, spare: String) {
+        words = list
+        alphabet = spare.ifBlank { alphabet }
+        deck.clear()
+        if(phase == BoatPhase.READY) reset()
+    }
+
     /** Events of the last [step] for sound and haptics. */
+    var letterRight = false
+        private set
+    var letterWrong = false
+        private set
+    var wordDone = false
+        private set
     var gemTaken = false
         private set
     var crashed = false
@@ -117,6 +194,16 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
         repeat(count) { ripples += newRipple(random.nextFloat() * (height + 40f) - 20f) }
     }
 
+    private fun nextWord(): BoatWord? {
+        if(words.isEmpty()) return null
+        if(deck.isEmpty()) {
+            val last = word
+            deck.addAll(words.shuffled(random))
+            if(deck.size > 1 && deck.first() === last) deck.addLast(deck.removeFirst())
+        }
+        return deck.removeFirst()
+    }
+
     private fun newRipple(y: Float) = Ripple(random.nextFloat() * (BoatWorldWidth + 40f) - 20f, y,
         14f + random.nextFloat() * 26f, random.nextFloat() < .62f, random.nextFloat() * 6.283f)
 
@@ -125,11 +212,15 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
         phase = BoatPhase.READY
         score = 0; coins = 0; elapsed = 0f; crashAt = -1f
         playerX = BoatWorldWidth / 2; playerVx = 0f; tilt = 0f; steer = 0
-        enemies.clear(); gems.clear(); gates.clear(); foam.clear()
+        enemies.clear(); gems.clear(); gates.clear(); foam.clear(); letters.clear()
         travelled = 0f; nextId = 0; wakeDebt = 0f
+        lives = MaxLives; filled = 0; wordsDone = 0; wordDoneAt = -1f; wrongAt = -1f; end = BoatEnd.CRASH
+        sinceNeeded = 0
+        word = nextWord()
+        nextLetterAt = height * .4f
         // A short calm start, then the first boat; the first gate comes a bit later.
         nextEnemyAt = height * .55f
-        nextGemAt = height * .35f
+        nextGemAt = if(wordMode) height * 1.2f else height * .35f
         nextGateAt = height * 1.6f
     }
 
@@ -144,13 +235,14 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
      */
     fun speed(): Float = when(phase) {
         BoatPhase.READY -> 46f
-        BoatPhase.OVER -> max(0f, 150f - (clock - crashAt) * 300f)
-        else -> 150f + 175f * (1f - exp(-elapsed / 70f))
+        BoatPhase.OVER -> max(0f, 140f - (clock - crashAt) * 280f)
+        // A little gentler with words on the water: the letters need reading.
+        else -> 140f + 165f * (1f - exp(-elapsed / 80f))
     }
 
     /** Advances the world by [dt] seconds (clamped against hitches). */
     fun step(dt: Float) {
-        gemTaken = false; crashed = false; gateThreaded = false
+        gemTaken = false; crashed = false; gateThreaded = false; letterRight = false; letterWrong = false; wordDone = false
         if(phase == BoatPhase.PAUSED) return
         val d = dt.coerceIn(0f, 1f / 20f)
         clock += d
@@ -162,7 +254,7 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
 
         steerBoat(d, playing)
         flowWater(d, dy)
-        if(playing) spawn()
+        if(playing) { nextWordWhenShown(); spawn(); spawnLetters() }
         moveThings(d, dy, playing)
         wake(d, v)
         if(playing) collide()
@@ -190,6 +282,60 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
         }
     }
 
+    /** A completed word stays on show for a moment, then the next one comes. */
+    private fun nextWordWhenShown() {
+        if(wordDoneAt >= 0f && clock - wordDoneAt > 1.4f) {
+            word = nextWord(); filled = 0; wordDoneAt = -1f; sinceNeeded = 0
+            nextLetterAt = max(nextLetterAt, travelled + 120f)
+        }
+    }
+
+    /** Is [x] at the top of the river clear of boats and letters (for a new boat, letter or gem)? */
+    private fun clearAtTop(x: Float, gap: Float): Boolean =
+        enemies.none { it.y < 70f && abs(it.x - x) < gap + it.size / 2 } && letters.none { !it.taken && it.y < 70f && abs(it.x - x) < gap }
+
+    /**
+     * A small group of letters (one to three) floats in. The next letter of the word is among them more often than
+     * not, never in every group, and always after two groups without it; beside it come spare letters, often
+     * letters of the same word, so the order is never handed out and the meaning has to be recalled.
+     */
+    private fun spawnLetters() {
+        val current = word ?: return
+        val need = needed ?: return
+        if(travelled < nextLetterAt) return
+        if(gates.any { it.y in -110f..70f }) { nextLetterAt = travelled + 40f; return }
+        // A copy that has only just come in makes another one wait; one further down does not.
+        val needOnScreen = letters.any { !it.taken && it.char == need && it.y < height * .3f }
+        val includeNeed = sinceNeeded >= 2 || (!needOnScreen && random.nextFloat() < .65f)
+        val count = 1 + random.nextInt(if(elapsed > 45f) 3 else 2)
+        val chars = mutableListOf<Char>()
+        if(includeNeed) chars += need
+        val fromWord = current.letters.toSet().filter { it != need }
+        var guard = 0
+        while(chars.size < count && guard++ < 30) {
+            val c = if(fromWord.isNotEmpty() && random.nextFloat() < .45f) fromWord[random.nextInt(fromWord.size)]
+                else alphabet[random.nextInt(alphabet.length)]
+            if(c != need && c !in chars) chars += c
+        }
+        if(chars.isEmpty()) chars += alphabet.first { it != need }
+        chars.shuffle(random)
+        var placedNeed = false
+        val xs = mutableListOf<Float>()
+        for(c in chars) {
+            var x = 0f; var tries = 0
+            do { x = 34f + random.nextFloat() * (BoatWorldWidth - 68f); tries++ }
+            while(tries < 16 && (xs.any { abs(it - x) < 70f } || !clearAtTop(x, 42f)))
+            if(xs.any { abs(it - x) < 70f } || !clearAtTop(x, 42f)) continue
+            xs += x
+            if(c == need) placedNeed = true
+            letters += BoatLetter(x, -30f - random.nextFloat() * 46f, c, random.nextFloat() * 6.283f)
+        }
+        sinceNeeded = if(placedNeed) 0 else sinceNeeded + 1
+        nextEnemyAt = max(nextEnemyAt, travelled + 95f)
+        val ramp = 1f - exp(-elapsed / 90f)
+        nextLetterAt = travelled + (185f - 30f * ramp) + random.nextFloat() * 110f
+    }
+
     private fun spawn() {
         if(travelled >= nextGateAt) {
             val y = -60f
@@ -206,21 +352,23 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
             val margin = size / 2 + 10f
             val nearGate = gates.any { abs(it.y + 20f) < 140f }
             if(!nearGate) {
-                val x = margin + random.nextFloat() * (BoatWorldWidth - 2 * margin)
+                var x = margin + random.nextFloat() * (BoatWorldWidth - 2 * margin)
+                repeat(8) { if(!clearAtTop(x, 40f)) x = margin + random.nextFloat() * (BoatWorldWidth - 2 * margin) }
                 val dir = if(random.nextBoolean()) 1f else -1f
                 val sideways = (if(big) 7f else 12f) + random.nextFloat() * (if(big) 12f else 22f)
                 enemies += BoatEnemy(++nextId, x, -size, size, dir * sideways, random.nextFloat() * 18f, random.nextFloat() * 6.283f)
             }
             val ramp = 1f - exp(-elapsed / 80f)
             val gap = (225f - 80f * ramp) + random.nextFloat() * (140f - 50f * ramp)
-            nextEnemyAt = travelled + gap
+            // Fewer boats when letters share the river.
+            nextEnemyAt = travelled + gap * (if(wordMode) 1.2f else 1f)
         }
         if(travelled >= nextGemAt) {
             // A lane away from the nearest boats near the top.
             val x = (0 until 6).map { 40f + random.nextFloat() * (BoatWorldWidth - 80f) }
                 .maxByOrNull { gx -> enemies.filter { it.y < 140f }.minOfOrNull { abs(it.x - gx) } ?: 999f } ?: (BoatWorldWidth / 2)
             gems += BoatGem(x, -30f)
-            nextGemAt = travelled + 520f + random.nextFloat() * 520f
+            nextGemAt = travelled + (if(wordMode) 1000f else 520f) + random.nextFloat() * 520f
         }
     }
 
@@ -236,6 +384,8 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
             if(playing && !e.passed && e.y - e.size * .3f > playerY + 18f) { e.passed = true; score++ }
             if(e.y > bottom) it.remove()
         }
+        for(l in letters) l.y += dy
+        letters.removeAll { it.y > bottom || it.taken && clock - it.takenAt > .5f }
         gems.forEach { it.y += dy }
         gems.removeAll { it.y > bottom || it.taken && clock - it.takenAt > .45f }
         for(g in gates) {
@@ -287,6 +437,29 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
             g.taken = true; g.takenAt = clock; score++; coins++; gemTaken = true
             splash(g.x, g.y, 10, bright = true)
         }
+        for(l in letters) if(!l.taken && abs(l.x - px) < 24f && abs(l.y - py) < 26f) {
+            l.taken = true; l.takenAt = clock
+            val current = word
+            val need = needed
+            if(current != null && need != null && l.char == need) {
+                l.right = true; filled++; score += 2; letterRight = true
+                splash(l.x, l.y, 12, bright = true)
+                if(filled >= current.letters.length) {
+                    wordDone = true; wordDoneAt = clock; wordsDone++; score += 5 + current.letters.length
+                    lives = min(MaxLives, lives + 1) // a finished word mends one mistake
+                    // The rest of the word's letters melt away; the next word starts on clear water.
+                    letters.filter { !it.taken }.forEach { it.taken = true; it.takenAt = clock; it.dissolved = true }
+                }
+            } else if(need != null) {
+                l.right = false; lives--; wrongAt = clock; letterWrong = true
+                splash(l.x, l.y, 8, bright = false)
+                if(lives <= 0) {
+                    phase = BoatPhase.OVER; crashAt = clock; crashed = true; steer = 0; end = BoatEnd.LETTERS
+                    playerVx *= .2f
+                    return
+                }
+            } else l.dissolved = true // between words: harmless
+        }
         // Slightly forgiving boxes: a graze that looks clear is clear.
         val hitEnemy = enemies.firstOrNull { e ->
             abs(e.x - px) < e.size * .40f + 7f && abs(e.y - py) < e.size * .22f + 12f
@@ -298,7 +471,7 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
             }
         }
         if(hitEnemy != null || hitBuoy) {
-            phase = BoatPhase.OVER; crashAt = clock; crashed = true; steer = 0
+            phase = BoatPhase.OVER; crashAt = clock; crashed = true; steer = 0; end = BoatEnd.CRASH
             playerVx *= .2f
             splash(px, py - 6f, 26, bright = true)
         }
@@ -320,6 +493,7 @@ internal class BoatGame(seed: Int = Random.nextInt()) {
     fun roll(phaseOffset: Float): Float = sin(clock * 1.4f + phaseOffset) * 1.4f
 
     companion object {
+        const val MaxLives = 3
         /** Coins saved across runs and the best score are kept by the UI; this merges a finished run. */
         fun best(previous: Int, score: Int) = max(previous, score)
         fun totalCoins(previous: Int, earned: Int) = min(Int.MAX_VALUE.toLong(), previous.toLong() + earned).toInt()
