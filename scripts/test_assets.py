@@ -2170,9 +2170,9 @@ class AssetTests(unittest.TestCase):
         self.assertEqual('Solid Rounded', icons['CloudDownloadFilled']['style'])
         self.assertIn('icon: Int? = null, onClick: () -> Unit)', (ui / 'Components.kt').read_text())
         song = (ui / 'SongDownloadScreen.kt').read_text()
-        self.assertIn('AppIcon(UiIcons.CloudDownloadFilled, null, Modifier.size(16.dp))\n            Text(tr("دریافت", "Get")', song)
+        self.assertIn('fun GetPill(onGet: () -> Unit, text: String = tr("دریافت", "Get"), icon: Int = UiIcons.CloudDownloadFilled)', song)
         talk = (ui / 'ReeTalkCatalog.kt').read_text()
-        self.assertIn('icon = if(failed) UiIcons.Repeat else UiIcons.CloudDownloadFilled', talk)
+        self.assertIn('if(failed) GetPill({ startGet() }, tr("تلاش دوباره", "Try again"), UiIcons.Repeat) else GetPill({ startGet() })', talk)
         for source in [song, talk, (ui / 'DialoguesScreen.kt').read_text()]:
             for old in ['"Download song"', '"Download dialogue"', '"Cancel download"']:
                 self.assertNotIn(old, source)
@@ -2181,16 +2181,16 @@ class AssetTests(unittest.TestCase):
         main = ASSETS / 'main/java/com/hydro/reedance'
         page = (main / 'ui/SongDownloadScreen.kt').read_text()
         # Hero: cover beside title, the Get pill, a cancel ring while installing, free / premium line.
-        for token in ['@Composable private fun StoreHero(', '@Composable private fun GetPill(', '@Composable private fun CancelRing(',
+        for token in ['@Composable private fun StoreHero(', '@Composable internal fun GetPill(', '@Composable internal fun CancelRing(',
                       'tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")', 'tr("رایگان", "Free")']:
             self.assertIn(token, page)
         # Facts strip (likes, comments, access…), likes and comments with a preview row, similar content.
         for token in ['@Composable private fun StoreFacts(', 'tr("پسندها", "Likes")', 'tr("دسترسی", "Access")',
-                      '@Composable private fun LikesAndComments(', 'arrangeComments(comments.orEmpty(), CommentSort.TOP)',
+                      '@Composable internal fun LikesAndComments(', 'arrangeComments(comments.orEmpty(), CommentSort.TOP)',
                       'tr("مشاهدهٔ همه", "See All")', 'tr("نوشتن نظر", "Write a Comment")',
                       'CommentsPane(thread, Modifier.weight(1f), focusComposer = writeComment)',
                       'BackHandler(discussion && LocalPageActive.current)',
-                      'tr("محتوای مشابه", "You Might Also Like")', 'similarSongs(catalog, song)', '@Composable private fun PremiumNote(']:
+                      'tr("محتوای مشابه", "You Might Also Like")', 'similarSongs(catalog, song)', '@Composable internal fun PremiumNote(']:
             self.assertIn(token, page)
         self.assertIn('commentsConfig.enabledFor(CommentThreadKind.SONG)', page)
         app = (main / 'ui/App.kt').read_text()
@@ -2217,6 +2217,26 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(['950', '1K', '1.2K', '12K', '999K', '1.2M'], [compact(n, False) for n in [950, 1000, 1250, 12400, 999_999, 1_250_000]])
         self.assertEqual('۱٫۲ هزار', compact(1250, True))
         self.assertIn('val number = if(tenths >= 100 || tenths % 10 == 0) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"', likes)
+
+    def test_reetalk_download_page_matches_the_song_store_page(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        talk = (ui / 'ReeTalkCatalog.kt').read_text()
+        for token in ['@Composable private fun ColumnScope.ReeTalkStorePage(', 'StoreHeroLayout(', 'ComingSoonPill()', 'CancelRing(fraction) { job?.cancel() }',
+                      '@Composable private fun ReeTalkFacts(', 'rememberStoreSocial(thread ?: CommentThread(CommentThreadKind.REETALK, scenario.id), scenario.likeCount,',
+                      'LikesAndComments(social.likes, social.comments,', 'subjectFa = "این گفت‌وگو"',
+                      'if(storeDiscussion && commentThread != null) CommentsPane(commentThread, Modifier.weight(1f), focusComposer = writeComment)',
+                      'seeAll = { writeComment = false; section = 1 }, write = { writeComment = true; section = 1 }',
+                      'internal fun similarReeTalkLessons(', 'tr("محتوای مشابه", "You Might Also Like")',
+                      'if(locked) openPremium() else openScenario(entry.topicIndex, entry.lessonIndex)',
+                      'entry.get("likeCount")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt)']:
+            self.assertIn(token, talk)
+        self.assertNotIn('ReeTalkDownloadDetails', talk)
+        # Back from the comments returns to the download page first.
+        self.assertIn('section == 1 -> section = 0', talk)
+        song = (ui / 'SongDownloadScreen.kt').read_text()
+        for token in ['@Composable internal fun StoreHeroLayout(', '@Composable internal fun rememberStoreSocial(', '@Composable internal fun LikesAndComments(',
+                      'subjectFa = "این آهنگ"', '@Composable internal fun StoreSectionTitle(']:
+            self.assertIn(token, song)
 
     def test_uicons_vectors_and_reference_style(self):
         import xml.etree.ElementTree as ET

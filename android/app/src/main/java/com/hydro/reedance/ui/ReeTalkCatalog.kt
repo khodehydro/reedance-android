@@ -7,6 +7,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.hydro.reedance.comments.ContentLikes
+import com.hydro.reedance.comments.JalaliText
+import com.hydro.reedance.comments.compactCount
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -47,7 +60,9 @@ internal data class ReeTalkTopic(val id: String, val fa: String, val en: String,
     val coverUrl: String, val premium: Boolean, val scenarios: List<ReeTalkScenario>)
 internal data class ReeTalkScenario(val id: String, val fa: String, val en: String, val level: String,
     val coverUrl: String, val pack: ReeTalkPackSpec?, val premium: Boolean, val downloadListed: Boolean,
-    val language: String, val stats: ReeTalkLearningStats)
+    val language: String, val stats: ReeTalkLearningStats,
+    /** The total likes the catalog publishes (likes by others), when it has one. */
+    val likeCount: Int? = null)
 
 internal data class ReeTalkLearningStats(val words: Long, val grammar: Long, val phrases: Long, val turns: Long, val questions: Long)
 
@@ -78,7 +93,8 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                             ReeTalkPackSpec(id, topic.s("id"), language, url, bytes, sha, version.toInt()) else null
                     }, entry.s("access") == "paid", entry.s("downloadUrl").isNotBlank(), language,
                     ReeTalkLearningStats(stats.n("words", -1), stats.n("grammar", -1), stats.n("phrases", -1),
-                        stats.n("turns", -1), stats.n("questions", -1)))
+                        stats.n("turns", -1), stats.n("questions", -1)),
+                    entry.get("likeCount")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt)
             })
     }
 }
@@ -141,6 +157,14 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
     val commentThread = remember(scenario?.id, demo?.id) { (scenario?.id ?: demo?.id)?.let { CommentThread(CommentThreadKind.REETALK, it) } }
     val showSections = commentsOn && demo != null && commentThread != null
     val sections = rememberSaveableStateHolder()
+    // The download page (App Store style, like a song's): its comments open over it as the second section.
+    var writeComment by rememberSaveable(categoryIndex, scenarioIndex) { mutableStateOf(false) }
+    val storePage = scenario != null && demo == null && !checking
+    val storeDiscussion = storePage && commentsOn && commentThread != null && section == 1
+    val storeList = remember(scenario?.id) { LazyListState() }
+    val titleInBar by remember(storeList) { derivedStateOf { storeList.firstVisibleItemIndex > 0 || storeList.firstVisibleItemScrollOffset > 320 } }
+    val titleAlpha by animateFloatAsState(if(!storePage || storeDiscussion || titleInBar) 1f else 0f,
+        tween(if(LocalReducedMotion.current) 0 else 180), label = "reetalk-bar-title")
     DialoguePalette(enabled = demo != null, paperIndex = paperIndex, dim = dim) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
@@ -150,11 +174,12 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                     PressIconButton(::back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                     Text(when {
                         demo != null -> tr(demo.titleFa, demo.titleEn)
-                        checking && scenario != null -> tr(scenario.fa, scenario.en)
-                        scenario != null -> tr("دریافت گفت‌وگو", "Get dialogue")
+                        storeDiscussion -> tr("نظرها و بحث", "Comments")
+                        scenario != null -> tr(scenario.fa, scenario.en)
                         category != null -> tr(category.fa, category.en)
                         else -> ReeTalkName
-                    }, style = MaterialTheme.typography.titleLarge)
+                    }, Modifier.weight(1f, fill = false).alpha(titleAlpha), style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if(showSections && commentThread != null) LessonSectionSwitch(section, rememberCommentCount(commentThread), { section = it },
                     tr("گفت‌وگو", "Dialogue"), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
@@ -176,6 +201,12 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                 }
             } else if(checking) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            } else if(scenario != null && category != null) key(scenario.id) {
+                if(storeDiscussion && commentThread != null) CommentsPane(commentThread, Modifier.weight(1f), focusComposer = writeComment)
+                else ReeTalkStorePage(scenario, category, topics, category.premium || scenario.premium, subscribed, installer, storeList,
+                    commentThread, commentsOn, openPremium, onInstalled = { installed = it },
+                    seeAll = { writeComment = false; section = 1 }, write = { writeComment = true; section = 1 },
+                    openScenario = { topic, index -> categoryIndex = topic; scenarioIndex = index })
             } else key(category?.id, scenario?.id) {
                 // Lessons use the song grid: two columns, square covers and the same gaps. Topics and the
                 // download page still span the full width.
@@ -184,10 +215,6 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(if(lessonGrid) 20.dp else 12.dp)) {
                     when {
-                        scenario != null -> item(span = { GridItemSpan(maxLineSpan) }) {
-                            ReeTalkDownloadDetails(scenario, category?.let { tr(it.fa, it.en) }.orEmpty(), category?.premium == true || scenario.premium, installer,
-                                openPremium, onInstalled = { installed = it })
-                        }
                         category != null -> itemsIndexed(category.scenarios, key = { _, entry -> entry.id }, contentType = { _, _ -> "lesson" }) { index, entry ->
                             ReeTalkLessonTile(index + 1, entry, entry.premium || category.premium) {
                                 if((entry.premium || category.premium) && !PremiumEntitlement.active.value) openPremium() else scenarioIndex = index
@@ -269,99 +296,222 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
     }
 }
 
-@Composable private fun ReeTalkDownloadDetails(scenario: ReeTalkScenario, topic: String, premium: Boolean, installer: ReeTalkInstaller,
-    openPremium: () -> Unit, onInstalled: (InstalledReeTalk) -> Unit) {
+/**
+ * A ReeTalk lesson before it is installed, laid out like a song's download page (App Store style): cover and Get
+ * pill, the facts row, likes and comments, what the lesson includes, and similar lessons.
+ */
+@Composable private fun ColumnScope.ReeTalkStorePage(scenario: ReeTalkScenario, topic: ReeTalkTopic, topics: List<ReeTalkTopic>,
+    premium: Boolean, subscribed: Boolean, installer: ReeTalkInstaller, list: LazyListState, thread: CommentThread?, commentsOn: Boolean,
+    openPremium: () -> Unit, onInstalled: (InstalledReeTalk) -> Unit, seeAll: () -> Unit, write: () -> Unit,
+    openScenario: (topic: Int, scenario: Int) -> Unit) {
+    val context = LocalContext.current
+    val commentsConfig = remember(context) { CommentServices.config(context) }
     val scope = rememberCoroutineScope()
     var job by remember { mutableStateOf<Job?>(null) }
     var phase by remember { mutableStateOf("") }
     var fraction by remember { mutableStateOf<Float?>(null) }
     var failed by remember { mutableStateOf(false) }
     val busy = job != null
-    val coverMorph by animateFloatAsState(if(busy) 1f else 0f, tween(if(LocalReducedMotion.current) 0 else 420),
-        label = "reetalk-download-cover")
-    val clipShape = androidx.compose.foundation.shape.RoundedCornerShape((20f + 72f * coverMorph).dp)
+    val fa = LocalFa.current
+    val social = rememberStoreSocial(thread ?: CommentThread(CommentThreadKind.REETALK, scenario.id), scenario.likeCount, commentsOn && thread != null)
+    val similar = remember(scenario.id, topics) { similarReeTalkLessons(topics, scenario) }
+    fun startGet() {
+        val spec = scenario.pack ?: return
+        if(premium && !PremiumEntitlement.active.value) { openPremium(); return }
+        if(job != null) return
+        failed = false
+        fraction = null
+        phase = "download"
+        job = scope.launch {
+            try {
+                onInstalled(installer.install(spec, allowed = { !premium || PremiumEntitlement.active.value }) { step, bytes, total ->
+                    phase = step
+                    fraction = if(step == "download" && total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else null
+                })
+            } catch(cancelled: CancellationException) {
+                throw cancelled
+            } catch(ignored: Exception) {
+                failed = true
+            } finally {
+                job = null
+            }
+        }
+    }
+    val status = when(phase) {
+        "decrypt" -> tr("در حال آماده‌سازی گفت‌وگو", "Preparing dialogue")
+        "validate" -> tr("در حال بررسی پکیج", "Checking package")
+        else -> tr("در حال دانلود گفت‌وگو", "Downloading dialogue")
+    }
     val stats = scenario.stats
-    val countItems = listOf(
-        Triple(UiIcons.WordsFilled, tr("لغت‌ها", "Words"), stats.words),
-        Triple(UiIcons.NotesFilled, tr("نکات گرامری", "Grammar notes"), stats.grammar),
-        Triple(UiIcons.PhrasesFilled, tr("عبارت‌ها و اصطلاحات", "Expressions and phrases"), stats.phrases),
-        Triple(UiIcons.Lines, tr("خطوط گفت‌وگو", "Dialogue lines"), stats.turns),
-        Triple(UiIcons.QuizFilled, tr("سؤال‌ها", "Questions"), stats.questions)
-    )
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Box(Modifier.size(228.dp), contentAlignment = Alignment.Center) {
-            if(busy) CircularWaveProgress(fraction, Modifier.fillMaxSize())
-            ReeTalkCatalogCover(scenario.coverUrl, Modifier.size(184.dp).clip(clipShape))
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
+        item(key = "store-hero") {
+            val colors = MaterialTheme.colorScheme
+            StoreHeroLayout(
+                cover = { modifier -> ReeTalkCatalogCover(scenario.coverUrl, modifier.clip(RoundedCornerShape(26.dp))) },
+                title = tr(scenario.fa, scenario.en), premium = premium, subtitle = tr(topic.fa, topic.en),
+                button = {
+                    when {
+                        busy -> CancelRing(fraction) { job?.cancel() }
+                        scenario.pack != null -> if(failed) GetPill({ startGet() }, tr("تلاش دوباره", "Try again"), UiIcons.Repeat) else GetPill({ startGet() })
+                        else -> ComingSoonPill()
+                    }
+                },
+                caption = when {
+                    busy -> fraction?.let { "${JalaliText.digits((it * 100f).roundToInt(), fa)}٪ · $status" } ?: status
+                    failed -> tr("دریافت ناموفق بود", "Couldn't get it")
+                    !premium -> tr("رایگان", "Free")
+                    subscribed -> tr("پریمیوم · باز برای تو", "Premium · Unlocked")
+                    else -> tr("پریمیوم", "Premium")
+                },
+                captionColor = when { busy -> colors.primary; failed -> colors.error; premium -> PremiumGold; else -> FreeGreen }
+            )
         }
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SongTitle(tr(scenario.fa, scenario.en), premium, MaterialTheme.typography.headlineMedium)
-            if(topic.isNotBlank()) Text(topic, style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            if(busy) {
-                val status = when(phase) {
-                    "decrypt" -> tr("در حال آماده‌سازی گفت‌وگو", "Preparing dialogue")
-                    "validate" -> tr("در حال بررسی پکیج", "Checking package")
-                    else -> tr("در حال دانلود گفت‌وگو", "Downloading dialogue")
-                }
-                Text(fraction?.let { "${(it * 100f).roundToInt()}% · $status" } ?: status,
-                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-            }
+        item(key = "store-facts") {
+            StoreSectionDivider()
+            ReeTalkFacts(scenario, premium, subscribed, social.likes, social.comments?.size.takeIf { commentsOn && thread != null })
+            StoreSectionDivider()
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DownloadMetaChip(tr("زبان", "Language"), languageDisplayName(scenario.language), Modifier.weight(1f))
-            if(scenario.level.isNotBlank()) DownloadMetaChip(tr("سطح", "Level"), scenario.level, Modifier.weight(1f))
+        if(failed || scenario.pack == null) item(key = "store-availability") {
+            Text(when {
+                failed -> tr("دانلود یا بررسی پکیج ناموفق بود. اتصال اینترنت و نسخهٔ برنامه را بررسی کنید.",
+                    "Could not download or verify the package. Check your connection and app version.")
+                scenario.downloadListed -> tr("لینک پکیج ثبت شده، اما دانلود هنوز تأیید نشده است.",
+                    "The package link is listed, but the download has not been verified yet.")
+                else -> tr("پکیج دانلود هنوز منتشر نشده است.", "The downloadable package has not been published yet.")
+            }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall,
+                color = if(failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("محتوای آموزشی", "Included learning content"), Modifier.padding(horizontal = 12.dp),
-                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column {
-                    countItems.forEachIndexed { index, (icon, label, count) ->
-                        if(index > 0) DownloadContentDivider()
-                        DownloadContentRow(icon, label) {
-                            Text(if(count >= 0) count.toString() else "—", style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if(premium && !subscribed) item(key = "store-premium") {
+            PremiumNote(openPremium, tr("گفت‌وگوی پریمیوم", "Premium dialogue"),
+                tr("این گفت‌وگو با اشتراک پریمیوم باز می‌شود.", "This dialogue unlocks with Premium."))
+        }
+        item(key = "store-likes") {
+            LikesAndComments(social.likes, social.comments, commentsOn && thread != null, commentsConfig, social.toggleLike,
+                seeAll = seeAll, write = write, subjectFa = "این گفت‌وگو", subjectEn = "this dialogue")
+        }
+        item(key = "store-content") {
+            StoreSectionDivider()
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                StoreSectionTitle(tr("محتوای آموزشی", "What's Included"))
+                val countItems = listOf(
+                    Triple(UiIcons.WordsFilled, tr("لغت‌ها", "Words"), stats.words),
+                    Triple(UiIcons.NotesFilled, tr("نکات گرامری", "Grammar notes"), stats.grammar),
+                    Triple(UiIcons.PhrasesFilled, tr("عبارت‌ها و اصطلاحات", "Expressions and phrases"), stats.phrases),
+                    Triple(UiIcons.Lines, tr("خطوط گفت‌وگو", "Dialogue lines"), stats.turns),
+                    Triple(UiIcons.QuizFilled, tr("سؤال‌ها", "Questions"), stats.questions)
+                )
+                Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column {
+                        countItems.forEachIndexed { index, (icon, label, count) ->
+                            if(index > 0) DownloadContentDivider()
+                            DownloadContentRow(icon, label) {
+                                Text(if(count >= 0) JalaliText.digits(count.toString(), fa) else "—", style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
+                if(scenario.pack != null && !busy) Text(tr("برای دانلود بهتر، VPN را خاموش کنید.", "For a smoother download, turn off your VPN."),
+                    Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if(scenario.pack != null && !busy) Text(
-                tr("برای دانلود بهتر، VPN را خاموش کنید.", "For a smoother download, turn off your VPN."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if(busy) {
-            PressOutlinedButton({ job?.cancel() }, Modifier.fillMaxWidth()) { Text(tr("لغو دریافت", "Cancel")) }
-        } else if(scenario.pack != null) {
-            val spec = scenario.pack
-            Action(if(failed) tr("تلاش دوباره", "Try again") else tr("دریافت", "Get"), Modifier.fillMaxWidth(),
-                icon = if(failed) UiIcons.Repeat else UiIcons.CloudDownloadFilled) {
-                if(premium && !PremiumEntitlement.active.value) openPremium() else if(job == null) {
-                    failed = false
-                    fraction = null
-                    phase = "download"
-                    job = scope.launch {
-                        try {
-                            onInstalled(installer.install(spec, allowed = { !premium || PremiumEntitlement.active.value }) { step, bytes, total ->
-                                phase = step
-                                fraction = if(step == "download" && total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else null
-                            })
-                        } catch(cancelled: CancellationException) {
-                            throw cancelled
-                        } catch(ignored: Exception) {
-                            failed = true
-                        } finally {
-                            job = null
-                        }
+        if(similar.isNotEmpty()) item(key = "store-similar") {
+            StoreSectionDivider()
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                StoreSectionTitle(tr("محتوای مشابه", "You Might Also Like"))
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(similar, key = { it.lesson.id }) { entry ->
+                        val locked = entry.premium && !subscribed
+                        ReeTalkSimilarTile(entry) { if(locked) openPremium() else openScenario(entry.topicIndex, entry.lessonIndex) }
                     }
                 }
             }
-            if(failed) Text(tr("دانلود یا بررسی پکیج ناموفق بود. اتصال اینترنت و نسخهٔ برنامه را بررسی کنید.",
-                "Could not download or verify the package. Check your connection and app version."), color = MaterialTheme.colorScheme.error)
-        } else if(scenario.downloadListed) {
-            Text(tr("لینک پکیج ثبت شده، اما دانلود هنوز تأیید نشده است.",
-                "The package link is listed, but the download has not been verified yet."))
-        } else Text(tr("پکیج دانلود هنوز منتشر نشده است.", "The downloadable package has not been published yet."))
+        }
+    }
+}
+
+/** The facts strip of a ReeTalk lesson: likes, comments, free / premium, level, language, lines, words. */
+@Composable private fun ReeTalkFacts(scenario: ReeTalkScenario, premium: Boolean, subscribed: Boolean, likes: ContentLikes?, commentCount: Int?) {
+    val fa = LocalFa.current
+    val colors = MaterialTheme.colorScheme
+    val accessName = if(premium) tr("پریمیوم", "Premium") else tr("رایگان", "Free")
+    val accessSub = when { !premium -> tr("همهٔ محتوا", "Full lesson"); subscribed -> tr("باز برای تو", "Unlocked"); else -> tr("با اشتراک", "With Premium") }
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically) {
+        likes?.let { liked ->
+            val count = compactCount(liked.count, fa)
+            FactCell(false, tr("پسندها", "Likes"), tr("از کاربران", "from users"), tr("$count پسند", "$count likes")) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FactValue(count)
+                    AppIcon(UiIcons.HeartFilled, null, Modifier.size(16.dp), LikeRed)
+                }
+            }
+        }
+        commentCount?.let { comments ->
+            val count = compactCount(comments, fa)
+            FactCell(likes != null, tr("نظرها", "Comments"), tr("نظر و پاسخ", "and replies"), tr("$count نظر", "$count comments")) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FactValue(count)
+                    AppIcon(UiIcons.CommentFilled, null, Modifier.size(16.dp), colors.primary)
+                }
+            }
+        }
+        FactCell(likes != null || commentCount != null, tr("دسترسی", "Access"), accessSub, "$accessName، $accessSub") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if(premium) AppIcon(UiIcons.CrownFilled, null, Modifier.size(18.dp), PremiumGold)
+                Text(accessName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if(premium) PremiumGold else FreeGreen)
+            }
+        }
+        if(scenario.level.isNotBlank()) FactCell(true, tr("سطح", "Level"), "CEFR", tr("سطح ${scenario.level}", "Level ${scenario.level}")) { FactValue(scenario.level) }
+        if(scenario.language.isNotBlank()) {
+            val name = languageDisplayName(scenario.language)
+            val emoji = targetLanguageOf(scenario.language)?.emoji.orEmpty()
+            FactCell(true, tr("زبان", "Language"), name, name) { Text(emoji.ifBlank { scenario.language.uppercase() }, style = MaterialTheme.typography.titleLarge) }
+        }
+        if(scenario.stats.turns >= 0) {
+            val lines = JalaliText.digits(scenario.stats.turns.toString(), fa)
+            FactCell(true, tr("گفت‌وگو", "Dialogue"), tr("خط", "lines"), tr("$lines خط گفت‌وگو", "$lines dialogue lines")) { FactValue(lines) }
+        }
+        if(scenario.stats.words >= 0) {
+            val words = JalaliText.digits(scenario.stats.words.toString(), fa)
+            FactCell(true, tr("لغت", "Words"), tr("واژهٔ آموزشی", "to learn"), tr("$words لغت", "$words words")) { FactValue(words) }
+        }
+    }
+}
+
+/** A lesson in the similar row, with where it opens: its topic and its place in that topic. */
+internal data class SimilarReeTalkLesson(val lesson: ReeTalkScenario, val topic: ReeTalkTopic, val topicIndex: Int, val lessonIndex: Int) {
+    val premium: Boolean get() = lesson.premium || topic.premium
+}
+
+/**
+ * Similar ReeTalk lessons: the other lessons of the same topic in order, then lessons at the same level in other
+ * topics. Lessons without a published pack come last.
+ */
+internal fun similarReeTalkLessons(topics: List<ReeTalkTopic>, current: ReeTalkScenario, limit: Int = 10): List<SimilarReeTalkLesson> {
+    val all = topics.flatMapIndexed { topicIndex, topic ->
+        topic.scenarios.mapIndexed { index, lesson -> SimilarReeTalkLesson(lesson, topic, topicIndex, index) }
+    }.filter { it.lesson.id != current.id }
+    val home = topics.indexOfFirst { topic -> topic.scenarios.any { it.id == current.id } }
+    val sameTopic = all.filter { it.topicIndex == home }
+    val sameLevel = all.filter { it.topicIndex != home && current.level.isNotBlank() && it.lesson.level == current.level }
+    return (sameTopic + sameLevel).sortedBy { if(it.lesson.pack == null) 1 else 0 }.take(limit)
+}
+
+@Composable private fun ReeTalkSimilarTile(entry: SimilarReeTalkLesson, onClick: () -> Unit) {
+    val premium = entry.premium
+    Column(Modifier.width(124.dp).clip(InsetControlShape).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ReeTalkCatalogCover(entry.lesson.coverUrl, Modifier.size(124.dp).clip(RoundedCornerShape(24.dp)))
+        Spacer(Modifier.height(2.dp))
+        SongTitle(tr(entry.lesson.fa, entry.lesson.en), premium, MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+        Text(tr(entry.topic.fa, entry.topic.en), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(when {
+            entry.lesson.pack == null -> tr("به‌زودی", "Coming soon")
+            premium -> tr("پریمیوم", "Premium")
+            else -> tr("رایگان", "Free")
+        }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+            color = when { entry.lesson.pack == null -> MaterialTheme.colorScheme.onSurfaceVariant; premium -> PremiumGold; else -> FreeGreen })
     }
 }
 

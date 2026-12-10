@@ -52,9 +52,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.roundToInt
 
-private val PremiumGold = Color(0xFFE6A800)
-private val FreeGreen = Color(0xFF12A150)
-private val LikeRed = Color(0xFFE5484D)
+internal val PremiumGold = Color(0xFFE6A800)
+internal val FreeGreen = Color(0xFF12A150)
+internal val LikeRed = Color(0xFFE5484D)
 
 /**
  * A song before it is installed, laid out like an App Store product page: cover, title and a "Get" pill; a row
@@ -128,33 +128,20 @@ private val LikeRed = Color(0xFFE5484D)
         val premium = song.s("access") == "paid"
         val onGet: () -> Unit = { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }
         val transfer by model.installTransfer.collectAsStateWithLifecycle()
-        val likeRepository = remember(context) { CommentServices.likes(context) }
         val publishedLikes = song.get("likeCount")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
-        val likes by remember(thread, publishedLikes) { likeRepository.observe(thread, publishedLikes) }
-            .collectAsStateWithLifecycle(initialValue = null)
-        val comments by remember(thread, commentsOn) {
-            if(commentsOn) CommentServices.repository(context).observe(thread) else kotlinx.coroutines.flow.flowOf(emptyList<Comment>())
-        }.collectAsStateWithLifecycle(initialValue = null)
+        val store = rememberStoreSocial(thread, publishedLikes, commentsOn)
+        val likes = store.likes
+        val comments = store.comments
         val similar = remember(catalog, songId) { similarSongs(catalog, song) }
-        val scope = rememberCoroutineScope()
-        val likeFailed = tr("انجام نشد؛ دوباره تلاش کن.", "That didn't work. Please try again.")
-        fun toggleLike() {
-            val current = likes ?: return
-            scope.launch {
-                try { likeRepository.setLiked(thread, !current.likedByMe) }
-                catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                catch(_: Exception) { android.widget.Toast.makeText(context, likeFailed, android.widget.Toast.LENGTH_SHORT).show() }
-            }
-        }
 
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
             item(key = "store-hero") {
                 StoreHero(song, songId, premium, subscribed, available, busy, transfer, onGet, model::cancelInstall)
             }
             item(key = "store-facts") {
-                SectionDivider()
+                StoreSectionDivider()
                 StoreFacts(song, premium, subscribed, likes, comments?.size.takeIf { commentsOn })
-                SectionDivider()
+                StoreSectionDivider()
             }
             if(!available || (bundled && bundledReady)) item(key = "store-availability") {
                 Text(
@@ -169,26 +156,26 @@ private val LikeRed = Color(0xFFE5484D)
             }
             if(premium && !subscribed) item(key = "store-premium") { PremiumNote(openPremium) }
             item(key = "store-likes") {
-                LikesAndComments(likes, comments, commentsOn, commentsConfig, { toggleLike() },
-                    seeAll = seeAll, write = write)
+                LikesAndComments(likes, comments, commentsOn, commentsConfig, store.toggleLike,
+                    seeAll = seeAll, write = write, subjectFa = "این آهنگ", subjectEn = "this song")
             }
             item(key = "store-content") {
-                SectionDivider()
+                StoreSectionDivider()
                 IncludedContent(song, available && !busy)
             }
             if(similar.isNotEmpty()) item(key = "store-similar") {
-                SectionDivider()
+                StoreSectionDivider()
                 SimilarContent(similar, installedIds, openSong)
             }
         }
     }
 }
 
-@Composable private fun SectionDivider() {
+@Composable internal fun StoreSectionDivider() {
     HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
 }
 
-@Composable private fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+@Composable internal fun StoreSectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         if(action != null) Text(action, Modifier.clip(InsetControlShape).clickable(role = Role.Button, onClick = onAction)
@@ -209,57 +196,99 @@ private val LikeRed = Color(0xFFE5484D)
         "installed" -> tr("دانلود کامل شد", "Download complete")
         else -> tr("در حال آماده‌سازی", "Preparing")
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    StoreHeroLayout(
+        cover = { modifier -> CoverImage(if(song.s("distributionRef") == "gulum-ii") "pending-gulum-ii" else songId, song.s("title"),
+            modifier, coverUrl = song.s("coverUrl"), cornerRadius = 26.dp) },
+        title = song.s("title"), premium = premium, subtitle = song.s("artist"),
+        button = {
+            when {
+                busy -> CancelRing(fraction, onCancel)
+                available -> GetPill(onGet)
+                else -> ComingSoonPill()
+            }
+        },
+        caption = when {
+            busy -> fraction?.takeIf { transfer?.phase == "download" }?.let { "${JalaliText.digits((it * 100f).roundToInt(), LocalFa.current)}٪ · $phaseText" }
+                ?: phaseText
+            !premium -> tr("رایگان", "Free")
+            subscribed -> tr("پریمیوم · باز برای تو", "Premium · Unlocked")
+            else -> tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")
+        },
+        captionColor = when { busy -> colors.primary; premium -> PremiumGold; else -> FreeGreen }
+    )
+}
+
+/** The App Store product header: a 118 dp cover beside the title (crown when premium), a subtitle, the action pill and a caption. */
+@Composable internal fun StoreHeroLayout(cover: @Composable (Modifier) -> Unit, title: String, premium: Boolean, subtitle: String,
+    button: @Composable () -> Unit, caption: String, captionColor: Color) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            CoverImage(if(song.s("distributionRef") == "gulum-ii") "pending-gulum-ii" else songId, song.s("title"),
-                Modifier.size(118.dp), coverUrl = song.s("coverUrl"), cornerRadius = 26.dp)
+            cover(Modifier.size(118.dp))
             Column(Modifier.weight(1f).heightIn(min = 118.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SongTitle(song.s("title"), premium, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                Text(song.s("artist"), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                SongTitle(title, premium, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                if(subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    when {
-                        busy -> CancelRing(fraction, onCancel)
-                        available -> GetPill(onGet)
-                        else -> Surface(shape = CircleShape, color = colors.surfaceContainerHigh) {
-                            Text(tr("به‌زودی", "Coming soon"), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
-                        }
-                    }
-                    Text(
-                        when {
-                            busy -> fraction?.takeIf { transfer?.phase == "download" }?.let { "${JalaliText.digits((it * 100f).roundToInt(), LocalFa.current)}٪ · $phaseText" }
-                                ?: phaseText
-                            !premium -> tr("رایگان", "Free")
-                            subscribed -> tr("پریمیوم · باز برای تو", "Premium · Unlocked")
-                            else -> tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")
-                        },
-                        Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = when { busy -> colors.primary; premium -> PremiumGold; else -> FreeGreen },
-                        maxLines = 2, overflow = TextOverflow.Ellipsis
-                    )
+                    button()
+                    Text(caption, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, color = captionColor,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     }
 }
 
+/** Not published yet: a grey pill instead of Get. */
+@Composable internal fun ComingSoonPill() {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Text(tr("به‌زودی", "Coming soon"), Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Likes and comments of one page, and the like toggle (a failed write shows a toast). */
+internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>?, val toggleLike: () -> Unit)
+
+@Composable internal fun rememberStoreSocial(thread: CommentThread, publishedLikes: Int?, commentsOn: Boolean): StoreSocial {
+    val context = LocalContext.current
+    val likeRepository = remember(context) { CommentServices.likes(context) }
+    val likes by remember(thread, publishedLikes) { likeRepository.observe(thread, publishedLikes) }.collectAsStateWithLifecycle(initialValue = null)
+    val comments by remember(thread, commentsOn) {
+        if(commentsOn) CommentServices.repository(context).observe(thread) else kotlinx.coroutines.flow.flowOf(emptyList<Comment>())
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val scope = rememberCoroutineScope()
+    val failed = tr("انجام نشد؛ دوباره تلاش کن.", "That didn't work. Please try again.")
+    val current = rememberUpdatedState(likes)
+    val toggle = remember(thread) {
+        {
+            current.value?.let { now ->
+                scope.launch {
+                    try { likeRepository.setLiked(thread, !now.likedByMe) }
+                    catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                    catch(_: Exception) { android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_SHORT).show() }
+                }
+            }
+            Unit
+        }
+    }
+    return StoreSocial(likes, comments, toggle)
+}
+
 /** The App Store "Get" pill (the user's call: Get, not Download) with the cloud-download icon. */
-@Composable private fun GetPill(onGet: () -> Unit) {
+@Composable internal fun GetPill(onGet: () -> Unit, text: String = tr("دریافت", "Get"), icon: Int = UiIcons.CloudDownloadFilled) {
     Surface(onClick = onGet, shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = Modifier.heightIn(min = 36.dp)) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AppIcon(UiIcons.CloudDownloadFilled, null, Modifier.size(16.dp))
-            Text(tr("دریافت", "Get"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            AppIcon(icon, null, Modifier.size(16.dp))
+            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 /** While installing: a progress ring with a stop square, like the App Store; tapping it cancels. */
-@Composable private fun CancelRing(fraction: Float?, onCancel: () -> Unit) {
+@Composable internal fun CancelRing(fraction: Float?, onCancel: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val label = tr("لغو دریافت", "Cancel")
     Box(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = label, onClick = onCancel)
@@ -273,7 +302,7 @@ private val LikeRed = Color(0xFFE5484D)
 }
 
 /** One cell of the facts row: caption, a large value and a small line under it; [divider] before all but the first. */
-@Composable private fun FactCell(divider: Boolean, caption: String, sub: String, description: String, value: @Composable () -> Unit) {
+@Composable internal fun FactCell(divider: Boolean, caption: String, sub: String, description: String, value: @Composable () -> Unit) {
     Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
         if(divider) VerticalDivider(Modifier.fillMaxHeight().padding(vertical = 18.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f))
         Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 12.dp, vertical = 12.dp).semantics(mergeDescendants = true) { contentDescription = description },
@@ -285,7 +314,7 @@ private val LikeRed = Color(0xFFE5484D)
     }
 }
 
-@Composable private fun FactValue(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+@Composable internal fun FactValue(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
     Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
 }
 
@@ -341,15 +370,16 @@ private val LikeRed = Color(0xFFE5484D)
 }
 
 /** Premium songs for non-subscribers: what the free preview covers and the way to Premium. */
-@Composable private fun PremiumNote(openPremium: () -> Unit) {
+@Composable internal fun PremiumNote(openPremium: () -> Unit, title: String = tr("آهنگ پریمیوم", "Premium song"),
+    body: String = tr("دریافتش رایگان است و بخشی از درس را می‌بینی؛ همهٔ لغت‌ها، نکته‌ها و سؤال‌ها با پریمیوم باز می‌شوند.",
+        "Getting it is free and shows part of the lesson; Premium unlocks every word, note and question.")) {
     Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), shape = GroupedCardShape, color = PremiumGold.copy(alpha = .12f)) {
         Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AppIcon(UiIcons.CrownFilled, null, Modifier.size(24.dp), PremiumGold)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(tr("آهنگ پریمیوم", "Premium song"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(tr("دریافتش رایگان است و بخشی از درس را می‌بینی؛ همهٔ لغت‌ها، نکته‌ها و سؤال‌ها با پریمیوم باز می‌شوند.",
-                    "Getting it is free and shows part of the lesson; Premium unlocks every word, note and question."),
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(body,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             PressTextButton(openPremium) { Text(tr("پریمیوم", "Premium"), color = PremiumGold, fontWeight = FontWeight.Bold) }
@@ -358,8 +388,8 @@ private val LikeRed = Color(0xFFE5484D)
 }
 
 /** "Comments and likes": the like total with a like button, a row of the most liked comments, and write / see all. */
-@Composable private fun LikesAndComments(likes: ContentLikes?, comments: List<Comment>?, commentsOn: Boolean, config: CommentsConfig,
-    onLike: () -> Unit, seeAll: () -> Unit, write: () -> Unit) {
+@Composable internal fun LikesAndComments(likes: ContentLikes?, comments: List<Comment>?, commentsOn: Boolean, config: CommentsConfig,
+    onLike: () -> Unit, seeAll: () -> Unit, write: () -> Unit, subjectFa: String, subjectEn: String) {
     val fa = LocalFa.current
     val colors = MaterialTheme.colorScheme
     val top = remember(comments) {
@@ -367,17 +397,17 @@ private val LikeRed = Color(0xFFE5484D)
     }
     val now = remember(comments) { System.currentTimeMillis() }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(if(commentsOn) tr("پسندها و نظرها", "Likes & Comments") else tr("پسندها", "Likes"),
+        StoreSectionTitle(if(commentsOn) tr("پسندها و نظرها", "Likes & Comments") else tr("پسندها", "Likes"),
             action = if(commentsOn && !comments.isNullOrEmpty()) tr("مشاهدهٔ همه", "See All") else null, onAction = seeAll)
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(likes?.let { compactCount(it.count, fa) } ?: "—", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
                 Text(when {
                     likes == null -> " "
-                    likes.likedByMe && likes.count > 1 -> tr("تو و ${JalaliText.digits(likes.count - 1, true)} نفر دیگر این آهنگ را پسندیده‌اید",
-                        "You and ${likes.count - 1} others like this song")
-                    likes.likedByMe -> tr("تو این آهنگ را پسندیده‌ای", "You like this song")
-                    else -> tr("کاربر این آهنگ را پسندیده‌اند", if(likes.count == 1) "person likes this song" else "people like this song")
+                    likes.likedByMe && likes.count > 1 -> tr("تو و ${JalaliText.digits(likes.count - 1, true)} نفر دیگر $subjectFa را پسندیده‌اید",
+                        "You and ${likes.count - 1} others like $subjectEn")
+                    likes.likedByMe -> tr("تو $subjectFa را پسندیده‌ای", "You like $subjectEn")
+                    else -> tr("کاربر $subjectFa را پسندیده‌اند", if(likes.count == 1) "person likes $subjectEn" else "people like $subjectEn")
                 }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             LikeButton(likes, onLike)
@@ -385,7 +415,7 @@ private val LikeRed = Color(0xFFE5484D)
         if(commentsOn) {
             when {
                 comments == null -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                top.isEmpty() -> Text(tr("هنوز نظری نیست؛ اولین نفری باش که دربارهٔ این آهنگ می‌نویسد.", "No comments yet. Be the first to write about this song."),
+                top.isEmpty() -> Text(tr("هنوز نظری نیست؛ اولین نفری باش که دربارهٔ $subjectFa می‌نویسد.", "No comments yet. Be the first to write about $subjectEn."),
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 else -> LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(top, key = { it.id }) { comment -> CommentPreviewCard(comment, config, now, seeAll) }
@@ -465,7 +495,7 @@ private val LikeRed = Color(0xFFE5484D)
         null -> tr("وضعیت داستان نامشخص است", "Story availability unknown")
     }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(tr("محتوای این آهنگ", "What's Included"))
+        StoreSectionTitle(tr("محتوای این آهنگ", "What's Included"))
         Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column {
                 countItems.forEachIndexed { index, (icon, label, value) ->
@@ -495,7 +525,7 @@ private val LikeRed = Color(0xFFE5484D)
 /** "Similar content": a row of songs in the same language (same artist and level first). */
 @Composable private fun SimilarContent(songs: List<JsonObject>, installedIds: Collection<String>, openSong: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(tr("محتوای مشابه", "You Might Also Like"))
+        StoreSectionTitle(tr("محتوای مشابه", "You Might Also Like"))
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             items(songs, key = { it.s("id") }) { song -> SimilarTile(song, song.s("id") in installedIds) { openSong(song.s("id")) } }
         }
