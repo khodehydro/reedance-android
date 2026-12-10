@@ -1027,13 +1027,31 @@ class AssetTests(unittest.TestCase):
         java = ASSETS / 'main/java/com/hydro/reedance'
         game = (java / 'ui/Game.kt').read_text()
         self.assertIn('object GameKind { const val WORDS = 0; const val BOAT = 1 }', game)
-        self.assertIn('GameKind.BOAT -> BoatGameScreen(', game)
-        self.assertIn('else -> WordGame(model, premium)', game)
+        # A hub of tiles like Learn; every game runs full screen in its own activity.
+        self.assertIn('HubTile(gameTitle(tile.kind)', game)
+        self.assertIn('launcher.launch(GameActivity.intent(context, kind))', game)
+        self.assertIn('GameKind.BOAT -> BoatGameScreen(Modifier.fillMaxSize(), exit = back)', game)
+        self.assertIn('WordGame(model, premium)', game)
         self.assertIn('HoneycombPuzzle(', game)
+        self.assertNotIn('PillTabs(', game)
+        self.assertIn('@Composable internal fun HubTile(', (java / 'ui/StudyHub.kt').read_text())
+        activity = (java / 'GameActivity.kt').read_text()
+        for token in ['abstract class GameActivity(private val game: Int): ComponentActivity()',
+                      'hide(WindowInsetsCompat.Type.systemBars())', 'BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE',
+                      'FLAG_KEEP_SCREEN_ON', 'AppModel(application, gamesOnly = true)',
+                      'class WordGameActivity: GameActivity(GameKind.WORDS)', 'class BoatGameActivity: GameActivity(GameKind.BOAT)',
+                      'model.foregroundActivity(true)', 'model.foregroundActivity(false)']:
+            self.assertIn(token, activity)
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        self.assertIn('<activity android:name=".WordGameActivity" android:exported="false"', manifest)
+        self.assertIn('<activity android:name=".BoatGameActivity" android:exported="false"', manifest)
+        self.assertIn('} else if(gamesOnly) {', (java / 'data/AppModel.kt').read_text())
         boat = (java / 'ui/BoatGame.kt').read_text()
         self.assertIn('x < size.width / 2f) -1 else 1', boat)
         self.assertIn('getSharedPreferences("boat_game"', boat)
         self.assertIn('if(!running) { game.pause()', boat)
+        self.assertIn('BackHandler {', boat)
+        self.assertNotIn('RoundedCornerShape(24.dp)', boat)
         self.assertIn('withFrameNanos', boat)
         physics = (java / 'domain/BoatGame.kt').read_text()
         self.assertIn('playerVx += (target - playerVx) * (1f - exp(-k * d))', physics)

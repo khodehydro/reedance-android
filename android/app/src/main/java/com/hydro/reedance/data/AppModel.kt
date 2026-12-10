@@ -30,7 +30,9 @@ data class InstallTransferProgress(val phase: String, val bytes: Long, val total
     val fraction: Float? get() = totalBytes.takeIf { it > 0 }?.let { (bytes.toFloat() / it).coerceIn(0f, 1f) }
 }
 
-class AppModel @JvmOverloads constructor(app: Application, private val starterOnly: Boolean = false): AndroidViewModel(app) {
+/** [gamesOnly]: the model of a full-screen game activity (GameActivity) — settings and the catalog only. */
+class AppModel @JvmOverloads constructor(app: Application, private val starterOnly: Boolean = false,
+    private val gamesOnly: Boolean = false): AndroidViewModel(app) {
     private val preload = if(starterOnly) StarterPreload.snapshot() else null
     private val database = LearningDatabase.get(app)
     val dao = database.learning()
@@ -124,6 +126,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
                     starters.value = content.starters()
                     settings.first { settingsLoaded }
                     steps.first { stepsLoaded }
+                } else if(gamesOnly) {
+                    // The main activity has already recovered packs and loaded the rest; a game needs the
+                    // catalog (which installed songs feed the word game) and the settings (theme, language).
+                    catalog.value = content.catalog()
+                    settings.first { settingsLoaded }
                 } else coroutineScope {
                     // Independent reads run concurrently; I/O and JSON CPU work have separate dispatchers.
                     val catalogTask = async {

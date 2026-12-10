@@ -5,6 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
 import android.media.ToneGenerator
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hydro.reedance.GameActivity
 import com.hydro.reedance.R
 import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.data.s
@@ -92,33 +94,68 @@ internal object GameSounds {
     }
 }
 
-/** The game page: a picker of games — the word game and «قایق‌ران», the boat game. */
+internal object GameKind { const val WORDS = 0; const val BOAT = 1 }
+
+private data class GameTile(val kind: Int, val icon: Int, val backdrop: Int, val color: Color)
+
+private val gameTiles = listOf(
+    GameTile(GameKind.WORDS, UiIcons.Words, UiIcons.WordsFilled, Color(0xFF8B3DF5)),
+    GameTile(GameKind.BOAT, UiIcons.Game, UiIcons.GameFilled, Color(0xFF0284C7))
+)
+
+@Composable internal fun gameTitle(kind: Int): String = when(kind) {
+    GameKind.BOAT -> tr("قایق‌ران", "Boat run")
+    else -> tr("واژه‌سازی", "Word game")
+}
+
+/**
+ * The Game page: a hub of tiles like Learn. Each game opens full screen in its own activity (GameActivity);
+ * when the word game asks for Premium, the activity closes and Premium opens here.
+ */
 @Composable fun GameScreen(model: AppModel, premium: () -> Unit) {
     val context = LocalContext.current
-    val pageActive = LocalPageActive.current
-    DisposableEffect(context, pageActive) {
-        if(pageActive) GameSounds.prepare(context)
-        onDispose { if(pageActive) GameSounds.dispose() }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if(result.resultCode == GameActivity.RESULT_PREMIUM) premium()
     }
-    var kind by rememberSaveable { mutableIntStateOf(GameKind.WORDS) }
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
-            PillTabs(listOf(
-                PillOption(tr("واژه‌سازی", "Word game"), UiIcons.Words, filledIcon = UiIcons.WordsFilled),
-                PillOption(tr("قایق‌ران", "Boat run"), UiIcons.Game, filledIcon = UiIcons.GameFilled)
-            ), kind) { kind = it }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when(kind) {
-                GameKind.BOAT -> BoatGameScreen(Modifier.fillMaxSize()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp + LocalOverlayBottomInset.current))
-                else -> WordGame(model, premium)
+    GameHubScreen { kind -> launcher.launch(GameActivity.intent(context, kind)) }
+}
+
+@Composable internal fun GameHubScreen(open: (Int) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
+        verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Heading(tr("بازی‌ها", "Games"), tr("یک بازی انتخاب کن؛ هر بازی تمام‌صفحه باز می‌شود.", "Pick a game; each one opens full screen."))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            gameTiles.chunked(2).forEach { tiles ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    tiles.forEach { tile ->
+                        HubTile(gameTitle(tile.kind), tile.icon, tile.backdrop, tile.color, Modifier.weight(1f)) { open(tile.kind) }
+                    }
+                    if(tiles.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
-internal object GameKind { const val WORDS = 0; const val BOAT = 1 }
+/** The content of a game activity: one game, full screen, with its own way back. */
+@Composable internal fun GameDestination(model: AppModel, kind: Int, back: () -> Unit, premium: () -> Unit) {
+    val context = LocalContext.current
+    DisposableEffect(context) {
+        GameSounds.prepare(context)
+        onDispose { GameSounds.dispose() }
+    }
+    when(kind) {
+        GameKind.BOAT -> BoatGameScreen(Modifier.fillMaxSize(), exit = back)
+        else -> Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+                Text(gameTitle(kind), style = MaterialTheme.typography.titleLarge)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { WordGame(model, premium) }
+        }
+    }
+}
 
 @Composable private fun WordGame(model: AppModel, premium: () -> Unit) {
     val settings by model.settings.collectAsStateWithLifecycle()
@@ -162,7 +199,7 @@ internal object GameKind { const val WORDS = 0; const val BOAT = 1 }
     val scroll = rememberScrollState()
 
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Heading(tr("گیم واژه‌سازی", "Word game"), tr("واژه‌های آهنگ‌های دانلودشده‌ات", "Words from your downloaded songs"))
+        Text(tr("واژه‌های آهنگ‌های دانلودشده‌ات", "Words from your downloaded songs"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
             noDownloads -> Panel {
                 AppIcon(UiIcons.Library, null, Modifier.size(32.dp), MaterialTheme.colorScheme.primary)

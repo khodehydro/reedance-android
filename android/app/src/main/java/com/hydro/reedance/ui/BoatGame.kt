@@ -1,6 +1,7 @@
 package com.hydro.reedance.ui
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,7 +90,7 @@ private class BoatRecords(context: Context) {
     }
 }
 
-@Composable internal fun BoatGameScreen(modifier: Modifier = Modifier) {
+@Composable internal fun BoatGameScreen(modifier: Modifier = Modifier, exit: () -> Unit) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val records = remember(context) { BoatRecords(context) }
@@ -137,6 +139,11 @@ private class BoatRecords(context: Context) {
         }
     }
 
+    // Back pauses a run first; from the pause, start or end screen it leaves the game.
+    BackHandler {
+        if(game.phase == BoatPhase.PLAYING) { game.pause(); touchSteer = 0; phase = game.phase } else exit()
+    }
+
     fun restart() {
         showOver = false; newRecord = false; touchSteer = 0
         game.restart(); phase = game.phase; score = 0; runCoins = 0
@@ -147,7 +154,6 @@ private class BoatRecords(context: Context) {
         "Boat game: touch the left or right side of the screen to steer the boat that way.")
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(modifier
-            .clip(RoundedCornerShape(24.dp))
             .background(Color(0xFF079FD9))
             .onSizeChanged { if(it.width > 0) game.resize(it.height * BoatWorldWidth / it.width) }
             .onKeyEvent { event ->
@@ -174,7 +180,8 @@ private class BoatRecords(context: Context) {
                         val event = awaitPointerEvent()
                         for(change in event.changes) {
                             if(change.pressed) {
-                                if(!change.previousPressed) {
+                                if(!change.previousPressed && change.isConsumed) waking += change.id // a button took it
+                                else if(!change.previousPressed) {
                                     fingers.remove(change.id)
                                     when(game.phase) {
                                         BoatPhase.READY -> { game.start(); waking += change.id; runCatching { focus.requestFocus() } }
@@ -197,13 +204,15 @@ private class BoatRecords(context: Context) {
                 tick // redraw every frame
                 drawBoatWorld(game)
             }
-            // The score, big and top-left, the gems top-right, as in the original.
-            Text("$score", Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 6.dp), color = Color.White,
-                style = HudStyle.copy(fontSize = 64.sp, letterSpacing = (-2).sp))
-            Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 18.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${bank + if(phase == BoatPhase.OVER) 0 else runCoins}", color = Color.White, style = HudStyle.copy(fontSize = 30.sp))
-                Canvas(Modifier.size(28.dp)) { drawDiamond(Offset(size.width / 2, size.height / 2), size.minDimension, 1f) }
+            // The score, big and top-left (beside the way back), the gems top-right, as in the original.
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+                Text("$score", Modifier.align(Alignment.TopStart).padding(start = 68.dp, top = 6.dp), color = Color.White,
+                    style = HudStyle.copy(fontSize = 64.sp, letterSpacing = (-2).sp))
+                Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 22.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${bank + if(phase == BoatPhase.OVER) 0 else runCoins}", color = Color.White, style = HudStyle.copy(fontSize = 30.sp))
+                    Canvas(Modifier.size(28.dp)) { drawDiamond(Offset(size.width / 2, size.height / 2), size.minDimension, 1f) }
+                }
             }
             AnimatedVisibility(phase == BoatPhase.READY, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
                 StartCard(best)
@@ -213,6 +222,9 @@ private class BoatRecords(context: Context) {
                     Text(tr("مکث", "Paused"), color = Color.White, style = HudStyle.copy(fontSize = 40.sp))
                     Text(tr("لمس کن تا ادامه بدهی", "Tap to continue"), color = Color.White.copy(alpha = .9f),
                         style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    YellowButton(tr("ادامه", "Continue")) { game.resume(); phase = game.phase }
+                    QuietButton(tr("خروج از بازی", "Leave game"), exit)
                 }
             }
             AnimatedVisibility(showOver, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
@@ -226,6 +238,18 @@ private class BoatRecords(context: Context) {
                         style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     YellowButton(tr("دوباره بازی کن", "Play again")) { restart() }
+                    QuietButton(tr("خروج از بازی", "Leave game"), exit)
+                }
+            }
+            // The way back, above every overlay.
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+                Surface(onClick = { if(game.phase == BoatPhase.PLAYING) { game.pause(); touchSteer = 0; phase = game.phase } else exit() },
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 16.dp).size(44.dp),
+                    shape = CircleShape, color = Color(0x40032A4A), contentColor = Color.White) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if(phase == BoatPhase.PLAYING) PauseGlyph()
+                        else AppIcon(UiIcons.Back, tr("خروج از بازی", "Leave game"), Modifier.size(22.dp))
+                    }
                 }
             }
         }
@@ -268,6 +292,24 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
 @Composable private fun SideHint(arrow: String, modifier: Modifier) {
     Box(modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
         Text(arrow, Modifier.padding(bottom = 36.dp), color = Color.White.copy(alpha = .55f), style = HudStyle.copy(fontSize = 54.sp))
+    }
+}
+
+/** Two bars: pausing is what the corner button does while a run is on. */
+@Composable private fun PauseGlyph() {
+    val label = tr("مکث", "Pause")
+    Canvas(Modifier.size(18.dp).semantics { contentDescription = label }) {
+        val w = size.width * .28f
+        drawRoundRect(Color.White, Offset(size.width * .14f, 0f), Size(w, size.height), CornerRadius(w / 3))
+        drawRoundRect(Color.White, Offset(size.width * .86f - w, 0f), Size(w, size.height), CornerRadius(w / 3))
+    }
+}
+
+@Composable private fun QuietButton(text: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(10.dp), color = Color.Transparent, contentColor = Color.White) {
+        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+            Text(text, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold))
+        }
     }
 }
 

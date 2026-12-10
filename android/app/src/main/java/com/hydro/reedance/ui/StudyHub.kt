@@ -67,20 +67,24 @@ private val studyTiles = listOf(
     }
 }
 
-@Composable private fun StudySectionTile(tile: StudyTile, modifier: Modifier, open: () -> Unit) {
+@Composable private fun StudySectionTile(tile: StudyTile, modifier: Modifier, open: () -> Unit) =
+    HubTile(studySectionTitle(tile.route), tile.icon, tile.backdrop, tile.color, modifier, open)
+
+/** A square, brightly coloured hub tile (Learn and the Game hub): a big tilted backdrop icon and the title. */
+@Composable internal fun HubTile(title: String, icon: Int, backdrop: Int, color: Color, modifier: Modifier, open: () -> Unit) {
     Surface(modifier.aspectRatio(1f).clip(GroupedCardShape).clickable(role = Role.Button, onClick = open),
-        shape = GroupedCardShape, color = tile.color, contentColor = Color.White) {
+        shape = GroupedCardShape, color = color, contentColor = Color.White) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tileWidth = maxWidth
-            AppIcon(tile.backdrop, null, Modifier.align(Alignment.CenterEnd).size(tileWidth * .67f)
+            AppIcon(backdrop, null, Modifier.align(Alignment.CenterEnd).size(tileWidth * .67f)
                 .graphicsLayer { rotationZ = -13f }, tint = Color.White.copy(alpha = .16f))
             Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Surface(shape = NestedTileShape, color = Color.White.copy(alpha = .14f), contentColor = Color.White) {
                     Box(Modifier.size(minOf(42.dp, tileWidth * .3f)), contentAlignment = Alignment.Center) {
-                        AppIcon(tile.icon, null, Modifier.size(22.dp))
+                        AppIcon(icon, null, Modifier.size(22.dp))
                     }
                 }
-                Text(studySectionTitle(tile.route), style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium)
             }
         }
     }
