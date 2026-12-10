@@ -1075,6 +1075,13 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, boat)
         self.assertNotIn('YellowButton', boat)
 
+    def test_mini_player_matches_switch_and_tabs_width(self):
+        # The mini player (playback page scrolled) lines up with the section switch above and the lesson tabs below.
+        song = (ASSETS / 'main/java/com/hydro/reedance/ui/Song.kt').read_text()
+        self.assertIn('Surface(Modifier.fillMaxWidth().padding(horizontal = CompactPlayerMargin, vertical = 4.dp)', song)
+        self.assertEqual(2, song.count('padding(start = CompactPlayerMargin, end = CompactPlayerMargin, bottom = 8.dp)'))
+        self.assertIn('private val CompactPlayerMargin = 20.dp', song)
+
     def test_screenshots_blocked_only_on_release_song_playback(self):
         java = ASSETS / 'main/java/com/hydro/reedance'
         for name in ['MainActivity.kt', 'StarterActivity.kt', 'GameActivity.kt']:

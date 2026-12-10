@@ -199,13 +199,13 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     }
                 }
                 if(commentsOn) LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(commentThread), { section = it }, tr("پخش و درس", "Playback"),
-                    Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+                    Modifier.padding(start = CompactPlayerMargin, end = CompactPlayerMargin, bottom = 8.dp))
                 AnimatedVisibility(available && compactController && !showComments,
                     enter = fadeIn(tween(motionDuration)) + expandVertically(tween(motionDuration)),
                     exit = fadeOut(tween(motionDuration)) + shrinkVertically(tween(motionDuration))) {
                     Column {
                         lesson?.let { data -> CompactSongController(model, data, { scope.launch { scroll.animateScrollToItem(0) } }) }
-                        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp)) {
+                        Box(Modifier.fillMaxWidth().padding(start = CompactPlayerMargin, end = CompactPlayerMargin, bottom = 8.dp)) {
                             LessonTabs(tab, { next ->
                                 if(next != tab) {
                                     setTab(next)
@@ -482,11 +482,14 @@ private val PlayerCoverShape = RoundedCornerShape(PlayerCoverRadius)
     }
 }
 
+/** Same side margin as the section switch above the mini player and the lesson tabs under it. */
+private val CompactPlayerMargin = 20.dp
+
 /** Pinned compact controls appear as the full controller scrolls out of view. */
 @Composable private fun CompactSongController(model: AppModel, data: JsonObject, expand: () -> Unit) {
     val playing by model.playing.collectAsStateWithLifecycle()
     val position by model.position.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), shape = InsetControlShape,
+    Surface(Modifier.fillMaxWidth().padding(horizontal = CompactPlayerMargin, vertical = 4.dp), shape = InsetControlShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface) {
         Box {
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
