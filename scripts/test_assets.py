@@ -1066,6 +1066,14 @@ class AssetTests(unittest.TestCase):
         self.assertIn('const val MaxLives = 3', physics)
         self.assertIn('score = 0; coins = 0', physics)
         self.assertNotIn('327', physics)
+        # The game's own text uses the app font (Estedad), never the phone's; start / pause / game over are iOS-style
+        # cards (app surface, 28 dp corners, grouped rows, full-width primary button and a red leave action).
+        self.assertNotRegex(boat, r'TextStyle\((?!fontFamily = EstedadFamily)')
+        for token in ['@Composable private fun GameSheet(', 'shape = RoundedCornerShape(28.dp), color = colors.surface',
+                      'StatGroup(rows)', 'SheetButtons(tr("دوباره بازی کن", "Play again")', 'private val SheetRed = Color(0xFFFF3B30)',
+                      'GameSheet(dim = .26f, swallowTaps = false)']:
+            self.assertIn(token, boat)
+        self.assertNotIn('YellowButton', boat)
 
     def test_1100_words_in_english_learn_like_504(self):
         # 1100 Words You Need to Know (reednace-contents-doc en/1100-words): 46 weeks × 4 days, 5 words and an idiom

@@ -1,5 +1,13 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -293,30 +301,31 @@ private class BoatRecords(context: Context) {
             AnimatedVisibility(phase == BoatPhase.READY, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
                 StartCard(best, wordCount)
             }
-            AnimatedVisibility(phase == BoatPhase.PAUSED, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
-                Overlay {
-                    Text(tr("مکث", "Paused"), color = Color.White, style = HudStyle.copy(fontSize = 40.sp))
-                    Text(tr("لمس کن تا ادامه بدهی", "Tap to continue"), color = Color.White.copy(alpha = .9f),
-                        style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                    Spacer(Modifier.height(10.dp))
-                    YellowButton(tr("ادامه", "Continue")) { game.resume(); phase = game.phase }
-                    QuietButton(tr("خروج از بازی", "Leave game"), exit)
+            AnimatedVisibility(phase == BoatPhase.PAUSED, Modifier.fillMaxSize(), enter = fadeIn(), exit = sheetExit) {
+                GameSheet {
+                    SheetBadge(SheetBlue) { PauseGlyph() }
+                    SheetTitle(tr("مکث", "Paused"), tr("بازی متوقف شد؛ هر وقت آماده بودی ادامه بده.", "The run is on hold. Carry on when you’re ready."))
+                    StatGroup(listOf(tr("امتیاز", "Score") to digitsFor("$score"), tr("الماس این دور", "Gems this run") to digitsFor("$runCoins")))
+                    SheetButtons(tr("ادامه", "Continue"), UiIcons.PlayFilled, { game.resume(); phase = game.phase },
+                        tr("خروج از بازی", "Leave game"), exit)
                 }
             }
-            AnimatedVisibility(showOver, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
-                Overlay {
-                    Text(if(game.end == BoatEnd.LETTERS) tr("سه حرف اشتباه گرفتی", "Three wrong letters")
-                        else tr("قایقت به مانع برخورد کرد", "Your boat hit an obstacle"), color = Color.White.copy(alpha = .9f),
-                        style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
-                    Text(tr("پایان بازی", "Game over"), color = Color.White, style = HudStyle.copy(fontSize = 46.sp))
-                    Text(tr("امتیاز: $score", "Score: $score"), color = Color.White, style = HudStyle.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold))
-                    Text(if(newRecord) tr("رکورد تازه! 🎉", "New best! 🎉") else tr("بهترین: $best", "Best: $best"),
-                        color = if(newRecord) Color(0xFFFFDF35) else Color.White.copy(alpha = .85f),
-                        style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            AnimatedVisibility(showOver, Modifier.fillMaxSize(), enter = sheetEnter, exit = sheetExit) {
+                GameSheet {
+                    if(newRecord) SheetBadge(SheetOrange) { AppIcon(UiIcons.CrownFilled, null, Modifier.size(30.dp), tint = Color.White) }
+                    else SheetBadge(SheetRed) { AppIcon(UiIcons.GameFilled, null, Modifier.size(30.dp), tint = Color.White) }
+                    SheetTitle(if(newRecord) tr("رکورد تازه!", "New best!") else tr("پایان بازی", "Game over"),
+                        if(game.end == BoatEnd.LETTERS) tr("سه حرف اشتباه گرفتی.", "You picked up three wrong letters.")
+                        else tr("قایقت به مانع برخورد کرد.", "Your boat hit an obstacle."))
+                    BigScore(score)
+                    val rows = buildList {
+                        add(tr("بهترین امتیاز", "Best score") to digitsFor("$best"))
+                        add(tr("الماس این دور", "Gems this run") to digitsFor("+$runCoins"))
+                        if(game.wordMode) add(tr("واژه‌های کامل‌شده", "Words spelled") to digitsFor("${learned.size}"))
+                    }
+                    StatGroup(rows)
                     RunWords(learned, hudWord.takeIf { !wordComplete && game.wordMode })
-                    Spacer(Modifier.height(10.dp))
-                    YellowButton(tr("دوباره بازی کن", "Play again")) { restart() }
-                    QuietButton(tr("خروج از بازی", "Leave game"), exit)
+                    SheetButtons(tr("دوباره بازی کن", "Play again"), UiIcons.Repeat, { restart() }, tr("خروج از بازی", "Leave game"), exit)
                 }
             }
             // The way back, above every overlay.
@@ -334,17 +343,100 @@ private class BoatRecords(context: Context) {
     }
 }
 
-private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+/** The HUD on the water: white Estedad (the app font, not the phone's) with a soft shadow. */
+private val HudStyle = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
     shadow = Shadow(Color(0x55003A66), Offset(0f, 3f), 8f))
 
-@Composable private fun Overlay(content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color(0x7503284A)).padding(28.dp), contentAlignment = Alignment.Center) {
-        CompositionLocalProvider(LocalLayoutDirection provides if(LocalFa.current) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+// iOS system tints for the sheet badges and the destructive action.
+private val SheetBlue = Color(0xFF0A84FF)
+private val SheetRed = Color(0xFFFF3B30)
+private val SheetOrange = Color(0xFFFF9F0A)
+private val sheetEnter = fadeIn(tween(220)) + scaleIn(tween(260), initialScale = .92f)
+private val sheetExit = fadeOut(tween(160))
+
+/** Western or Persian digits, following the app language. */
+@Composable private fun digitsFor(text: String): String =
+    if(LocalFa.current) text.map { if(it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it - '0'] else it }.joinToString("") else text
+
+/**
+ * An iOS-style card over the dimmed river for the start, pause and end screens: the app's surface colour (light or
+ * dark, like the rest of the app), 28 dp corners, grouped rows and full-width buttons. [swallowTaps]: taps on the
+ * card do not reach the river (the start card lets them through: a tap anywhere starts).
+ */
+@Composable private fun GameSheet(dim: Float = .42f, swallowTaps: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    val fa = LocalFa.current
+    val colors = MaterialTheme.colorScheme
+    CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)).windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 20.dp, vertical = 16.dp), contentAlignment = Alignment.Center) {
+            Surface(Modifier.widthIn(max = 380.dp).fillMaxWidth()
+                .then(if(swallowTaps) Modifier.clickable(remember { MutableInteractionSource() }, null) {} else Modifier),
+                shape = RoundedCornerShape(28.dp), color = colors.surface, contentColor = colors.onSurface, shadowElevation = 20.dp) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            }
         }
     }
 }
 
+@Composable private fun SheetBadge(color: Color, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(color), contentAlignment = Alignment.Center, content = content)
+}
+
+@Composable private fun SheetTitle(title: String, message: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable private fun BigScore(score: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(digitsFor("$score"), style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black, letterSpacing = (-1).sp))
+        Text(tr("امتیاز", "Score"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The inset grouped box of iOS lists (one card colour darker than the sheet), hairlines between rows. */
+@Composable private fun InsetGroup(content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val light = colors.surface.luminance() > .5f
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = if(light) colors.background else colors.surfaceContainerHigh) {
+        Column(content = content)
+    }
+}
+
+@Composable private fun GroupDivider() =
+    HorizontalDivider(Modifier.padding(start = 16.dp), thickness = .5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+
+@Composable private fun StatGroup(rows: List<Pair<String, String>>) {
+    InsetGroup {
+        rows.forEachIndexed { i, (label, value) ->
+            if(i > 0) GroupDivider()
+            Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** The filled primary action, and the leave action in red under it (as iOS draws a destructive choice). */
+@Composable private fun SheetButtons(primary: String, icon: Int, onPrimary: () -> Unit, leave: String, onLeave: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        PressButton(onPrimary, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
+            AppIcon(icon, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(primary, style = MaterialTheme.typography.titleMedium)
+        }
+        Surface(onClick = onLeave, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
+            color = Color.Transparent, contentColor = if(MaterialTheme.colorScheme.surface.luminance() > .5f) SheetRed else Color(0xFFFF453A)) {
+            Box(contentAlignment = Alignment.Center) { Text(leave, style = MaterialTheme.typography.titleMedium) }
+        }
+    }
+}
+
+/** Start: the river stays visible behind a lighter dim; a tap anywhere (the card too) starts the run. */
 @Composable private fun StartCard(best: Int, wordCount: Int) {
     Box(Modifier.fillMaxSize()) {
         // Quiet hints on both halves: this is the whole control scheme.
@@ -353,29 +445,46 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
             Box(Modifier.fillMaxHeight().width(1.dp).background(Color.White.copy(alpha = .25f)))
             SideHint("›", Modifier.weight(1f))
         }
-        Overlay {
-            Text(tr("قایق‌ران", "Boat run"), color = Color.White, style = HudStyle.copy(fontSize = 44.sp))
-            Text(tr("سمت چپ یا راست صفحه را لمس کن و نگه دار تا قایق به همان سمت برود.",
-                "Touch and hold the left or right side to steer that way."),
-                color = Color.White.copy(alpha = .92f), style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp))
-            when {
-                wordCount > 0 -> Text(tr("معنی یک واژه از آهنگ‌هایت بالا می‌آید؛ حرف‌هایش را به ترتیب از روی آب بگیر. حرف‌های دیگر هم می‌آیند: حرف اشتباه یک جان کم می‌کند.",
-                    "A word's meaning from your songs shows at the top; pick up its letters in order. Other letters float too: a wrong one costs a life."),
-                    color = Color.White, style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp))
-                wordCount == 0 -> Text(tr("هنوز واژه‌ای نداری: یک آهنگ دانلود کن تا حرف‌های واژه‌هایش روی آب بیایند. فعلاً بدون واژه بازی کن.",
-                    "No words yet: download a song and its words' letters will float in. For now, play without words."),
-                    color = Color(0xFFFFE9A8), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp))
-                else -> Text(tr("در حال آماده کردن واژه‌ها…", "Getting your words ready…"),
-                    color = Color.White.copy(alpha = .85f), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
+        GameSheet(dim = .26f, swallowTaps = false) {
+            SheetBadge(Color(0xFF0284C7)) { AppIcon(UiIcons.GameFilled, null, Modifier.size(30.dp), tint = Color.White) }
+            SheetTitle(tr("قایق‌ران", "Boat run"), tr("سمت چپ یا راست صفحه را لمس کن و نگه دار تا قایق به همان سمت برود.",
+                "Touch and hold the left or right side to steer that way."))
+            InsetGroup {
+                RuleRow(UiIcons.WordsFilled, Color(0xFF8B3DF5), when {
+                    wordCount > 0 -> tr("معنی یک واژه از آهنگ‌هایت بالا می‌آید؛ حرف‌هایش را به ترتیب از روی آب بگیر. حرف اشتباه یک جان کم می‌کند.",
+                        "A word's meaning from your songs shows at the top; pick up its letters in order. A wrong letter costs a life.")
+                    wordCount == 0 -> tr("هنوز واژه‌ای نداری: یک آهنگ دانلود کن تا حرف‌های واژه‌هایش روی آب بیایند. فعلاً بدون واژه بازی کن.",
+                        "No words yet: download a song and its words' letters will float in. For now, play without words.")
+                    else -> tr("در حال آماده کردن واژه‌ها…", "Getting your words ready…")
+                })
+                GroupDivider()
+                RuleRow(UiIcons.Game, SheetRed, tr("از قایق‌های تیره و بویه‌ها دوری کن و الماس جمع کن.", "Avoid the dark boats and the buoys, collect gems."))
+                GroupDivider()
+                RuleRow(UiIcons.Star, SheetOrange, tr("از زیر پل بین دو بویه رد شو: ۲ امتیاز اضافه", "Pass under the bridge between the buoys: +2"))
             }
-            Text(tr("از قایق‌های تیره و بویه‌ها دوری کن و الماس جمع کن.", "Avoid the dark boats and the buoys, collect gems."),
-                color = Color.White.copy(alpha = .92f), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp))
-            Text(tr("از زیر پل بین دو بویه رد شو: ۲ امتیاز اضافه", "Pass under the bridge between the buoys: +2"),
-                color = Color(0xFFFFDF35), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
-            if(best > 0) Text(tr("بهترین امتیاز: $best", "Best: $best"), color = Color.White, style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
-            Spacer(Modifier.height(6.dp))
-            if(wordCount >= 0) Text(tr("برای شروع لمس کن", "Tap to start"), color = Color.White, style = HudStyle.copy(fontSize = 20.sp))
+            if(best > 0) StatGroup(listOf(tr("بهترین امتیاز", "Best score") to digitsFor("$best")))
+            // Looks like the primary button; the tap itself is handled by the river under it.
+            Surface(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 4.dp), shape = RoundedCornerShape(14.dp),
+                color = if(wordCount >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = if(wordCount >= 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) {
+                Box(Modifier.heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
+                    Text(if(wordCount >= 0) tr("برای شروع لمس کن", "Tap to start") else tr("کمی صبر کن…", "One moment…"),
+                        style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
         }
+    }
+}
+
+/** A rule with a small tinted icon square in front, like an iOS settings row. */
+@Composable private fun RuleRow(icon: Int, tint: Color, text: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(tint), contentAlignment = Alignment.Center) {
+            AppIcon(icon, null, Modifier.size(17.dp), tint = Color.White)
+        }
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -401,7 +510,7 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Text(word.meaning, style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                Text(word.meaning, style = TextStyle(fontFamily = EstedadFamily, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -417,7 +526,7 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
                             .then(if(next) Modifier.border(2.dp, Color.White.copy(alpha = pulse), RoundedCornerShape(8.dp)) else Modifier),
                             contentAlignment = Alignment.Center) {
                             if(done) Text(c.toString(), color = Color(0xFF302308),
-                                style = TextStyle(fontSize = (box.value * .6f).sp, fontWeight = FontWeight.Black))
+                                style = TextStyle(fontFamily = EstedadFamily, fontSize = (box.value * .6f).sp, fontWeight = FontWeight.Black))
                         }
                     }
                 }
@@ -425,36 +534,45 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 repeat(BoatGame.MaxLives) { i ->
                     Text("♥", color = if(i < lives) Color(0xFFFF5A6E) else Color.White.copy(alpha = .28f),
-                        style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Black))
+                        style = TextStyle(fontFamily = EstedadFamily, fontSize = 16.sp, fontWeight = FontWeight.Black))
                 }
-                if(complete) Text("  " + word.display, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Black))
+                if(complete) Text("  " + word.display, style = TextStyle(fontFamily = EstedadFamily, fontSize = 15.sp, fontWeight = FontWeight.Black))
             }
         }
     }
 }
 
-/** On the end screen: the words finished in this run (and the answer of the one left open). */
+/** On the end screen: the words finished in this run (and the answer of the one left open), as a grouped list. */
 @Composable private fun RunWords(learned: List<BoatWord>, open: BoatWord?) {
     if(learned.isEmpty() && open == null) return
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if(learned.isNotEmpty()) Text(tr("واژه‌های کامل‌شده: ${learned.size}", "Words spelled: ${learned.size}"), color = Color.White,
-            style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
-        learned.takeLast(5).forEach { w -> WordLine(w, Color(0xFFB9F6CA)) }
-        if(open != null) {
-            Text(tr("واژهٔ نیمه‌کاره:", "Unfinished word:"), color = Color.White.copy(alpha = .85f),
-                style = HudStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold))
-            WordLine(open, Color(0xFFFFE9A8))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(tr("واژه‌های این دور", "Words this run"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        InsetGroup {
+            learned.takeLast(5).forEachIndexed { i, w ->
+                if(i > 0) GroupDivider()
+                WordLine(w, null)
+            }
+            if(open != null) {
+                if(learned.isNotEmpty()) GroupDivider()
+                WordLine(open, tr("نیمه‌کاره", "Unfinished"))
+            }
         }
     }
 }
 
-@Composable private fun WordLine(word: BoatWord, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+@Composable private fun WordLine(word: BoatWord, tag: String?) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AppIcon(if(tag == null) UiIcons.CheckFilled else UiIcons.Words, null, Modifier.size(18.dp),
+            tint = if(tag == null) Color(0xFF34C759) else SheetOrange)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(word.display, color = color, style = HudStyle.copy(fontSize = 16.sp))
+            Text(word.display, style = MaterialTheme.typography.titleMedium.target())
         }
-        Text("—  " + word.meaning, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
+        Text(word.meaning, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if(tag != null) Text(tag, style = MaterialTheme.typography.labelMedium, color = SheetOrange)
     }
 }
 
@@ -471,24 +589,6 @@ private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = Text
         val w = size.width * .28f
         drawRoundRect(Color.White, Offset(size.width * .14f, 0f), Size(w, size.height), CornerRadius(w / 3))
         drawRoundRect(Color.White, Offset(size.width * .86f - w, 0f), Size(w, size.height), CornerRadius(w / 3))
-    }
-}
-
-@Composable private fun QuietButton(text: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(10.dp), color = Color.Transparent, contentColor = Color.White) {
-        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-            Text(text, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold))
-        }
-    }
-}
-
-@Composable private fun YellowButton(text: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(10.dp), color = Color.Transparent,
-        border = BorderStroke(2.dp, Color(0xFF7A4E05)), shadowElevation = 6.dp) {
-        Box(Modifier.background(Brush.verticalGradient(listOf(Color(0xFFFFDF35), Color(0xFFFFB914))))
-            .heightIn(min = 52.dp).padding(horizontal = 26.dp), contentAlignment = Alignment.Center) {
-            Text(text, color = Color(0xFF302308), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Black))
-        }
     }
 }
 
@@ -579,7 +679,7 @@ private fun DrawScope.drawBoatWorld(game: BoatGame, measurer: TextMeasurer) {
 /** A letter rides a small lifebuoy: cream disc, orange ring, dark outline — all alike, whichever comes next. */
 private fun DrawScope.drawLetters(game: BoatGame, k: Float, measurer: TextMeasurer) {
     if(game.letters.isEmpty()) return
-    val style = TextStyle(fontSize = (19f * k).toSp(), fontWeight = FontWeight.Black)
+    val style = TextStyle(fontFamily = EstedadFamily, fontSize = (19f * k).toSp(), fontWeight = FontWeight.Black)
     for(l in game.letters) {
         val t = if(l.taken) ((game.clock - l.takenAt) / .5f).coerceIn(0f, 1f) else 0f
         val alpha = 1f - t
