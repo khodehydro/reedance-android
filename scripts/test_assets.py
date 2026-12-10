@@ -1068,6 +1068,11 @@ class AssetTests(unittest.TestCase):
                       'opened = lesson.tokenCard(token, line)', 'BlurredMeaning(line.tr("translation", fa)']:
             self.assertIn(token, ui)
         self.assertNotIn('model.speak(line.s("text")', ui)
+        # Swipe between Words / Lines / Story / Quiz / Spell like the song page: one pager for segments and swipes.
+        for token in ['HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = beyond',
+                      'pageNestedScrollConnection = rememberPagerHandoff(pager)', 'snapshotFlow { pager.settledPage }',
+                      'SegmentedControl(parts.map { SegmentOption(partLabel(it)) }, pager.targetPage']:
+            self.assertIn(token, ui)
         self.assertIn('onGrade = model::recordGym', (java / 'ui/Quiz.kt').read_text())
         self.assertIn('@Composable internal fun WordSetSpelling(words: List<SpellingWord>, language: String)', (java / 'ui/Spelling.kt').read_text())
 

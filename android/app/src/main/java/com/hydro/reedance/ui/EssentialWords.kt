@@ -18,6 +18,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -177,6 +179,22 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 @Composable private fun EssentialLessonScreen(model: AppModel, lesson: EssentialLesson, part: LessonPart, setPart: (LessonPart) -> Unit,
     score: Pair<Int, Int>?, next: EssentialLesson?, onScore: (Int, Int) -> Unit, openLesson: (EssentialLesson) -> Unit, close: () -> Unit) {
     val parts = LessonPart.entries
+    val reducedMotion = LocalReducedMotion.current
+    // Like the song page: the segments and a horizontal swipe move the same pager (RTL-correct hand-off with
+    // the lists inside, PagerHandoff.kt); a swipe that settles selects the part.
+    val pager = rememberPagerState(initialPage = parts.indexOf(part)) { parts.size }
+    LaunchedEffect(part) {
+        val target = parts.indexOf(part)
+        if(pager.currentPage != target || pager.currentPageOffsetFraction != 0f) {
+            if(reducedMotion) pager.scrollToPage(target) else pager.animateScrollToPage(target)
+        }
+    }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { page -> setPart(parts[page]) }
+    }
+    // Neighbours only at first, then every part stays composed so a round in progress survives a swipe away.
+    var beyond by remember { mutableIntStateOf(1) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(1_200); beyond = parts.size - 1 }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -187,33 +205,37 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
                 }
                 PressTextButton(close) { Text(tr("همهٔ درس‌ها", "All lessons")) }
             }
-            SegmentedControl(parts.map { SegmentOption(partLabel(it)) }, parts.indexOf(part), { setPart(parts[it]) })
+            SegmentedControl(parts.map { SegmentOption(partLabel(it)) }, pager.targetPage, { setPart(parts[it]) })
         }
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            when(part) {
-                LessonPart.WORDS -> EssentialWordList(model, lesson)
-                LessonPart.SENTENCES -> EssentialSentences(model, lesson)
-                LessonPart.STORY -> EssentialStory(model, lesson)
-                LessonPart.PRACTICE -> {
-                    var round by remember { mutableIntStateOf(0) }
-                    var lastScore by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-                    key(round) {
-                        LessonPracticeSession(model, lesson.questions, PracticeProgressStore.songKey(lesson.songId, EssentialWordsLanguage),
-                            onFinished = { correct, total -> lastScore = correct to total; onScore(correct, total) }) {
-                            val best = score ?: lastScore
-                            if(best != null) Text(tr("بهترین نتیجهٔ این درس: ${digits("${best.first}/${best.second}", true)}",
-                                "Best result for this lesson: ${best.first}/${best.second}"), style = MaterialTheme.typography.labelLarge)
-                            Action(tr("املای واژه‌های این درس", "Spell this lesson’s words")) { setPart(LessonPart.SPELLING) }
-                            PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
-                            if(next != null) PressOutlinedButton({ openLesson(next) }) {
-                                Text(tr("درس بعد (${digits("${next.number}", true)})", "Next lesson (${next.number})"))
+        HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = beyond,
+            key = { it }, pageNestedScrollConnection = rememberPagerHandoff(pager)) { page ->
+            Box(Modifier.fillMaxSize()) {
+                when(parts[page]) {
+                    LessonPart.WORDS -> EssentialWordList(model, lesson)
+                    LessonPart.SENTENCES -> EssentialSentences(model, lesson)
+                    LessonPart.STORY -> EssentialStory(model, lesson)
+                    LessonPart.PRACTICE -> {
+                        var round by remember { mutableIntStateOf(0) }
+                        var lastScore by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+                        key(round) {
+                            LessonPracticeSession(model, lesson.questions, PracticeProgressStore.songKey(lesson.songId, EssentialWordsLanguage),
+                                onFinished = { correct, total -> lastScore = correct to total; onScore(correct, total) }) {
+                                val best = score ?: lastScore
+                                if(best != null) Text(tr("بهترین نتیجهٔ این درس: ${digits("${best.first}/${best.second}", true)}",
+                                    "Best result for this lesson: ${best.first}/${best.second}"), style = MaterialTheme.typography.labelLarge)
+                                Action(tr("املای واژه‌های این درس", "Spell this lesson’s words")) { setPart(LessonPart.SPELLING) }
+                                PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
+                                if(next != null) PressOutlinedButton({ openLesson(next) }) {
+                                    Text(tr("درس بعد (${digits("${next.number}", true)})", "Next lesson (${next.number})"))
+                                }
                             }
                         }
                     }
-                }
-                LessonPart.SPELLING -> {
-                    val words = remember(lesson) { lesson.spellingWords() }
-                    WordSetSpelling(words, EssentialWordsLanguage)
+                    // The whiteboard keeps its strokes (it consumes the drag); swiping works around it.
+                    LessonPart.SPELLING -> {
+                        val words = remember(lesson) { lesson.spellingWords() }
+                        WordSetSpelling(words, EssentialWordsLanguage)
+                    }
                 }
             }
         }
