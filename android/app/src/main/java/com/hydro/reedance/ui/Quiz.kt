@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -300,44 +301,11 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                 }
             }
             if(saveFailed) Text(tr("پاسخ ذخیره نشد؛ دوباره امتحان کن.", "Could not save your answer. Try again."), color = MaterialTheme.colorScheme.error)
-            Deck(questionIndex, sheetColor = palette?.tile ?: MaterialTheme.colorScheme.primary) {
-                // English and Persian wording each align by their own direction, as in ReeTalk.
-                CompositionLocalProvider(LocalReeTalkTextAlignment provides true) {
-                Panel(cardModifier, tone = cardTone) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f)) {
-                                q.questionText("skill", wording).takeIf { it.isNotBlank() }?.let { skill ->
-                                    val skillInk = palette?.knowInk ?: MaterialTheme.colorScheme.primary
-                                    Surface(shape = InsetControlShape, color = palette?.know ?: MaterialTheme.colorScheme.surfaceContainer,
-                                        contentColor = skillInk) {
-                                        Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
-                                            PersianText(skill, style = MaterialTheme.typography.labelLarge,
-                                                color = skillInk, fillWidth = false)
-                                        }
-                                    }
-                                }
-                            }
-                            if(bilingualQuestion(q)) QuestionLanguageSwitch(wording) { languageOverride = it }
-                        }
-                        PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleLarge)
-                    }
-                    val access = audioAccess(entry)
-                    if (clip != null && index == questionIndex && checked == null && !busy) {
-                        key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
-                    }
-                    if(clip == null && index == questionIndex) SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true })
-                    if(q.s("context").isNotEmpty()) Foreign(q.s("context"))
-                    entry.orderMeaningFa?.let { meaning ->
-                        Text(tr("معنی فارسی جمله", "Persian sentence meaning"), style = MaterialTheme.typography.labelMedium)
-                        PersianText(meaning, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if(q.s("type") == "typing") {
-                        typingSentenceMeaning(q, data, fa).takeIf { it.isNotBlank() }?.let {
-                            PersianText(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    SettingsDivider()
+            val access = audioAccess(entry)
+            val skill = q.questionText("skill", wording)
+            val sentenceMeaning = if(q.s("type") == "typing") typingSentenceMeaning(q, data, fa) else ""
+            // The answer controls, the check and the feedback: the same for every look.
+            val answerArea: @Composable () -> Unit = {
                     when(q.s("type")) {
                         "choice" -> PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording) { submit(listOf(it)) }
                         "typing" -> PracticeTypingField(answer.firstOrNull().orEmpty(), checked == null && !busy) { answer = listOf(it) }
@@ -372,6 +340,59 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
                             }
                         }
                     }
+            }
+            Deck(questionIndex, sheetColor = if(palette != null) Color.Transparent else MaterialTheme.colorScheme.primary) {
+                // English and Persian wording each align by their own direction, as in ReeTalk.
+                CompositionLocalProvider(LocalReeTalkTextAlignment provides true) {
+                if(palette != null) {
+                    // Gym: laid out like the Leitner word card — label and speaker on top, the prompt large, the
+                    // context on a sheet tucked beneath, then the answers on their own card.
+                    GymQuestionStack(palette, skill, q.questionText("prompt", wording),
+                        bilingual = bilingualQuestion(q), wording = wording, onLanguage = { languageOverride = it },
+                        speaker = { if(clip == null && index == questionIndex) SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true) },
+                        listening = {
+                            if (clip != null && index == questionIndex && checked == null && !busy) {
+                                key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
+                            }
+                        },
+                        hasContext = q.s("context").isNotEmpty() || entry.orderMeaningFa != null || sentenceMeaning.isNotBlank(),
+                        context = {
+                            if(q.s("context").isNotEmpty()) Foreign(q.s("context"))
+                            entry.orderMeaningFa?.let { meaning -> PersianText(meaning, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            if(sentenceMeaning.isNotBlank()) PersianText(sentenceMeaning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        },
+                        contextLabel = if(entry.orderMeaningFa != null || sentenceMeaning.isNotBlank()) tr("معنی جمله", "Sentence meaning") else tr("در جمله", "In context"),
+                        answers = answerArea)
+                } else Panel(cardModifier, tone = cardTone) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                skill.takeIf { it.isNotBlank() }?.let { skill ->
+                                    Surface(shape = InsetControlShape, color = MaterialTheme.colorScheme.surfaceContainer,
+                                        contentColor = MaterialTheme.colorScheme.primary) {
+                                        Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
+                                            PersianText(skill, style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary, fillWidth = false)
+                                        }
+                                    }
+                                }
+                            }
+                            if(bilingualQuestion(q)) QuestionLanguageSwitch(wording) { languageOverride = it }
+                        }
+                        PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleLarge)
+                    }
+                    if (clip != null && index == questionIndex && checked == null && !busy) {
+                        key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
+                    }
+                    if(clip == null && index == questionIndex) SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true })
+                    if(q.s("context").isNotEmpty()) Foreign(q.s("context"))
+                    entry.orderMeaningFa?.let { meaning ->
+                        Text(tr("معنی فارسی جمله", "Persian sentence meaning"), style = MaterialTheme.typography.labelMedium)
+                        PersianText(meaning, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    if(sentenceMeaning.isNotBlank()) PersianText(sentenceMeaning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SettingsDivider()
+                    answerArea()
                 }
                 }
             }
@@ -411,6 +432,47 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             if(correct) AppIcon(UiIcons.Check, null, Modifier.size(18.dp), tint = colors.primary)
             Text(if(correct) tr("آفرین، درست بود", "You got it") else tr("نیاز به مرور؛ اشکالی ندارد", "Needs review — keep going"),
                 style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/**
+ * A Gym question in the Leitner word-card layout: the skill (where the card has the part of speech) and the speaker on
+ * top, the prompt large and heavy, any listening player under it; the context or sentence meaning on the translucent
+ * sheet tucked beneath (as "Word in use"); the answers on a card of their own.
+ */
+@Composable private fun GymQuestionStack(palette: StudyPalette, skill: String, prompt: String, bilingual: Boolean, wording: Boolean,
+    onLanguage: (Boolean) -> Unit, speaker: @Composable () -> Unit, listening: @Composable () -> Unit, hasContext: Boolean,
+    context: @Composable ColumnScope.() -> Unit, contextLabel: String, answers: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val promptStyle = when {
+        prompt.length <= 45 -> MaterialTheme.typography.headlineMedium
+        prompt.length <= 100 -> MaterialTheme.typography.headlineSmall
+        else -> MaterialTheme.typography.titleLarge
+    }.copy(fontWeight = FontWeight.Black)
+    val tuck = 26.dp
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth()) {
+            Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = palette.word,
+                shadowElevation = if(palette.dark) 0.dp else 8.dp) {
+                Column(Modifier.fillMaxWidth().heightIn(min = 168.dp).padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, fillWidth = false)
+                        }
+                        if(bilingual) QuestionLanguageSwitch(wording, onLanguage)
+                        speaker()
+                    }
+                    PersianText(prompt, style = promptStyle, color = palette.word)
+                    listening()
+                }
+            }
+            if(hasContext) StudyTuckedSheet(palette, contextLabel, tuck, content = context)
+        }
+        Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = colors.onSurface,
+            shadowElevation = if(palette.dark) 0.dp else 4.dp) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { answers() }
         }
     }
 }

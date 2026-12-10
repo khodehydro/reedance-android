@@ -1889,7 +1889,8 @@ class AssetTests(unittest.TestCase):
                       'hsv[0] = ((hsv[0] - 40f) % 360f + 360f) % 360f', 'MaterialTheme.colorScheme.background.luminance() < .5f',
                       'Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd)', 'brush = Brush.verticalGradient(palette.title)',
                       '@Composable internal fun StudySectionHeader(', '@Composable internal fun StudyCounterBar(', 'PressIconButton(onBack',
-                      'internal val GymGreen = Color(0xFF12A150)']:
+                      'internal val GymGreen = Color(0xFF12A150)', 'internal fun Modifier.tuckedUnder(tuck: Dp): Modifier',
+                      '@Composable internal fun StudyTuckedSheet(']:
             self.assertIn(token, style)
         palette = style.split('internal class StudyPalette')[1].split('@Composable internal fun studyPalette')[0]
         for line in [l for l in palette.splitlines() if l.strip().startswith('val ') and '= if(dark)' in l]:
@@ -1903,7 +1904,10 @@ class AssetTests(unittest.TestCase):
         quiz = (ui / 'Quiz.kt').read_text()
         for token in ['val palette = if(gym) studyPalette(GymGreen) else null', 'GymPracticeHeading(palette, index.toFloat() / questionCount.coerceAtLeast(1), onBack)',
                       'StudySectionHeader(palette, tr("باشگاه", "Gym")', 'Panel(cardModifier, tone = cardTone)',
-                      'Deck(questionIndex, sheetColor = palette?.tile ?: MaterialTheme.colorScheme.primary)', 'StudyCounterBar(palette, JalaliText.digits(',
+                      'Deck(questionIndex, sheetColor = if(palette != null) Color.Transparent else MaterialTheme.colorScheme.primary)',
+                      'StudyCounterBar(palette, JalaliText.digits(', 'GymQuestionStack(palette, skill, q.questionText("prompt", wording),',
+                      'SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)',
+                      'if(hasContext) StudyTuckedSheet(palette, contextLabel, tuck, content = context)', 'val answerArea: @Composable () -> Unit = {',
                       'GymRoundSummary(palette, title, correctCount, questionCount)', 'PracticeSession(model, current, 0, gym = true, onBack = onBack']:
             self.assertIn(token, quiz)
         buttons = (ui / 'ReviewAnswerButtons.kt').read_text()

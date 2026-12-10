@@ -273,12 +273,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val tuck = 26.dp
     Column(Modifier.fillMaxWidth()) {
         ReviewFlashcard(palette, word, revealed, onToggle, audio)
-        WordInUsePanel(palette, word, revealed, Modifier.padding(horizontal = 8.dp).layout { measurable, constraints ->
-            // Pull the sheet up under the card; the parent only reserves the part that shows.
-            val placeable = measurable.measure(constraints)
-            val overlap = tuck.roundToPx().coerceAtMost(placeable.height)
-            layout(placeable.width, placeable.height - overlap) { placeable.place(0, -overlap) }
-        }.zIndex(-1f), topInset = tuck)
+        WordInUsePanel(palette, word, revealed, Modifier.padding(horizontal = 8.dp).tuckedUnder(tuck), topInset = tuck)
     }
 }
 

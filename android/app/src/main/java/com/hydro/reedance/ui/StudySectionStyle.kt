@@ -2,6 +2,7 @@ package com.hydro.reedance.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -18,9 +19,13 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 
 /** The Gym tile's green (Study hub), also the Gym page's wash. */
@@ -139,6 +144,29 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
             Text(emoji, fontSize = 44.sp)
             Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             action?.invoke()
+        }
+    }
+}
+
+/** Pulls a sheet up under the card above it by [tuck]; the parent only reserves the part that shows. */
+internal fun Modifier.tuckedUnder(tuck: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val overlap = tuck.roundToPx().coerceAtMost(placeable.height)
+    layout(placeable.width, placeable.height - overlap) { placeable.place(0, -overlap) }
+}.zIndex(-1f)
+
+/**
+ * The translucent sheet tucked beneath a study card ("Word in use" in Leitner, the context in Gym): an italic bold
+ * grey [label] over its content.
+ */
+@Composable internal fun StudyTuckedSheet(palette: StudyPalette, label: String, tuck: Dp, content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.padding(horizontal = 8.dp).tuckedUnder(tuck).fillMaxWidth(), shape = LargePanelShape, color = palette.sheet,
+        border = BorderStroke(1.dp, if(palette.dark) Color.White.copy(alpha = .06f) else Color.White.copy(alpha = .9f)),
+        shadowElevation = if(palette.dark) 0.dp else 3.dp) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = tuck + 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            content()
         }
     }
 }
