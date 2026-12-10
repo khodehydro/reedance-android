@@ -2170,12 +2170,53 @@ class AssetTests(unittest.TestCase):
         self.assertEqual('Solid Rounded', icons['CloudDownloadFilled']['style'])
         self.assertIn('icon: Int? = null, onClick: () -> Unit)', (ui / 'Components.kt').read_text())
         song = (ui / 'SongDownloadScreen.kt').read_text()
-        self.assertIn('Action(tr("دریافت", "Get"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled)', song)
+        self.assertIn('AppIcon(UiIcons.CloudDownloadFilled, null, Modifier.size(16.dp))\n            Text(tr("دریافت", "Get")', song)
         talk = (ui / 'ReeTalkCatalog.kt').read_text()
         self.assertIn('icon = if(failed) UiIcons.Repeat else UiIcons.CloudDownloadFilled', talk)
         for source in [song, talk, (ui / 'DialoguesScreen.kt').read_text()]:
             for old in ['"Download song"', '"Download dialogue"', '"Cancel download"']:
                 self.assertNotIn(old, source)
+
+    def test_song_download_page_is_an_app_store_style_product_page(self):
+        main = ASSETS / 'main/java/com/hydro/reedance'
+        page = (main / 'ui/SongDownloadScreen.kt').read_text()
+        # Hero: cover beside title, the Get pill, a cancel ring while installing, free / premium line.
+        for token in ['@Composable private fun StoreHero(', '@Composable private fun GetPill(', '@Composable private fun CancelRing(',
+                      'tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")', 'tr("رایگان", "Free")']:
+            self.assertIn(token, page)
+        # Facts strip (likes, comments, access…), likes and comments with a preview row, similar content.
+        for token in ['@Composable private fun StoreFacts(', 'tr("پسندها", "Likes")', 'tr("دسترسی", "Access")',
+                      '@Composable private fun LikesAndComments(', 'arrangeComments(comments.orEmpty(), CommentSort.TOP)',
+                      'tr("مشاهدهٔ همه", "See All")', 'tr("نوشتن نظر", "Write a Comment")',
+                      'CommentsPane(thread, Modifier.weight(1f), focusComposer = writeComment)',
+                      'BackHandler(discussion && LocalPageActive.current)',
+                      'tr("محتوای مشابه", "You Might Also Like")', 'similarSongs(catalog, song)', '@Composable private fun PremiumNote(']:
+            self.assertIn(token, page)
+        self.assertIn('commentsConfig.enabledFor(CommentThreadKind.SONG)', page)
+        app = (main / 'ui/App.kt').read_text()
+        self.assertIn('SongDownloadScreen(model, songId, { navigate(songReturnPage) }, openSong,\n            { setPremiumReturnPage("song-download"); navigate("premium") })', app)
+        likes = (main / 'comments/ContentLikes.kt').read_text()
+        for token in ['internal interface ContentLikeRepository', 'fun observe(thread: CommentThread, publishedCount: Int?): Flow<ContentLikes>',
+                      'getSharedPreferences("content_likes"', 'putStringSet(KEY, HashSet(next))', 'internal fun compactCount(']:
+            self.assertIn(token, likes)
+        self.assertIn('fun likes(context: Context): ContentLikeRepository', (main / 'comments/LocalCommentRepository.kt').read_text())
+        self.assertIn('focusComposer: Boolean = false', (main / 'ui/Comments.kt').read_text())
+        similar = (main / 'domain/SimilarSongs.kt').read_text()
+        for token in ['fun similarSongs(catalog: List<JsonObject>, song: JsonObject, limit: Int = 10)', 'other.s("id") != id',
+                      '(language.isBlank() || other.s("language") == language)']:
+            self.assertIn(token, similar)
+
+        # compactCount, mirrored: 950, 1.2K, 12K, 1.2M (Persian ۱٫۲ هزار).
+        def compact(n, fa):
+            def scaled(unit, en, persian):
+                tenths = n * 10 // unit
+                number = str(tenths // 10) if tenths >= 100 or tenths % 10 == 0 else f'{tenths // 10}.{tenths % 10}'
+                return (number.translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')).replace('.', '٫') + ' ' + persian) if fa else number + en
+            return (str(n) if not fa else str(n).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))) if n < 1000 else \
+                scaled(1000, 'K', 'هزار') if n < 1_000_000 else scaled(1_000_000, 'M', 'میلیون')
+        self.assertEqual(['950', '1K', '1.2K', '12K', '999K', '1.2M'], [compact(n, False) for n in [950, 1000, 1250, 12400, 999_999, 1_250_000]])
+        self.assertEqual('۱٫۲ هزار', compact(1250, True))
+        self.assertIn('val number = if(tenths >= 100 || tenths % 10 == 0) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"', likes)
 
     def test_uicons_vectors_and_reference_style(self):
         import xml.etree.ElementTree as ET

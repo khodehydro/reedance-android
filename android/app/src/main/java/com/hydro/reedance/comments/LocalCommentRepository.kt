@@ -81,6 +81,12 @@ internal object CommentServices {
     @Volatile private var profileStore: CommentProfileStore? = null
     @Volatile private var repo: CommentRepository? = null
     @Volatile private var loadedConfig: CommentsConfig? = null
+    @Volatile private var likeRepo: ContentLikeRepository? = null
+
+    /** Likes of whole songs (the download page). Swap for the server implementation together with [repository]. */
+    fun likes(context: Context): ContentLikeRepository = likeRepo ?: synchronized(this) {
+        likeRepo ?: LocalContentLikeRepository(context, demoCounts = BuildConfig.DEMO_BUILD && config(context).demoSamples).also { likeRepo = it }
+    }
 
     fun profile(context: Context): CommentProfileStore = profileStore ?: synchronized(this) {
         profileStore ?: CommentProfileStore(context).also { profileStore = it }

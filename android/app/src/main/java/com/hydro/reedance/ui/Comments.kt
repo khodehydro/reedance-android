@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 
 private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04B, 0xFF8E7CF0, 0xFF3FB4C9, 0xFFE46F5B)
 
-@Composable private fun CommentAvatar(name: String, size: Int, modifier: Modifier = Modifier) {
+@Composable internal fun CommentAvatar(name: String, size: Int, modifier: Modifier = Modifier) {
     val tint = Color(AvatarPalette[(name.hashCode() and 0x7fffffff) % AvatarPalette.size])
     Box(modifier.size(size.dp).clip(CircleShape).background(tint.copy(alpha = .18f)), contentAlignment = Alignment.Center) {
         Text(commentInitials(name), style = if(size >= 34) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
@@ -86,7 +86,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable internal fun CommentsPane(thread: CommentThread, modifier: Modifier = Modifier, lineQuote: String? = null,
-    onLineQuote: (String?) -> Unit = {}, onOpenQuote: ((String) -> Unit)? = null) {
+    onLineQuote: (String?) -> Unit = {}, onOpenQuote: ((String) -> Unit)? = null, focusComposer: Boolean = false) {
     val context = LocalContext.current
     val fa = LocalFa.current
     val repository = remember(context) { CommentServices.repository(context) }
@@ -150,9 +150,10 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     }
     fun toggleLike(comment: Comment) = guarded { repository.setLiked(thread, comment.id, !comment.likedByMe) }
     // Arriving with a lyric line to answer: open the keyboard so the user only types the comment.
-    LaunchedEffect(lineQuote) {
+    // [focusComposer]: opened from "Write a comment" (the download page).
+    LaunchedEffect(lineQuote, focusComposer) {
         // After the section pager has slid over (~300 ms).
-        if(lineQuote != null) { delay(350); runCatching { input.requestFocus() }; keyboard?.show() }
+        if(lineQuote != null || focusComposer) { delay(350); runCatching { input.requestFocus() }; keyboard?.show() }
     }
 
     Column(modifier.fillMaxWidth()) {

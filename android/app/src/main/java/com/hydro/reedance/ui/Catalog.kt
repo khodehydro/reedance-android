@@ -399,7 +399,7 @@ internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
     }
 }
 
-private fun songCoverId(song: JsonObject): String =
+internal fun songCoverId(song: JsonObject): String =
     if(song.s("distributionRef") == "gulum-ii") "pending-gulum-ii" else song.s("id")
 
 @Composable private fun SongTile(song: JsonObject, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {

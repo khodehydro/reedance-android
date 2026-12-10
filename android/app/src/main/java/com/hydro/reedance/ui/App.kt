@@ -448,7 +448,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     when(page) {
         "home", "explore" -> CatalogScreen(model, page == "home", openSong, starter, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
             { setPremiumReturnPage("home"); navigate("premium") }) { navigate("explore") }
-        "song-download" -> SongDownloadScreen(model, songId, { navigate(songReturnPage) }) { navigate("song-playback") }
+        "song-download" -> SongDownloadScreen(model, songId, { navigate(songReturnPage) }, openSong,
+            { setPremiumReturnPage("song-download"); navigate("premium") }) { navigate("song-playback") }
         "song-playback" -> SongPlaybackScreen(
             model, songId, songTab, setSongTab, { navigate(songReturnPage) }, { navigate("song-download") },
             { navigate("quiz") }, { navigate("song-story") }
