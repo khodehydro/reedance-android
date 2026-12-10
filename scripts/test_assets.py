@@ -1023,6 +1023,24 @@ class AssetTests(unittest.TestCase):
             self.assertIn('val %s = R.drawable.%s' % (name, icons[name]['drawable']), (java / 'ui/Icons.kt').read_text())
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).exists())
 
+    def test_game_page_offers_word_game_and_boat_game(self):
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        game = (java / 'ui/Game.kt').read_text()
+        self.assertIn('object GameKind { const val WORDS = 0; const val BOAT = 1 }', game)
+        self.assertIn('GameKind.BOAT -> BoatGameScreen(', game)
+        self.assertIn('else -> WordGame(model, premium)', game)
+        self.assertIn('HoneycombPuzzle(', game)
+        boat = (java / 'ui/BoatGame.kt').read_text()
+        self.assertIn('x < size.width / 2f) -1 else 1', boat)
+        self.assertIn('getSharedPreferences("boat_game"', boat)
+        self.assertIn('if(!running) { game.pause()', boat)
+        self.assertIn('withFrameNanos', boat)
+        physics = (java / 'domain/BoatGame.kt').read_text()
+        self.assertIn('playerVx += (target - playerVx) * (1f - exp(-k * d))', physics)
+        self.assertIn('150f + 175f * (1f - exp(-elapsed / 70f))', physics)
+        self.assertIn('score = 0; coins = 0', physics)
+        self.assertNotIn('327', physics)
+
     def test_504_essential_words_in_english_learn_and_spellpad(self):
         # 504 Essential Words (khodehydro/reednace-contents-doc en/504-words): 42 bundled lessons of 12 words with
         # word cards, sentences, a story, the authored questions (choice/match/typing/order) and per-lesson

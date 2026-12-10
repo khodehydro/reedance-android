@@ -1,0 +1,518 @@
+package com.hydro.reedance.ui
+
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import com.hydro.reedance.domain.BoatGame
+import com.hydro.reedance.domain.BoatGate
+import com.hydro.reedance.domain.BoatPhase
+import com.hydro.reedance.domain.BoatWorldWidth
+import kotlin.math.abs
+import kotlin.math.sin
+
+/**
+ * «قایق‌ران»: steer the yellow boat between the dark boats and buoys and pick up gems. Hold the left or right half of
+ * the screen to steer that way. The art follows khodehydro/Drop (convert-image-to-game); the physics are in
+ * [BoatGame]. Best score and collected gems are kept on the device.
+ */
+private class BoatRecords(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("boat_game", Context.MODE_PRIVATE)
+    var best: Int = prefs.getInt("best", 0)
+        private set
+    var coins: Int = prefs.getInt("coins", 0)
+        private set
+
+    /** Merges a finished run; returns true for a new record. */
+    fun finish(score: Int, earned: Int): Boolean {
+        val record = score > best && score > 0
+        best = BoatGame.best(best, score)
+        coins = BoatGame.totalCoins(coins, earned)
+        prefs.edit().putInt("best", best).putInt("coins", coins).apply()
+        return record
+    }
+}
+
+@Composable internal fun BoatGameScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val records = remember(context) { BoatRecords(context) }
+    val game = remember { BoatGame() }
+    val pageActive = LocalPageActive.current
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val running = pageActive && lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val focus = remember { FocusRequester() }
+
+    var tick by remember { mutableIntStateOf(0) }
+    var phase by remember { mutableStateOf(game.phase) }
+    var score by remember { mutableIntStateOf(0) }
+    var runCoins by remember { mutableIntStateOf(0) }
+    var showOver by remember { mutableStateOf(false) }
+    var newRecord by remember { mutableStateOf(false) }
+    var best by remember { mutableIntStateOf(records.best) }
+    var bank by remember { mutableIntStateOf(records.coins) }
+    var keySteer by remember { mutableIntStateOf(0) }
+    var touchSteer by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(game, running) {
+        if(!running) { game.pause(); touchSteer = 0; keySteer = 0; phase = game.phase; return@LaunchedEffect }
+        var last = 0L
+        while(true) {
+            withFrameNanos { now ->
+                val dt = if(last == 0L) 0f else (now - last) / 1_000_000_000f
+                last = now
+                game.steer = if(touchSteer != 0) touchSteer else keySteer
+                game.step(dt)
+                if(game.gemTaken || game.gateThreaded) {
+                    GameSounds.connect()
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                if(game.crashed) {
+                    GameSounds.incorrect()
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    newRecord = records.finish(game.score, game.coins)
+                    best = records.best; bank = records.coins
+                }
+                if(game.phase == BoatPhase.OVER && !showOver && game.clock - game.crashAt > .7f) showOver = true
+                if(phase != game.phase) phase = game.phase
+                if(score != game.score) score = game.score
+                if(runCoins != game.coins) runCoins = game.coins
+                tick++
+            }
+        }
+    }
+
+    fun restart() {
+        showOver = false; newRecord = false; touchSteer = 0
+        game.restart(); phase = game.phase; score = 0; runCoins = 0
+        runCatching { focus.requestFocus() }
+    }
+
+    val description = tr("بازی قایق‌ران: سمت چپ یا راست صفحه را لمس کن تا قایق به آن سمت برود.",
+        "Boat game: touch the left or right side of the screen to steer the boat that way.")
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFF079FD9))
+            .onSizeChanged { if(it.width > 0) game.resize(it.height * BoatWorldWidth / it.width) }
+            .onKeyEvent { event ->
+                val dir = when(event.key) {
+                    Key.DirectionLeft, Key.A -> -1
+                    Key.DirectionRight, Key.D -> 1
+                    else -> return@onKeyEvent false
+                }
+                if(event.type == KeyEventType.KeyDown) {
+                    keySteer = dir
+                    if(game.phase == BoatPhase.READY) game.start() else if(game.phase == BoatPhase.PAUSED) game.resume()
+                } else if(event.type == KeyEventType.KeyUp && keySteer == dir) keySteer = 0
+                true
+            }
+            .focusRequester(focus)
+            .focusable()
+            .pointerInput(game) {
+                // Every finger is tracked; the newest one decides the side, so rolling from one thumb to the other
+                // turns at once and lifting it hands control back to the finger still down.
+                awaitPointerEventScope {
+                    val fingers = LinkedHashMap<PointerId, Float>()
+                    val waking = mutableSetOf<PointerId>() // the tap that starts or resumes does not steer
+                    while(true) {
+                        val event = awaitPointerEvent()
+                        for(change in event.changes) {
+                            if(change.pressed) {
+                                if(!change.previousPressed) {
+                                    fingers.remove(change.id)
+                                    when(game.phase) {
+                                        BoatPhase.READY -> { game.start(); waking += change.id; runCatching { focus.requestFocus() } }
+                                        BoatPhase.PAUSED -> { game.resume(); waking += change.id }
+                                        else -> Unit
+                                    }
+                                }
+                                if(change.id !in waking) fingers[change.id] = change.position.x
+                                change.consume()
+                            } else { fingers.remove(change.id); waking.remove(change.id) }
+                        }
+                        val x = fingers.values.lastOrNull()
+                        touchSteer = if(x == null || game.phase != BoatPhase.PLAYING) 0 else if(x < size.width / 2f) -1 else 1
+                    }
+                }
+            }
+            .semantics { contentDescription = description }
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                tick // redraw every frame
+                drawBoatWorld(game)
+            }
+            // The score, big and top-left, the gems top-right, as in the original.
+            Text("$score", Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 6.dp), color = Color.White,
+                style = HudStyle.copy(fontSize = 64.sp, letterSpacing = (-2).sp))
+            Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 18.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${bank + if(phase == BoatPhase.OVER) 0 else runCoins}", color = Color.White, style = HudStyle.copy(fontSize = 30.sp))
+                Canvas(Modifier.size(28.dp)) { drawDiamond(Offset(size.width / 2, size.height / 2), size.minDimension, 1f) }
+            }
+            AnimatedVisibility(phase == BoatPhase.READY, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+                StartCard(best)
+            }
+            AnimatedVisibility(phase == BoatPhase.PAUSED, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+                Overlay {
+                    Text(tr("مکث", "Paused"), color = Color.White, style = HudStyle.copy(fontSize = 40.sp))
+                    Text(tr("لمس کن تا ادامه بدهی", "Tap to continue"), color = Color.White.copy(alpha = .9f),
+                        style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                }
+            }
+            AnimatedVisibility(showOver, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+                Overlay {
+                    Text(tr("قایقت به مانع برخورد کرد", "Your boat hit an obstacle"), color = Color.White.copy(alpha = .9f),
+                        style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                    Text(tr("پایان بازی", "Game over"), color = Color.White, style = HudStyle.copy(fontSize = 46.sp))
+                    Text(tr("امتیاز: $score", "Score: $score"), color = Color.White, style = HudStyle.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Text(if(newRecord) tr("رکورد تازه! 🎉", "New best! 🎉") else tr("بهترین: $best", "Best: $best"),
+                        color = if(newRecord) Color(0xFFFFDF35) else Color.White.copy(alpha = .85f),
+                        style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    YellowButton(tr("دوباره بازی کن", "Play again")) { restart() }
+                }
+            }
+        }
+    }
+}
+
+private val HudStyle = TextStyle(fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+    shadow = Shadow(Color(0x55003A66), Offset(0f, 3f), 8f))
+
+@Composable private fun Overlay(content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color(0x7503284A)).padding(28.dp), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalLayoutDirection provides if(LocalFa.current) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+        }
+    }
+}
+
+@Composable private fun StartCard(best: Int) {
+    Box(Modifier.fillMaxSize()) {
+        // Quiet hints on both halves: this is the whole control scheme.
+        Row(Modifier.fillMaxSize()) {
+            SideHint("‹", Modifier.weight(1f))
+            Box(Modifier.fillMaxHeight().width(1.dp).background(Color.White.copy(alpha = .25f)))
+            SideHint("›", Modifier.weight(1f))
+        }
+        Overlay {
+            Text(tr("قایق‌ران", "Boat run"), color = Color.White, style = HudStyle.copy(fontSize = 44.sp))
+            Text(tr("سمت چپ یا راست صفحه را لمس کن و نگه دار تا قایق به همان سمت برود. از قایق‌های تیره و بویه‌ها دوری کن و الماس جمع کن.",
+                "Touch and hold the left or right side to steer that way. Avoid the dark boats and the buoys, collect gems."),
+                color = Color.White.copy(alpha = .92f), style = HudStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp))
+            Text(tr("از زیر پل بین دو بویه رد شو: ۲ امتیاز اضافه", "Pass under the bridge between the buoys: +2"),
+                color = Color(0xFFFFDF35), style = HudStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
+            if(best > 0) Text(tr("بهترین امتیاز: $best", "Best: $best"), color = Color.White, style = HudStyle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
+            Spacer(Modifier.height(6.dp))
+            Text(tr("برای شروع لمس کن", "Tap to start"), color = Color.White, style = HudStyle.copy(fontSize = 20.sp))
+        }
+    }
+}
+
+@Composable private fun SideHint(arrow: String, modifier: Modifier) {
+    Box(modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+        Text(arrow, Modifier.padding(bottom = 36.dp), color = Color.White.copy(alpha = .55f), style = HudStyle.copy(fontSize = 54.sp))
+    }
+}
+
+@Composable private fun YellowButton(text: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(10.dp), color = Color.Transparent,
+        border = BorderStroke(2.dp, Color(0xFF7A4E05)), shadowElevation = 6.dp) {
+        Box(Modifier.background(Brush.verticalGradient(listOf(Color(0xFFFFDF35), Color(0xFFFFB914))))
+            .heightIn(min = 52.dp).padding(horizontal = 26.dp), contentAlignment = Alignment.Center) {
+            Text(text, color = Color(0xFF302308), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Black))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Drawing. Everything is in world units: 397 wide, scaled to the canvas width.
+
+private object BoatArt {
+    private fun p(d: String): Path = PathParser().parsePathString(d).toPath()
+
+    val playerHull = p("M0 -17 Q8 -14 10 -5 L11 7 Q10 14 4 16 H-4 Q-10 14 -11 7 L-10 -5 Q-8 -14 0 -17Z")
+    val playerDeck = p("M0 -13 Q5 -12 7 -7 L6 -2 H-6 L-7 -7Q-5 -12 0 -13Z")
+    val playerCabin = p("M-6 -8 Q0 -11 6 -8 L5 -2 H-5Z")
+    val playerGlass = p("M-4 -7 H2")
+    val playerSeat = p("M-8 1 H8 L7 9 Q0 12 -7 9Z")
+    val playerSides = p("M-11 4 H-8 V11 H-11Z M8 4 H11 V11 H8Z")
+    val playerStern = p("M-5 13 H5")
+
+    val enemyHull = p("M6 25 L15 21 L24 20 L30 15 L45 17 L51 23 L56 27 L55 40 Q51 46 40 48 L16 46 L7 43 L4 37 L4 29Z")
+    val enemySail = p("M23 21 L26 8 L32 3 L35 21Z")
+    val enemyCabin = p("M34 18 L44 17 L49 23 L49 31 L34 30Z")
+    val enemyHold = p("M13 29 L30 29 L30 40 L12 39Z")
+    val enemyWindow = p("M36 23 H44 V28 H36Z")
+    val enemyGlint = p("M38 24 H42")
+    val enemyStripe = p("M11 40 H26")
+    val enemyStripe2 = p("M11 43 H19")
+    val enemyMast = p("M31 18 L33 7")
+
+    val buoyBody = Path().apply { addRoundRect(RoundRect(0f, 0f, 25f, 41f, CornerRadius(12.5f))) }
+    val buoyStripes = p("M0 12 Q12.5 18 25 12 V19 Q12.5 25 0 19Z M0 26 Q12.5 32 25 26 V33 Q12.5 39 0 33Z")
+    val buoyShine = p("M6 5 Q11 1 16 5")
+}
+
+private val Ink = Color(0xFF14212B)
+private val WaterTop = Color(0xFF079FDA)
+private val WaterMid = Color(0xFF0AAFE4)
+private val WaterBottom = Color(0xFF079FD8)
+private val RippleLight = Color(0xFF92E8FA)
+private val RippleDark = Color(0xFF067FBE)
+private val Foam = Color(0xFFEFFFFF)
+private val FoamBlue = Color(0xFFD8FBFF)
+
+private fun DrawScope.fillStroke(path: Path, fill: Color?, stroke: Color?, width: Float, alpha: Float = 1f) {
+    if(fill != null) drawPath(path, fill, alpha = alpha)
+    if(stroke != null) drawPath(path, stroke, alpha = alpha, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+private val scratch = Path()
+
+private fun DrawScope.drawBoatWorld(game: BoatGame) {
+    val k = size.width / BoatWorldWidth
+    val h = size.height / k
+    scale(k, k, pivot = Offset.Zero) {
+        drawWater(game, h)
+        game.gates.forEach { drawGateShadow(game, it) }
+        drawFoam(game)
+        game.enemies.forEach { e ->
+            withTransform({ translate(e.x, e.y) }) {
+                drawOval(Color(0xFF056B9D), Offset(-23f * e.size / 58f, e.size * .25f), Size(46f * e.size / 58f, 9f * e.size / 58f), alpha = .28f)
+            }
+        }
+        game.gates.forEach { drawGate(game, it) }
+        game.enemies.forEach { e ->
+            val s = e.size / 58f
+            withTransform({
+                translate(e.x - e.size / 2f, e.y - e.size / 2f + game.bob(e.phase, 1.3f))
+                scale(s, s, pivot = Offset.Zero)
+                if(e.facing < 0) scale(-1f, 1f, pivot = Offset(30f, 29f))
+                rotate(game.roll(e.phase) * .8f, pivot = Offset(30f, 32f))
+            }) { drawEnemyBoat() }
+        }
+        game.gems.forEach { g ->
+            val t = if(g.taken) ((game.clock - g.takenAt) / .45f).coerceIn(0f, 1f) else 0f
+            val hover = sin(game.clock * 3.5f + g.x) * 2f
+            withTransform({
+                translate(g.x, g.y + hover - t * 26f)
+                rotate(sin(game.clock * 3.5f + g.x) * 3f, pivot = Offset.Zero)
+            }) {
+                if(!g.taken) drawCircle(Color.White, 24f, Offset.Zero, alpha = .10f + .06f * sin(game.clock * 5f))
+                drawDiamond(Offset.Zero, 37f * (1f + t * .5f), 1f - t)
+            }
+        }
+        drawPlayer(game)
+    }
+}
+
+private fun DrawScope.drawWater(game: BoatGame, h: Float) {
+    drawRect(Brush.linearGradient(listOf(WaterTop, WaterMid, WaterBottom), Offset(0f, 0f), Offset(BoatWorldWidth * .18f, h)),
+        size = Size(BoatWorldWidth, h))
+    drawRect(Brush.radialGradient(listOf(Color(0x1F65DCF2), Color(0x091BC3E8), Color(0x14006FBA)), Offset(BoatWorldWidth / 2, h * .46f), h * .72f),
+        size = Size(BoatWorldWidth, h))
+    // Long swells: broad soft bands that roll down a little slower than the surface, so the water has depth.
+    val gap = 150f
+    val drift = game.travelled * .55f
+    var i = -1
+    while(i * gap < h + gap) {
+        val base = i * gap + (drift % gap)
+        scratch.reset()
+        scratch.moveTo(-10f, base)
+        var x = -10f
+        while(x <= BoatWorldWidth + 10f) {
+            scratch.lineTo(x, base + sin(x / 62f + game.clock * .9f + i * 1.7f) * 7f + sin(x / 23f - game.clock * 1.3f) * 2f)
+            x += 12f
+        }
+        scratch.lineTo(BoatWorldWidth + 10f, base + 46f)
+        x = BoatWorldWidth + 10f
+        while(x >= -10f) {
+            scratch.lineTo(x, base + 46f + sin(x / 70f + game.clock * .8f + i) * 6f)
+            x -= 14f
+        }
+        scratch.close()
+        drawPath(scratch, if(i % 2 == 0) Color.White else Color(0xFF0679B8), alpha = if(i % 2 == 0) .045f else .05f)
+        i++
+    }
+    // Ripples: short wave strokes riding the surface; each breathes in height and brightness on its own beat.
+    for(r in game.ripples) {
+        val beat = sin(game.clock * 1.6f + r.phase)
+        val amp = 1.6f + 1.4f * (.5f + .5f * beat)
+        val len = r.length * (1f + .08f * beat)
+        val x0 = r.x - len / 2
+        scratch.reset()
+        scratch.moveTo(x0, r.y)
+        scratch.quadraticTo(x0 + len * .25f, r.y - amp, x0 + len * .5f, r.y)
+        scratch.quadraticTo(x0 + len * .75f, r.y + amp, x0 + len, r.y)
+        val alpha = if(r.light) .20f + .16f * (.5f + .5f * beat) else .14f + .08f * (.5f - .5f * beat)
+        drawPath(scratch, if(r.light) RippleLight else RippleDark, alpha = alpha,
+            style = Stroke(if(r.light) .9f else .8f, cap = StrokeCap.Round))
+    }
+}
+
+private fun DrawScope.drawFoam(game: BoatGame) {
+    for(p in game.foam) {
+        val life = 1f - p.age / p.life
+        drawCircle(if(p.bright) Foam else FoamBlue, p.radius * (1f + p.age * .9f), Offset(p.x, p.y), alpha = (life * .85f).coerceIn(0f, 1f))
+    }
+}
+
+private fun DrawScope.drawGateShadow(game: BoatGame, gate: BoatGate) {
+    val y = gate.y
+    for((bx, n) in listOf(BoatGate.LEFT_BUOY to 0f, BoatGate.RIGHT_BUOY to 1.3f)) {
+        val pulse = .5f + .5f * sin(game.clock * 2.2f + n)
+        drawOval(Color(0xFF087BB5), Offset(bx - 14f, y + 40f), Size(28f, 14f), alpha = .28f)
+        drawOval(Color(0xFFA0EAFF), Offset(bx - 17f - pulse * 4f, y + 39f - pulse * 1.5f), Size(34f + pulse * 8f, 16f + pulse * 3f),
+            alpha = .34f * (1f - pulse * .6f), style = Stroke(1.3f))
+    }
+}
+
+private fun DrawScope.drawGate(game: BoatGame, gate: BoatGate) {
+    val y = gate.y
+    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF669D8B), Color(0xFF2D666B)), y + 16f, y + 31f), Offset(154f, y + 16f), Size(89f, 15f), CornerRadius(4f))
+    drawRoundRect(Color(0xFF18243A), Offset(154f, y + 16f), Size(89f, 15f), CornerRadius(4f), style = Stroke(2.4f))
+    drawRoundRect(Color(0xFF7BC7A9), Offset(160f, y + 19f), Size(77f, 5f), CornerRadius(2f), alpha = .86f)
+    drawLine(Color(0xFF17394B), Offset(159f, y + 27f), Offset(239f, y + 27f), 2f, alpha = .72f)
+    for(px in listOf(155f, 237f)) {
+        drawRoundRect(Color(0xFF20334A), Offset(px, y + 15f), Size(7f, 18f), CornerRadius(2f))
+        drawRoundRect(Color(0xFF111D32), Offset(px, y + 15f), Size(7f, 18f), CornerRadius(2f), style = Stroke(1.5f))
+    }
+    if(gate.threaded) {
+        val t = ((y - game.playerY) / 60f).coerceIn(0f, 1f)
+        drawRoundRect(Color(0xFFFFDF35), Offset(152f, y + 14f), Size(93f, 19f), CornerRadius(5f), alpha = .8f * (1f - t), style = Stroke(3f))
+    }
+    for((bx, n) in listOf(135f to 0f, 239f to 1.3f)) {
+        withTransform({ translate(bx, y + game.bob(n, 1.6f)); rotate(game.roll(n) * 1.5f, pivot = Offset(12.5f, 36f)) }) {
+            drawPath(BoatArt.buoyBody, Color(0xFFF8FBFF))
+            clipPath(BoatArt.buoyBody) { drawPath(BoatArt.buoyStripes, Color(0xFFF47A39)) }
+            drawRoundRect(Color(0xFF18223D), Offset(.8f, .8f), Size(23.4f, 39.4f), CornerRadius(11.7f), style = Stroke(2.1f))
+            drawPath(BoatArt.buoyShine, Color.White, alpha = .85f, style = Stroke(2f, cap = StrokeCap.Round))
+        }
+    }
+}
+
+private fun DrawScope.drawEnemyBoat() {
+    fillStroke(BoatArt.enemyHull, Color(0xFF293A42), Ink, 2.5f)
+    fillStroke(BoatArt.enemySail, Color(0xFF40545D), Ink, 2.2f)
+    fillStroke(BoatArt.enemyCabin, Color(0xFF33464E), Ink, 1.7f)
+    fillStroke(BoatArt.enemyHold, Color(0xFF202F37), null, 0f)
+    fillStroke(BoatArt.enemyWindow, Color(0xFFB28834), Color(0xFF18232B), 1f)
+    fillStroke(BoatArt.enemyGlint, null, Color(0xFFF4CF58), 1f)
+    fillStroke(BoatArt.enemyStripe, null, Color(0xFFE68B38), 2f)
+    fillStroke(BoatArt.enemyStripe2, null, Color(0xFFE5DDD0), 1.3f, .85f)
+    fillStroke(BoatArt.enemyMast, null, Color(0xFF71858A), 1.3f, .7f)
+}
+
+private fun DrawScope.drawPlayer(game: BoatGame) {
+    val px = game.playerX
+    val py = game.playerY
+    val v = game.speed()
+    val crashed = game.phase == BoatPhase.OVER
+    // The V of the wake: two arms from the stern that open wider and longer with speed and trail the turn.
+    if(!crashed) {
+        val len = 34f + v * .2f
+        val lag = -game.playerVx * .09f
+        for(side in listOf(-1f, 1f)) {
+            scratch.reset()
+            scratch.moveTo(px + side * 6f, py + 12f)
+            scratch.quadraticTo(px + side * 10f + lag * .5f, py + 12f + len * .5f, px + side * (12f + len * .32f) + lag, py + 12f + len)
+            drawPath(scratch, Foam, alpha = .5f, style = Stroke(2.3f, cap = StrokeCap.Round))
+        }
+        // Churned water right behind the stern.
+        drawOval(Foam, Offset(px - 7f + lag * .2f, py + 12f), Size(14f, 10f + v * .03f), alpha = .55f)
+        // Bow spray, flickering a little.
+        val flick = .5f + .5f * sin(game.clock * 13f)
+        scratch.reset()
+        scratch.moveTo(px - 9f, py - 9f)
+        scratch.quadraticTo(px, py - 24f - v * .015f - flick * 1.5f, px + 9f, py - 9f)
+        drawPath(scratch, Foam, alpha = .45f + .25f * flick, style = Stroke(2.2f, cap = StrokeCap.Round))
+    }
+    drawOval(Color(0xFF0674AE), Offset(px - 14f, py), Size(28f, 18f), alpha = .29f)
+    val sink = if(crashed) ((game.clock - game.crashAt) * 2.5f).coerceIn(0f, 1f) else 0f
+    withTransform({
+        translate(px, py + game.bob(0f, 1.6f))
+        rotate(game.tilt + game.roll(.6f) * .6f + sink * 18f, pivot = Offset(0f, 2f))
+        scale(1f - sink * .08f, 1f - sink * .08f, pivot = Offset.Zero)
+    }) {
+        val a = 1f - sink * .25f
+        fillStroke(BoatArt.playerHull, Color(0xFFFFBD08), Color(0xFF182431), 2.5f, a)
+        drawPath(BoatArt.playerDeck, Color(0xFFE99016), alpha = .78f * a)
+        fillStroke(BoatArt.playerCabin, Color(0xFF354047), Color(0xFF17222B), 1.5f, a)
+        drawPath(BoatArt.playerGlass, Color(0xFFB2E6D5), alpha = .85f * a, style = Stroke(1.2f, cap = StrokeCap.Round))
+        fillStroke(BoatArt.playerSeat, Color(0xFFFFCF24), Color(0xFFE49000), 1f, a)
+        fillStroke(BoatArt.playerSides, Color(0xFF28343C), Color(0xFF141D25), 1f, a)
+        drawPath(BoatArt.playerStern, Color(0xFFD77B08), alpha = a, style = Stroke(1.4f, cap = StrokeCap.Round))
+    }
+}
+
+private fun DrawScope.drawDiamond(center: Offset, size: Float, alpha: Float) {
+    if(alpha <= 0f) return
+    val half = size / 2
+    val inner = half * .58f
+    fun diamond(r: Float) = Path().apply {
+        moveTo(center.x, center.y - r); lineTo(center.x + r, center.y); lineTo(center.x, center.y + r); lineTo(center.x - r, center.y); close()
+    }
+    fillStroke(diamond(half), Color(0xFFFFBD08), Color(0xFF60420A), maxOf(1.5f, size * .075f), alpha)
+    fillStroke(diamond(inner), Color(0xFFFFDF26), Color(0xFFE38908), maxOf(1f, size * .045f), alpha)
+    val glint = Path().apply {
+        moveTo(center.x - inner * .45f, center.y); lineTo(center.x, center.y - inner * .45f); lineTo(center.x + inner * .45f, center.y)
+    }
+    drawPath(glint, Color(0xFFFFF39B), alpha = .9f * alpha, style = Stroke(maxOf(1f, size * .055f), cap = StrokeCap.Round))
+}
