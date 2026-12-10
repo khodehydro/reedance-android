@@ -72,7 +72,10 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     }
     val bookmarks = combine(dao.bookmarks(), languageSongIds) { rows, ids -> rows.filter { it.songId in ids } }
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    val reviews = combine(dao.reviews(), languageSongIds) { rows, ids -> rows.filter { it.songId in ids } }
+    // Song cards of the current language, plus the 504 Essential Words cards while English is selected.
+    val reviews = combine(dao.reviews(), languageSongIds, settings) { rows, ids, prefs ->
+        rows.filter { it.songId in ids || prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId) }
+    }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val resultCount = combine(dao.results(), languageSongIds) { rows, ids -> rows.count { it.songId in ids } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
@@ -400,7 +403,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         val ids = catalog.value.filter { it.s("language") == settings.value.targetLanguage }.map { it.s("id") }.toSet()
         return dao.dueReviews(System.currentTimeMillis()).filter { it.songId in ids && it.songId == lesson.value?.s("songId") }
     }
-    suspend fun lessonForReview(songId: String): JsonObject? = content.installedLesson(songId)
+    suspend fun lessonForReview(songId: String): JsonObject? =
+        if(isEssentialSongId(songId)) essentialWords().lesson(songId)?.source else content.installedLesson(songId)
 
     fun gameWordProgress(targetLanguage: String): Flow<List<GameWordProgress>> = dao.gameWords(targetLanguage)
 
@@ -487,15 +491,33 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         return words.distinctWords()
     }
 
-    @Volatile private var essentialBook: EssentialWordsBook? = null
-    private val essentialLock = Mutex()
-
     /** The bundled 504 Essential Words lessons, parsed once. */
-    internal suspend fun essentialWords(): EssentialWordsBook = essentialBook ?: essentialLock.withLock {
-        essentialBook ?: withContext(Dispatchers.IO) {
-            val text = getApplication<Application>().assets.open(EssentialWordsAsset).bufferedReader(Charsets.UTF_8).use { it.readText() }
-            parseEssentialWords(text)
-        }.also { essentialBook = it }
+    internal suspend fun essentialWords(): EssentialWordsBook = EssentialWordsStore.book(getApplication<Application>())
+
+    /** Keys (songId|lexemeId) of the 504 words in the Leitner box. */
+    val essentialLeitner: StateFlow<Set<String>> = dao.reviews()
+        .map { rows -> rows.filter { isEssentialSongId(it.songId) }.map { essentialWordKey(it.songId, it.lexemeId) }.toSet() }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Adds every given word of a 504 lesson that is not in the Leitner box yet (progress of the others is kept). */
+    fun addEssentialLessonToLeitner(songId: String, lexemeIds: List<String>) {
+        if(!isEssentialSongId(songId)) return
+        learningMutation {
+            var added = false
+            for(id in lexemeIds.filter(String::isNotBlank)) {
+                if(dao.review(id, songId) == null) { dao.saveReview(ReviewCard(id, songId = songId)); added = true }
+            }
+            added
+        }
+    }
+
+    /** Adds a 504 word to the Leitner box (stage 1, due now) or takes it out again. */
+    fun toggleEssentialLeitner(songId: String, lexemeId: String) {
+        if(!isEssentialSongId(songId) || lexemeId.isBlank()) return
+        learningMutation {
+            if(dao.review(lexemeId, songId) != null) { dao.deleteReview(lexemeId, songId); false }
+            else { dao.saveReview(ReviewCard(lexemeId, songId = songId)); true }
+        }
     }
 
     internal suspend fun gymRound(targetLanguage: String): List<GymQuestion> {

@@ -38,6 +38,7 @@ data class QuestionHistory(val songId: String, val questionId: String, val lastA
     @Query("SELECT * FROM ReviewCard ORDER BY dueAt") fun reviews(): Flow<List<ReviewCard>>
     @Upsert suspend fun saveReview(value: ReviewCard)
     @Query("SELECT * FROM ReviewCard WHERE lexemeId = :id AND songId = :song") suspend fun review(id: String, song: String): ReviewCard?
+    @Query("DELETE FROM ReviewCard WHERE lexemeId = :id AND songId = :song") suspend fun deleteReview(id: String, song: String)
     @Query("SELECT * FROM StarterProgress") fun starter(): Flow<List<StarterProgress>>
     @Query("SELECT EXISTS(SELECT 1 FROM StarterProgress WHERE targetLanguage = :lang AND stepId = :step)") suspend fun hasStep(lang: String, step: Int): Boolean
     @Upsert suspend fun saveStep(value: StarterProgress)

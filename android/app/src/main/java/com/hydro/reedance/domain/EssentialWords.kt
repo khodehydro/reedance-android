@@ -7,6 +7,11 @@ import com.hydro.reedance.data.*
 /** Bundled asset with the 42 "504 Essential Words" lessons (English only); see scripts/import_504_words.py. */
 internal const val EssentialWordsAsset = "vocab504.json"
 internal const val EssentialWordsLanguage = "en"
+/** Lesson ids ("songId" of each lesson) — Leitner cards of 504 words carry them like song cards do. */
+internal const val EssentialSongPrefix = "504-words-lesson-"
+internal fun isEssentialSongId(songId: String): Boolean = songId.startsWith(EssentialSongPrefix)
+/** "songId|lexemeId" — a word's key in the Leitner box and in SpellPad. */
+internal fun essentialWordKey(songId: String, lexemeId: String) = "$songId|$lexemeId"
 
 /**
  * One lesson of 504 Essential Words. [source] is shaped like a song lesson (`songId`, `lyrics`, `vocabulary`,

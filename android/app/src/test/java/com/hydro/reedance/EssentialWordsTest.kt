@@ -77,6 +77,18 @@ class EssentialWordsTest {
         assertEquals("Never", tokenWord("“Never"))
     }
 
+    @Test fun leitnerCardsOf504WordsResolveFromTheBundledLessons() {
+        book.lessons.forEach { lesson ->
+            assertTrue(isEssentialSongId(lesson.songId))
+            // The Leitner screen finds a card's word in the lesson's teaching vocabulary, like for songs.
+            lesson.words.forEach { word ->
+                assertTrue(lesson.source.teachingVocabulary().any { it.s("lexemeId") == word.s("lexemeId") })
+            }
+        }
+        assertTrue(!isEssentialSongId("selena-gomez-calm-down"))
+        assertEquals("504-words-lesson-01|en:abandon", essentialWordKey("504-words-lesson-01", "en:abandon"))
+    }
+
     @Test fun bestScoreIsKept() {
         val scores = decodeEssentialScores("a=3/15;b=15/15;bad;c=1/0")
         assertEquals(mapOf("a" to (3 to 15), "b" to (15 to 15)), scores)

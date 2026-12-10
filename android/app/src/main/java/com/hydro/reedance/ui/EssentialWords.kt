@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -257,10 +258,16 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 @Composable private fun EssentialWordList(model: AppModel, lesson: EssentialLesson) {
     var opened by remember { mutableStateOf<JsonObject?>(null) }
     val speaking by model.speaking.collectAsStateWithLifecycle()
+    val leitner by model.essentialLeitner.collectAsStateWithLifecycle()
     val fa = LearningLanguage.persian
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "hint") { MeaningHint() }
+        item(key = "hint") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MeaningHint()
+                LessonLeitnerAction(model, lesson, leitner)
+            }
+        }
         items(lesson.words, key = { it.s("lexemeId").ifBlank { it.s("lemma") } }) { word ->
             val colors = MaterialTheme.colorScheme
             Surface(Modifier.fillMaxWidth().clip(GroupedCardShape).clickable(role = Role.Button) { opened = word },
@@ -273,6 +280,10 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(Modifier.weight(1f)) { Foreign(word.s("lemma"), large = true) }
                                 word.tr("part", fa).takeIf { it.isNotBlank() }?.let { PartOfSpeechBadge(it) }
+                                // Mark the word for the Leitner box (review with spaced repetition).
+                                LeitnerMark(essentialWordKey(lesson.songId, word.s("lexemeId")) in leitner) {
+                                    model.toggleEssentialLeitner(lesson.songId, word.s("lexemeId"))
+                                }
                             }
                         }
                         // Pronunciation (audio + written) right under the word, then the meaning (blurred until tapped).
@@ -351,6 +362,10 @@ private fun speakWord(model: AppModel, lesson: EssentialLesson, word: JsonObject
 
 @Composable private fun EssentialWordSheet(model: AppModel, lesson: EssentialLesson, word: JsonObject, dismiss: () -> Unit) {
     val speaking by model.speaking.collectAsStateWithLifecycle()
+    val leitner by model.essentialLeitner.collectAsStateWithLifecycle()
+    val id = word.s("lexemeId")
+    val core = id in lesson.coreIds
+    val saved = essentialWordKey(lesson.songId, id) in leitner
     val playing = speaking == speakKey(word)
     val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
@@ -368,6 +383,13 @@ private fun speakWord(model: AppModel, lesson: EssentialLesson, word: JsonObject
                     AppIcon(if(playing) UiIcons.VolumeFilled else UiIcons.Volume, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr("شنیدن تلفظ", "Hear it"))
+                }
+                // The lesson's 504 words can be marked for the Leitner box from their card too.
+                if(core) PressOutlinedButton({ model.toggleEssentialLeitner(lesson.songId, id) },
+                    Modifier.semantics { selected = saved }) {
+                    AnimatedBookmarkIcon(saved, null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if(saved) tr("در لایتنر است (برداشتن)", "In Leitner (remove)") else tr("افزودن به لایتنر", "Add to Leitner"))
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -467,4 +489,44 @@ private val TokenShape = RoundedCornerShape(6.dp)
         }
     }
     opened?.let { word -> EssentialWordSheet(model, lesson, word) { opened = null } }
+}
+
+/** The Leitner mark on a word card: the same round bookmark button as song learning cards. */
+@Composable private fun LeitnerMark(saved: Boolean, toggle: () -> Unit) = ItemBookmarkButton(saved, toggle)
+
+/** "Add all 12 words to Leitner" (or how many are already in the box). */
+@Composable private fun LessonLeitnerAction(model: AppModel, lesson: EssentialLesson, leitner: Set<String>) {
+    val ids = lesson.words.map { it.s("lexemeId") }.filter(String::isNotBlank)
+    val inBox = ids.count { essentialWordKey(lesson.songId, it) in leitner }
+    val fa = LocalFa.current
+    if(inBox < ids.size) PressTextButton({ model.addEssentialLessonToLeitner(lesson.songId, ids) }) {
+        AppIcon(UiIcons.Bookmark, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(if(inBox == 0) tr("افزودن هر ${digits("${ids.size}", true)} واژه به لایتنر", "Add all ${ids.size} words to Leitner")
+            else tr("افزودن بقیهٔ واژه‌ها به لایتنر (${digits("$inBox", fa)} از ${digits("${ids.size}", fa)} در جعبه)",
+                "Add the rest to Leitner ($inBox of ${ids.size} in the box)"))
+    } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+        AppIcon(UiIcons.BookmarkFilled, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(6.dp))
+        Text(tr("همهٔ واژه‌های این درس در لایتنر هستند.", "All of this lesson’s words are in Leitner."),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** Pronunciation on a 504 card in the Leitner deck: white on the blue card, filled while it plays. */
+@Composable internal fun EssentialReviewAudio(model: AppModel, lesson: JsonObject, word: JsonObject) {
+    val speaking by model.speaking.collectAsStateWithLifecycle()
+    val key = speakKey(word)
+    val playing = speaking == key
+    val reduced = LocalReducedMotion.current
+    val container by animateColorAsState(if(playing) Color.White else Color.White.copy(alpha = .18f),
+        if(reduced) snap() else tween(180), label = "review-speak-container")
+    val ink by animateColorAsState(if(playing) ReviewBlue else Color.White, if(reduced) snap() else tween(180), label = "review-speak-ink")
+    Surface(Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) {
+        model.speak(word.s("lemma"), lesson.s("locale", "en-US"), key)
+    }, shape = CircleShape, color = container, contentColor = ink) {
+        Box(contentAlignment = Alignment.Center) {
+            AppIcon(if(playing) UiIcons.VolumeFilled else UiIcons.Volume, tr("تلفظ", "Pronounce"), Modifier.size(18.dp))
+        }
+    }
 }

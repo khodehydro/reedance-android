@@ -23,7 +23,7 @@ internal const val ReeTalkName = "ReeTalk"
 internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, "game", "library", StoriesRoute, DialoguesRoute)
 
 @Composable internal fun studySectionTitle(route: String): String = when(route) {
-    "review" -> tr("مرور", "Review")
+    "review" -> tr("لایتنر", "Leitner") // spaced repetition with Leitner boxes
     "gym" -> tr("باشگاه", "Gym")
     SpellingRoute -> tr("املانویس", "SpellPad")
     EssentialWordsRoute -> tr("۵۰۴ واژه", "504 Words")

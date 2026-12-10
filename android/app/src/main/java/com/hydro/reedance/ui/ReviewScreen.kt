@@ -61,6 +61,7 @@ import com.hydro.reedance.domain.LessonAccess
 import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.ReviewGrade
 import com.hydro.reedance.domain.foreignOnlyLexemes
+import com.hydro.reedance.domain.isEssentialSongId
 import com.hydro.reedance.domain.teachingVocabulary
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -106,7 +107,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
         }
     }
     val due = remember(teachableReviews, now) { teachableReviews.filter { it.dueAt <= now } }
-    val candidates = remember(due, installed) { due.filter { it.songId in installed } }
+    // 504 Essential Words cards are bundled, so they never need an install.
+    val candidates = remember(due, installed) { due.filter { it.songId in installed || isEssentialSongId(it.songId) } }
     // Keep the answered card on screen until the next one is loaded, so the deck animates
     // between them instead of collapsing to the empty state and rebuilding the page.
     var loadedFor by remember { mutableStateOf<List<ReviewCard>?>(null) }
@@ -150,7 +152,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
         if(card != null && word != null) {
             ReviewDeck("${card.songId}:${card.lexemeId}") {
                 ReviewFlashcard(word, card.stage, reveal, { reveal = !reveal }) {
-                    if(reviewLesson != null) {
+                    if(reviewLesson != null && isEssentialSongId(card.songId)) EssentialReviewAudio(model, reviewLesson, word)
+                    else if(reviewLesson != null) {
                         SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, compact = true)
                     }
                 }
@@ -182,8 +185,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(when {
-            reviews.isEmpty() -> tr("در تب لغت‌های آهنگ، واژه‌ای را نشان کن تا به جعبه‌ات بیاید.", "Save a word in the song lesson to start your collection.")
-            due.any { it.songId !in installed } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.")
+            reviews.isEmpty() -> tr("در تب لغت‌های آهنگ یا در بخش «۵۰۴ واژه»، واژه‌ای را نشان کن تا به جعبه‌ات بیاید.", "Save a word in a song lesson or in 504 Words to start your collection.")
+            due.any { it.songId !in installed && !isEssentialSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ را دوباره نصب کن. پیشرفتت حفظ شده است.", "Reinstall the song to view these cards. Your progress is preserved.")
             else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due.")
         }, celebrate = reviews.isNotEmpty() && due.isEmpty())
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1055,7 +1055,22 @@ class AssetTests(unittest.TestCase):
         self.assertIn('EssentialWordsRoute -> EssentialWordsScreen(model)', (java / 'ui/App.kt').read_text())
         model = (java / 'data/AppModel.kt').read_text()
         self.assertIn('if(targetLanguage == EssentialWordsLanguage) words += essentialWords().spellingWords()', model)
-        self.assertIn('assets.open(EssentialWordsAsset)', model)
+        self.assertIn('assets.open(EssentialWordsAsset)', (java / 'data/EssentialWordsStore.kt').read_text())
+        # «لایتنر» (was «مرور»): 504 words can be marked for the Leitner box (one word, or all 12 of a lesson) and are
+        # reviewed there and on the widget from the bundled lessons, without an installed pack.
+        self.assertIn('"review" -> tr("لایتنر", "Leitner")', hub)
+        for token in ['fun toggleEssentialLeitner(songId: String, lexemeId: String)', 'fun addEssentialLessonToLeitner(',
+                      'prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId)',
+                      'if(isEssentialSongId(songId)) essentialWords().lesson(songId)?.source else content.installedLesson(songId)']:
+            self.assertIn(token, model)
+        self.assertIn('suspend fun deleteReview(id: String, song: String)', (java / 'data/Database.kt').read_text())
+        review = (java / 'ui/ReviewScreen.kt').read_text()
+        self.assertIn('due.filter { it.songId in installed || isEssentialSongId(it.songId) }', review)
+        self.assertIn('EssentialReviewAudio(model, reviewLesson, word)', review)
+        self.assertIn('EssentialWordsStore.book(app).lesson(songId)?.source', (java / 'widget/ReviewWidget.kt').read_text())
+        for token in ['LeitnerMark(essentialWordKey(lesson.songId, word.s("lexemeId")) in leitner)', 'LessonLeitnerAction(model, lesson, leitner)',
+                      'tr("افزودن به لایتنر", "Add to Leitner")']:
+            self.assertIn(token, (java / 'ui/EssentialWords.kt').read_text())
         ui = (java / 'ui/EssentialWords.kt').read_text()
         for token in ['LessonPracticeSession(model, lesson.questions', 'WordSetSpelling(words, EssentialWordsLanguage)',
                       'WordLearningContent(word)', 'model.speak(', 'BackHandler(open != null)']:

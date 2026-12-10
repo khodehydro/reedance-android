@@ -25,6 +25,7 @@ import com.hydro.reedance.R
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.ReviewGrade
 import com.hydro.reedance.domain.TARGET_LANGUAGES
+import com.hydro.reedance.domain.isEssentialSongId
 import com.hydro.reedance.domain.teachingVocabulary
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
@@ -179,7 +180,8 @@ internal object ReviewWidgets {
         val cards = dao.reviews().first()
         val songs = buildMap {
             for(songId in cards.map { it.songId }.distinct()) {
-                val lesson = try { repository.installedLesson(songId) }
+                // 504 Essential Words cards come from the bundled lessons, not from an installed pack.
+                val lesson = try { if(isEssentialSongId(songId)) EssentialWordsStore.book(app).lesson(songId)?.source else repository.installedLesson(songId) }
                 catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null } ?: continue
                 put(songId, WidgetSong(lesson.s("targetLanguage"), lesson.teachingVocabulary().associate { word ->
                     word.s("lexemeId") to WidgetWord(word.s("lemma"),

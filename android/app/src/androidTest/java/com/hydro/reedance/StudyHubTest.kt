@@ -16,12 +16,12 @@ class StudyHubTest {
         val opened = mutableListOf<String>()
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false) {
-                ReedanceTheme(Settings()) { StudyHubScreen { opened.add(it) } }
+                ReedanceTheme(Settings()) { StudyHubScreen("en") { opened.add(it) } }
             }
         }
-        listOf("Review", "Gym", "Game", "Library").forEach { compose.onNodeWithText(it).performClick() }
+        listOf("Leitner", "Gym", "SpellPad", "504 Words", "Game", "Library").forEach { compose.onNodeWithText(it).performScrollTo().performClick() }
         compose.onNodeWithText("Stories").performScrollTo().performClick()
         compose.onNodeWithText("ReeTalk").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(listOf("review", "gym", "game", "library", "stories", "dialogues"), opened) }
+        compose.runOnIdle { assertEquals(listOf("review", "gym", "spelling", "words504", "game", "library", "stories", "dialogues"), opened) }
     }
 }
