@@ -412,6 +412,8 @@ import com.hydro.reedance.domain.VocabBook
             }
         }
       }
+      // Sign-in (ورود با شمارهٔ موبایل) slides up over every page when a download needs an account.
+      AccountSheetHost()
     }
     }
 }

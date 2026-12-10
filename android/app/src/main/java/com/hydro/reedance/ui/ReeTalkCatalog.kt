@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import com.hydro.reedance.account.AccountServices
 import com.hydro.reedance.install.Update
 import com.hydro.reedance.install.reeTalkUpdate
 import android.content.Context
@@ -319,6 +320,8 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
         val spec = scenario.pack ?: return
         if(premium && !PremiumEntitlement.active.value) { openPremium(); return }
         if(job != null) return
+        // Like songs, lessons are downloaded with an account: sign in first, then the download starts.
+        if(AccountServices.repository(context).session.value == null) { AccountServices.requireSignIn(context) { startGet() }; return }
         failed = false
         fraction = null
         phase = "download"

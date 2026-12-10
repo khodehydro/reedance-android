@@ -1,0 +1,486 @@
+package com.hydro.reedance.ui
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hydro.reedance.R
+import com.hydro.reedance.account.*
+import com.hydro.reedance.comments.JalaliText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * The sign-in page over the whole app (MainShell), opened by [AccountServices.requestSignIn]: it slides up like an
+ * iOS sheet and closes after signing in or on Cancel / back.
+ */
+@Composable internal fun AccountSheetHost() {
+    val prompt by AccountServices.prompt.collectAsStateWithLifecycle()
+    // Kept while sliding out, so the page doesn't go blank during the animation.
+    var shown by remember { mutableStateOf(AccountPrompt.GENERAL) }
+    LaunchedEffect(prompt) { prompt?.let { shown = it } }
+    val reduced = LocalReducedMotion.current
+    AnimatedVisibility(prompt != null,
+        enter = if(reduced) fadeIn(tween(0)) else slideInVertically(tween(320)) { it } + fadeIn(tween(200)),
+        exit = if(reduced) fadeOut(tween(0)) else slideOutVertically(tween(260)) { it } + fadeOut(tween(200))) {
+        AccountScreen(shown, onClose = AccountServices::finish)
+    }
+}
+
+private enum class AccountStep { PHONE, CODE, DONE }
+
+@Composable private fun AccountScreen(reason: AccountPrompt, onClose: (signedIn: Boolean) -> Unit) {
+    val context = LocalContext.current
+    val repository = remember(context) { AccountServices.repository(context) }
+    val scope = rememberCoroutineScope()
+    var digits by rememberSaveable { mutableStateOf("") }
+    var invite by rememberSaveable { mutableStateOf("") }
+    var inviteOpen by rememberSaveable { mutableStateOf(false) }
+    var code by rememberSaveable { mutableStateOf("") }
+    var challenge by remember { mutableStateOf<OtpChallenge?>(null) }
+    var step by remember { mutableStateOf(AccountStep.PHONE) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var welcome by remember { mutableStateOf<AccountSession?>(null) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val fa = LocalFa.current
+    val phone = normalizeIranMobile(digits)
+    val inviteCode = normalizeInviteCode(invite)
+    val genericFailure = tr("انجام نشد؛ اتصال اینترنت را بررسی کن و دوباره تلاش کن.", "That didn't work. Check your connection and try again.")
+
+    fun message(e: AccountException): String = when(e.error) {
+        AccountError.INVALID_PHONE -> if(fa) "این شمارهٔ موبایل ایرانی نیست." else "That isn't an Iranian mobile number."
+        AccountError.INVALID_INVITE -> if(fa) "کد دعوت درست نیست؛ فقط حرف انگلیسی و عدد، ۴ تا ۱۶ نویسه." else "The invite code isn't valid: 4–16 letters and digits."
+        AccountError.TOO_MANY_REQUESTS -> {
+            val seconds = (((e.retryAtMs ?: System.currentTimeMillis()) - System.currentTimeMillis()) / 1000).coerceAtLeast(1)
+            if(fa) "کمی صبر کن؛ ${JalaliText.digits(seconds.toInt(), true)} ثانیهٔ دیگر کد تازه بگیر." else "Please wait $seconds s before asking for a new code."
+        }
+        AccountError.WRONG_CODE -> e.attemptsLeft?.let { if(fa) "کد درست نیست؛ ${JalaliText.digits(it, true)} تلاش دیگر داری." else "Wrong code. $it tries left." }
+            ?: if(fa) "کد درست نیست." else "Wrong code."
+        AccountError.CODE_EXPIRED -> if(fa) "اعتبار کد تمام شده؛ کد تازه بگیر." else "The code has expired. Get a new one."
+        AccountError.TOO_MANY_ATTEMPTS -> if(fa) "تلاش‌ها تمام شد؛ کد تازه بگیر." else "Too many tries. Get a new code."
+        AccountError.NETWORK -> genericFailure
+    }
+
+    fun requestCode() {
+        val number = phone ?: return
+        if(inviteCode == null) { inviteOpen = true; error = message(AccountException(AccountError.INVALID_INVITE)); return }
+        val current = challenge
+        // Back from "Edit number" with the same number: the code already sent is still good.
+        if(current != null && current.phone == number && System.currentTimeMillis() < current.expiresAtMs) {
+            error = null; code = ""; step = AccountStep.CODE; return
+        }
+        if(loading) return
+        loading = true; error = null
+        scope.launch {
+            try {
+                challenge = repository.requestCode(number)
+                code = ""
+                step = AccountStep.CODE
+            } catch(cancelled: CancellationException) { throw cancelled }
+            catch(e: AccountException) { error = message(e) }
+            catch(ignored: Exception) { error = genericFailure }
+            finally { loading = false }
+        }
+    }
+
+    fun verify(entered: String) {
+        val current = challenge ?: return
+        if(loading || entered.length < current.codeLength) return
+        loading = true; error = null
+        scope.launch {
+            try {
+                welcome = repository.verify(current, entered, inviteCode?.takeIf { it.isNotEmpty() })
+                keyboard?.hide()
+                step = AccountStep.DONE
+                delay(1_100)
+                onClose(true)
+            } catch(cancelled: CancellationException) { throw cancelled }
+            catch(e: AccountException) {
+                error = message(e); code = ""
+                if(e.error == AccountError.CODE_EXPIRED || e.error == AccountError.TOO_MANY_ATTEMPTS) challenge = challenge?.copy(resendAtMs = 0L)
+            }
+            catch(ignored: Exception) { error = genericFailure }
+            finally { loading = false }
+        }
+    }
+
+    fun resend() {
+        val number = challenge?.phone ?: return
+        if(loading) return
+        loading = true; error = null
+        scope.launch {
+            try { challenge = repository.requestCode(number); code = "" }
+            catch(cancelled: CancellationException) { throw cancelled }
+            catch(e: AccountException) { error = message(e) }
+            catch(ignored: Exception) { error = genericFailure }
+            finally { loading = false }
+        }
+    }
+
+    fun back() {
+        when(step) {
+            AccountStep.CODE -> { step = AccountStep.PHONE; error = null; code = "" }
+            AccountStep.PHONE -> onClose(false)
+            AccountStep.DONE -> Unit
+        }
+    }
+    BackHandler { back() }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // iOS sheet bar: back on the code step, Cancel at the end.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if(step == AccountStep.CODE) PressIconButton({ back() }) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+                else Spacer(Modifier.size(48.dp))
+                Spacer(Modifier.weight(1f))
+                if(step != AccountStep.DONE) PressTextButton({ onClose(false) }) { Text(tr("انصراف", "Cancel"), fontWeight = FontWeight.Bold) }
+            }
+            val reduced = LocalReducedMotion.current
+            AnimatedContent(step, Modifier.weight(1f), label = "account-step", transitionSpec = {
+                if(reduced) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                else {
+                    // Forward slides in from the reading end (left in Persian), like an iOS push.
+                    val forward = targetState.ordinal > initialState.ordinal
+                    val sign = (if(forward) 1 else -1) * (if(fa) -1 else 1)
+                    (slideInHorizontally(tween(300)) { it * sign / 3 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(300)) { -it * sign / 3 } + fadeOut(tween(160)))
+                }
+            }) { current ->
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    when(current) {
+                        AccountStep.PHONE -> PhoneStep(reason, digits, { digits = phoneFieldDigits(it); error = null }, phone, invite,
+                            { invite = it.take(24); error = null }, inviteOpen, { inviteOpen = !inviteOpen }, inviteCode, error, loading,
+                            repository.isTest, onContinue = { requestCode() })
+                        AccountStep.CODE -> challenge?.let { sent ->
+                            CodeStep(sent, code, { entered ->
+                                code = asciiDigits(entered).filter { it.isDigit() }.take(sent.codeLength); error = null
+                                if(code.length == sent.codeLength) verify(code)
+                            }, error, loading, onEditNumber = { back() }, onResend = { resend() }, onFillTest = { test -> code = test; verify(test) })
+                        }
+                        AccountStep.DONE -> DoneStep(welcome)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun StepHeader(title: String, subtitle: String, icon: @Composable () -> Unit) {
+    Spacer(Modifier.height(12.dp))
+    icon()
+    Spacer(Modifier.height(20.dp))
+    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+    Spacer(Modifier.height(8.dp))
+    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    Spacer(Modifier.height(28.dp))
+}
+
+/** `912 345 6789` while typing; the field keeps only the 10 national digits. */
+private object PhoneGrouping : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        return TransformedText(AnnotatedString(groupPhoneDigits(raw)), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = when {
+                offset <= 3 -> offset
+                offset <= 6 -> offset + 1
+                else -> offset + 2
+            }.coerceAtMost(groupPhoneDigits(raw).length)
+            override fun transformedToOriginal(offset: Int): Int = when {
+                offset <= 3 -> offset
+                offset <= 7 -> offset - 1
+                else -> offset - 2
+            }.coerceIn(0, raw.length)
+        })
+    }
+}
+
+@Composable private fun PhoneStep(reason: AccountPrompt, digits: String, onDigits: (String) -> Unit, phone: String?, invite: String,
+    onInvite: (String) -> Unit, inviteOpen: Boolean, toggleInvite: () -> Unit, inviteCode: String?, error: String?, loading: Boolean,
+    test: Boolean, onContinue: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { delay(350); runCatching { focus.requestFocus() }; keyboard?.show() }
+    StepHeader(tr("ورود یا ساخت حساب", "Sign in or create an account"),
+        if(reason == AccountPrompt.DOWNLOAD) tr("برای دریافت آهنگ‌ها وارد حساب کاربری‌ات شو. اگر حساب نداری، با همین شماره ساخته می‌شود.",
+            "Sign in to get songs. No account yet? One is made with this number.")
+        else tr("شمارهٔ موبایل ایرانی‌ات را وارد کن تا کد تأیید برایت پیامک شود. اگر حساب نداری، همین‌جا ساخته می‌شود.",
+            "Enter your Iranian mobile number and we'll text you a code. No account yet? One is made right here.")) {
+        Image(painterResource(R.drawable.reedance_logo), null, Modifier.size(84.dp).clip(RoundedCornerShape(22.dp)))
+    }
+    val invalid = digits.length == 10 && phone == null || digits.isNotEmpty() && !digits.startsWith("9")
+    val label = tr("شمارهٔ موبایل", "Mobile number")
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow,
+        border = if(invalid) BorderStroke(1.5.dp, colors.error) else null) {
+        // Phone numbers read left to right in both languages.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("🇮🇷", fontSize = 22.sp)
+                Spacer(Modifier.width(8.dp))
+                Text("+98", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(12.dp))
+                VerticalDivider(Modifier.height(28.dp), color = colors.outlineVariant)
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if(digits.isEmpty()) Text("912 345 6789", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant.copy(alpha = .45f))
+                    BasicTextField(digits, onDigits, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
+                        singleLine = true, enabled = !loading,
+                        textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onSurface, textDirection = TextDirection.Ltr, letterSpacing = 1.sp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if(phone != null) onContinue() }),
+                        visualTransformation = PhoneGrouping, cursorBrush = SolidColor(colors.primary))
+                }
+                if(phone != null) AppIcon(UiIcons.CheckFilled, null, Modifier.size(20.dp), FreeGreen)
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(when {
+        invalid -> tr("این شمارهٔ موبایل ایرانی نیست؛ با ۹ شروع می‌شود و ۱۰ رقم است.", "That isn't an Iranian mobile number: 10 digits starting with 9.")
+        phone != null -> iranOperator(phone)?.let { (persian, english) -> tr("سیم‌کارت $persian", "$english SIM") } ?: tr("شمارهٔ معتبر", "Valid number")
+        else -> tr("مثلاً ${displayPhone("09123456789", true)}", "For example 0912 345 6789")
+    }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
+        color = when { invalid -> colors.error; phone != null -> FreeGreen; else -> colors.onSurfaceVariant })
+
+    Spacer(Modifier.height(18.dp))
+    // Optional invite code: folded until asked for.
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow) {
+        Column {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = toggleInvite).padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(shape = NestedTileShape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { AppIcon(UiIcons.Share, null, Modifier.size(16.dp)) }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(tr("کد دعوت دارم", "I have an invite code"), style = MaterialTheme.typography.bodyLarge)
+                    Text(tr("اختیاری", "Optional"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                }
+                Text(if(inviteOpen) "−" else "+", style = MaterialTheme.typography.titleLarge, color = colors.primary)
+            }
+            if(inviteOpen) {
+                HorizontalDivider(Modifier.padding(start = 60.dp, end = 16.dp), color = colors.outlineVariant.copy(alpha = .55f))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                        if(invite.isEmpty()) Text("REEDANCE24", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant.copy(alpha = .45f))
+                        BasicTextField(invite, onInvite, Modifier.fillMaxWidth().semantics { contentDescription = "Invite code" }, singleLine = true,
+                            enabled = !loading,
+                            textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface, textDirection = TextDirection.Ltr, letterSpacing = 2.sp),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii,
+                                imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                            keyboardActions = KeyboardActions(onDone = { if(phone != null) onContinue() }),
+                            cursorBrush = SolidColor(colors.primary))
+                    }
+                }
+            }
+        }
+    }
+    if(inviteOpen && inviteCode == null) Text(tr("فقط حرف انگلیسی و عدد، ۴ تا ۱۶ نویسه.", "Letters and digits only, 4–16 characters."),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = colors.error)
+    else if(inviteOpen) Text(tr("اگر دوستی دعوتت کرده، کدش را اینجا بنویس.", "If a friend invited you, enter their code."),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+
+    error?.let { Text(it, Modifier.fillMaxWidth().padding(top = 14.dp), style = MaterialTheme.typography.bodyMedium, color = colors.error, textAlign = TextAlign.Center) }
+    Spacer(Modifier.height(24.dp))
+    AccountButton(tr("دریافت کد تأیید", "Send code"), enabled = phone != null && inviteCode != null, loading = loading, onClick = onContinue)
+    if(test) {
+        Spacer(Modifier.height(16.dp))
+        TestNotice(tr("نسخهٔ آزمایشی: تا آماده شدن سرور پیامکی فرستاده نمی‌شود و کد تأیید در صفحهٔ بعد نشان داده می‌شود.",
+            "Test version: no SMS is sent until the server is ready; the code is shown on the next page."))
+    }
+    Spacer(Modifier.height(16.dp))
+    Text(tr("با ادامه، شرایط استفاده و سیاست حریم خصوصی ری‌دنس را می‌پذیری.", "By continuing you accept Reedance's terms and privacy policy."),
+        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+    Spacer(Modifier.height(24.dp))
+}
+
+@Composable private fun CodeStep(challenge: OtpChallenge, code: String, onCode: (String) -> Unit, error: String?, loading: Boolean,
+    onEditNumber: () -> Unit, onResend: () -> Unit, onFillTest: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val fa = LocalFa.current
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(challenge.id) { delay(350); runCatching { focus.requestFocus() }; keyboard?.show() }
+    val now by produceState(System.currentTimeMillis(), challenge.id) {
+        while(true) { value = System.currentTimeMillis(); delay(1_000) }
+    }
+    fun clock(ms: Long): String {
+        val seconds = (ms / 1000).coerceAtLeast(0)
+        return JalaliText.digits("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}", fa)
+    }
+    StepHeader(tr("کد تأیید را وارد کن", "Enter the code"),
+        tr("کد ${JalaliText.digits(challenge.codeLength, true)} رقمی به ${displayPhone(challenge.phone, true)} پیامک شد.",
+            "We texted a ${challenge.codeLength}-digit code to ${displayPhone(challenge.phone, false)}.")) {
+        Surface(Modifier.size(84.dp), shape = CircleShape, color = colors.primary.copy(alpha = .12f), contentColor = colors.primary) {
+            Box(contentAlignment = Alignment.Center) { AppIcon(UiIcons.CommentFilled, null, Modifier.size(36.dp)) }
+        }
+    }
+    Text(tr("ویرایش شماره", "Edit number"), Modifier.clip(InsetControlShape).clickable(role = Role.Button, onClick = onEditNumber)
+        .padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+    Spacer(Modifier.height(18.dp))
+    // One hidden field drives the boxes, so paste and SMS autofill fill all of them at once.
+    val label = tr("کد تأیید", "Verification code")
+    BasicTextField(code, onCode, Modifier.focusRequester(focus).semantics { contentDescription = label }, enabled = !loading, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+        decorationBox = { inner ->
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Box(contentAlignment = Alignment.Center) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(challenge.codeLength) { index ->
+                        val active = index == code.length && !loading
+                        val ink = when { error != null -> colors.error; active -> colors.primary; else -> colors.outlineVariant }
+                        Box(Modifier.size(width = 52.dp, height = 62.dp).background(colors.surfaceContainerLow, RoundedCornerShape(14.dp))
+                            .border(if(active || error != null) 2.dp else 1.dp, ink, RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center) {
+                            Text(code.getOrNull(index)?.let { JalaliText.digits(it.toString(), fa) } ?: "",
+                                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                // The real text field, invisible: it keeps focus, IME and paste.
+                Box(Modifier.size(1.dp).alpha(0f)) { inner() }
+            } }
+        })
+    Spacer(Modifier.height(14.dp))
+    when {
+        loading -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.5.dp)
+        error != null -> Text(error, style = MaterialTheme.typography.bodyMedium, color = colors.error, textAlign = TextAlign.Center)
+        now < challenge.expiresAtMs -> Text(tr("اعتبار کد: ${clock(challenge.expiresAtMs - now)}", "Code valid for ${clock(challenge.expiresAtMs - now)}"),
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        else -> Text(tr("اعتبار کد تمام شده؛ کد تازه بگیر.", "The code has expired. Get a new one."), style = MaterialTheme.typography.bodySmall, color = colors.error)
+    }
+    Spacer(Modifier.height(18.dp))
+    if(now < challenge.resendAtMs) Text(tr("ارسال دوباره کد تا ${clock(challenge.resendAtMs - now)}", "Resend code in ${clock(challenge.resendAtMs - now)}"),
+        style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+    else Text(tr("ارسال دوباره کد", "Resend code"), Modifier.clip(InsetControlShape).clickable(role = Role.Button, enabled = !loading, onClick = onResend)
+        .padding(horizontal = 10.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge, color = colors.primary, fontWeight = FontWeight.Bold)
+    challenge.testCode?.let { test ->
+        Spacer(Modifier.height(22.dp))
+        Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = PremiumGold.copy(alpha = .12f)) {
+            Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(tr("کد آزمایشی", "Test code"), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(test, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
+                    }
+                    Text(tr("تا آماده شدن سرور، پیامک فرستاده نمی‌شود.", "No SMS is sent until the server is ready."),
+                        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                }
+                PressTextButton({ onFillTest(test) }, enabled = !loading) { Text(tr("وارد کن", "Fill in"), fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+    Spacer(Modifier.height(24.dp))
+}
+
+@Composable private fun DoneStep(session: AccountSession?) {
+    val colors = MaterialTheme.colorScheme
+    Spacer(Modifier.height(72.dp))
+    Surface(Modifier.size(96.dp), shape = CircleShape, color = FreeGreen.copy(alpha = .14f), contentColor = FreeGreen) {
+        Box(contentAlignment = Alignment.Center) { AppIcon(UiIcons.CheckFilled, null, Modifier.size(44.dp)) }
+    }
+    Spacer(Modifier.height(22.dp))
+    Text(if(session?.newAccount == true) tr("حسابت ساخته شد!", "Your account is ready!") else tr("خوش برگشتی!", "Welcome back!"),
+        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+    Spacer(Modifier.height(8.dp))
+    session?.let {
+        Text(displayPhone(it.phone, LocalFa.current), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+    }
+}
+
+/** The full-width iOS action with a spinner while waiting. */
+@Composable private fun AccountButton(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit) {
+    PressButton(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled && !loading, shape = InsetControlShape) {
+        if(loading) CircularProgressIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+        else Text(text, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable private fun TestNotice(text: String) {
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = PremiumGold.copy(alpha = .12f)) {
+        Text(text, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Settings: who is signed in and sign out, or the way in. */
+@Composable internal fun AccountSettingsSection() {
+    val context = LocalContext.current
+    val repository = remember(context) { AccountServices.repository(context) }
+    val session by repository.session.collectAsStateWithLifecycle()
+    var confirm by remember { mutableStateOf(false) }
+    val fa = LocalFa.current
+    SettingsSection(tr("حساب کاربری", "Account")) {
+        val signedIn = session
+        if(signedIn == null) {
+            SettingsAction(UiIcons.User, tr("ورود یا ساخت حساب", "Sign in or create account")) { AccountServices.requestSignIn() }
+        } else {
+            SettingsAction(UiIcons.User, displayPhone(signedIn.phone, fa),
+                if(repository.isTest) tr("آزمایشی", "Test") else null) {}
+            SettingsDivider()
+            SettingsAction(UiIcons.LockOpen, tr("خروج از حساب", "Sign out")) { confirm = true }
+        }
+    }
+    if(confirm) AlertDialog(onDismissRequest = { confirm = false },
+        title = { Text(tr("خروج از حساب؟", "Sign out?")) },
+        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای دریافت آهنگ تازه دوباره وارد شو.", "Your songs stay; sign in again to get new ones.")) },
+        confirmButton = { PressTextButton({
+            confirm = false
+            repository.signOut()
+            Toast.makeText(context, if(fa) "از حساب خارج شدی." else "Signed out.", Toast.LENGTH_SHORT).show()
+        }) { Text(tr("خروج", "Sign out"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { PressTextButton({ confirm = false }) { Text(tr("انصراف", "Cancel")) } })
+}

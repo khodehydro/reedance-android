@@ -2218,6 +2218,33 @@ class AssetTests(unittest.TestCase):
         self.assertEqual('۱٫۲ هزار', compact(1250, True))
         self.assertIn('val number = if(tenths >= 100 || tenths % 10 == 0) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"', likes)
 
+    def test_getting_songs_needs_a_phone_account_with_one_time_code(self):
+        # Test phase until the server is ready: an Iranian mobile number, a 5-digit code shown on the page instead of an
+        # SMS, an optional invite code; Get on songs (and song updates, ReeTalk lessons) opens sign-in first.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        account = (java / 'account/Account.kt').read_text()
+        for token in ['interface AccountRepository', 'suspend fun requestCode(phone: String): OtpChallenge',
+                      'suspend fun verify(challenge: OtpChallenge, code: String, inviteCode: String?): AccountSession',
+                      'fun normalizeIranMobile(', 'Regex("9[0-49]\\\\d{8}")', '"0098"', 'fun normalizeInviteCode(', '"۰۱۲۳۴۵۶۷۸۹"']:
+            self.assertIn(token, account)
+        test = (java / 'account/LocalTestAccountRepository.kt').read_text()
+        for token in ['override val isTest: Boolean get() = true', 'CODE_LENGTH = 5', 'VALID_MS = 120_000L', 'RESEND_MS = 60_000L',
+                      'MAX_ATTEMPTS = 5', 'SecureRandom()', 'testCode = code', 'fun requireSignIn(context: Context, action: () -> Unit)',
+                      'fun finish(signedIn: Boolean)']:
+            self.assertIn(token, test)
+        ui = (java / 'ui/Account.kt').read_text()
+        for token in ['@Composable internal fun AccountSheetHost()', 'tr("ورود یا ساخت حساب"', 'Text("+98"', 'KeyboardType.Phone',
+                      'tr("کد دعوت دارم", "I have an invite code")', 'tr("اختیاری", "Optional")', 'KeyboardType.NumberPassword',
+                      'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"', 'challenge.testCode?.let', 'PressButton(onClick',
+                      '@Composable internal fun AccountSettingsSection()', 'repository.signOut()']:
+            self.assertIn(token, ui)
+        self.assertIn('AccountSheetHost()', (java / 'ui/App.kt').read_text())
+        self.assertIn('AccountSettingsSection()', (java / 'ui/Profile.kt').read_text())
+        self.assertIn('AccountServices.requireSignIn(context) { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }',
+                      (java / 'ui/SongDownloadScreen.kt').read_text())
+        self.assertIn('AccountServices.requireSignIn(commentsContext) { updateTried = true; model.installPackage(songId) }', (java / 'ui/Song.kt').read_text())
+        self.assertIn('AccountServices.requireSignIn(context) { startGet() }', (java / 'ui/ReeTalkCatalog.kt').read_text())
+
     def test_reetalk_download_page_matches_the_song_store_page(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         talk = (ui / 'ReeTalkCatalog.kt').read_text()
