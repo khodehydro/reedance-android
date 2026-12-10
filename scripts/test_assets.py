@@ -916,6 +916,17 @@ class AssetTests(unittest.TestCase):
         tags = set(re.findall(r'<([A-Za-z.]+)[\s>]', layout)) - {'?xml'}
         self.assertLessEqual(tags, {'LinearLayout', 'FrameLayout', 'TextView', 'ImageView'})
         self.assertNotIn('@font/', layout)  # launchers inflate widgets with a restricted context that ignores app fonts
+        # So the texts are drawn in the app font (Estedad) into bitmaps (WidgetText.kt) shown by ImageViews; only the
+        # emoji line is a TextView. Day/night bitmaps on Android 12+ when the app follows the system theme.
+        self.assertEqual(1, layout.count('<TextView'))
+        self.assertIn('android:id="@+id/widget_empty_emoji"', layout)
+        text = (source / 'widget/WidgetText.kt').read_text()
+        for token in ['resources.getFont(id)', 'R.font.estedad_bold', 'R.font.estedad_black', 'StaticLayout.Builder.obtain(']:
+            self.assertIn(token, text)
+        self.assertIn('setIcon(id, "setImageIcon", Icon.createWithBitmap(bitmaps[0]), Icon.createWithBitmap(bitmaps[1]))', widget)
+        self.assertNotIn('setTextColor(', widget)
+        self.assertEqual(['R.id.widget_empty_emoji'], re.findall(r'setTextViewText\((R\.id\.\w+)', widget))
+        self.assertIn('android:previewLayout="@layout/widget_review_preview"', (main / 'res/xml/widget_review_info.xml').read_text())
         layout_ids = set(re.findall(r'@\+id/(\w+)', layout))
         used_ids = set(re.findall(r'(?<!android\.)R\.id\.(\w+)', widget))
         self.assertIn('android:id="@android:id/background"', layout)  # the root, set as android.R.id.background
