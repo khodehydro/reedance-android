@@ -167,6 +167,19 @@ internal fun decodeEssentialScores(raw: String?): Map<String, Pair<Int, Int>> =
 internal fun encodeEssentialScores(scores: Map<String, Pair<Int, Int>>): String =
     scores.entries.sortedBy { it.key }.joinToString(";") { (id, s) -> "$id=${s.first}/${s.second}" }
 
+/** A lesson in the 504 / 1100 lists: green once its practice is passed, orange when finished below the bar. */
+internal enum class LessonStatus { NEW, PARTIAL, DONE }
+/** Share of right answers that completes a lesson (12 of 15). */
+internal const val LessonPassPercent = 80
+/** Right answers needed out of [total] to complete a lesson. */
+internal fun lessonPassCount(total: Int): Int = (total * LessonPassPercent + 99) / 100
+/** From the lesson's best practice score (saved only when a practice round is finished). */
+internal fun essentialLessonStatus(score: Pair<Int, Int>?): LessonStatus = when {
+    score == null || score.second <= 0 -> LessonStatus.NEW
+    score.first >= lessonPassCount(score.second) -> LessonStatus.DONE
+    else -> LessonStatus.PARTIAL
+}
+
 /** Keeps the better result; a tie on correct answers keeps the newer total. */
 internal fun Map<String, Pair<Int, Int>>.withEssentialScore(songId: String, correct: Int, total: Int): Map<String, Pair<Int, Int>> {
     if(total <= 0) return this

@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +56,9 @@ internal const val EssentialWordsRoute = "words504"
 internal val EssentialWordsColor = Color(0xFFB45309)
 internal const val Words1100Route = "words1100"
 internal val Words1100Color = Color(0xFF0F766E)
+/** Completed lesson (practice passed) and a lesson finished below the bar. */
+internal val LessonDoneColor = Color(0xFF12A150)
+internal val LessonPartialColor = Color(0xFFE8890C)
 
 private const val PersianNumerals = "۰۱۲۳۴۵۶۷۸۹"
 private fun digits(value: String, fa: Boolean): String =
@@ -149,7 +153,8 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
     val fa = LocalFa.current
     val book = catalog.book
     val lessons = catalog.lessons
-    val done = lessons.count { scores[it.songId] != null }
+    val done = lessons.count { essentialLessonStatus(scores[it.songId]) == LessonStatus.DONE }
+    val partial = lessons.count { essentialLessonStatus(scores[it.songId]) == LessonStatus.PARTIAL }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "heading") {
@@ -162,9 +167,10 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                         "46 weeks of 4 days, each day $perLesson words and an idiom, with meanings, sentences, a story, practice and spelling.")
                 })
                 LinearProgressIndicator(progress = { if(lessons.isEmpty()) 0f else done / lessons.size.toFloat() },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(InsetControlShape), color = bookColor(book))
-                Text(tr("${digits("$done", true)} از ${digits("${lessons.size}", true)} درس تمرین شده",
-                    "$done of ${lessons.size} lessons practised"),
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(InsetControlShape), color = LessonDoneColor)
+                Text(tr("${digits("$done", true)} از ${digits("${lessons.size}", true)} درس تکمیل شده", "$done of ${lessons.size} lessons completed") +
+                    (if(partial > 0) tr(" · ${digits("$partial", true)} نیمه‌کاره", " · $partial in progress") else "") +
+                    tr(" (تکمیل: دست‌کم ${digits("$LessonPassPercent", true)}٪ پاسخ درست در تمرین)", " (complete: at least $LessonPassPercent% right in practice)"),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -199,11 +205,20 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
 
 @Composable private fun EssentialLessonRow(book: VocabBook, lesson: VocabLessonInfo, score: Pair<Int, Int>?, fa: Boolean, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth().clip(GroupedCardShape).clickable(role = Role.Button, onClick = open),
-        shape = GroupedCardShape, color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .4f))) {
+    val status = essentialLessonStatus(score)
+    val accent = when(status) { LessonStatus.DONE -> LessonDoneColor; LessonStatus.PARTIAL -> LessonPartialColor; LessonStatus.NEW -> null }
+    val stateText = when(status) {
+        LessonStatus.DONE -> tr("تکمیل شده", "Completed")
+        LessonStatus.PARTIAL -> tr("نیمه‌کاره", "In progress")
+        LessonStatus.NEW -> ""
+    }
+    // Completed: green card; finished below the bar: orange — a tint of the card plus a coloured border.
+    Surface(Modifier.fillMaxWidth().clip(GroupedCardShape).clickable(role = Role.Button, onClick = open)
+        .semantics { if(stateText.isNotEmpty()) stateDescription = stateText },
+        shape = GroupedCardShape, color = if(accent == null) colors.surfaceContainerLow else lerp(colors.surfaceContainerLow, accent, .13f),
+        border = BorderStroke(if(accent == null) 1.dp else 1.5.dp, accent?.copy(alpha = .7f) ?: colors.outlineVariant.copy(alpha = .4f))) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Surface(shape = NestedTileShape, color = bookColor(book), contentColor = Color.White) {
+            Surface(shape = NestedTileShape, color = if(status == LessonStatus.DONE) LessonDoneColor else bookColor(book), contentColor = Color.White) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                     if(book == VocabBook.E1100) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         // The week, and the day of that week under it.
@@ -218,12 +233,13 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                 Text(lesson.words.joinToString(" · ") { it.s("lemma") }, style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant, maxLines = 2)
             }
-            if(score != null) {
-                val perfect = score.first == score.second
-                Surface(shape = InsetControlShape, color = if(perfect) bookColor(book) else colors.surfaceContainerHigh,
-                    contentColor = if(perfect) Color.White else colors.onSurface) {
-                    Text(digits("${score.first}/${score.second}", fa), Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium)
+            if(score != null && accent != null) {
+                Surface(shape = InsetControlShape, color = accent, contentColor = Color.White) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if(status == LessonStatus.DONE) AppIcon(UiIcons.CheckFilled, null, Modifier.size(14.dp), tint = Color.White)
+                        Text(digits("${score.first}/${score.second}", fa), style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
@@ -277,6 +293,7 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                                 val best = score ?: lastScore
                                 if(best != null) Text(tr("بهترین نتیجهٔ این درس: ${digits("${best.first}/${best.second}", true)}",
                                     "Best result for this lesson: ${best.first}/${best.second}"), style = MaterialTheme.typography.labelLarge)
+                                if(best != null) LessonStatusNote(best)
                                 Action(tr("املای واژه‌های این درس", "Spell this lesson’s words")) { setPart(LessonPart.SPELLING) }
                                 PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
                                 if(next != null) PressOutlinedButton({ openLesson(next) }) {
@@ -538,6 +555,19 @@ private val TokenShape = RoundedCornerShape(6.dp)
         }
     }
     opened?.let { word -> EssentialWordSheet(model, lesson, word) { opened = null } }
+}
+
+/** Under the practice result: the lesson is complete (green), or how many right answers completing it takes. */
+@Composable private fun LessonStatusNote(best: Pair<Int, Int>) {
+    val done = essentialLessonStatus(best) == LessonStatus.DONE
+    val need = lessonPassCount(best.second)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if(done) AppIcon(UiIcons.CheckFilled, null, Modifier.size(18.dp), tint = LessonDoneColor)
+        PersianText(if(done) tr("این درس تکمیل شد.", "This lesson is complete.")
+            else tr("برای تکمیل درس دست‌کم ${digits("$need", true)} از ${digits("${best.second}", true)} پاسخ درست لازم است.",
+                "Completing the lesson takes at least $need of ${best.second} right answers."),
+            style = MaterialTheme.typography.labelLarge, color = if(done) LessonDoneColor else LessonPartialColor)
+    }
 }
 
 /** The Leitner mark on a word card: the same round bookmark button as song learning cards. */

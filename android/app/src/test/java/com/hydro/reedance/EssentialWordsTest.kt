@@ -97,4 +97,13 @@ class EssentialWordsTest {
         assertEquals(15 to 15, better["b"])
         assertEquals(better, decodeEssentialScores(encodeEssentialScores(better)))
     }
+
+    @Test fun lessonIsCompleteFromEightyPercent() {
+        assertEquals(12, lessonPassCount(15))
+        assertEquals(LessonStatus.NEW, essentialLessonStatus(null))
+        assertEquals(LessonStatus.PARTIAL, essentialLessonStatus(11 to 15))
+        assertEquals(LessonStatus.DONE, essentialLessonStatus(12 to 15))
+        assertEquals(LessonStatus.DONE, essentialLessonStatus(15 to 15))
+        assertEquals(LessonStatus.PARTIAL, essentialLessonStatus(0 to 15))
+    }
 }

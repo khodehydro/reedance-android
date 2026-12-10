@@ -1106,6 +1106,14 @@ class AssetTests(unittest.TestCase):
         for token in ['internal const val Words1100Route = "words1100"', '"C2" -> tr("سطح C2 · تسلط", "Level C2 · Proficient")',
                       'model.vocabLesson(id)', 'tr("هفتهٔ ${digits("$week", true)} · روز ${digits("$day", true)}", "Week $week · Day $day")']:
             self.assertIn(token, ui)
+        # Lessons of both books turn green once their practice is passed (best score ≥ 80%, 12 of 15) and orange
+        # when it was finished below that.
+        self.assertIn('internal const val LessonPassPercent = 80', domain)
+        self.assertIn('score.first >= lessonPassCount(score.second) -> LessonStatus.DONE', domain)
+        for token in ['internal val LessonDoneColor = Color(0xFF12A150)', 'LessonStatus.PARTIAL -> LessonPartialColor',
+                      'lerp(colors.surfaceContainerLow, accent, .13f)', 'if(best != null) LessonStatusNote(best)',
+                      'val done = lessons.count { essentialLessonStatus(scores[it.songId]) == LessonStatus.DONE }']:
+            self.assertIn(token, ui)
         store = (java / 'data/EssentialWordsStore.kt').read_text()
         self.assertIn('parseWords1100Index(read(context, Words1100Index))', store)
         self.assertIn('override fun removeEldestEntry(', store)
