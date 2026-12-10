@@ -151,7 +151,7 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                     Text(when {
                         demo != null -> tr(demo.titleFa, demo.titleEn)
                         checking && scenario != null -> tr(scenario.fa, scenario.en)
-                        scenario != null -> tr("دانلود گفت‌وگو", "Download dialogue")
+                        scenario != null -> tr("دریافت گفت‌وگو", "Get dialogue")
                         category != null -> tr(category.fa, category.en)
                         else -> ReeTalkName
                     }, style = MaterialTheme.typography.titleLarge)
@@ -331,10 +331,11 @@ internal suspend fun loadReeTalkTopics(context: Context, language: String): List
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if(busy) {
-            PressOutlinedButton({ job?.cancel() }, Modifier.fillMaxWidth()) { Text(tr("لغو دانلود", "Cancel download")) }
+            PressOutlinedButton({ job?.cancel() }, Modifier.fillMaxWidth()) { Text(tr("لغو دریافت", "Cancel")) }
         } else if(scenario.pack != null) {
             val spec = scenario.pack
-            Action(if(failed) tr("تلاش دوباره", "Try again") else tr("دانلود گفت‌وگو", "Download dialogue"), Modifier.fillMaxWidth()) {
+            Action(if(failed) tr("تلاش دوباره", "Try again") else tr("دریافت", "Get"), Modifier.fillMaxWidth(),
+                icon = if(failed) UiIcons.Repeat else UiIcons.CloudDownloadFilled) {
                 if(premium && !PremiumEntitlement.active.value) openPremium() else if(job == null) {
                     failed = false
                     fraction = null

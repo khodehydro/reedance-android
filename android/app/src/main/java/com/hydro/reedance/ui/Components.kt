@@ -56,8 +56,11 @@ import com.hydro.reedance.data.*
         Text(text, modifier.fillMaxWidth(), style = (if(large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).target().forIpa(text).copy(textDirection = TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left))
     }
 }
-@Composable fun Action(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    PressButton(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = InsetControlShape) { Text(text) }
+@Composable fun Action(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: Int? = null, onClick: () -> Unit) {
+    PressButton(onClick, modifier.heightIn(min = 48.dp), enabled = enabled, shape = InsetControlShape) {
+        icon?.let { AppIcon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(text)
+    }
 }
 data class PillOption(val label: String, val icon: Int? = null, val description: String = label, val flag: Int? = null, val filledIcon: Int? = null)
 @Composable fun ChoiceRow(items: List<String>, selected: Int, onSelect: (Int) -> Unit) =

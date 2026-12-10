@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
         HeaderSurface {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                Text(song.s("title").ifEmpty { tr("دانلود آهنگ", "Download song") }, Modifier.weight(1f),
+                Text(song.s("title").ifEmpty { tr("دریافت آهنگ", "Get song") }, Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(48.dp))
             }
@@ -176,11 +176,12 @@ import kotlin.math.roundToInt
         }
 
         if(available && busy) {
-            PressOutlinedButton(onCancel, Modifier.fillMaxWidth()) { Text(tr("لغو دانلود", "Cancel download")) }
+            PressOutlinedButton(onCancel, Modifier.fillMaxWidth()) { Text(tr("لغو دریافت", "Cancel")) }
         } else if(available) {
-            Action(tr("دانلود آهنگ", "Download song"), Modifier.fillMaxWidth()) { onDownload() }
+            // App Store-style "Get" with the cloud-download icon (the user's call: Get, not Download).
+            Action(tr("دریافت", "Get"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled) { onDownload() }
         } else {
-            Action(tr("این آهنگ هنوز قابل دانلود نیست", "This song isn’t available to download yet"), Modifier.fillMaxWidth(), enabled = false) {}
+            Action(tr("این آهنگ هنوز قابل دریافت نیست", "This song isn’t available yet"), Modifier.fillMaxWidth(), enabled = false) {}
             Text(
                 if(bundled && !bundledReady) tr("نسخهٔ همراه برنامه با سازوکار رمزنگاری قدیمی ساخته شده و باید از Windows Studio دوباره صادر شود.", "The bundled copy uses the retired encryption setup and must be re-exported from Windows Studio.")
                 else tr("برای این پیش‌نمایش هنوز فایل صوتی و محتوای آموزشی منتشر نشده است.", "Audio and learning content have not been published for this preview yet."),

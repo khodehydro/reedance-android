@@ -458,6 +458,18 @@
       "codepoint": "0xf6c7",
       "drawable": "uicon_skip",
       "style": "Regular Rounded"
+    },
+    "CloudDownload": {
+      "glyph": "cloud-download-alt",
+      "codepoint": "0xf463",
+      "drawable": "uicon_cloud_download",
+      "style": "Regular Rounded"
+    },
+    "CloudDownloadFilled": {
+      "glyph": "cloud-download-alt",
+      "codepoint": "0xf45b",
+      "drawable": "uicon_cloud_download_filled",
+      "style": "Solid Rounded"
     }
   }
 }

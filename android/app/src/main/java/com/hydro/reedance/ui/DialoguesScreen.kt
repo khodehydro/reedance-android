@@ -60,7 +60,7 @@ import com.hydro.reedance.domain.PremiumEntitlement
                     PressIconButton(::back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                     Text(when {
                         reader && dialogue != null -> tr(dialogue.titleFa, dialogue.titleEn)
-                        dialogue != null -> tr("دانلود گفت‌وگو", "Download dialogue")
+                        dialogue != null -> tr("دریافت گفت‌وگو", "Get dialogue")
                         category != null -> tr(category.fa, category.en)
                         else -> ReeTalkName
                     }, style = MaterialTheme.typography.titleLarge)

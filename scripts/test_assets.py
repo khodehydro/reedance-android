@@ -2163,6 +2163,20 @@ class AssetTests(unittest.TestCase):
                 self.assertNotIn(b'enc-test-v1', p.read_bytes(), str(p))
         self.assertFalse((main/'assets/demo_lesson.json').exists())
 
+    def test_package_pages_say_get_with_a_cloud_download_icon(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
+        self.assertEqual('cloud-download-alt', icons['CloudDownloadFilled']['glyph'])
+        self.assertEqual('Solid Rounded', icons['CloudDownloadFilled']['style'])
+        self.assertIn('icon: Int? = null, onClick: () -> Unit)', (ui / 'Components.kt').read_text())
+        song = (ui / 'SongDownloadScreen.kt').read_text()
+        self.assertIn('Action(tr("دریافت", "Get"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled)', song)
+        talk = (ui / 'ReeTalkCatalog.kt').read_text()
+        self.assertIn('icon = if(failed) UiIcons.Repeat else UiIcons.CloudDownloadFilled', talk)
+        for source in [song, talk, (ui / 'DialoguesScreen.kt').read_text()]:
+            for old in ['"Download song"', '"Download dialogue"', '"Cancel download"']:
+                self.assertNotIn(old, source)
+
     def test_uicons_vectors_and_reference_style(self):
         import xml.etree.ElementTree as ET
         provenance = load(ASSETS / 'main/assets/uicons-provenance.json')

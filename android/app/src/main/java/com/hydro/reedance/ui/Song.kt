@@ -231,7 +231,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 } else if(entryState == SongEntryState.NOT_INSTALLED) {
                     item(key = "song-not-downloaded") { Panel {
                         Text(tr("این آهنگ هنوز دانلود نشده است.", "This song hasn’t been downloaded yet."))
-                        Action(tr("رفتن به دانلود آهنگ", "Go to song download"), onClick = download)
+                        Action(tr("دریافت آهنگ", "Get song"), icon = UiIcons.CloudDownloadFilled, onClick = download)
                     } }
                 } else {
                     val data = lesson!!

@@ -78,6 +78,8 @@ object UiIcons {
     val Check = R.drawable.uicon_check
     val All = R.drawable.uicon_all
     val Search = R.drawable.uicon_search
+    val CloudDownload = R.drawable.uicon_cloud_download
+    val CloudDownloadFilled = R.drawable.uicon_cloud_download_filled
     val Globe = R.drawable.uicon_globe
     val Comment = R.drawable.uicon_comment
     val CommentFilled = R.drawable.uicon_comment_filled
