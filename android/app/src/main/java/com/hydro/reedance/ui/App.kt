@@ -449,7 +449,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             model, songId, songTab, setSongTab, { navigate(songReturnPage) }, { navigate("song-download") },
             { navigate("quiz") }, { navigate("song-story") }
         ) { setPremiumReturnPage("song-playback"); navigate("premium") }
-        StudyHubRoute -> StudyHubScreen(navigate)
+        StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
         StoriesRoute -> StoriesScreen(model, openStory)
         DialoguesRoute -> if(LocalPageActive.current && reeTalkTopics != null) key(targetLanguage, dialogueVisit) {
             ReeTalkCatalogScreen(reeTalkTopics, initialDialogueCategory, closeDialogues, openPremium = {
@@ -462,6 +462,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         "review" -> ReviewScreen(model)
         "gym" -> GymScreen(model) { navigate("explore") }
         SpellingRoute -> SpellingScreen(model) { navigate("explore") }
+        EssentialWordsRoute -> EssentialWordsScreen(model)
         "library" -> LibraryScreen(model, openSong)
         "profile" -> ProfileScreen(model, { navigate("library") }) { setPremiumReturnPage("profile"); navigate("premium") }
     }

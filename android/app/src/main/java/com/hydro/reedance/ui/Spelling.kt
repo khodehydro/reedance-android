@@ -137,6 +137,28 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
     }
 }
 
+/** SpellPad limited to one set of words (a 504 Essential Words lesson): all of them, weakest first. */
+@Composable internal fun WordSetSpelling(words: List<SpellingWord>, language: String) {
+    val context = LocalContext.current
+    val prefs = remember(context) { SpellingPrefs(context) }
+    var round by remember(words) { mutableIntStateOf(0) }
+    val cards by produceState<List<SpellingCard>?>(null, words, round) {
+        value = null
+        value = withContext(Dispatchers.Default) {
+            val stats = withContext(Dispatchers.IO) { prefs.stats(language) }
+            LetterRecognizer.warmUp()
+            pickSpellingRound(words, stats, size = words.size).map { word ->
+                SpellingCard(word, spellingBlanks(word.word, Random.nextInt(), stats[word.key]?.level ?: 0))
+            }
+        }
+    }
+    val current = cards
+    if(current == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    else key(current) {
+        SpellingSession(current, prefs, { card, clean -> prefs.record(language, card.word, clean) }) { round++ }
+    }
+}
+
 @Composable private fun SpellingSession(cards: List<SpellingCard>, prefs: SpellingPrefs, record: (SpellingCard, Boolean) -> Unit, nextRound: () -> Unit) {
     var handwriting by remember { mutableStateOf<Map<Char, List<List<LetterRecognizer.Point>>>>(emptyMap()) }
     LaunchedEffect(prefs) { handwriting = withContext(Dispatchers.IO) { prefs.handwriting() } }

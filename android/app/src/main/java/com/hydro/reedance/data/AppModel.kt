@@ -467,7 +467,20 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
                 source.spellingWords(row.songId, LessonAccess(premium = row.songId in paid, subscribed = subscribed))
             }
         }
+        // 504 Essential Words (bundled, English only) come after the songs' key words.
+        if(targetLanguage == EssentialWordsLanguage) words += essentialWords().spellingWords()
         return words.distinctWords()
+    }
+
+    @Volatile private var essentialBook: EssentialWordsBook? = null
+    private val essentialLock = Mutex()
+
+    /** The bundled 504 Essential Words lessons, parsed once. */
+    internal suspend fun essentialWords(): EssentialWordsBook = essentialBook ?: essentialLock.withLock {
+        essentialBook ?: withContext(Dispatchers.IO) {
+            val text = getApplication<Application>().assets.open(EssentialWordsAsset).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            parseEssentialWords(text)
+        }.also { essentialBook = it }
     }
 
     internal suspend fun gymRound(targetLanguage: String): List<GymQuestion> {

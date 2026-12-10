@@ -992,7 +992,7 @@ class AssetTests(unittest.TestCase):
         # recognised on the device ($P recognizer, no model download). Words: songs' highlights.vocabulary only.
         java = ASSETS / 'main/java/com/hydro/reedance'
         hub = (java / 'ui/StudyHub.kt').read_text()
-        self.assertIn('SpellingRoute, "game"', hub)
+        self.assertIn('SpellingRoute, EssentialWordsRoute, "game"', hub)
         self.assertIn('SpellingRoute -> tr("املانویس", "SpellPad")', hub)
         self.assertIn('StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled', hub)
         self.assertIn('SpellingRoute -> SpellingScreen(model) { navigate("explore") }', (java / 'ui/App.kt').read_text())
@@ -1022,6 +1022,41 @@ class AssetTests(unittest.TestCase):
         for name in ['Pencil', 'PencilFilled', 'Eraser', 'Bulb', 'Skip']:
             self.assertIn('val %s = R.drawable.%s' % (name, icons[name]['drawable']), (java / 'ui/Icons.kt').read_text())
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).exists())
+
+    def test_504_essential_words_in_english_learn_and_spellpad(self):
+        # 504 Essential Words (khodehydro/reednace-contents-doc en/504-words): 42 bundled lessons of 12 words with
+        # word cards, sentences, a story, the authored questions (choice/match/typing/order) and per-lesson
+        # spelling; all 504 words also join SpellPad for English.
+        data = load(ASSETS / 'main/assets/vocab504.json')
+        self.assertEqual(1, data['formatVersion'])
+        self.assertEqual(42, len(data['lessons']))
+        words = [w['lemma'].lower() for l in data['lessons'] for w in l['vocabulary']]
+        self.assertEqual(504, len(words))
+        self.assertEqual(504, len(set(words)))
+        self.assertEqual(['abandon', 'keen', 'jealous'], words[:3])
+        self.assertEqual({'B1', 'B2', 'C1'}, {l['level'] for l in data['lessons']})
+        for lesson in data['lessons']:
+            self.assertEqual(15, len(lesson['questions']), lesson['songId'])
+            self.assertEqual(12, len(lesson['lyrics']))
+            self.assertTrue(all(q['promptFa'] for q in lesson['questions']))
+            for q in lesson['questions']:
+                if q['type'] == 'typing':
+                    self.assertEqual(1, len(re.findall('_{2,}', q['context'])))
+        self.assertTrue(data['noticeFa'])
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        hub = (java / 'ui/StudyHub.kt').read_text()
+        self.assertIn('StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, EssentialWordsColor, language = "en")', hub)
+        self.assertIn('it.language == null || it.language == targetLanguage', hub)
+        self.assertIn('EssentialWordsRoute -> EssentialWordsScreen(model)', (java / 'ui/App.kt').read_text())
+        model = (java / 'data/AppModel.kt').read_text()
+        self.assertIn('if(targetLanguage == EssentialWordsLanguage) words += essentialWords().spellingWords()', model)
+        self.assertIn('assets.open(EssentialWordsAsset)', model)
+        ui = (java / 'ui/EssentialWords.kt').read_text()
+        for token in ['LessonPracticeSession(model, lesson.questions', 'WordSetSpelling(words, EssentialWordsLanguage)',
+                      'WordLearningContent(word)', 'model.speak(', 'BackHandler(open != null)']:
+            self.assertIn(token, ui)
+        self.assertIn('onGrade = model::recordGym', (java / 'ui/Quiz.kt').read_text())
+        self.assertIn('@Composable internal fun WordSetSpelling(words: List<SpellingWord>, language: String)', (java / 'ui/Spelling.kt').read_text())
 
     def test_pagers_hand_off_smoothly_in_rtl(self):
         # Main tabs and song sections use the RTL-correct hand-off with their inner scrollers (no sticking or

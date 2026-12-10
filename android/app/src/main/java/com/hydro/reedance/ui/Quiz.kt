@@ -76,6 +76,22 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     }
 }
 
+/** Practice for content outside installed songs (504 Essential Words): same cards, grading and resume. */
+@Composable internal fun LessonPracticeSession(model: AppModel, entries: List<GymQuestion>, progressKey: String,
+    onFinished: (correct: Int, total: Int) -> Unit, finish: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val store = remember(context) { PracticeProgressStore(context) }
+    val prepared by produceState<Pair<List<GymQuestion>, PracticeProgress?>?>(null, entries, progressKey) {
+        value = withContext(Dispatchers.IO) { restorePracticeOrder(entries, store.load(progressKey)) }
+    }
+    val session = prepared
+    if(session == null) { QuizLoading(); return }
+    key(session) {
+        PracticeSession(model, session.first, 0, onGrade = model::recordGym, initial = session.second,
+            onProgress = { store.save(progressKey, it) }, onFinished = onFinished, finish = finish)
+    }
+}
+
 @Composable private fun QuizLoading() {
     Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) { CircularProgressIndicator() }
 }
@@ -116,6 +132,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit,
     initial: PracticeProgress? = null,
     onProgress: ((PracticeProgress?) -> Unit)? = null,
+    onFinished: ((correct: Int, total: Int) -> Unit)? = null,
     finish: @Composable () -> Unit
 ) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
@@ -161,6 +178,10 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             grades.add(answer.toList() to result)
             index++
         }
+    }
+    val finished by rememberUpdatedState(onFinished)
+    LaunchedEffect(index >= questionCount) {
+        if(index >= questionCount && questionCount > 0) finished?.invoke(grades.count { it.second.correct }, questionCount)
     }
     val inset = LocalOverlayBottomInset.current
     if(index >= questionCount) {
