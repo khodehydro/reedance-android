@@ -166,7 +166,7 @@ private val posterPalettes = listOf(
             finally { busy = false }
         }
     }
-    Dialog(onDismissRequest = { if(!busy) close() }, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)) {
+    Dialog(onDismissRequest = { if(!busy) close() }, properties = DialogProperties(securePolicy = SecureFlagPolicy.Inherit)) {
         Surface(shape = RoundedCornerShape(24.dp)) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {

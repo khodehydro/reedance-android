@@ -1,7 +1,6 @@
 package com.hydro.reedance
 
 import android.os.Bundle
-import android.view.WindowManager
 import android.content.Intent
 import androidx.compose.runtime.mutableStateOf
 import androidx.activity.ComponentActivity
@@ -22,7 +21,6 @@ class MainActivity: ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)

@@ -48,4 +48,9 @@ that value as `source_application`. Without a registered ID, Instagram may
 reject the handoff; the Android system share chooser does not need this setting.
 Verify on a device with Instagram installed and without it. Educational posters
 are generated separately from the protected UI and exported through a read-only
-cache URI; screenshots remain disabled and premium previews cannot be exported.
+cache URI; premium previews cannot be exported.
+
+**Screenshots:** in the release build, screenshots and screen recording are blocked
+(FLAG_SECURE) only on the song playback page, its sheets and dialogs, and the
+floating lyrics window; every other page can be captured. Debug and fastDemo builds
+never block them (`ui/ScreenshotLock.kt`).

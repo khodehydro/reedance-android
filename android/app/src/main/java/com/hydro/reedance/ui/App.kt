@@ -103,6 +103,9 @@ import com.hydro.reedance.domain.VocabBook
     }
     var exploreArtistKey by rememberSaveable(settings.targetLanguage) { mutableStateOf<String?>(null) }
     val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f
+    // Release build: no screenshots or screen recording on the song playback page (ScreenshotLock.kt); every other
+    // page can be captured.
+    SecureWindow(ScreenshotLockEnabled && page == "song-playback")
     SideEffect {
         if(page != "song-story" && page != DialoguesRoute) (context as? android.app.Activity)?.window?.let { window ->
             WindowCompat.getInsetsController(window, window.decorView).apply {

@@ -1075,6 +1075,19 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, boat)
         self.assertNotIn('YellowButton', boat)
 
+    def test_screenshots_blocked_only_on_release_song_playback(self):
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        for name in ['MainActivity.kt', 'StarterActivity.kt', 'GameActivity.kt']:
+            self.assertNotIn('FLAG_SECURE', (java / name).read_text(), name)
+        lock = (java / 'ui/ScreenshotLock.kt').read_text()
+        self.assertIn('internal val ScreenshotLockEnabled: Boolean = !BuildConfig.DEMO_BUILD', lock)
+        self.assertIn('if(secure) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)', lock)
+        self.assertIn('SecureWindow(ScreenshotLockEnabled && page == "song-playback")', (java / 'ui/App.kt').read_text())
+        self.assertIn('DialogProperties(securePolicy = SecureFlagPolicy.Inherit)', (java / 'ui/CardSharing.kt').read_text())
+        self.assertIn('com.hydro.reedance.ui.SecureOverlayFlag', (java / 'media/PlaybackLyricsOverlay.kt').read_text())
+        gradle = (ASSETS.parent / 'build.gradle.kts').read_text()
+        self.assertIn('buildConfigField("boolean", "DEMO_BUILD", "false")', gradle)
+
     def test_1100_words_in_english_learn_like_504(self):
         # 1100 Words You Need to Know (reednace-contents-doc en/1100-words): 46 weeks × 4 days, 5 words and an idiom
         # per day; an index for the list/SpellPad and one file per lesson, read when it is opened.
