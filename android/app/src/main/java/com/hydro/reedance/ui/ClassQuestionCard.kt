@@ -85,6 +85,27 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
 @Composable private fun Ltr(content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
 
+/** Persian check text: the app font, right to left. */
+@Composable private fun persianStyle(size: Int = 18): TextStyle =
+    MaterialTheme.typography.bodyLarge.copy(fontSize = size.sp, color = MaterialTheme.colorScheme.onSurface,
+        textDirection = TextDirection.Rtl, textAlign = TextAlign.Right)
+
+/** Style for a check text in whichever language it is written: direction like `dir="auto"` (BidiText.autoRtl). */
+@Composable private fun autoStyle(text: String, env: BoardEnv, size: Int = 20): TextStyle =
+    if(BidiText.autoRtl(text)) persianStyle(size - 2) else targetStyle(env, size)
+
+/**
+ * A check text (truefalse statement, blank sentence, answers) laid out like Studio's `dir="auto"`: Persian is right
+ * to left in the app font, with English phrases anchored (BidiText.anchorLatin); the song's language is left to right.
+ */
+@Composable private fun AutoText(text: String, env: BoardEnv, size: Int, modifier: Modifier = Modifier) {
+    if(BidiText.autoRtl(text)) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Text(text.split('\n').joinToString("\n") { BidiText.anchorLatin(it) }, modifier.fillMaxWidth(), style = persianStyle(size - 2))
+        }
+    } else Ltr { Text(text, modifier.fillMaxWidth(), style = targetStyle(env, size)) }
+}
+
 @Composable private fun DontKnowButton(locked: Boolean, submit: (ClassAnswer) -> Unit, modifier: Modifier = Modifier) {
     PressOutlinedButton({ submit(ClassAnswer.DontKnow) }, modifier.heightIn(min = 48.dp), enabled = !locked) { Text(CLASS_DONT_KNOW_FA) }
 }
@@ -109,7 +130,7 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
             DontKnowButton(locked, submit, Modifier.fillMaxWidth())
         }
         is ClassCheck.TrueFalse -> {
-            Ltr { Text(check.statement, Modifier.fillMaxWidth(), style = targetStyle(env, 22)) }
+            AutoText(check.statement, env, 22)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PressButton({ submit(ClassAnswer.TrueFalse(true)) }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !locked) { Text(CLASS_TRUE_FA) }
                 PressButton({ submit(ClassAnswer.TrueFalse(false)) }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !locked) { Text(CLASS_FALSE_FA) }
@@ -117,11 +138,10 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
             DontKnowButton(locked, submit, Modifier.fillMaxWidth())
         }
         is ClassCheck.Blank -> {
-            Ltr { Text(check.text, Modifier.fillMaxWidth().semantics { contentDescription = check.text.replace(CLASS_BLANK, "جای خالی") },
-                style = targetStyle(env, 22)) }
+            AutoText(check.text, env, 22, Modifier.semantics { contentDescription = check.text.replace(CLASS_BLANK, "جای خالی") })
             val options = check.options
             if(options != null) {
-                options.forEach { option -> OptionButton(option, targetStyle(env), locked) { submit(ClassAnswer.Text(option)) } }
+                options.forEach { option -> OptionButton(option, optionStyle(option, env), locked) { submit(ClassAnswer.Text(option)) } }
                 DontKnowButton(locked, submit, Modifier.fillMaxWidth())
             } else {
                 var typed by rememberSaveable(question.step.id) { mutableStateOf("") }
@@ -138,8 +158,7 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
 }
 
 @Composable private fun optionStyle(text: String, env: BoardEnv): TextStyle =
-    if(BidiText.hasRtl(text)) MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Rtl, color = MaterialTheme.colorScheme.onSurface)
-    else targetStyle(env)
+    autoStyle(text, env)
 
 /** `match`: two columns; tap a song-language item, then its Persian meaning — a line joins them. Tap a joined item to undo. */
 @Composable private fun MatchInput(stepId: String, check: ClassCheck.Match, env: BoardEnv, locked: Boolean, submit: (ClassAnswer) -> Unit) {
@@ -164,7 +183,7 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
                     val joined = chosen[pair.id]
                     val color = if(joined != null) pairColor(pairIndex.getValue(pair.id), colors) else null
                     val state = joined?.let { id -> "وصل به " + check.pairs.first { it.id == id }.right } ?: "وصل نشده"
-                    MatchItem(pair.left, targetStyle(env, 19), selected == pair.id, color, locked, state,
+                    MatchItem(pair.left, autoStyle(pair.left, env, 19), selected == pair.id, color, locked, state,
                         Modifier.onGloballyPositioned { bounds["l:${pair.id}"] = it.boundsInRoot() }) {
                         if(joined != null) chosen.remove(pair.id)
                         selected = if(selected == pair.id) null else pair.id
@@ -214,15 +233,17 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
     val placed = remember(stepId) { mutableStateListOf<String>() }
     val text = check.chunks.associate { it.id to it.text }
     val outline = MaterialTheme.colorScheme.outlineVariant
-    Ltr {
+    // The answer line runs in the sentence's own direction (dir="auto" on the chunks in their right order).
+    val rtl = BidiText.autoRtl(check.chunks.joinToString(" ") { it.text })
+    CompositionLocalProvider(LocalLayoutDirection provides if(rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             FlowRow(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(OptionShape).border(1.dp, outline, OptionShape)
                 .semantics { contentDescription = "خط جواب: " + placed.joinToString(" ") { text.getValue(it) } }.padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                placed.forEach { id -> Chunk(text.getValue(id), targetStyle(env, 19), true, locked) { placed.remove(id) } }
+                placed.forEach { id -> Chunk(text.getValue(id), autoStyle(text.getValue(id), env, 19), true, locked) { placed.remove(id) } }
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                shuffled.filter { it !in placed }.forEach { id -> Chunk(text.getValue(id), targetStyle(env, 19), false, locked) { placed.add(id) } }
+                shuffled.filter { it !in placed }.forEach { id -> Chunk(text.getValue(id), autoStyle(text.getValue(id), env, 19), false, locked) { placed.add(id) } }
             }
         }
     }
@@ -286,7 +307,6 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
     Column(Modifier.fillMaxWidth().clip(OptionShape).border(BorderStroke(1.dp, color.copy(alpha = .5f)), OptionShape).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = color)
-        if(BidiText.hasRtl(value) && value.none { it in 'a'..'z' || it in 'A'..'Z' }) PersianText(value, style = MaterialTheme.typography.bodyLarge)
-        else Ltr { Text(value, Modifier.fillMaxWidth(), style = targetStyle(env, 20)) }
+        AutoText(value, env, 20)
     }
 }

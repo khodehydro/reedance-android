@@ -91,6 +91,14 @@ class ClassQuestionCardTest {
     @Test fun trueFalseRight() { show(trueFalse); compose.onNodeWithText(CLASS_FALSE_FA).performClick(); result(right) }
     @Test fun trueFalseWrong() { show(trueFalse); compose.onNodeWithText(CLASS_TRUE_FA).performClick(); result(wrong); yourAnswerShown(true) }
     @Test fun trueFalseDontKnow() { show(trueFalse); dontKnowTap(); result(dontKnow) }
+    // The contract fixture's statement is Persian with a quoted English sentence: shown right to left (dir="auto").
+    @Test fun trueFalsePersianStatement() {
+        val persian = check("s-007", ClassCheck.TrueFalse("درسته یا غلط؟", "t-012", "جمله فعل دارد: step.",
+            "در «One quiet step.» فعل جمله حذف شده است.", answer = true))
+        show(persian)
+        compose.onNodeWithText("فعل جمله حذف شده است", substring = true).assertExists()
+        compose.onNodeWithText(CLASS_TRUE_FA).performClick(); result(right)
+    }
 
     // blank (typed)
     @Test fun blankTypedRight() {

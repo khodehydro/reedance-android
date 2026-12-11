@@ -25,6 +25,16 @@ internal object BidiText {
     /** True when the text contains any Persian/Arabic (strong RTL) letter. */
     fun hasRtl(text: CharSequence): Boolean = text.any(::isRtl)
 
+    /**
+     * Direction like HTML `dir="auto"` (what Studio uses): the first strong letter decides; digits, punctuation and
+     * «» are neutral; text without any strong letter is LTR. Song class check texts may be Persian or the song's
+     * language (SONG_CLASS_FA.md §4.11).
+     */
+    fun autoRtl(text: CharSequence): Boolean {
+        for(c in text) { if(isRtl(c)) return true; if(isLtr(c)) return false }
+        return false
+    }
+
     /** Strong direction of the nearest letter before [index] (exclusive); null when none. */
     private fun strongBefore(text: String, index: Int): Boolean? {
         for(i in index - 1 downTo 0) { val c = text[i]; if(isRtl(c)) return true; if(isLtr(c)) return false }
