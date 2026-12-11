@@ -3226,6 +3226,27 @@ class AssetTests(unittest.TestCase):
         self.assertIn('android:autoMirrored="true"', chevron)
         self.assertIn('android:pathData="M', chevron)
 
+    def test_home_pull_to_refresh_reloads_the_content(self):
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        catalog = (java / 'ui/Catalog.kt').read_text()
+        feed = catalog.split('@Composable private fun CatalogFeed(')[1].split('internal data class ExploreArtist')[0]
+        self.assertIn('import androidx.compose.material3.pulltorefresh.PullToRefreshBox', catalog)
+        self.assertIn('val refreshing by model.refreshing.collectAsStateWithLifecycle()', feed)
+        self.assertIn('PullToRefreshBox(refreshing, model::refreshContent, Modifier.fillMaxSize(), state = refreshState,', feed)
+        # The whole Home feed is inside the refresh box.
+        self.assertLess(feed.index('PullToRefreshBox('), feed.index('LazyVerticalGrid(columns = GridCells.Fixed(2), state = grid'))
+        model = (java / 'data/AppModel.kt').read_text()
+        refresh = model.split('fun refreshContent() {')[1].split('\n    }\n')[0]
+        for token in ['if(refreshing.value) return', 'content.syncRemote()', 'catalog.value = songs.await()',
+                      'artists.value = registered.await()', 'contentRevision.value++', 'finally { refreshing.value = false }']:
+            self.assertIn(token, refresh)
+        self.assertIn('private const val MinRefreshMs = 700L', model)
+        # The server hook: nothing to fetch in test mode; the place to download new content once the server exists.
+        self.assertIn('suspend fun syncRemote(): Boolean = false', (java / 'data/LocalContentRepository.kt').read_text())
+        app = (java / 'ui/App.kt').read_text()
+        self.assertIn('produceState<List<ReeTalkTopic>?>(null, context, settings.targetLanguage, contentRevision)', app)
+        self.assertIn('if(reeTalkLanguage[0] != settings.targetLanguage) value = null', app)
+
     def test_every_activity_is_locked_to_portrait(self):
         # The app never rotates, even with the phone's auto-rotate on: every activity is fixed to portrait.
         manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()

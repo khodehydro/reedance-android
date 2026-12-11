@@ -84,9 +84,13 @@ import com.hydro.reedance.domain.VocabBook
     val message by model.message.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val settings by model.settings.collectAsStateWithLifecycle()
-    val reeTalkTopics by produceState<List<ReeTalkTopic>?>(null, context, settings.targetLanguage) {
-        value = null
+    val contentRevision by model.contentRevision.collectAsStateWithLifecycle()
+    val reeTalkLanguage = remember { arrayOfNulls<String>(1) }
+    val reeTalkTopics by produceState<List<ReeTalkTopic>?>(null, context, settings.targetLanguage, contentRevision) {
+        // A new language starts empty; Home's pull to refresh keeps the current topics until the new list is read.
+        if(reeTalkLanguage[0] != settings.targetLanguage) value = null
         value = loadReeTalkTopics(context.applicationContext, settings.targetLanguage)
+        reeTalkLanguage[0] = settings.targetLanguage
     }
     // Cache every season and dialogue cover in the background, so ReeTalk shows them however it is opened.
     LaunchedEffect(reeTalkTopics) {

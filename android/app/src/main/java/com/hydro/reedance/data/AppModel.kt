@@ -69,6 +69,37 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     val steps = dao.starter().distinctUntilChanged().onEach { StarterPreload.steps = it; stepsLoaded = true }.stateIn(viewModelScope, SharingStarted.Eagerly, preload?.steps ?: emptyList())
     val catalog = MutableStateFlow<List<JsonObject>>(emptyList())
     val artists = MutableStateFlow<List<JsonObject>>(emptyList())
+    /** Home's pull to refresh: true while [refreshContent] runs. */
+    val refreshing = MutableStateFlow(false)
+    /** Bumped after each refresh, so content read outside the model (the ReeTalk topic list) is read again. */
+    val contentRevision = MutableStateFlow(0)
+    /**
+     * Pull to refresh on Home: asks the content server for what is new ([LocalContentRepository.syncRemote]; nothing
+     * to fetch until the server is connected), then rebuilds the catalog and the artists from the device. One at a time.
+     */
+    fun refreshContent() {
+        if(refreshing.value) return
+        refreshing.value = true
+        viewModelScope.launch {
+            val started = android.os.SystemClock.elapsedRealtime()
+            try {
+                content.syncRemote()
+                coroutineScope {
+                    val songs = async { content.catalog() }
+                    val registered = async { content.artists() }
+                    catalog.value = songs.await()
+                    artists.value = registered.await()
+                }
+                contentRevision.value++
+            } catch(cancelled: CancellationException) { throw cancelled }
+            catch(_: Exception) { message.value = "به‌روزرسانی ناموفق بود / Could not refresh" }
+            finally {
+                // Keep the spinner up briefly even when everything is local, so the gesture visibly did something.
+                try { delay((MinRefreshMs - (android.os.SystemClock.elapsedRealtime() - started)).coerceAtLeast(0)) }
+                finally { refreshing.value = false }
+            }
+        }
+    }
     private val languageSongIds = combine(catalog, settings) { songs, prefs ->
         songs.filter { it.s("language") == prefs.targetLanguage }.map { it.s("id") }.toSet()
     }
@@ -573,3 +604,6 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         super.onCleared()
     }
 }
+
+/** Shortest time Home's refresh spinner stays up. */
+private const val MinRefreshMs = 700L

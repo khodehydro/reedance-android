@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
@@ -106,6 +109,7 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 /** Two rows of the two-column grid. */
 private const val HomeSongsBeforePremium = 4
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
@@ -130,62 +134,71 @@ private const val HomeSongsBeforePremium = 4
             1 -> s.s("access") == "free"; 2 -> s.s("access") == "paid"; 3 -> s.s("id") in installedIds; else -> true
         }
     }.let { if(home) latestSongs(it) else it } }
-    LazyVerticalGrid(columns = GridCells.Fixed(2), state = grid, modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp + LocalOverlayBottomInset.current), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        if(homeArtists.isNotEmpty()) {
-            item(key = "home-artists", span = { GridItemSpan(maxLineSpan) }) {
-                HomeArtistStrip(homeArtists, openArtist)
+    // Home: pull down to refresh (new songs, artists and ReeTalk topics once the content server is connected).
+    val refreshing by model.refreshing.collectAsStateWithLifecycle()
+    val refreshState = rememberPullToRefreshState()
+    PullToRefreshBox(refreshing, model::refreshContent, Modifier.fillMaxSize(), state = refreshState,
+        indicator = {
+            PullToRefreshDefaults.Indicator(state = refreshState, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, color = MaterialTheme.colorScheme.primary)
+        }) {
+        LazyVerticalGrid(columns = GridCells.Fixed(2), state = grid, modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp + LocalOverlayBottomInset.current), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            if(homeArtists.isNotEmpty()) {
+                item(key = "home-artists", span = { GridItemSpan(maxLineSpan) }) {
+                    HomeArtistStrip(homeArtists, openArtist)
+                }
             }
-        }
-        if(home) item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-            // Banner 1 → song list; banner 2 → ReeTalk seasons (index -1 opens the topic list).
-            Box(Modifier.padding(top = 6.dp)) {
-                HomePager(openSongs, if(reeTalkTopics.isNotEmpty()) ({ openDialogues(-1) }) else null)
+            if(home) item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+                // Banner 1 → song list; banner 2 → ReeTalk seasons (index -1 opens the topic list).
+                Box(Modifier.padding(top = 6.dp)) {
+                    HomePager(openSongs, if(reeTalkTopics.isNotEmpty()) ({ openDialogues(-1) }) else null)
+                }
             }
-        }
-        if(home && reeTalkTopics.isNotEmpty()) {
-            item(key = "dialogue-categories", span = { GridItemSpan(maxLineSpan) }) {
-                HomeDialogueCategories(reeTalkTopics, openDialogues)
+            if(home && reeTalkTopics.isNotEmpty()) {
+                item(key = "dialogue-categories", span = { GridItemSpan(maxLineSpan) }) {
+                    HomeDialogueCategories(reeTalkTopics, openDialogues)
+                }
             }
-        }
-        if(!home) item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
-            Heading(if(home) tr("آخرین آهنگ‌ها", "Latest songs") else tr("کشف موسیقی", "Discover music"), tr("موسیقی را بشنو، کلمه‌ها را کشف کن.", "Good music. Words that stay with you."))
-        }
-        if(!home) item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CatalogSearchField(query, { query = it }, tr("جست‌وجوی آهنگ یا خواننده", "Search songs or artists"))
-                PillTabs(listOf(
-                    PillOption(tr("همه", "All"), UiIcons.All, filledIcon = UiIcons.AllFilled), PillOption(tr("رایگان", "Free"), UiIcons.Play, filledIcon = UiIcons.PlayFilled),
-                    PillOption(tr("پریمیوم", "Premium"), UiIcons.Crown, filledIcon = UiIcons.CrownFilled), PillOption(tr("دانلودشده‌ها", "Downloaded"), UiIcons.Check, filledIcon = UiIcons.CheckFilled)
-                ), access) { access = it }
+            if(!home) item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
+                Heading(if(home) tr("آخرین آهنگ‌ها", "Latest songs") else tr("کشف موسیقی", "Discover music"), tr("موسیقی را بشنو، کلمه‌ها را کشف کن.", "Good music. Words that stay with you."))
             }
-        }
-        fun songItems(songs: List<JsonObject>) = items(songs, key = { it.s("id") }, contentType = { "song" }) { song ->
-            SongTile(song, Modifier.fillMaxWidth().animateItem(
-                fadeInSpec = tween(if(reduced) 0 else 180),
-                placementSpec = tween(if(reduced) 0 else 220),
-                fadeOutSpec = tween(if(reduced) 0 else 140)
-            ), compact = home) { openSong(song.s("id")) }
-        }
-        // Home: the Premium banner sits after the first two rows (four songs); members don't see it.
-        val premiumBanner = if(home && !subscribed && filtered.isNotEmpty()) openPremium else null
-        if(premiumBanner != null) {
-            songItems(filtered.take(HomeSongsBeforePremium))
-            item(key = "premium-banner", span = { GridItemSpan(maxLineSpan) }, contentType = "premium-banner") {
-                HomePremiumBanner(premiumBanner, Modifier.animateItem(fadeInSpec = tween(if(reduced) 0 else 180),
-                    placementSpec = tween(if(reduced) 0 else 220), fadeOutSpec = tween(if(reduced) 0 else 140)))
+            if(!home) item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CatalogSearchField(query, { query = it }, tr("جست‌وجوی آهنگ یا خواننده", "Search songs or artists"))
+                    PillTabs(listOf(
+                        PillOption(tr("همه", "All"), UiIcons.All, filledIcon = UiIcons.AllFilled), PillOption(tr("رایگان", "Free"), UiIcons.Play, filledIcon = UiIcons.PlayFilled),
+                        PillOption(tr("پریمیوم", "Premium"), UiIcons.Crown, filledIcon = UiIcons.CrownFilled), PillOption(tr("دانلودشده‌ها", "Downloaded"), UiIcons.Check, filledIcon = UiIcons.CheckFilled)
+                    ), access) { access = it }
+                }
             }
-            songItems(filtered.drop(HomeSongsBeforePremium))
-        } else songItems(filtered)
-        if(filtered.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-            Panel { Text(if(home) tr("هنوز آهنگی برای این زبان منتشر نشده است.", "No songs published for this language yet.") else tr("آهنگی پیدا نشد؛ فیلترها را تغییر بده.", "No songs found. Try another filter.")) }
-        }
-        if(home) item(key = "saved-preview", span = { GridItemSpan(maxLineSpan) }) {
-            HomeSavedPreview(model, catalog, openSong, openLibrary)
-        }
-        item(key = "credits", span = { GridItemSpan(maxLineSpan) }) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                DeveloperCredit()
+            fun songItems(songs: List<JsonObject>) = items(songs, key = { it.s("id") }, contentType = { "song" }) { song ->
+                SongTile(song, Modifier.fillMaxWidth().animateItem(
+                    fadeInSpec = tween(if(reduced) 0 else 180),
+                    placementSpec = tween(if(reduced) 0 else 220),
+                    fadeOutSpec = tween(if(reduced) 0 else 140)
+                ), compact = home) { openSong(song.s("id")) }
+            }
+            // Home: the Premium banner sits after the first two rows (four songs); members don't see it.
+            val premiumBanner = if(home && !subscribed && filtered.isNotEmpty()) openPremium else null
+            if(premiumBanner != null) {
+                songItems(filtered.take(HomeSongsBeforePremium))
+                item(key = "premium-banner", span = { GridItemSpan(maxLineSpan) }, contentType = "premium-banner") {
+                    HomePremiumBanner(premiumBanner, Modifier.animateItem(fadeInSpec = tween(if(reduced) 0 else 180),
+                        placementSpec = tween(if(reduced) 0 else 220), fadeOutSpec = tween(if(reduced) 0 else 140)))
+                }
+                songItems(filtered.drop(HomeSongsBeforePremium))
+            } else songItems(filtered)
+            if(filtered.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                Panel { Text(if(home) tr("هنوز آهنگی برای این زبان منتشر نشده است.", "No songs published for this language yet.") else tr("آهنگی پیدا نشد؛ فیلترها را تغییر بده.", "No songs found. Try another filter.")) }
+            }
+            if(home) item(key = "saved-preview", span = { GridItemSpan(maxLineSpan) }) {
+                HomeSavedPreview(model, catalog, openSong, openLibrary)
+            }
+            item(key = "credits", span = { GridItemSpan(maxLineSpan) }) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    DeveloperCredit()
+                }
             }
         }
     }
