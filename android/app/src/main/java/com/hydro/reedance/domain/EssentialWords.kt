@@ -17,7 +17,9 @@ internal const val EssentialSongPrefix = "504-words-lesson-"
  */
 internal enum class VocabBook(val key: String, val songPrefix: String, val wordsPerLesson: Int) {
     E504("504", EssentialSongPrefix, 12),
-    E1100("1100", "en-1100-words-", 5);
+    E1100("1100", "en-1100-words-", 5),
+    /** 4000 Essential English Words, Book 1: 30 units of 20 words (Books 2–6 come later; see scripts/import_4000_words.py). */
+    E4000B1("4000-1", "en-4000-book1-", 20);
     fun owns(songId: String): Boolean = songId.startsWith(songPrefix)
 }
 internal const val Words1100Folder = "vocab1100"
@@ -25,6 +27,15 @@ internal const val Words1100Index = "$Words1100Folder/index.json"
 private val words1100Id = Regex("en-1100-words-w\\d{2}-d\\d")
 /** Asset of one 1100 lesson, or null for anything that is not a well-formed lesson id. */
 internal fun words1100Asset(songId: String): String? = if(words1100Id.matches(songId)) "$Words1100Folder/$songId.json" else null
+internal const val Words4000Book1Folder = "vocab4000/book1"
+internal const val Words4000Book1Index = "$Words4000Book1Folder/index.json"
+private val words4000Book1Id = Regex("en-4000-book1-u\\d{2}")
+/** Asset of one lesson of a book stored as one file per lesson (1100, 4000), or null for anything else. */
+internal fun vocabLessonAsset(songId: String): String? = when {
+    words1100Id.matches(songId) -> "$Words1100Folder/$songId.json"
+    words4000Book1Id.matches(songId) -> "$Words4000Book1Folder/$songId.json"
+    else -> null
+}
 internal fun vocabBookOf(songId: String): VocabBook? = VocabBook.entries.firstOrNull { it.owns(songId) }
 internal fun isEssentialSongId(songId: String): Boolean = vocabBookOf(songId) != null
 /** "songId|lexemeId" — a word's key in the Leitner box and in SpellPad. */
@@ -39,6 +50,8 @@ internal class EssentialLesson(val source: JsonObject) {
     /** 1100 Words: the book's week (1–46) and day (1–4); 0 for 504. */
     val week: Int = source.n("week").toInt()
     val day: Int = source.n("day").toInt()
+    /** 4000 Words: the unit's theme ("The Amalfi Coast"); blank for the other books. */
+    val topic: String = source.s("topic")
     val songId: String = source.s("songId")
     val level: String = source.s("level")
     val words: List<JsonObject> = source.a("vocabulary")
@@ -104,6 +117,14 @@ internal fun tokenWord(surface: String): String =
 internal fun essentialLessonLabel(number: Int): String = "504 · Lesson %02d".format(number)
 /** "1100 · Week 03 · Day 2". */
 internal fun words1100LessonLabel(week: Int, day: Int): String = "1100 · Week %02d · Day %d".format(week, day)
+/** "4000 · Book 1 · Unit 07". */
+internal fun words4000LessonLabel(book: Int, unit: Int): String = "4000 · Book %d · Unit %02d".format(book, unit)
+/** A lesson's source label in SpellPad, for any book. */
+internal fun vocabLessonLabel(book: VocabBook?, number: Int, week: Int, day: Int): String = when(book) {
+    VocabBook.E1100 -> words1100LessonLabel(week, day)
+    VocabBook.E4000B1 -> words4000LessonLabel(1, number)
+    VocabBook.E504, null -> essentialLessonLabel(number)
+}
 
 private fun spellingWord(songId: String, card: JsonObject, label: String): SpellingWord? {
     val word = spellingText(card.s("lemma")) ?: return null
@@ -113,7 +134,7 @@ private fun spellingWord(songId: String, card: JsonObject, label: String): Spell
 
 /** The lesson's core words for SpellPad, keyed `songId|lexemeId` like song key words. */
 internal fun EssentialLesson.spellingWords(): List<SpellingWord> {
-    val label = if(VocabBook.E1100.owns(songId)) words1100LessonLabel(week, day) else essentialLessonLabel(number)
+    val label = vocabLessonLabel(vocabBookOf(songId), number, week, day)
     return words.mapNotNull { spellingWord(songId, it, label) }
 }
 
@@ -131,7 +152,7 @@ internal class VocabCatalog(val book: VocabBook, val lessons: List<VocabLessonIn
     /** Lessons grouped by CEFR level, in order. */
     val levels: List<Pair<String, List<VocabLessonInfo>>> get() = lessons.groupBy { it.level }.toList()
     fun spellingWords(): List<SpellingWord> = lessons.flatMap { info ->
-        val label = if(book == VocabBook.E1100) words1100LessonLabel(info.week, info.day) else essentialLessonLabel(info.number)
+        val label = vocabLessonLabel(book, info.number, info.week, info.day)
         info.words.mapNotNull { spellingWord(info.songId, it, label) }
     }
 }
@@ -149,7 +170,16 @@ internal fun parseWords1100Index(text: String): VocabCatalog {
     return VocabCatalog(VocabBook.E1100, lessons, root.s("noticeFa"), root.s("noticeEn"))
 }
 
-/** One 1100 lesson file (`vocab1100/<songId>.json`), shaped like a 504 lesson. */
+/** A 4000 Words book index (`vocab4000/bookN/index.json`): its units, numbered 1–30. */
+internal fun parseWords4000Index(text: String, book: VocabBook): VocabCatalog {
+    val root = JsonParser.parseString(text).asJsonObject
+    val lessons = root.a("lessons").map { l ->
+        VocabLessonInfo(l.n("number").toInt(), 0, 0, l.s("songId"), l.s("level"), l.s("storyTitle"), l.a("words"))
+    }.filter { book.owns(it.songId) }.sortedBy { it.number }
+    return VocabCatalog(book, lessons, root.s("noticeFa"), root.s("noticeEn"))
+}
+
+/** One 1100 / 4000 lesson file (`vocab1100/<songId>.json`), shaped like a 504 lesson. */
 internal fun parseVocabLesson(text: String): EssentialLesson {
     val lesson = JsonParser.parseString(text).asJsonObject
     if(!lesson.has("targetLanguage")) lesson.addProperty("targetLanguage", EssentialWordsLanguage)

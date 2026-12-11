@@ -19,9 +19,9 @@ class StudyHubTest {
                 ReedanceTheme(Settings()) { StudyHubScreen("en") { opened.add(it) } }
             }
         }
-        listOf("Leitner", "Gym", "SpellPad", "504 Words", "1100 Words", "Game", "Library").forEach { compose.onNodeWithText(it).performScrollTo().performClick() }
+        listOf("Leitner", "Gym", "SpellPad", "504 Words", "1100 Words", "4000 Words", "Game", "Library").forEach { compose.onNodeWithText(it).performScrollTo().performClick() }
         compose.onNodeWithText("Stories").performScrollTo().performClick()
         compose.onNodeWithText("ReeTalk").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(listOf("review", "gym", "spelling", "words504", "words1100", "game", "library", "stories", "dialogues"), opened) }
+        compose.runOnIdle { assertEquals(listOf("review", "gym", "spelling", "words504", "words1100", "words4000", "game", "library", "stories", "dialogues"), opened) }
     }
 }

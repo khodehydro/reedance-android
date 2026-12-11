@@ -56,6 +56,10 @@ internal const val EssentialWordsRoute = "words504"
 internal val EssentialWordsColor = Color(0xFFB45309)
 internal const val Words1100Route = "words1100"
 internal val Words1100Color = Color(0xFF0F766E)
+/** 4000 Essential English Words: the six-book shelf (Words4000.kt) and Book 1's unit list. */
+internal const val Words4000Route = "words4000"
+internal const val Words4000Book1Route = "words4000-book1"
+internal val Words4000Color = Color(0xFFDC2626)
 /** Completed lesson (practice passed) and a lesson finished below the bar. */
 internal val LessonDoneColor = Color(0xFF12A150)
 internal val LessonPartialColor = Color(0xFFE8890C)
@@ -81,20 +85,23 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 @Composable internal fun bookTitle(book: VocabBook): String = when(book) {
     VocabBook.E504 -> tr("۵۰۴ واژهٔ ضروری", "504 Essential Words")
     VocabBook.E1100 -> tr("۱۱۰۰ واژه که باید بدانید", "1100 Words You Need to Know")
+    VocabBook.E4000B1 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب اول", "4000 Essential Words · Book 1")
 }
 
 internal fun bookColor(book: VocabBook): Color = when(book) {
     VocabBook.E504 -> EssentialWordsColor
     VocabBook.E1100 -> Words1100Color
+    VocabBook.E4000B1 -> Words4000Color
 }
 
-/** "Lesson 7" (504) or "Week 3 · Day 2" (1100). */
+/** "Lesson 7" (504), "Week 3 · Day 2" (1100) or "Unit 7" (4000). */
 @Composable private fun lessonName(book: VocabBook, number: Int, week: Int, day: Int): String = when(book) {
     VocabBook.E504 -> tr("درس ${digits("$number", true)}", "Lesson $number")
     VocabBook.E1100 -> tr("هفتهٔ ${digits("$week", true)} · روز ${digits("$day", true)}", "Week $week · Day $day")
+    VocabBook.E4000B1 -> tr("واحد ${digits("$number", true)}", "Unit $number")
 }
 
-/** A word book of Learn (504 or 1100): its lesson list, and a lesson once one is opened. */
+/** A word book of Learn (504, 1100 or a 4000 book): its lesson list, and a lesson once one is opened. */
 @Composable internal fun EssentialWordsScreen(model: AppModel, book: VocabBook = VocabBook.E504) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -165,6 +172,8 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                         "${lessons.size} lessons of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
                     VocabBook.E1100 -> tr("${digits("46", true)} هفته، هر هفته ${digits("4", true)} روز و هر روز ${digits("$perLesson", true)} واژه و یک اصطلاح، با معنی، جمله، داستان، تمرین و املا.",
                         "46 weeks of 4 days, each day $perLesson words and an idiom, with meanings, sentences, a story, practice and spelling.")
+                    VocabBook.E4000B1 -> tr("${digits("${lessons.size}", true)} واحد، هر واحد ${digits("$perLesson", true)} واژه با معنی، جمله، داستان، تمرین و املا.",
+                        "${lessons.size} units of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
                 })
                 LinearProgressIndicator(progress = { if(lessons.isEmpty()) 0f else done / lessons.size.toFloat() },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(InsetControlShape), color = LessonDoneColor)
@@ -196,6 +205,8 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
 }
 
 @Composable private fun levelTitle(level: String): String = when(level) {
+    "A1" -> tr("سطح A1 · مقدماتی", "Level A1 · Beginner")
+    "A2" -> tr("سطح A2 · پایه", "Level A2 · Elementary")
     "B1" -> tr("سطح B1 · متوسط", "Level B1 · Intermediate")
     "B2" -> tr("سطح B2 · بالاتر از متوسط", "Level B2 · Upper intermediate")
     "C1" -> tr("سطح C1 · پیشرفته", "Level C1 · Advanced")
@@ -271,7 +282,7 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                 Column(Modifier.weight(1f)) {
                     Text(lessonName(book, lesson.number, lesson.week, lesson.day) + " · " + lesson.level,
                         style = MaterialTheme.typography.titleLarge)
-                    Text(lesson.storyTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(lesson.topic.ifBlank { lesson.storyTitle }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 PressTextButton(close) { Text(tr("همهٔ درس‌ها", "All lessons")) }
             }

@@ -89,6 +89,36 @@ class EssentialWordsTest {
         assertEquals("504-words-lesson-01|en:abandon", essentialWordKey("504-words-lesson-01", "en:abandon"))
     }
 
+    @Test fun book1Of4000WordsHasThirtyUnitsWithFixedAnswerKeys() {
+        val folder = listOf("src/main/assets", "app/src/main/assets", "android/app/src/main/assets")
+            .map { File(it, Words4000Book1Folder) }.first { it.exists() }
+        val catalog = parseWords4000Index(File(folder, "index.json").readText(), VocabBook.E4000B1)
+        assertEquals(30, catalog.lessons.size)
+        assertEquals(600, catalog.wordCount)
+        assertEquals((1..30).toList(), catalog.lessons.map { it.number })
+        assertEquals("The Amalfi Coast", catalog.lessons.first().storyTitle)
+        catalog.lessons.forEach { info ->
+            assertEquals(VocabBook.E4000B1, vocabBookOf(info.songId))
+            assertEquals("${Words4000Book1Folder}/${info.songId}.json", vocabLessonAsset(info.songId))
+            val lesson = parseVocabLesson(File(folder, "${info.songId}.json").readText())
+            assertEquals(20, lesson.words.size)
+            // Every authored question can be practised, and the key points at the target word's meaning.
+            assertEquals(info.songId, 15, lesson.questions.size)
+            lesson.questions.forEach { q ->
+                val target = lesson.words.first { it.s("lexemeId") == q.question.strings("relatedLexemeIds").first() }
+                val right = q.question.a("options").first { it.s("id") == q.question.s("correctId") }
+                assertTrue(info.songId, right.s("fa") == target.s("translationFa") || right.s("fa") == target.s("lemma"))
+            }
+            // Real parts of speech (the drafts said "word").
+            assertTrue(lesson.words.none { it.s("partEn") == "word" })
+            assertEquals(lesson.coreIds, lesson.storyPages.flatten().flatMap { it.a("tokens") }.filter(lesson::isCore).map { it.s("lexemeId") }.toSet())
+        }
+        assertEquals(null, vocabLessonAsset("en-4000-book1-u1"))
+        val spelling = catalog.spellingWords()
+        assertEquals(600, spelling.size)
+        assertEquals("4000 · Book 1 · Unit 01", spelling.first().songTitle)
+    }
+
     @Test fun bestScoreIsKept() {
         val scores = decodeEssentialScores("a=3/15;b=15/15;bad;c=1/0")
         assertEquals(mapOf("a" to (3 to 15), "b" to (15 to 15)), scores)

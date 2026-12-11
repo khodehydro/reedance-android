@@ -482,6 +482,18 @@
       "codepoint": "0xfec2",
       "drawable": "uicon_fruit_filled",
       "style": "Solid Rounded"
+    },
+    "BookOpen": {
+      "glyph": "book-open-cover",
+      "codepoint": "0xf280",
+      "drawable": "uicon_book_open",
+      "style": "Regular Rounded"
+    },
+    "BookOpenFilled": {
+      "glyph": "book-open-cover",
+      "codepoint": "0xf27e",
+      "drawable": "uicon_book_open_filled",
+      "style": "Solid Rounded"
     }
   }
 }

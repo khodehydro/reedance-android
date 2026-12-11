@@ -1206,6 +1206,67 @@ class AssetTests(unittest.TestCase):
         self.assertIn('parseWords1100Index(read(context, Words1100Index))', store)
         self.assertIn('override fun removeEldestEntry(', store)
 
+    def test_4000_words_book1_in_english_learn(self):
+        # 4000 Essential English Words (reednace-contents-doc en/4000-words/Book 1): a red «4000» Learn tile with six
+        # book tiles; Book 1 (30 units × 20 words) is bundled like 1100 Words, Books 2–6 show «به‌زودی».
+        folder = ASSETS / 'main/assets/vocab4000/book1'
+        index = load(folder / 'index.json')
+        self.assertEqual(1, index['formatVersion'])
+        self.assertEqual(1, index['book'])
+        self.assertEqual('en/4000-words/Book 1', index['source']['path'])
+        lessons = index['lessons']
+        self.assertEqual(list(range(1, 31)), [l['number'] for l in lessons])
+        self.assertEqual(30, len(list(folder.glob('en-4000-book1-u*.json'))))
+        self.assertEqual(600, sum(len(l['words']) for l in lessons))
+        self.assertEqual({'A1', 'A2'}, {l['level'] for l in lessons})
+        self.assertTrue(index['noticeFa'] and index['noticeEn'])
+        # The generated drafts' defects are repaired on import (see scripts/import_4000_words.py).
+        self.assertEqual(180, index['repairs']['answerKey'])
+        parts = {'noun', 'verb', 'adjective', 'adverb', 'preposition', 'pronoun', 'conjunction'}
+        for info in lessons:
+            self.assertEqual(f"en-4000-book1-u{info['number']:02d}", info['songId'])
+            self.assertEqual(20, len(info['words']), info['songId'])
+            lesson = load(folder / f"{info['songId']}.json")
+            self.assertEqual([w['lexemeId'] for w in info['words']], [w['lexemeId'] for w in lesson['vocabulary']])
+            self.assertTrue(all(w['partEn'] in parts and w['partFa'] != 'واژه' for w in lesson['vocabulary']), info['songId'])
+            cards = {w['lexemeId']: w for w in lesson['vocabulary']}
+            self.assertEqual(15, len(lesson['questions']))
+            for q in lesson['questions']:
+                right = [o for o in q['options'] if o['id'] == q['correctId']]
+                self.assertEqual(1, len(right), (info['songId'], q['id']))
+                target = cards[q['relatedLexemeIds'][0]]
+                self.assertIn(right[0]['fa'], (target['translationFa'], target['lemma']), (info['songId'], q['id']))
+                self.assertEqual(len(q['options']), len({o['fa'] for o in q['options']}))
+            lines = lesson['lyrics'] + [line for page in lesson['story']['pages'] for line in page]
+            for line in lines:
+                self.assertIsNone(re.search('[\u0600-\u06FF]', line['text']), line['text'])
+                self.assertEqual(line['text'], ' '.join(t['surface'] for t in line['tokens']))
+                self.assertTrue(all(any(c.isalnum() for c in t['surface']) for t in line['tokens']))
+            story = {t.get('lexemeId') for page in lesson['story']['pages'] for line in page for t in line['tokens']}
+            self.assertTrue(set(cards) <= story, info['songId'])
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        domain = (java / 'domain/EssentialWords.kt').read_text()
+        for token in ['E4000B1("4000-1", "en-4000-book1-", 20)', 'internal const val Words4000Book1Folder = "vocab4000/book1"',
+                      '"4000 · Book %d · Unit %02d".format(book, unit)', 'internal fun parseWords4000Index(text: String, book: VocabBook): VocabCatalog']:
+            self.assertIn(token, domain)
+        self.assertIn('parseWords4000Index(read(context, Words4000Book1Index), book)', (java / 'data/EssentialWordsStore.kt').read_text())
+        hub = (java / 'ui/StudyHub.kt').read_text()
+        self.assertIn('StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, Words4000Color, language = "en")', hub)
+        self.assertIn('Words4000Route -> tr("۴۰۰۰ واژه", "4000 Words")', hub)
+        ui = (java / 'ui/EssentialWords.kt').read_text()
+        self.assertIn('internal val Words4000Color = Color(0xFFDC2626)', ui)  # red
+        self.assertIn('VocabBook.E4000B1 -> tr("واحد ${digits("$number", true)}", "Unit $number")', ui)
+        shelf = (java / 'ui/Words4000.kt').read_text()
+        self.assertEqual(7, shelf.count('Words4000Book('))  # the data class and its six books
+        self.assertIn('Words4000Book(1, "اول", Words4000Book1Route)', shelf)
+        for n, name in [(2, 'دوم'), (3, 'سوم'), (4, 'چهارم'), (5, 'پنجم'), (6, 'ششم')]:
+            self.assertIn(f'Words4000Book({n}, "{name}", null)', shelf)
+        app = (java / 'ui/App.kt').read_text()
+        self.assertIn('Words4000Route -> Words4000Screen(model, navigate)', app)
+        self.assertIn('Words4000Book1Route -> EssentialWordsScreen(model, VocabBook.E4000B1)', app)
+        self.assertIn('Words4000Book1Route -> Words4000Route', app)
+        self.assertTrue((ASSETS / 'main/res/drawable/uicon_book_open_filled.xml').exists())
+
     def test_504_essential_words_in_english_learn_and_spellpad(self):
         # 504 Essential Words (khodehydro/reednace-contents-doc en/504-words): 42 bundled lessons of 12 words with
         # word cards, sentences, a story, the authored questions (choice/match/typing/order) and per-lesson

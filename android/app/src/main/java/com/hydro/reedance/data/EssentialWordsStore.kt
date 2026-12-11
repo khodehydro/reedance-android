@@ -7,12 +7,14 @@ import com.hydro.reedance.domain.EssentialWordsBook
 import com.hydro.reedance.domain.VocabBook
 import com.hydro.reedance.domain.VocabCatalog
 import com.hydro.reedance.domain.Words1100Index
+import com.hydro.reedance.domain.Words4000Book1Index
 import com.hydro.reedance.domain.catalog
 import com.hydro.reedance.domain.parseEssentialWords
 import com.hydro.reedance.domain.parseVocabLesson
 import com.hydro.reedance.domain.parseWords1100Index
+import com.hydro.reedance.domain.parseWords4000Index
 import com.hydro.reedance.domain.vocabBookOf
-import com.hydro.reedance.domain.words1100Asset
+import com.hydro.reedance.domain.vocabLessonAsset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,12 +34,14 @@ internal object EssentialWordsStore {
 }
 
 /**
- * Both word books. 504 is one asset parsed once; 1100 Words is an index (parsed once) and 184 lesson files read
- * when a lesson is opened or one of its Leitner cards is shown — a few recent lessons stay in memory.
+ * The word books. 504 is one asset parsed once; 1100 Words and 4000 Words (Book 1) are an index (parsed once) and
+ * one file per lesson read when a lesson is opened or one of its Leitner cards is shown — a few recent lessons stay
+ * in memory.
  */
 internal object VocabStore {
     @Volatile private var catalog504: VocabCatalog? = null
     @Volatile private var catalog1100: VocabCatalog? = null
+    @Volatile private var catalog4000b1: VocabCatalog? = null
     private val lock = Mutex()
     private val recent = object : LinkedHashMap<String, EssentialLesson>(8, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, EssentialLesson>?) = size > 6
@@ -51,13 +55,16 @@ internal object VocabStore {
         VocabBook.E1100 -> catalog1100 ?: lock.withLock {
             catalog1100 ?: withContext(Dispatchers.IO) { parseWords1100Index(read(context, Words1100Index)) }.also { catalog1100 = it }
         }
+        VocabBook.E4000B1 -> catalog4000b1 ?: lock.withLock {
+            catalog4000b1 ?: withContext(Dispatchers.IO) { parseWords4000Index(read(context, Words4000Book1Index), book) }.also { catalog4000b1 = it }
+        }
     }
 
-    /** The lesson with this id from either book, or null (not a book lesson, or missing). */
+    /** The lesson with this id from any book, or null (not a book lesson, or missing). */
     suspend fun lesson(context: Context, songId: String): EssentialLesson? = when(vocabBookOf(songId)) {
         VocabBook.E504 -> EssentialWordsStore.book(context).lesson(songId)
-        VocabBook.E1100 -> {
-            val asset = words1100Asset(songId)
+        VocabBook.E1100, VocabBook.E4000B1 -> {
+            val asset = vocabLessonAsset(songId)
             if(asset == null) null else lock.withLock {
                 recent[songId] ?: withContext(Dispatchers.IO) {
                     runCatching { parseVocabLesson(read(context, asset)) }.getOrNull()?.takeIf { it.songId == songId }

@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Bundle "4000 Essential English Words" (Book 1) for the English Learn section, like 504 / 1100 Words.
+
+Source: khodehydro/reednace-contents-doc
+  en/4000-words/Book N/Unit NN/Unit NN.rddraft.json   30 Studio drafts per book, 20 core words each
+  en/data/bookN/data.json                             the book's unit list (word list with the part of speech)
+
+Each unit is kept exactly as for 504 Words (import_504_words.lesson), one file per unit like 1100 Words:
+
+  android/app/src/main/assets/vocab4000/bookN/index.json      unit list + the core words (list, SpellPad)
+  android/app/src/main/assets/vocab4000/bookN/<songId>.json   one unit (words, sentences, story, questions)
+
+Mechanical defects of the generated drafts are repaired here (and counted in the printed report), so the app never
+shows a wrong answer as right:
+  * part of speech: the drafts mark every card "word"/«واژه»; the real one comes from the book's word list;
+  * "Word meaning" questions: correctId cycles o-1/o-2/o-3 regardless of where the right meaning is; it is set to
+    the option carrying the target word's meaning (the explanation names it too);
+  * "Word in context" questions asked "which word means «X»?" with X itself among the options (and the same two
+    distractors in every question); the options become English words of the unit;
+  * story lines with the Persian meaning pasted into the English sentence lose that Persian tail;
+  * word tokens: the drafts repeat the English surface as its "Persian" gloss (and core words carry the whole line's
+    translation); core words get their card meaning, other words a gloss from the bundled 504/1100 lessons or none.
+
+Usage: python3 scripts/import_4000_words.py /path/to/reednace-contents-doc [commit] [book]
+"""
+import collections
+import glob
+import hashlib
+import importlib.util
+import json
+import pathlib
+import re
+import shutil
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+ASSETS = ROOT / 'android/app/src/main/assets'
+UNITS = 30
+WORDS_PER_LESSON = 20
+
+spec = importlib.util.spec_from_file_location('import_504_words', ROOT / 'scripts/import_504_words.py')
+base = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(base)
+
+PARTS = {
+    'n.': ('noun', 'اسم'), 'v.': ('verb', 'فعل'), 'adj.': ('adjective', 'صفت'), 'adv.': ('adverb', 'قید'),
+    'prep.': ('preposition', 'حرف اضافه'), 'pron.': ('pronoun', 'ضمیر'), 'conj.': ('conjunction', 'حرف ربط'),
+}
+PERSIAN = re.compile('[\u0600-\u06FF]')
+EDGE = '“”"\'’‘.,!?;:()[]'
+# Words of the drafts' template sentences that the 504/1100 glosses miss or read in another sense ("means" ≠ mean).
+TEMPLATE_GLOSSES = {
+    'means': 'یعنی، معنی می‌دهد', 'meaning': 'معنی، مفهوم', 'vocabulary': 'واژگان', 'discussed': 'گفت‌وگو کرد، بحث کرد',
+    'unit': 'واحد، درس', 'spelling': 'املا، هجی', 'example': 'مثال، نمونه', 'examples': 'مثال‌ها، نمونه‌ها',
+    'learner': 'زبان‌آموز', 'learners': 'زبان‌آموزان', 'context': 'بافت، زمینهٔ جمله', 'translation': 'ترجمه',
+    'happens': 'رخ می‌دهد', 'word': 'واژه', 'words': 'واژه‌ها', 'card': 'کارت', 'cards': 'کارت‌ها',
+}
+
+
+def bare(surface):
+    return surface.strip().strip(EDGE).lower()
+
+
+def song_glosses():
+    """surface → the most frequent Persian gloss in the bundled 504 and 1100 lessons."""
+    counts = collections.defaultdict(collections.Counter)
+    lessons = json.loads((ASSETS / 'vocab504.json').read_text('utf-8'))['lessons']
+    lessons += [json.loads(pathlib.Path(f).read_text('utf-8')) for f in sorted(glob.glob(str(ASSETS / 'vocab1100/en-*.json')))]
+    for lesson in lessons:
+        for line in lesson['lyrics'] + [line for page in lesson['story']['pages'] for line in page]:
+            for token in line['tokens']:
+                word, fa = bare(token['surface']), token.get('translationFa', '').strip()
+                if word and fa and fa.lower() != word and PERSIAN.search(fa) and len(fa) < 40:
+                    counts[word][fa] += 1
+    return {word: c.most_common(1)[0][0] for word, c in counts.items()}
+
+
+def book_parts(data, unit):
+    """Headwords of one unit in the book's order with their part of speech (`<em>v.</em>`)."""
+    reading = data['flashcard'][unit - 1]['reading']
+    found = re.findall(r'<li img="[^"]*" pro="[^"]*" word="([^"]*)"><div><em>([^<]*)</em>', reading)
+    return [(word.strip(), part.strip()) for word, part in found]
+
+
+def pick_distractors(words, target, seed, count=2):
+    others = [w for w in words if w['lexemeId'] != target['lexemeId']]
+    ranked = sorted(others, key=lambda w: hashlib.sha256(f'{seed}|{w["lexemeId"]}'.encode()).hexdigest())
+    return ranked[:count]
+
+
+class Report(collections.Counter):
+    pass
+
+
+def repair(lesson, unit, parts, glosses, report):
+    words = lesson['vocabulary']
+    by_id = {w['lexemeId']: w for w in words}
+    # Part of speech.
+    assert [p[0].lower() for p in parts] == [w['lemma'].lower() for w in words], (unit, parts)
+    for word, (_, part) in zip(words, parts):
+        en, fa = PARTS[part]
+        if word.get('partEn') != en:
+            report['partOfSpeech'] += 1
+        word['partEn'], word['partFa'] = en, fa
+    # Questions.
+    for q in lesson['questions']:
+        assert q['type'] == 'choice', q['id']
+        target = by_id[q['relatedLexemeIds'][0]]
+        if q.get('skillEn') == 'Word meaning':
+            right = [o for o in q['options'] if o['fa'] == target['translationFa']]
+            assert len(right) == 1, (unit, q['id'])
+            if q['correctId'] != right[0]['id']:
+                report['answerKey'] += 1
+            q['correctId'] = right[0]['id']
+        elif q.get('skillEn') == 'Word in context':
+            seed = f'{lesson["songId"]}|{q["id"]}'
+            choices = [target] + pick_distractors(words, target, seed)
+            slot = int(hashlib.sha256(seed.encode()).hexdigest(), 16) % len(choices)
+            choices.insert(slot, choices.pop(0))
+            q['options'] = [{'id': f'o-{i + 1}', 'fa': w['lemma'], 'en': w['lemma']} for i, w in enumerate(choices)]
+            q['correctId'] = f'o-{slot + 1}'
+            q['promptFa'] = f'کدام واژهٔ انگلیسی به معنی «{target["translationFa"]}» است؟'
+            q['promptEn'] = f'Which word means “{target.get("translationEn", target["translationFa"]).rstrip(".")}”?'
+            q['explanationFa'] = f'«{target["lemma"]}» یعنی «{target["translationFa"]}».'
+            report['contextQuestion'] += 1
+        else:
+            raise AssertionError((unit, q['id'], q.get('skillEn')))
+        assert sum(o['id'] == q['correctId'] for o in q['options']) == 1
+    # Story lines: drop a Persian tail pasted into the English sentence ("…its meaning: دوربین عکاسی.").
+    for page in lesson['story']['pages']:
+        for line in page:
+            if PERSIAN.search(line['text']):
+                head = re.split(r':\s*(?=[^:]*[\u0600-\u06FF])', line['text'], maxsplit=1)[0].rstrip()
+                assert not PERSIAN.search(head), line['text']
+                line['text'] = head + '.'
+                kept, length = [], 0
+                for token in line['tokens']:
+                    if token['surface'] == ':' or PERSIAN.search(token['surface']):
+                        break
+                    kept.append(token)
+                kept.append({'surface': '.'})
+                line['tokens'] = kept
+                report['storyLine'] += 1
+    # Token glosses; punctuation joins its word ("“agree”", "plan.") like the 504 tokens, so no bare comma is tappable.
+    for line in lesson['lyrics'] + [line for page in lesson['story']['pages'] for line in page]:
+        line['tokens'] = join_punctuation(line['tokens'], line['text'])
+        for token in line['tokens']:
+            word = bare(token['surface'])
+            card = by_id.get(token.get('lexemeId', ''))
+            if card is not None:
+                token['translationFa'] = card['translationFa']
+                continue
+            if not any(c.isalnum() for c in token['surface']):
+                token.pop('translationFa', None)
+                continue
+            gloss = TEMPLATE_GLOSSES.get(word) or glosses.get(word)
+            if gloss is None:
+                for suffix in ('s', 'es', 'ed', 'd', 'ing'):
+                    if word.endswith(suffix) and glosses.get(word[:-len(suffix)]):
+                        gloss = glosses[word[:-len(suffix)]]
+                        break
+            if gloss:
+                token['translationFa'] = gloss
+                report['tokenGloss'] += 1
+            else:
+                token.pop('translationFa', None)
+                report['tokenWithoutGloss'] += 1
+
+
+def join_punctuation(tokens, text):
+    """Group tokens written without a space between them in the line ("“agree”", "plan.", "seven-day"), so no bare
+    comma is tappable; a group keeps its word's gloss (the core word's, if it has one)."""
+    groups, at = [], 0
+    for token in tokens:
+        found = text.find(token['surface'], at)
+        if found < 0:
+            raise AssertionError((text, token['surface']))
+        if groups and found == at:
+            groups[-1].append(token)
+        else:
+            groups.append([token])
+        at = found + len(token['surface'])
+    out = []
+    for group in groups:
+        words = [t for t in group if any(c.isalnum() for c in t['surface'])]
+        head = next((t for t in words if t.get('lexemeId')), words[0] if words else group[0])
+        out.append({**head, 'surface': ''.join(t['surface'] for t in group)})
+    return out
+
+
+def topic(draft, unit):
+    """"4000 Essential English Words — Book 1 — Unit 1: The Amalfi Coast" → "The Amalfi Coast"."""
+    match = re.search(rf'Unit {unit}: (.+)$', draft['title'])
+    assert match, draft['title']
+    return match.group(1).strip()
+
+
+def main():
+    repo = pathlib.Path(sys.argv[1])
+    commit = sys.argv[2] if len(sys.argv) > 2 else ''
+    book = int(sys.argv[3]) if len(sys.argv) > 3 else 1
+    source = repo / f'en/4000-words/Book {book}'
+    data = json.loads((repo / f'en/data/book{book}/data.json').read_text('utf-8'))
+    out = ASSETS / f'vocab4000/book{book}'
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    glosses = song_glosses()
+    # The book's own headwords (any unit) gloss the words the 504/1100 lessons never used.
+    for path in sorted(source.glob('Unit */Unit *.rddraft.json')):
+        for card in json.loads(path.read_text('utf-8'))['vocabulary']:
+            glosses.setdefault(card['lemma'].lower(), card['translationFa'])
+    index, credits, total, report = [], {}, 0, Report()
+    for unit in range(1, UNITS + 1):
+        name = f'Unit {unit:02d}'
+        draft = json.loads((source / name / f'{name}.rddraft.json').read_text('utf-8'))
+        assert draft['draftSchemaVersion'] == 1 and draft['targetLanguage'] == 'en'
+        credits = draft.get('credits', credits)
+        lesson = base.lesson(unit, draft, WORDS_PER_LESSON)
+        song_id = lesson['songId']
+        assert song_id == f'en-4000-book{book}-u{unit:02d}', song_id
+        lesson.update({'book': book, 'unit': unit, 'topic': topic(draft, unit)})
+        repair(lesson, unit, book_parts(data, unit), glosses, report)
+        path = out / f'{song_id}.json'
+        path.write_text(json.dumps(lesson, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
+        total += path.stat().st_size
+        index.append({
+            'number': unit, 'songId': song_id, 'level': lesson['level'], 'storyTitle': lesson['topic'],
+            'words': [base.pick(w, 'lexemeId', 'lemma', 'translationFa', 'translationEn') for w in lesson['vocabulary']],
+        })
+    result = {
+        'formatVersion': 1,
+        'book': book,
+        'source': {'repository': 'khodehydro/reednace-contents-doc', 'path': f'en/4000-words/Book {book}', 'commit': commit},
+        'noticeFa': credits.get('noticeFa', ''),
+        'noticeEn': credits.get('noticeEn', ''),
+        'repairs': dict(sorted(report.items())),
+        'lessons': index,
+    }
+    (out / 'index.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
+    words = sum(len(l['words']) for l in index)
+    print(f'{out.relative_to(ROOT)}: {len(index)} units, {words} words, index {(out / "index.json").stat().st_size / 1e3:.0f} kB, '
+          f'units {total / 1e6:.2f} MB; repairs {dict(sorted(report.items()))}')
+
+
+if __name__ == '__main__':
+    main()

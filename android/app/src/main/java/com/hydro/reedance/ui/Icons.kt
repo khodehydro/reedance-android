@@ -24,6 +24,8 @@ object UiIcons {
     val NotesFilled = R.drawable.uicon_notes_filled
     val Words = R.drawable.uicon_words
     val WordsFilled = R.drawable.uicon_words_filled
+    val BookOpen = R.drawable.uicon_book_open
+    val BookOpenFilled = R.drawable.uicon_book_open_filled
     val Phrases = R.drawable.uicon_phrases
     val PhrasesFilled = R.drawable.uicon_phrases_filled
     val Original = R.drawable.uicon_original
