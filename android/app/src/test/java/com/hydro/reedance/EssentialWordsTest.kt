@@ -109,6 +109,12 @@ class EssentialWordsTest {
                 val right = q.question.a("options").first { it.s("id") == q.question.s("correctId") }
                 assertTrue(info.songId, right.s("fa") == target.s("translationFa") || right.s("fa") == target.s("lemma"))
             }
+            // Lines: every word used in its example sentence, bold and blue (a core token of that word).
+            assertEquals(20, lesson.sentences.size)
+            lesson.sentences.zip(lesson.words).forEach { (line, word) ->
+                assertTrue(line.s("text"), !line.s("text").startsWith("The word"))
+                assertTrue(line.s("text"), line.a("tokens").any { lesson.isCore(it) && it.s("lexemeId") == word.s("lexemeId") })
+            }
             // Real parts of speech (the drafts said "word").
             assertTrue(lesson.words.none { it.s("partEn") == "word" })
             assertEquals(lesson.coreIds, lesson.storyPages.flatten().flatMap { it.a("tokens") }.filter(lesson::isCore).map { it.s("lexemeId") }.toSet())

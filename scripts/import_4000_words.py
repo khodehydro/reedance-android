@@ -18,6 +18,9 @@ shows a wrong answer as right:
   * "Word in context" questions asked "which word means «X»?" with X itself among the options (and the same two
     distractors in every question); the options become English words of the unit;
   * story lines with the Persian meaning pasted into the English sentence lose that Persian tail;
+  * Lines: the drafts' "The word X means …" definitions are replaced by each word's example sentence (the word used in
+    a sentence, bold and blue); 202 placeholder translations ("نمونه‌ای برای کاربرد …") come from
+    scripts/data/4000-book1-examples-fa.json, and 5 examples that never use their word are rewritten;
   * word tokens: the drafts repeat the English surface as its "Persian" gloss (and core words carry the whole line's
     translation); core words get their card meaning, other words a gloss from the bundled 504/1100 lessons or none.
 
@@ -92,7 +95,7 @@ class Report(collections.Counter):
     pass
 
 
-def repair(lesson, unit, parts, glosses, report):
+def repair(lesson, unit, parts, glosses, report, translations):
     words = lesson['vocabulary']
     by_id = {w['lexemeId']: w for w in words}
     # Part of speech.
@@ -141,6 +144,13 @@ def repair(lesson, unit, parts, glosses, report):
                 kept.append({'surface': '.'})
                 line['tokens'] = kept
                 report['storyLine'] += 1
+    # Lines: the words used in a sentence (each card's example), not "The word X means …" definitions.
+    lesson['lyrics'] = example_lines(words, report, translations)
+    lesson['sentences'] = [x for x in lesson['sentences'] if not x['text'].startswith('The word “')]
+    for idiom in lesson['idioms']:
+        idiom.pop('lineId', None)
+    for q in lesson['questions']:
+        q['lineId'] = f'line-{words.index(by_id[q["relatedLexemeIds"][0]]) + 1}'
     # Token glosses; punctuation joins its word ("“agree”", "plan.") like the 504 tokens, so no bare comma is tappable.
     for line in lesson['lyrics'] + [line for page in lesson['story']['pages'] for line in page]:
         line['tokens'] = join_punctuation(line['tokens'], line['text'])
@@ -188,6 +198,87 @@ def join_punctuation(tokens, text):
     return out
 
 
+# Examples of the drafts that do not use their word (bad, meat, jail) or hide it in a compound (bedsheets,
+# sky-diving): replaced with plain sentences that do.
+EXAMPLES = {
+    'bad': ('Eating too much sugar is bad for your teeth.', 'خوردن قند زیاد برای دندان‌هایت بد است.'),
+    'sheet': ('Please put a clean sheet on the bed.', 'لطفاً یک ملحفهٔ تمیز روی تخت پهن کن.'),
+    'meat': ('My father cooks meat and rice for dinner on Fridays.', 'پدرم جمعه‌ها برای شام گوشت و برنج می‌پزد.'),
+    'dive': ('The boy likes to dive into the cool pool.', 'پسر دوست دارد در استخر خنک شیرجه بزند.'),
+    'jail': ('The thief spent two years in jail.', 'دزد دو سال در زندان ماند.'),
+}
+IRREGULAR = {
+    'be': 'am is are was were been being', 'begin': 'began begun', 'bring': 'brought', 'build': 'built', 'buy': 'bought',
+    'catch': 'caught', 'choose': 'chose chosen', 'come': 'came', 'do': 'did done does', 'draw': 'drew drawn',
+    'drink': 'drank drunk', 'drive': 'drove driven', 'eat': 'ate eaten', 'fall': 'fell fallen', 'feel': 'felt',
+    'fight': 'fought', 'find': 'found', 'fly': 'flew flown flies', 'forget': 'forgot forgotten', 'get': 'got gotten',
+    'give': 'gave given', 'go': 'went gone goes', 'grow': 'grew grown', 'hang': 'hung', 'have': 'had has',
+    'hear': 'heard', 'hide': 'hid hidden', 'hold': 'held', 'keep': 'kept', 'know': 'knew known', 'lay': 'laid',
+    'lead': 'led', 'leave': 'left', 'lend': 'lent', 'lose': 'lost', 'make': 'made', 'mean': 'meant', 'meet': 'met',
+    'pay': 'paid', 'ride': 'rode ridden', 'ring': 'rang rung', 'rise': 'rose risen', 'run': 'ran', 'say': 'said',
+    'see': 'saw seen', 'sell': 'sold', 'send': 'sent', 'shake': 'shook shaken', 'shine': 'shone', 'shoot': 'shot',
+    'sing': 'sang sung', 'sit': 'sat', 'sleep': 'slept', 'speak': 'spoke spoken', 'spend': 'spent', 'stand': 'stood',
+    'steal': 'stole stolen', 'stick': 'stuck', 'strike': 'struck', 'swim': 'swam swum', 'take': 'took taken',
+    'teach': 'taught', 'tear': 'tore torn', 'tell': 'told', 'think': 'thought', 'throw': 'threw thrown',
+    'understand': 'understood', 'wake': 'woke woken', 'wear': 'wore worn', 'win': 'won', 'write': 'wrote written',
+    'child': 'children', 'foot': 'feet', 'man': 'men', 'woman': 'women', 'tooth': 'teeth', 'mouse': 'mice',
+    'person': 'people', 'leaf': 'leaves', 'knife': 'knives', 'wife': 'wives', 'life': 'lives', 'shelf': 'shelves',
+    'good': 'better best', 'bad': 'worse worst', 'many': 'more most', 'much': 'more most', 'little': 'less least',
+}
+
+
+def word_forms(lemma):
+    """The lemma and its regular (and common irregular) inflections, lower case."""
+    w = lemma.lower()
+    forms = {w, w + 's', w + 'es', w + 'ed', w + 'd', w + 'ing', w + 'er', w + 'est', w + 'ly', w + "'s", w + '’s'}
+    if w.endswith('e'):
+        forms |= {w[:-1] + 'ing', w[:-1] + 'ed'}
+    if w.endswith('y'):
+        forms |= {w[:-1] + 'ies', w[:-1] + 'ied', w[:-1] + 'ier', w[:-1] + 'iest', w[:-1] + 'ily'}
+    if re.search(r'[^aeiou][aeiou][bdgklmnprt]$', w):
+        forms |= {w + w[-1] + 'ing', w + w[-1] + 'ed', w + w[-1] + 'er', w + w[-1] + 'est'}
+    if w.endswith('ic'):
+        forms |= {w + 'ally'}
+    if w.endswith('le'):
+        forms |= {w[:-1] + 'y'}
+    forms |= set(IRREGULAR.get(w, '').split())
+    return forms
+
+
+PLACEHOLDER_FA = 'نمونه‌ای برای کاربرد'
+
+
+def example_lines(words, report, translations):
+    """One line per core word: its example sentence, tokenised on spaces; the word itself (any inflection, or every
+    part of a phrasal verb) carries the card's lexemeId so it is bold and blue."""
+    lines = []
+    for number, card in enumerate(words, 1):
+        if card['lemma'].lower() in EXAMPLES:
+            text, fa = EXAMPLES[card['lemma'].lower()]
+            card['example'] = {'text': text, 'translationFa': fa, 'translationEn': text}
+            report['exampleReplaced'] += 1
+        example = card['example']
+        if PLACEHOLDER_FA in example.get('translationFa', ''):
+            # A third of the drafts' examples say "an example of X meaning Y" instead of translating the sentence.
+            example['translationFa'] = translations[example['text']]
+            report['exampleTranslated'] += 1
+        assert PLACEHOLDER_FA not in example['translationFa'], example['text']
+        parts = card['lemma'].lower().split()
+        forms = word_forms(parts[0])
+        tokens, marked = [], 0
+        for surface in example['text'].split():
+            token = {'surface': surface}
+            word = bare(surface)
+            if word in forms or (len(parts) > 1 and marked and word in parts[1:]):
+                token['lexemeId'] = card['lexemeId']
+                marked += 1
+            tokens.append(token)
+        assert marked, (card['lemma'], example['text'])
+        lines.append({'id': f'line-{number}', 'text': example['text'], 'translationFa': example['translationFa'],
+                      'translationEn': example.get('translationEn', example['text']), 'tokens': tokens})
+    return lines
+
+
 def topic(draft, unit):
     """"4000 Essential English Words — Book 1 — Unit 1: The Amalfi Coast" → "The Amalfi Coast"."""
     match = re.search(rf'Unit {unit}: (.+)$', draft['title'])
@@ -206,10 +297,11 @@ def main():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     glosses = song_glosses()
-    # The book's own headwords (any unit) gloss the words the 504/1100 lessons never used.
+    translations = json.loads((ROOT / f'scripts/data/4000-book{book}-examples-fa.json').read_text('utf-8'))['examples']
+    # The book's own headwords (any unit) gloss first: dictionary meanings beat the 504/1100 in-context glosses.
     for path in sorted(source.glob('Unit */Unit *.rddraft.json')):
         for card in json.loads(path.read_text('utf-8'))['vocabulary']:
-            glosses.setdefault(card['lemma'].lower(), card['translationFa'])
+            glosses[card['lemma'].lower()] = card['translationFa']
     index, credits, total, report = [], {}, 0, Report()
     for unit in range(1, UNITS + 1):
         name = f'Unit {unit:02d}'
@@ -220,7 +312,7 @@ def main():
         song_id = lesson['songId']
         assert song_id == f'en-4000-book{book}-u{unit:02d}', song_id
         lesson.update({'book': book, 'unit': unit, 'topic': topic(draft, unit)})
-        repair(lesson, unit, book_parts(data, unit), glosses, report)
+        repair(lesson, unit, book_parts(data, unit), glosses, report, translations)
         path = out / f'{song_id}.json'
         path.write_text(json.dumps(lesson, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
         total += path.stat().st_size

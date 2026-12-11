@@ -1237,6 +1237,13 @@ class AssetTests(unittest.TestCase):
                 target = cards[q['relatedLexemeIds'][0]]
                 self.assertIn(right[0]['fa'], (target['translationFa'], target['lemma']), (info['songId'], q['id']))
                 self.assertEqual(len(q['options']), len({o['fa'] for o in q['options']}))
+            # Lines: each word used in its example sentence (not «The word X means …»), with a real translation.
+            self.assertEqual(20, len(lesson['lyrics']))
+            for line, card in zip(lesson['lyrics'], lesson['vocabulary']):
+                self.assertFalse(line['text'].startswith('The word'), line['text'])
+                self.assertEqual(card['example']['text'], line['text'])
+                self.assertIn(card['lexemeId'], {t.get('lexemeId') for t in line['tokens']}, line['text'])
+                self.assertNotIn('نمونه‌ای برای کاربرد', line['translationFa'])
             lines = lesson['lyrics'] + [line for page in lesson['story']['pages'] for line in page]
             for line in lines:
                 self.assertIsNone(re.search('[\u0600-\u06FF]', line['text']), line['text'])
