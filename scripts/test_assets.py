@@ -1006,7 +1006,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('if(active) SongClassScreen(model, routeSongId', app)
         screen = (ui / 'ClassScreen.kt').read_text()
         for token in ['LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl', 'previewChapters = if(preview) 1 else null',
-                      'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true }', 'model.recordClassMisses(songId, step.about.lexemeIds)',
+                      'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true; tapJob[0]?.cancel() }',
+                      'ClassTracks.Missing', 'mutableIntStateOf(plan.resumeIndex(if(restored) progress().stepId else startStepId', 'model.recordClassMisses(songId, step.about.lexemeIds)',
                       '"مرور این‌ها"', '"کلاس دوباره"', '"برو به آهنگ"', '"نوبت توست 🎤"', 'ANIMATOR_DURATION_SCALE']:
             self.assertIn(token, screen)
         board = (ui / 'ClassBoard.kt').read_text()
@@ -1016,7 +1017,8 @@ class AssetTests(unittest.TestCase):
                       'contentDescription = description']:
             self.assertIn(token, board)
         audio = (ui / 'ClassAudioPlayer.kt').read_text()
-        for token in ['SeekParameters.EXACT', 'Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING', 'ACTION_AUDIO_BECOMING_NOISY', 'requestAudioFocus']:
+        for token in ['SeekParameters.EXACT', 'Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING', 'ACTION_AUDIO_BECOMING_NOISY', 'requestAudioFocus',
+                      'flow.collect { player.playbackParameters = PlaybackParameters(it) }', 'private val tapPlayer = player(speech)']:
             self.assertIn(token, audio)
         fonts = load(ASSETS / 'main/assets/fonts-provenance.json')['classBoard']
         self.assertEqual(hashlib.sha256((ASSETS / 'main/res/font' / fonts['resource']).read_bytes()).hexdigest(), fonts['sha256'])

@@ -219,6 +219,12 @@ class ClassQuestionCardTest {
         compose.runOnIdle { assertEquals(1, reviews); assertEquals(1, again) }
     }
 
+    @Test fun reportCountsOnlyAnsweredQuestionsAndNamesTheSkippedOnes() {
+        report(ClassReport(2, 3, 240_000, emptyList(), emptyList(), emptyList(), skipped = 2))
+        compose.onNodeWithText("۲ از ۳").assertExists()
+        compose.onNodeWithText("۲ سؤال بدون جواب رد شد.").assertExists()
+    }
+
     @Test fun reportWithoutMissesHasNoReviewButton() {
         var toSong = 0
         report(ClassReport(3, 3, 60_000, emptyList(), emptyList(), emptyList()), toSong = { toSong++ })

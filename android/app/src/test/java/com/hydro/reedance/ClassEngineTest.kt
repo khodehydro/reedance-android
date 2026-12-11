@@ -194,6 +194,19 @@ class ClassEngineTest {
         assertEquals(listOf("keep-object"), classReport(full, progress).grammarIds)
     }
 
+    @Test fun reportCountsOnlyAnsweredQuestionsAndSkippedApart() {
+        val full = ClassPlan(songClass, quick = false)
+        val progress = ClassProgress(1, results = mapOf("s-005" to CheckResult.Correct, "s-007" to CheckResult.Wrong,
+            "s-009" to CheckResult.Skipped, "s-012" to CheckResult.Skipped, "s-018" to CheckResult.Correct))
+        val report = classReport(full, progress)
+        assertEquals(2, report.correct)
+        assertEquals(3, report.asked) // «۲ از ۳», not «۲ از ۵»
+        assertEquals(2, report.skipped)
+        // A skipped question sends nothing to the review list.
+        val onlySkipped = classReport(full, ClassProgress(1, results = mapOf("s-009" to CheckResult.Skipped)))
+        assertEquals(0, onlySkipped.asked); assertEquals(1, onlySkipped.skipped); assertTrue(onlySkipped.lexemeIds.isEmpty())
+    }
+
     @Test fun waitingPlaysOnceTwentySecondsAfterThePrompt() = runBlocking {
         val audio = FakeAudio()
         val e = engine(audio)

@@ -246,14 +246,23 @@ data class ClassProgress(val contentVersionCode: Long, val quick: Boolean = fals
     }
 }
 
-data class ClassReport(val correct: Int, val asked: Int, val durationMs: Long, val lexemeIds: List<String>, val grammarIds: List<String>, val idiomIds: List<String>)
+/** [asked] counts answered questions only (right, wrong or «نمی‌دونم»); questions passed with «بعد» are [skipped]. */
+data class ClassReport(val correct: Int, val asked: Int, val durationMs: Long, val lexemeIds: List<String>, val grammarIds: List<String>,
+    val idiomIds: List<String>, val skipped: Int = 0)
 
-/** §5.7: questions dropped by quick mode are not counted; the review list comes from wrong / «نمی‌دونم» answers. */
+/**
+ * §5.7: «N از M» is right answers out of the questions actually answered; a question passed with «بعد» (`skipped`) was
+ * never answered, so it is reported apart and not in M. Questions dropped by quick mode are not counted at all. The
+ * review list comes from wrong / «نمی‌دونم» answers.
+ */
 fun classReport(plan: ClassPlan, progress: ClassProgress): ClassReport {
     val checks = plan.steps.filterIsInstance<ClassStep.Check>().filter { it.id in progress.results }
-    val wrong = checks.filter { progress.results[it.id] == CheckResult.Wrong }
-    return ClassReport(checks.count { progress.results[it.id] == CheckResult.Correct }, checks.size, progress.elapsedMs,
-        wrong.flatMap { it.about.lexemeIds }.distinct(), wrong.flatMap { it.about.grammarIds }.distinct(), wrong.flatMap { it.about.idiomIds }.distinct())
+    val result = { step: ClassStep.Check -> progress.results.getValue(step.id) }
+    val answered = checks.filter { result(it) != CheckResult.Skipped }
+    val wrong = answered.filter { result(it) == CheckResult.Wrong }
+    return ClassReport(answered.count { result(it) == CheckResult.Correct }, answered.size, progress.elapsedMs,
+        wrong.flatMap { it.about.lexemeIds }.distinct(), wrong.flatMap { it.about.grammarIds }.distinct(), wrong.flatMap { it.about.idiomIds }.distinct(),
+        skipped = checks.size - answered.size)
 }
 
 /* ---------------------------------------------------------------- engine (§5.2–5.5) */

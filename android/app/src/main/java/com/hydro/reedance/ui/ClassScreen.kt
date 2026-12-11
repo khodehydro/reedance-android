@@ -49,6 +49,8 @@ import com.hydro.reedance.domain.*
 // Explicit: androidx.compose.runtime.* also exposes a CheckResult, and an explicit import wins over both star imports.
 import com.hydro.reedance.domain.CheckResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -64,6 +66,13 @@ import kotlin.math.roundToInt
 private const val PhaseIntro = "intro"
 private const val PhaseClass = "class"
 private const val PhaseReport = "report"
+
+/** The class voices while they are prepared: a spinner while loading, the «not found» message only on failure. */
+private sealed interface ClassTracks {
+    data object Loading : ClassTracks
+    data object Missing : ClassTracks
+    data class Ready(val files: Triple<File, File, File>) : ClassTracks
+}
 
 private fun persianDigits(value: Int): String = value.toString().map { if(it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it - '0'] else it }.joinToString("")
 private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(1)
@@ -215,16 +224,21 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
 @Composable private fun ClassPlayer(model: AppModel, songId: String, lesson: JsonObject, c: SongClass, plan: ClassPlan, progress: () -> ClassProgress,
     save: (ClassProgress) -> Unit, preview: Boolean, startStepId: String?, resumed: Boolean, close: () -> Unit, finished: (ClassProgress) -> Unit) {
     val context = LocalContext.current
-    val files by produceState<Triple<File, File, File>?>(null, lesson) {
-        value = try { model.classAudio(lesson) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+    // Saved with the screen: true once this class session has played, so a recreated screen (system theme change,
+    // the system closing the app) knows it is a restore. Read before the files load, so it is the restored value.
+    var played by rememberSaveable { mutableStateOf(false) }
+    val restored = remember { played }
+    // Preparing the voices can take a while (copying out of the pack): «not found» only when it actually failed.
+    val files by produceState<ClassTracks>(ClassTracks.Loading, lesson) {
+        val loaded: ClassTracks = try { model.classAudio(lesson)?.let { ClassTracks.Ready(it) } ?: ClassTracks.Missing }
+            catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { ClassTracks.Missing }
+        value = loaded
     }
-    var missing by remember { mutableStateOf(false) }
-    LaunchedEffect(lesson) { delay(3_000); if(files == null) missing = true }
-    val tracks = files
+    val tracks = (files as? ClassTracks.Ready)?.files
     if(tracks == null) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PressIconButton(close) { AppIcon(UiIcons.Back, "بازگشت") }
-            if(missing) Text("فایل‌های صوتی کلاس پیدا نشد. بستهٔ آهنگ را دوباره دانلود کنید.")
+            if(files == ClassTracks.Missing) Text("فایل‌های صوتی کلاس پیدا نشد. بستهٔ آهنگ را دوباره دانلود کنید.")
             else CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp)
         }
         return
@@ -233,15 +247,18 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     var userPaused by rememberSaveable { mutableStateOf(false) }
     var speedIndex by rememberSaveable { mutableIntStateOf(1) }
     var captions by rememberSaveable { mutableStateOf(true) } // caption bar on by default (§5.8)
+    // The board tap that is playing (its own player): a new tap replaces it; leaving the tap window stops it.
+    val tapJob = remember { arrayOfNulls<Job>(1) }
     DisposableEffect(audio) {
-        audio.onInterrupted = { userPaused = true }
+        audio.onInterrupted = { userPaused = true; tapJob[0]?.cancel() }
         audio.start()
         onDispose { audio.release() }
     }
     LaunchedEffect(userPaused) { audio.paused.value = userPaused }
+    // Applies at once, also to the segment that is playing (ExoClassAudio follows the flow).
     LaunchedEffect(speedIndex) { audio.speed.value = ClassTiming.SPEEDS[speedIndex] }
     // Background, a call or another app taking focus: pause; the class never plays in the background (§5.8).
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true; tapJob[0]?.cancel() }
 
     // [progress] reads the live state: onDone and the next onStep run back to back, before any recomposition.
     var elapsed by remember { mutableLongStateOf(progress().elapsedMs) }
@@ -262,8 +279,13 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
             pastResults = progress().results)
     }
     val state by engine.state.collectAsStateWithLifecycle()
-    var runFrom by remember { mutableIntStateOf(plan.resumeIndex(startStepId, progress().chapterId)) }
-    var runResumed by remember { mutableStateOf(resumed) }
+    // A restore continues from the start of the step that was playing (saved by onStep), silently: the screen was
+    // only rebuilt, the user did not come back to the class, so no «resume» phrase.
+    var runFrom by remember {
+        mutableIntStateOf(plan.resumeIndex(if(restored) progress().stepId else startStepId, progress().chapterId))
+    }
+    var runResumed by remember { mutableStateOf(resumed && !restored) }
+    LaunchedEffect(Unit) { played = true }
     var runToken by remember { mutableIntStateOf(0) }
     LaunchedEffect(engine, runToken) { engine.run(runFrom, runResumed) }
     fun jump(index: Int) {
@@ -286,10 +308,14 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     val scope = rememberCoroutineScope()
     val reduced = classReducedMotion()
     val colors = boardColors()
+    val tapEnabled = state.pause != null || userPaused
+    LaunchedEffect(tapEnabled) { if(!tapEnabled) tapJob[0]?.cancel() } // the class goes on: never over a tap
     val env = BoardEnv(colors, boardTargetFamily(locale), reduced, state.playingLine,
-        tapEnabled = state.pause != null || userPaused,
+        tapEnabled = tapEnabled,
         onTap = { element ->
-            scope.launch {
+            val previous = tapJob[0]
+            tapJob[0] = scope.launch {
+                previous?.cancelAndJoin()
                 when(element) {
                     is BoardElement.Lyric -> c.songRange(element.lineId)?.let { audio.tapSong(it.first, it.second) }
                     is BoardElement.Dialogue -> element.lines.firstOrNull()?.segment?.let { c.segments[it] }?.let { audio.tapSegment(it) }
@@ -463,6 +489,9 @@ private fun Modifier.graphicsLayerMirror(): Modifier = this.then(Modifier.graphi
                 ReportTile("جواب درست", "${persianDigits(report.correct)} از ${persianDigits(report.asked)}", Modifier.weight(1f))
                 ReportTile("مدت کلاس", "${persianDigits(minutes(report.durationMs))} دقیقه", Modifier.weight(1f))
             }
+            // Questions passed with «بعد» were never answered: not in «N از M», named here instead.
+            if(report.skipped > 0) PersianText("${persianDigits(report.skipped)} سؤال بدون جواب رد شد.",
+                style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant))
             Text("برای مرور", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
             if(items.isEmpty()) PersianText("همهٔ سؤال‌ها را درست جواب دادی؛ چیزی برای مرور نمانده.",
                 style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant))

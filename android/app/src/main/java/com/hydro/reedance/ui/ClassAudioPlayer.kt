@@ -29,6 +29,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,8 +41,10 @@ import java.io.File
  *
  * - Segments are clipped from their own file with exact seeking (MP3 index seeking, [SeekParameters.EXACT]),
  *   which keeps them within the ±30 ms the contract asks for; the next `say` is prepared ahead ([prepare]).
- * - The user speed applies to `say` only, with pitch kept (ExoPlayer's Sonic time stretch); the song plays at 1×
- *   with a 150 ms fade-in and a 300 ms fade-out.
+ * - The user speed applies to `say` only, with pitch kept (ExoPlayer's Sonic time stretch), and at once — also to the
+ *   segment that is playing; the song plays at 1× with a 150 ms fade-in and a 300 ms fade-out.
+ * - Board taps have their own player, so a tap works while the class is held in the middle of a segment (that
+ *   segment's player keeps its place); the screen cancels a tap before starting the next one.
  * - [paused] is the whole-class pause: playing clips stop where they are and pause countdowns stop counting.
  * - Audio focus loss and unplugged headphones call [onInterrupted] (the screen pauses the class).
  */
@@ -58,6 +61,7 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
     private val music = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
     private val players = mapOf(ClassTrack.Teacher to player(speech), ClassTrack.Model to player(speech))
     private val songPlayer = player(music)
+    private val tapPlayer = player(speech)
     private val loaded = HashMap<ExoPlayer, Clip>()
     private val busy = HashSet<ExoPlayer>()
 
@@ -98,7 +102,7 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
             runCatching { app.unregisterReceiver(noisy) }
             started = false
         }
-        (players.values + songPlayer).forEach { it.release() }
+        (players.values + songPlayer + tapPlayer).forEach { it.release() }
         loaded.clear(); busy.clear()
     }
 
@@ -111,8 +115,11 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
         loaded[player] = clip
     }
 
-    /** Plays [clip] to its end; follows [paused]; a broken clip is skipped rather than stopping the class. */
-    private suspend fun play(player: ExoPlayer, clip: Clip, rate: Float, fade: Boolean, followPause: Boolean = true) {
+    /**
+     * Plays [clip] to its end; follows [paused] and [rate] (null = 1×) while it plays; a broken clip is skipped rather
+     * than stopping the class.
+     */
+    private suspend fun play(player: ExoPlayer, clip: Clip, rate: StateFlow<Float>?, fade: Boolean, followPause: Boolean = true) {
         busy += player
         val ended = CompletableDeferred<Unit>()
         val listener = object : Player.Listener {
@@ -121,13 +128,14 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
         }
         try {
             load(player, clip)
-            player.playbackParameters = PlaybackParameters(rate)
+            player.playbackParameters = PlaybackParameters(rate?.value ?: 1f)
             player.volume = if(fade) 0f else 1f
             player.addListener(listener)
             coroutineScope {
                 val gate = launch {
                     if(followPause) paused.collect { hold -> if(hold) player.pause() else player.play() } else player.play()
                 }
+                val rateFollower = rate?.let { flow -> launch { flow.collect { player.playbackParameters = PlaybackParameters(it) } } }
                 val fader = if(fade) launch {
                     while(true) {
                         val position = player.currentPosition
@@ -139,7 +147,7 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
                     }
                 } else null
                 ended.await()
-                gate.cancel(); fader?.cancel()
+                gate.cancel(); rateFollower?.cancel(); fader?.cancel()
             }
         } finally {
             withContext(NonCancellable) {
@@ -152,10 +160,10 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
 
     override suspend fun say(segment: ClassSegment) {
         val player = players.getValue(segment.track)
-        play(player, Clip(files.getValue(segment.track), segment.startMs, segment.endMs), speed.value, fade = false)
+        play(player, Clip(files.getValue(segment.track), segment.startMs, segment.endMs), speed, fade = false)
     }
 
-    override suspend fun song(fromMs: Long, toMs: Long?) = play(songPlayer, Clip(songFile, fromMs, toMs), 1f, fade = true)
+    override suspend fun song(fromMs: Long, toMs: Long?) = play(songPlayer, Clip(songFile, fromMs, toMs), null, fade = true)
 
     override suspend fun sleep(ms: Long, progress: (Float) -> Unit) {
         var elapsed = 0L
@@ -178,15 +186,18 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
         if(loaded[player] != clip) load(player, clip)
     }
 
-    /** A tap on a board element while the class stands still (§5.8): plays even when the class is paused. */
+    /**
+     * A tap on a board element while the class stands still (§5.8): plays even when the class is paused, also in the
+     * middle of a segment of the same voice (the tap player is separate). One tap at a time: the caller cancels and
+     * joins the previous tap first.
+     */
     suspend fun tapSegment(segment: ClassSegment) {
-        val player = players.getValue(segment.track)
-        if(player in busy) return
-        play(player, Clip(files.getValue(segment.track), segment.startMs, segment.endMs), speed.value, fade = false, followPause = false)
+        tapPlayer.setAudioAttributes(speech, false)
+        play(tapPlayer, Clip(files.getValue(segment.track), segment.startMs, segment.endMs), speed, fade = false, followPause = false)
     }
 
     suspend fun tapSong(fromMs: Long, toMs: Long?) {
-        if(songPlayer in busy) return
-        play(songPlayer, Clip(songFile, fromMs, toMs), 1f, fade = true, followPause = false)
+        tapPlayer.setAudioAttributes(music, false)
+        play(tapPlayer, Clip(songFile, fromMs, toMs), null, fade = true, followPause = false)
     }
 }
