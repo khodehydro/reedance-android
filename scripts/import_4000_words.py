@@ -601,10 +601,15 @@ SOURCE_FIXES = {2: {
     19: [('"Just give her a pear, she said.', '"Just give her a pear," she said.')],
     26: [('I said." That\'s not true!"', 'I said. "That\'s not true!"')],
     29: [('your grandmother, the grandfather said.', 'your grandmother," the grandfather said.')],
+}, 4: {
+    9: [('himself, “Those idiots', 'himself, "Those idiots')],
+    13: [('the blind, she said. “Over', 'the blind," she said. "Over'), ('please?” he asked', 'please?" he asked')],
+    17: [('so much, the landlord said', 'so much," the landlord said')],
 }}
 
 # Slips in the book data's part of speech ("also" an adjective, "write" a noun — their definitions say otherwise).
-PART_FIXES = {(2, 'also'): 'adv.', (2, 'write'): 'v.', (3, 'inhabit'): 'v.', (3, 'host'): 'n.'}
+PART_FIXES = {(2, 'also'): 'adv.', (2, 'write'): 'v.', (3, 'inhabit'): 'v.', (3, 'host'): 'n.',
+              (4, 'integral'): 'adj.', (4, 'latter'): 'adj.', (4, 'quantum'): 'adj.'}
 BOOK_NOTICE = {
     'noticeFa': 'فهرست سرواژه‌ها، تعریف‌ها، جمله‌های مثال و داستان هر واحد از خود کتاب 4000 واژهٔ ضروری انگلیسی، جلد {n} است؛ '
                 'معنی و تلفظ فارسی، ترجمه‌ها و تمرین‌ها برای ریدنس آماده شده‌اند.',

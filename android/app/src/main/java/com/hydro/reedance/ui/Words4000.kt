@@ -26,7 +26,8 @@ import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.domain.EssentialWordsLanguage
 
 /**
- * One of the six books of 4000 Essential English Words in its own tile colour (Book 1 red, Book 2 yellow, Book 3 turquoise);
+ * One of the six books of 4000 Essential English Words in its own tile colour (Book 1 red, Book 2 yellow, Book 3 turquoise,
+ * Book 4 purple);
  * [route] is null while the book is not bundled yet.
  */
 private data class Words4000Book(val number: Int, val ordinalFa: String, val route: String?, val color: Color = Words4000Color,
@@ -36,7 +37,7 @@ private val words4000Books = listOf(
     Words4000Book(1, "اول", Words4000Book1Route),
     Words4000Book(2, "دوم", Words4000Book2Route, Words4000Book2Color),
     Words4000Book(3, "سوم", Words4000Book3Route, Words4000Book3Color),
-    Words4000Book(4, "چهارم", null),
+    Words4000Book(4, "چهارم", Words4000Book4Route, Words4000Book4Color),
     Words4000Book(5, "پنجم", null),
     Words4000Book(6, "ششم", null)
 )
@@ -44,7 +45,7 @@ private val words4000Books = listOf(
 private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
 private fun faDigits(value: String): String = value.map { if(it in '0'..'9') PersianDigits[it - '0'] else it }.joinToString("")
 
-/** The red "4000" section of Learn: six book tiles; Books 1 and 2 open their 30 units, Books 3–6 are marked "coming soon". */
+/** The red "4000" section of Learn: six book tiles; Books 1–4 open their 30 units, Books 5–6 are marked "coming soon". */
 @Composable internal fun Words4000Screen(model: AppModel, open: (String) -> Unit) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val fa = LocalFa.current
