@@ -88,11 +88,11 @@ internal fun shareCardText(card: JsonObject, type: String): ShareCardText {
 }
 
 /** [card] is the content card paired with each background; [soft] tints its inner panels; [badge] colours the example bar. */
-private data class PosterPalette(val fa: String, val en: String, val color: Int, val accent: Int,
+internal data class PosterPalette(val fa: String, val en: String, val color: Int, val accent: Int,
     val card: Int, val soft: Int, val badge: Int)
 private val PosterCream = 0xFFFFF8E1.toInt()
 private val PosterCreamSoft = 0xFFF4EBCB.toInt()
-private val posterPalettes = listOf(
+internal val posterPalettes = listOf(
     PosterPalette("آبی", "Blue", 0xFFB3C8FF.toInt(), 0xFF213B77.toInt(), 0xFFFFFFFF.toInt(), 0xFFEDF2FF.toInt(), 0xFF2F5BD8.toInt()),
     PosterPalette("یاسی", "Lilac", 0xFFD7C5F6.toInt(), 0xFF503578.toInt(), 0xFFFCF9FF.toInt(), 0xFFF0E8FC.toInt(), 0xFF7A4FC0.toInt()),
     PosterPalette("نعنایی", "Mint", 0xFFB6DBC8.toInt(), 0xFF1B5341.toInt(), 0xFFF6FCF8.toInt(), 0xFFE3F2EA.toInt(), 0xFF1F8A5E.toInt()),

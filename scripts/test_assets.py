@@ -1866,8 +1866,8 @@ class AssetTests(unittest.TestCase):
                       'splitCommentQuote(comment.text)', 'CommentLineQuote(quote,', 'tr("پاسخ به این خط", "Replying to this line")']:
             self.assertIn(token, comments)
 
-    def test_lyric_lines_share_as_a_square_image_with_the_cover_on_top(self):
-        # List-mode lyrics: reply and share sit side by side under the line (not beside it); share opens a 1:1 image.
+    def test_lyric_lines_share_as_a_story_with_a_rounded_square_card(self):
+        # List-mode lyrics: reply and share sit side by side under the line (not beside it); share opens a 9:16 story.
         java = ASSETS / 'main/java/com/hydro/reedance'
         line = (java / 'ui/LyricLine.kt').read_text()
         self.assertIn('onReply: (() -> Unit)? = null, onShare: (() -> Unit)? = null) {', line)
@@ -1881,17 +1881,33 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LyricShareDialog(model, lesson, song, line) { shareLineId = null }', song)
         sharing = (java / 'ui/LyricSharing.kt').read_text()
         poster = sharing.split('internal fun drawLyricPoster(')[1]
-        # Square output; the cover fills the top half, the rest is the content and the footer.
-        self.assertIn('Bitmap.createBitmap(width, width, Bitmap.Config.ARGB_8888)', poster)
-        for token in ['const val Size = 1080f', 'const val Seam = 540f', 'const val Brand = "REEDANCE"']:
+        # Story-sized output (9:16) with a rounded square card; the palette recolours background, brand, card and accents.
+        self.assertIn('Bitmap.createBitmap(width, width * 16 / 9, Bitmap.Config.ARGB_8888)', poster)
+        for token in ['const val Width = 1080f', 'const val Height = 1920f', 'const val Card = 952f', 'const val CardRadius = 64f',
+                      'const val Seam = Card / 2f', 'const val Brand = "REEDANCE"', 'const val Tagline = "آموزش زبان با موسیقی"',
+                      'const val Download = "ری‌دنس را از بازار دانلود کنید"']:
             self.assertIn(token, sharing)
-        self.assertIn('val top = RectF(0f, 0f, p.Size, p.Seam)', poster)
+        self.assertIn('canvas.drawColor(palette.color)', poster)
+        self.assertIn('canvas.drawRoundRect(card, p.CardRadius, p.CardRadius, paint)', poster)
+        self.assertIn('val palette = posterPalettes[index]', sharing)
+        self.assertIn('posterPalettes.forEachIndexed { i, choice ->', sharing)
+        self.assertIn('internal val posterPalettes = listOf(', (java / 'ui/CardSharing.kt').read_text())
+        # Brand at the top centre outside the card; tagline and the Bazaar capsule (with its icons) beneath the card.
+        self.assertLess(poster.index('centered(p.Brand, brand, p.Width / 2f'), poster.index('canvas.drawRoundRect(card,'))
+        self.assertIn('tinted(R.drawable.bazaar_icon', poster)
+        self.assertIn('tinted(R.drawable.reedance_mark_mono', poster)
+        self.assertIn('centered(p.Tagline,', poster)
+        # Cover on the card's top half; app icon as a rounded square on the seam.
+        self.assertIn('val half = RectF(0f, 0f, p.Card, p.Seam)', poster)
         self.assertIn('val cropHeight = side / 2', poster)
-        # App icon as a rounded square, the lyric, then the Persian meaning; footer with the round artist photo and name.
         self.assertIn('R.drawable.reedance_logo', poster)
-        self.assertIn('addRoundRect(logoRect, p.LogoRadius, p.LogoRadius', poster)
-        self.assertLess(poster.index('text.lyric.takeIf'), poster.index('text.meaning.takeIf'))
-        self.assertIn('PosterTextDirection.PERSIAN, centered = true', poster)
+        self.assertIn('addRoundRect(logo, p.LogoRadius, p.LogoRadius', poster)
+        # Lyric and meaning stay on one line each and shrink to fit.
+        self.assertIn('lyricStyle.textSize = singleLineSize(text.lyric, lyricStyle, contentWidth, p.LyricSize)', poster)
+        self.assertIn('meaningStyle.textSize = singleLineSize(text.meaning, meaningStyle, contentWidth, p.MeaningSize)', poster)
+        self.assertIn('posterTextLayout(text.lyric, lyricStyle, contentWidth.toInt(), 1, PosterTextDirection.SOURCE', poster)
+        self.assertIn('posterTextLayout(it, meaningStyle, contentWidth.toInt(), 1, PosterTextDirection.PERSIAN', poster)
+        self.assertIn('max * width / measured', sharing)
         self.assertIn('addOval(avatar, Path.Direction.CW)', poster)
         self.assertIn('line.tr("translation", true)', sharing)
         self.assertIn('artistImageUrl(registry, artist)', sharing)
@@ -1899,7 +1915,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('withCyrillicFallback(context, R.font.estedad, R.font.manrope)', poster)
         self.assertIn('withCyrillicFallback(context, R.font.estedad_bold, R.font.manrope_bold)', poster)
         self.assertNotIn('Typeface.DEFAULT', poster)
-        self.assertIn('shareRenderedImage(context, instagram) { drawLyricPoster(app, 1080, cover, photo, text) }', sharing)
+        self.assertIn('shareRenderedImage(context, instagram) { drawLyricPoster(app, 1080, palette, cover, photo, text) }', sharing)
         self.assertIn('internal suspend fun shareRenderedImage(context: Context, instagram: Boolean, render: () -> Bitmap)',
                       (java / 'ui/CardSharing.kt').read_text())
         self.assertIn('internal fun artistKey(name: String)', (java / 'ui/Catalog.kt').read_text())
