@@ -18,13 +18,13 @@ internal const val EssentialSongPrefix = "504-words-lesson-"
 internal enum class VocabBook(val key: String, val songPrefix: String, val wordsPerLesson: Int) {
     E504("504", EssentialSongPrefix, 12),
     E1100("1100", "en-1100-words-", 5),
-    /** 4000 Essential English Words, Books 1–5: 30 units of 20 words each (Book 6 comes later; see
-     *  scripts/import_4000_words.py). */
+    /** 4000 Essential English Words, Books 1–6: 30 units of 20 words each (see scripts/import_4000_words.py). */
     E4000B1("4000-1", "en-4000-book1-", 20),
     E4000B2("4000-2", "en-4000-book2-", 20),
     E4000B3("4000-3", "en-4000-book3-", 20),
     E4000B4("4000-4", "en-4000-book4-", 20),
-    E4000B5("4000-5", "en-4000-book5-", 20);
+    E4000B5("4000-5", "en-4000-book5-", 20),
+    E4000B6("4000-6", "en-4000-book6-", 20);
     fun owns(songId: String): Boolean = songId.startsWith(songPrefix)
 }
 internal const val Words1100Folder = "vocab1100"
@@ -47,6 +47,9 @@ private val words4000Book4Id = Regex("en-4000-book4-u\\d{2}")
 internal const val Words4000Book5Folder = "vocab4000/book5"
 internal const val Words4000Book5Index = "$Words4000Book5Folder/index.json"
 private val words4000Book5Id = Regex("en-4000-book5-u\\d{2}")
+internal const val Words4000Book6Folder = "vocab4000/book6"
+internal const val Words4000Book6Index = "$Words4000Book6Folder/index.json"
+private val words4000Book6Id = Regex("en-4000-book6-u\\d{2}")
 /** Asset of one lesson of a book stored as one file per lesson (1100, 4000), or null for anything else. */
 internal fun vocabLessonAsset(songId: String): String? = when {
     words1100Id.matches(songId) -> "$Words1100Folder/$songId.json"
@@ -55,6 +58,7 @@ internal fun vocabLessonAsset(songId: String): String? = when {
     words4000Book3Id.matches(songId) -> "$Words4000Book3Folder/$songId.json"
     words4000Book4Id.matches(songId) -> "$Words4000Book4Folder/$songId.json"
     words4000Book5Id.matches(songId) -> "$Words4000Book5Folder/$songId.json"
+    words4000Book6Id.matches(songId) -> "$Words4000Book6Folder/$songId.json"
     else -> null
 }
 internal fun vocabBookOf(songId: String): VocabBook? = VocabBook.entries.firstOrNull { it.owns(songId) }
@@ -148,6 +152,7 @@ internal fun vocabLessonLabel(book: VocabBook?, number: Int, week: Int, day: Int
     VocabBook.E4000B3 -> words4000LessonLabel(3, number)
     VocabBook.E4000B4 -> words4000LessonLabel(4, number)
     VocabBook.E4000B5 -> words4000LessonLabel(5, number)
+    VocabBook.E4000B6 -> words4000LessonLabel(6, number)
     VocabBook.E504, null -> essentialLessonLabel(number)
 }
 

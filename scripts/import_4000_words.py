@@ -215,7 +215,7 @@ class Report(collections.Counter):
     pass
 
 
-def repair(lesson, unit, reading, glosses, report, translations, rewrite):
+def repair(lesson, unit, reading, glosses, report, translations, rewrite, names=None):
     parts = [(word, part) for word, part, _, _ in book_items(reading)]
     words = lesson['vocabulary']
     by_id = {w['lexemeId']: w for w in words}
@@ -322,10 +322,11 @@ def repair(lesson, unit, reading, glosses, report, translations, rewrite):
                 token.pop('translationFa', None)
                 continue
             word = word.replace('’', "'")
-            if re.fullmatch(r'[$\d.,:-]+(?:-\w+)?', word) and not re.search(r'[a-z]{3}', word):
+            if re.fullmatch(r'[$\d.,:°-]+(?:-\w+)?', word) and not re.search(r'[a-z]{3}', word):
                 token.pop('translationFa', None)  # "7", "$10.25", "1966": nothing to look up
                 continue
-            gloss = TEMPLATE_GLOSSES.get(word) or glosses.get(word)
+            cased = token['surface'].strip().strip(EDGE).replace('’', "'")
+            gloss = (names or {}).get(re.sub(r"'s$", '', cased)) or TEMPLATE_GLOSSES.get(word) or glosses.get(word)
             for stem in (re.sub(r"'s?$", '', word), word.split('—')[0], word.split('-')[-1]):
                 if gloss is None and stem != word:
                     gloss = glosses.get(stem)
@@ -621,17 +622,31 @@ SOURCE_FIXES = {2: {
     25: [('“It isn\'t', '"It isn\'t')],
     27: [('<em>n.</em> he <strong>equator', '<em>n.</em> The <strong>equator'), ('word="Oxygen"', 'word="oxygen"')],
     30: [('brought us together.”', 'brought us together."')],
+}, 6: {
+    5: [('After leat, I release', 'After I eat, I release')],
+    16: [('the tour goes better than this!"', 'the tour goes better than this!”')],
+    17: [('Will you please help me?</p>', 'Will you please help me?"</p>')],
+    22: [('"What was that?” he wondered', '“What was that?” he wondered')],
+    24: [('"You should give up, his friends told him.', '"You should give up," his friends told him.')],
+    25: [('go in the morning.” But', 'go in the morning." But')],
+    27: [('"Never be afraid to be vocal, the editor later wrote.', '"Never be afraid to be vocal," the editor later wrote.')],
+    29: [('live with the change"', 'live with the change."')],
 }}
 
 # Slips in the book data's part of speech ("also" an adjective, "write" a noun — their definitions say otherwise).
 PART_FIXES = {(2, 'also'): 'adv.', (2, 'write'): 'v.', (3, 'inhabit'): 'v.', (3, 'host'): 'n.',
-              (4, 'integral'): 'adj.', (4, 'latter'): 'adj.', (4, 'quantum'): 'adj.'}
+              (4, 'integral'): 'adj.', (4, 'latter'): 'adj.', (4, 'quantum'): 'adj.',
+              (6, 'relevant'): 'adj.'}
 BOOK_NOTICE = {
     'noticeFa': 'فهرست سرواژه‌ها، تعریف‌ها، جمله‌های مثال و داستان هر واحد از خود کتاب 4000 واژهٔ ضروری انگلیسی، جلد {n} است؛ '
                 'معنی و تلفظ فارسی، ترجمه‌ها و تمرین‌ها برای ریدنس آماده شده‌اند.',
     'noticeEn': 'Headwords, definitions, example sentences and each unit\'s story come from 4000 Essential English Words '
                 'Book {n}. Persian meanings and readings, translations and practice are prepared for Reedance.',
 }
+# Capitalised names (and proper nouns) of a book that the lower-case glosses read as common words ("Bill" ≠ bill).
+NAME_GLOSSES = {6: {'Bill': 'بیل (نام خاص)', 'Mark': 'مارک (نام خاص)', 'Dean': 'دین (نام خاص)', 'Frank': 'فرانک (نام خاص)',
+                    'Rich': 'ریچ (نام خاص)', 'Turkey': 'عثمانی (ترکیه)', 'US': 'آمریکا', 'Pole': 'قطب',
+                    'Majesty': 'علیاحضرت', 'Marbles': 'تندیس‌ها (تندیس‌های الگین)'}}
 # Book 2 on: the units' level (Book 1 takes it from the drafts).
 BOOK_LEVEL = {2: 'A2', 3: 'B1', 4: 'B1', 5: 'B2', 6: 'B2'}
 
@@ -692,7 +707,8 @@ def main():
             lesson = lesson_from_book(book, unit, data['flashcard'][unit - 1], meanings, translations, BOOK_LEVEL[book])
         song_id = lesson['songId']
         assert song_id == f'en-4000-book{book}-u{unit:02d}', song_id
-        repair(lesson, unit, data['flashcard'][unit - 1]['reading'], glosses, report, translations, rewrite)
+        repair(lesson, unit, data['flashcard'][unit - 1]['reading'], glosses, report, translations, rewrite,
+               NAME_GLOSSES.get(book))
         path = out / f'{song_id}.json'
         path.write_text(json.dumps(lesson, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
         total += path.stat().st_size

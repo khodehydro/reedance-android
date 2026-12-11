@@ -12,6 +12,7 @@ import com.hydro.reedance.domain.Words4000Book2Index
 import com.hydro.reedance.domain.Words4000Book3Index
 import com.hydro.reedance.domain.Words4000Book4Index
 import com.hydro.reedance.domain.Words4000Book5Index
+import com.hydro.reedance.domain.Words4000Book6Index
 import com.hydro.reedance.domain.catalog
 import com.hydro.reedance.domain.parseEssentialWords
 import com.hydro.reedance.domain.parseVocabLesson
@@ -50,6 +51,7 @@ internal object VocabStore {
     @Volatile private var catalog4000b3: VocabCatalog? = null
     @Volatile private var catalog4000b4: VocabCatalog? = null
     @Volatile private var catalog4000b5: VocabCatalog? = null
+    @Volatile private var catalog4000b6: VocabCatalog? = null
     private val lock = Mutex()
     private val recent = object : LinkedHashMap<String, EssentialLesson>(8, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, EssentialLesson>?) = size > 6
@@ -78,12 +80,15 @@ internal object VocabStore {
         VocabBook.E4000B5 -> catalog4000b5 ?: lock.withLock {
             catalog4000b5 ?: withContext(Dispatchers.IO) { parseWords4000Index(read(context, Words4000Book5Index), book) }.also { catalog4000b5 = it }
         }
+        VocabBook.E4000B6 -> catalog4000b6 ?: lock.withLock {
+            catalog4000b6 ?: withContext(Dispatchers.IO) { parseWords4000Index(read(context, Words4000Book6Index), book) }.also { catalog4000b6 = it }
+        }
     }
 
     /** The lesson with this id from any book, or null (not a book lesson, or missing). */
     suspend fun lesson(context: Context, songId: String): EssentialLesson? = when(vocabBookOf(songId)) {
         VocabBook.E504 -> EssentialWordsStore.book(context).lesson(songId)
-        VocabBook.E1100, VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3, VocabBook.E4000B4, VocabBook.E4000B5 -> {
+        VocabBook.E1100, VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3, VocabBook.E4000B4, VocabBook.E4000B5, VocabBook.E4000B6 -> {
             val asset = vocabLessonAsset(songId)
             if(asset == null) null else lock.withLock {
                 recent[songId] ?: withContext(Dispatchers.IO) {
