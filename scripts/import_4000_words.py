@@ -605,6 +605,22 @@ SOURCE_FIXES = {2: {
     9: [('himself, “Those idiots', 'himself, "Those idiots')],
     13: [('the blind, she said. “Over', 'the blind," she said. "Over'), ('please?” he asked', 'please?" he asked')],
     17: [('so much, the landlord said', 'so much," the landlord said')],
+}, 5: {
+    4: [('of well- known songs', 'of well-known songs')],
+    5: [('test!” he replied.', 'test!" he replied.')],
+    7: [('should be built,” he said."', 'should be built," he said.'), ('ever made.”', 'ever made."')],
+    8: [('check your bag.”', 'check your bag."'), ('good student."', 'good student.”'), ('the “on" <a', 'the “on” <a'),
+        ('</a>, they said. "We bought', '</a>," they said. "We bought')],
+    12: [('He said, “May I try?"', 'He said, "May I try?"')],
+    13: [('special breakfast.”', 'special breakfast."'), ('“The race is about to start, said', '"The race is about to start," said')],
+    16: [('“Hi, I\'m Stephanie.', '"Hi, I\'m Stephanie.')],
+    17: [('dangerous and cruel- people', 'dangerous and cruel; people')],
+    18: [('“I can\'t today.', '"I can\'t today.')],
+    19: [('It calmed me,” Rachel', 'It calmed me," Rachel')],
+    22: [('made the bed very b.</div>', 'made the bed very <strong>cozy</strong>.</div>')],
+    25: [('“It isn\'t', '"It isn\'t')],
+    27: [('<em>n.</em> he <strong>equator', '<em>n.</em> The <strong>equator'), ('word="Oxygen"', 'word="oxygen"')],
+    30: [('brought us together.”', 'brought us together."')],
 }}
 
 # Slips in the book data's part of speech ("also" an adjective, "write" a noun — their definitions say otherwise).

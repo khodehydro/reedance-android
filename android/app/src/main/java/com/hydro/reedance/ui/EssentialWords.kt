@@ -56,12 +56,13 @@ internal const val EssentialWordsRoute = "words504"
 internal val EssentialWordsColor = Color(0xFFB45309)
 internal const val Words1100Route = "words1100"
 internal val Words1100Color = Color(0xFF0F766E)
-/** 4000 Essential English Words: the six-book shelf (Words4000.kt) and the unit lists of Books 1–4. */
+/** 4000 Essential English Words: the six-book shelf (Words4000.kt) and the unit lists of Books 1–5. */
 internal const val Words4000Route = "words4000"
 internal const val Words4000Book1Route = "words4000-book1"
 internal const val Words4000Book2Route = "words4000-book2"
 internal const val Words4000Book3Route = "words4000-book3"
 internal const val Words4000Book4Route = "words4000-book4"
+internal const val Words4000Book5Route = "words4000-book5"
 /** The red 4000 section (its Learn tile and Book 1); Book 2 is yellow. */
 internal val Words4000Color = Color(0xFFDC2626)
 internal val Words4000Book2Color = Color(0xFFCA8A04)
@@ -69,6 +70,8 @@ internal val Words4000Book2Color = Color(0xFFCA8A04)
 internal val Words4000Book3Color = Color(0xFF11A7A0)
 /** Book 4 is purple: redder than the games violet (8B3DF5) and the SpellPad indigo (4F46E5). */
 internal val Words4000Book4Color = Color(0xFF9C27B0)
+/** Book 5 is green: a darker leaf green, yellower than the Gym green (12A150) and far from the 1100 teal (0F766E). */
+internal val Words4000Book5Color = Color(0xFF2E7D32)
 /** Completed lesson (practice passed) and a lesson finished below the bar. */
 internal val LessonDoneColor = Color(0xFF12A150)
 internal val LessonPartialColor = Color(0xFFE8890C)
@@ -98,6 +101,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
     VocabBook.E4000B2 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب دوم", "4000 Essential Words · Book 2")
     VocabBook.E4000B3 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب سوم", "4000 Essential Words · Book 3")
     VocabBook.E4000B4 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب چهارم", "4000 Essential Words · Book 4")
+    VocabBook.E4000B5 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب پنجم", "4000 Essential Words · Book 5")
 }
 
 internal fun bookColor(book: VocabBook): Color = when(book) {
@@ -107,13 +111,14 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
     VocabBook.E4000B2 -> Words4000Book2Color
     VocabBook.E4000B3 -> Words4000Book3Color
     VocabBook.E4000B4 -> Words4000Book4Color
+    VocabBook.E4000B5 -> Words4000Book5Color
 }
 
 /** "Lesson 7" (504), "Week 3 · Day 2" (1100) or "Unit 7" (4000). */
 @Composable private fun lessonName(book: VocabBook, number: Int, week: Int, day: Int): String = when(book) {
     VocabBook.E504 -> tr("درس ${digits("$number", true)}", "Lesson $number")
     VocabBook.E1100 -> tr("هفتهٔ ${digits("$week", true)} · روز ${digits("$day", true)}", "Week $week · Day $day")
-    VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3, VocabBook.E4000B4 -> tr("واحد ${digits("$number", true)}", "Unit $number")
+    VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3, VocabBook.E4000B4, VocabBook.E4000B5 -> tr("واحد ${digits("$number", true)}", "Unit $number")
 }
 
 /** A word book of Learn (504, 1100 or a 4000 book): its lesson list, and a lesson once one is opened. */
@@ -187,7 +192,7 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                         "${lessons.size} lessons of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
                     VocabBook.E1100 -> tr("${digits("46", true)} هفته، هر هفته ${digits("4", true)} روز و هر روز ${digits("$perLesson", true)} واژه و یک اصطلاح، با معنی، جمله، داستان، تمرین و املا.",
                         "46 weeks of 4 days, each day $perLesson words and an idiom, with meanings, sentences, a story, practice and spelling.")
-                    VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3, VocabBook.E4000B4 -> tr("${digits("${lessons.size}", true)} واحد، هر واحد ${digits("$perLesson", true)} واژه با معنی، جمله، داستان، تمرین و املا.",
+                    VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3, VocabBook.E4000B4, VocabBook.E4000B5 -> tr("${digits("${lessons.size}", true)} واحد، هر واحد ${digits("$perLesson", true)} واژه با معنی، جمله، داستان، تمرین و املا.",
                         "${lessons.size} units of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
                 })
                 LinearProgressIndicator(progress = { if(lessons.isEmpty()) 0f else done / lessons.size.toFloat() },

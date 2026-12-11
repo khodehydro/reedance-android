@@ -1,0 +1,662 @@
+# 4000 Essential English Words Book 5: per unit (`@ N`) every headword with its Persian meaning (in the book's part of
+# speech), IPA (American) and Persian reading — `lemma | meaning | /IPA/ | reading`. Used by scripts/import_4000_words.py.
+
+@ 1
+aroma | عطر، بوی خوش | /əˈroʊmə/ | اِروما
+beverage | نوشیدنی | /ˈbevərɪdʒ/ | بِوِریج
+cluster | خوشه، دسته | /ˈklʌstər/ | کلاستِر
+combine | ترکیب کردن | /kəmˈbaɪn/ | کِمباین
+condensed | غلیظ‌شده | /kənˈdenst/ | کِندِنست
+contemporary | معاصر | /kənˈtempəreri/ | کِنتِمپِرِری
+cultivate | پرورش دادن، کشت کردن | /ˈkʌltɪveɪt/ | کالتیوِیت
+divine | الهی، آسمانی | /dɪˈvaɪn/ | دیواین
+humid | مرطوب | /ˈhjuːmɪd/ | هیومید
+odor | بو | /ˈoʊdər/ | اودِر
+palate | کام، سقف دهان | /ˈpælət/ | پَلِت
+paradise | بهشت | /ˈpærədaɪs/ | پَرِدایس
+plantation | کشتزار بزرگ، مزرعه | /plænˈteɪʃn/ | پلَنتِیشِن
+rapid | سریع | /ˈræpɪd/ | رَپید
+rate | سرعت، نرخ | /reɪt/ | رِیت
+soothing | آرامش‌بخش | /ˈsuːðɪŋ/ | سوذینگ
+subtle | نامحسوس، ظریف | /ˈsʌtl/ | ساتِل
+texture | بافت | /ˈtekstʃər/ | تِکسچِر
+toxic | سمی | /ˈtɑːksɪk/ | تاکسیک
+vary | فرق داشتن، متفاوت بودن | /ˈveri/ | وِری
+
+@ 2
+admiral | دریاسالار | /ˈædmərəl/ | اَدمِرِل
+arc | کمان، قوس | /ɑːrk/ | آرک
+character | شخصیت | /ˈkærəktər/ | کَرِکتِر
+conscience | وجدان | /ˈkɑːnʃəns/ | کانشِنس
+escape | فرار کردن | /ɪˈskeɪp/ | ایسکِیپ
+fiery | آتشین، شعله‌ور | /ˈfaɪəri/ | فایِری
+flesh | گوشت (بدن) | /fleʃ/ | فلِش
+grapefruit | گریپ‌فروت | /ˈɡreɪpfruːt/ | گرِیپ‌فروت
+hay | علف خشک، یونجه | /heɪ/ | هِی
+horrified | وحشت‌زده | /ˈhɔːrɪfaɪd/ | هوریفاید
+kerosene | نفت سفید | /ˈkerəsiːn/ | کِرِسین
+loop | حلقه | /luːp/ | لوپ
+middle | وسط، میانه | /ˈmɪdl/ | میدِل
+paddle | پارو | /ˈpædl/ | پَدِل
+sour | ترش | /ˈsaʊər/ | ساوِر
+stake | میخ چوبی، تیرک | /steɪk/ | استِیک
+steward | مهماندار | /ˈstuːərd/ | استوئِرد
+string | نخ، ریسمان | /strɪŋ/ | استرینگ
+thorn | خار | /θɔːrn/ | ثورن
+wreck | خراب کردن، داغان کردن | /rek/ | رِک
+
+@ 3
+admonish | سرزنش کردن، تذکر دادن | /ədˈmɑːnɪʃ/ | اِدمانیش
+audible | شنیدنی، قابل شنیدن | /ˈɔːdəbl/ | آدِبِل
+awesome | شگفت‌انگیز، هیبت‌انگیز | /ˈɔːsəm/ | آسِم
+beware | برحذر بودن، مراقب بودن | /bɪˈwer/ | بی‌وِر
+brag | لاف زدن، پز دادن | /bræɡ/ | برَگ
+conscious | آگاه، هوشیار | /ˈkɑːnʃəs/ | کانشِس
+disagree | مخالف بودن | /ˌdɪsəˈɡriː/ | دیسِگری
+echo | پژواک دادن، طنین انداختن | /ˈekoʊ/ | اِکو
+eventual | نهایی، سرانجام | /ɪˈventʃuəl/ | ایوِنچوئِل
+hint | اشاره، سرنخ | /hɪnt/ | هینت
+idiot | احمق، نادان | /ˈɪdiət/ | ایدیِت
+immense | عظیم، بسیار بزرگ | /ɪˈmens/ | ایمِنس
+indirect | غیرمستقیم | /ˌɪndəˈrekt/ | ایندِرِکت
+option | گزینه، انتخاب | /ˈɑːpʃn/ | آپشِن
+pastime | سرگرمی | /ˈpæstaɪm/ | پَستایم
+perfect | بی‌نقص، کامل | /ˈpɜːrfɪkt/ | پِرفِکت
+pinpoint | دقیقاً مشخص کردن | /ˈpɪnpɔɪnt/ | پین‌پوینت
+switch | عوض کردن | /swɪtʃ/ | سوئیچ
+thorough | کامل، دقیق | /ˈθɜːroʊ/ | ثِرو
+torment | آزار دادن | /tɔːrˈment/ | تورمِنت
+
+@ 4
+abrupt | ناگهانی | /əˈbrʌpt/ | اِبراپت
+agony | درد شدید، عذاب | /ˈæɡəni/ | اَگِنی
+assassin | آدمکش، ترورکننده | /əˈsæsn/ | اِسَسِن
+beard | ریش | /bɪrd/ | بیرد
+beast | جانور وحشی | /biːst/ | بیست
+chapel | نمازخانه، کلیسای کوچک | /ˈtʃæpl/ | چَپِل
+commentator | مفسر، گزارشگر | /ˈkɑːmənteɪtər/ | کامِنتِیتِر
+con | گول زدن، کلاه گذاشتن | /kɑːn/ | کان
+consensus | اجماع، توافق همگانی | /kənˈsensəs/ | کِنسِنسِس
+conspiracy | توطئه | /kənˈspɪrəsi/ | کِنسپیرِسی
+coup | کودتا | /kuː/ | کو
+cynical | بدبین | /ˈsɪnɪkl/ | سینیکِل
+dome | گنبد | /doʊm/ | دوم
+exclaim | با هیجان گفتن، فریاد زدن | /ɪkˈskleɪm/ | ایکسکلِیم
+forum | تالار گفت‌وگو، همایش | /ˈfɔːrəm/ | فورِم
+glamour | زرق‌وبرق، فریبندگی | /ˈɡlæmər/ | گلَمِر
+harass | آزار دادن، اذیت کردن | /həˈræs/ | هِرَس
+illuminate | روشن کردن | /ɪˈluːmɪneɪt/ | ایلومینِیت
+inflame | شعله‌ور کردن، تشدید کردن | /ɪnˈfleɪm/ | این‌فلِیم
+melody | ملودی، آهنگ | /ˈmelədi/ | مِلِدی
+
+@ 5
+awhile | مدتی، کمی | /əˈwaɪl/ | اِوایل
+cyberspace | فضای مجازی | /ˈsaɪbərspeɪs/ | سایبِراسپِیس
+edit | ویرایش کردن | /ˈedɪt/ | اِدیت
+essay | انشا، مقاله | /ˈeseɪ/ | اِسِی
+evaluate | ارزیابی کردن | /ɪˈvæljueɪt/ | ایوَلیوئِیت
+faint | غش کردن، از هوش رفتن | /feɪnt/ | فِینت
+global | جهانی | /ˈɡloʊbl/ | گلوبِل
+gymnasium | باشگاه ورزشی | /dʒɪmˈneɪziəm/ | جیم‌نِیزیِم
+highlight | برجسته کردن، هایلایت کردن | /ˈhaɪlaɪt/ | های‌لایت
+ignorant | ناآگاه، بی‌اطلاع | /ˈɪɡnərənt/ | ایگنِرِنت
+index | نمایه، فهرست | /ˈɪndeks/ | ایندِکس
+lecture | سخنرانی، درس‌گفتار | /ˈlektʃər/ | لِکچِر
+moral | نتیجهٔ اخلاقی، پند | /ˈmɔːrəl/ | مورِل
+operate | کار کردن، فعالیت کردن | /ˈɑːpəreɪt/ | آپِرِیت
+private | خصوصی | /ˈpraɪvət/ | پرایوِت
+recent | اخیر | /ˈriːsnt/ | ریسِنت
+resolution | تصمیم | /ˌrezəˈluːʃn/ | رِزِلوشِن
+semester | نیم‌سال، ترم | /sɪˈmestər/ | سِمِستِر
+typewritten | تایپ‌شده | /ˈtaɪprɪtn/ | تایپ‌ریتِن
+weird | عجیب | /wɪrd/ | ویرد
+
+@ 6
+accustom | عادت دادن | /əˈkʌstəm/ | اِکاستِم
+alpha | سردسته، برتر | /ˈælfə/ | اَلفا
+arouse | برانگیختن | /əˈraʊz/ | اِراوز
+articulate | خوش‌بیان، روشن‌گو | /ɑːrˈtɪkjələt/ | آرتیکیولِت
+buzz | پرجنب‌وجوش بودن | /bʌz/ | باز
+clash | درگیر شدن، بحث کردن | /klæʃ/ | کلَش
+classification | طبقه‌بندی | /ˌklæsɪfɪˈkeɪʃn/ | کلَسیفیکِیشِن
+cling | چسبیدن، محکم گرفتن | /klɪŋ/ | کلینگ
+compliance | پیروی، اطاعت | /kəmˈplaɪəns/ | کِمپلایِنس
+comprehend | فهمیدن، درک کردن | /ˌkɑːmprɪˈhend/ | کامپری‌هِند
+congregate | گرد هم آمدن | /ˈkɑːŋɡrɪɡeɪt/ | کانگریگِیت
+custody | سرپرستی، حضانت | /ˈkʌstədi/ | کاستِدی
+disperse | پراکنده شدن | /dɪˈspɜːrs/ | دیسپِرس
+embody | تجسم بخشیدن، نماد بودن | /ɪmˈbɑːdi/ | ایمبادی
+empirical | تجربی | /ɪmˈpɪrɪkl/ | ایمپیریکِل
+exclusion | محروم‌سازی، طرد | /ɪkˈskluːʒn/ | ایکسکلوژِن
+flock | دسته‌دسته رفتن، هجوم بردن | /flɑːk/ | فلاک
+graze | چریدن | /ɡreɪz/ | گرِیز
+intelligent | باهوش | /ɪnˈtelɪdʒənt/ | این‌تِلیجِنت
+jungle | جنگل انبوه | /ˈdʒʌŋɡl/ | جانگِل
+
+@ 7
+account | حساب (بانکی) | /əˈkaʊnt/ | اِکاونت
+architect | معمار | /ˈɑːrkɪtekt/ | آرکیتِکت
+conceal | پنهان کردن | /kənˈsiːl/ | کِنسیل
+crime | جرم، جنایت | /kraɪm/ | کرایم
+deed | سند (مالکیت) | /diːd/ | دید
+gratitude | قدردانی، سپاسگزاری | /ˈɡrætɪtuːd/ | گرَتیتود
+habitat | زیستگاه | /ˈhæbɪtæt/ | هَبیتَت
+intervene | مداخله کردن، میانجی شدن | /ˌɪntərˈviːn/ | این‌تِروین
+landmark | نشانه، بنای شاخص | /ˈlændmɑːrk/ | لَندمارک
+legal | قانونی | /ˈliːɡl/ | لیگِل
+memorable | به‌یادماندنی | /ˈmemərəbl/ | مِمِرِبِل
+oblige | ملزم کردن، مجبور کردن | /əˈblaɪdʒ/ | اِبلایج
+offense | تخلف، جرم | /əˈfens/ | اِفِنس
+proclaim | اعلام کردن | /prəˈkleɪm/ | پرِکلِیم
+rally | گردهمایی | /ˈræli/ | رَلی
+resolve | حل کردن، فیصله دادن | /rɪˈzɑːlv/ | ری‌زالو
+resource | منبع، دارایی | /ˈriːsɔːrs/ | ریسورس
+sentence | حکم، مجازات | /ˈsentəns/ | سِنتِنس
+volunteer | داوطلب شدن | /ˌvɑːlənˈtɪr/ | والِن‌تیر
+witness | شاهد | /ˈwɪtnəs/ | ویتنِس
+
+@ 8
+access | دسترسی | /ˈækses/ | اَکسِس
+conduct | رفتار | /ˈkɑːndʌkt/ | کانداکت
+constant | پیوسته، دائمی | /ˈkɑːnstənt/ | کانستِنت
+crack | ترک، شکاف | /kræk/ | کرَک
+device | دستگاه، وسیله | /dɪˈvaɪs/ | دیوایس
+enclose | محصور کردن | /ɪnˈkloʊz/ | این‌کلوز
+grip | محکم گرفتن | /ɡrɪp/ | گریپ
+halt | ایستادن، متوقف شدن | /hɔːlt/ | هالت
+impending | قریب‌الوقوع، پیش رو | /ɪmˈpendɪŋ/ | ایمپِندینگ
+influence | تأثیر گذاشتن | /ˈɪnfluəns/ | این‌فلوئِنس
+law | قانون | /lɔː/ | لا
+mode | حالت | /moʊd/ | مود
+perspire | عرق کردن | /pərˈspaɪər/ | پِرسپایِر
+replace | تعویض کردن، جایگزین کردن | /rɪˈpleɪs/ | ری‌پلِیس
+snap | شکستن (با صدا) | /snæp/ | اسنَپ
+sly | حیله‌گر، زیرک | /slaɪ/ | اسلای
+tend | گرایش داشتن | /tend/ | تِند
+valid | معتبر، درست | /ˈvælɪd/ | وَلید
+version | روایت، نسخه | /ˈvɜːrʒn/ | وِرژِن
+whatsoever | به هیچ وجه، هیچ | /ˌwɑːtsoʊˈevər/ | واتسواِوِر
+
+@ 9
+alongside | در کنار، دوشادوش | /əˌlɔːŋˈsaɪd/ | اِلانگ‌ساید
+appetite | اشتها | /ˈæpɪtaɪt/ | اَپیتایت
+assist | کمک کردن | /əˈsɪst/ | اِسیست
+breeze | نسیم | /briːz/ | بریز
+defy | سرپیچی کردن | /dɪˈfaɪ/ | دیفای
+display | به نمایش گذاشتن | /dɪˈspleɪ/ | دیسپلِی
+efficient | کارآمد، کم‌مصرف | /ɪˈfɪʃnt/ | ایفیشِنت
+feeble | ضعیف، ناتوان | /ˈfiːbl/ | فیبِل
+forgive | بخشیدن | /fərˈɡɪv/ | فِرگیو
+lively | سرزنده، پرانرژی | /ˈlaɪvli/ | لایولی
+majestic | باشکوه | /məˈdʒestɪk/ | مِجِستیک
+nor | و نه | /nɔːr/ | نور
+outraged | خشمگین | /ˈaʊtreɪdʒd/ | اوت‌رِیجد
+pessimistic | بدبین | /ˌpesɪˈmɪstɪk/ | پِسیمیستیک
+relationship | رابطه | /rɪˈleɪʃnʃɪp/ | ری‌لِیشِن‌شیپ
+slap | سیلی زدن | /slæp/ | اسلَپ
+smash | خرد کردن، شکستن | /smæʃ/ | اسمَش
+successful | موفق | /səkˈsesfl/ | سِکسِسفِل
+wage | دستمزد | /weɪdʒ/ | وِیج
+whereas | در حالی که | /werˈæz/ | وِرَز
+
+@ 10
+animate | جاندار، زنده | /ˈænɪmət/ | اَنیمِت
+classify | طبقه‌بندی کردن | /ˈklæsɪfaɪ/ | کلَسیفای
+concede | پذیرفتن، اعتراف کردن | /kənˈsiːd/ | کِنسید
+concept | مفهوم | /ˈkɑːnsept/ | کانسِپت
+construct | ساختن | /kənˈstrʌkt/ | کِنستراکت
+decade | دهه | /ˈdekeɪd/ | دِکِید
+diagram | نمودار، طرح | /ˈdaɪəɡræm/ | دایِگرَم
+ferry | کشتی مسافربری، بلم | /ˈferi/ | فِری
+handy | به‌دردبخور، کارآمد | /ˈhændi/ | هَندی
+isolate | جدا کردن | /ˈaɪsəleɪt/ | آیسِلِیت
+longing | اشتیاق، آرزو | /ˈlɔːŋɪŋ/ | لانگینگ
+numerous | فراوان، متعدد | /ˈnuːmərəs/ | نومِرِس
+particle | ذره | /ˈpɑːrtɪkl/ | پارتیکِل
+plea | التماس، درخواست | /pliː/ | پلی
+refrain | خودداری کردن | /rɪˈfreɪn/ | ری‌فرِین
+review | بررسی، بازبینی | /rɪˈvjuː/ | ری‌ویو
+sophisticated | آگاه، باتجربه | /səˈfɪstɪkeɪtɪd/ | سِفیستیکِیتِد
+surrender | تسلیم کردن، واگذاشتن | /səˈrendər/ | سِرِندِر
+upright | راست، ایستاده | /ˈʌpraɪt/ | آپ‌رایت
+worthwhile | ارزشمند، سودمند | /ˌwɜːrθˈwaɪl/ | وِرث‌وایل
+
+@ 11
+alliance | اتحاد، ائتلاف | /əˈlaɪəns/ | اِلایِنس
+applause | تشویق، کف زدن | /əˈplɔːz/ | اِپلاز
+armed | مسلح | /ɑːrmd/ | آرمد
+authoritative | معتبر | /əˈθɔːrəteɪtɪv/ | اِثورِتِیتیو
+bravery | شجاعت | /ˈbreɪvəri/ | برِیوِری
+ceremony | مراسم | /ˈserəmoʊni/ | سِرِمونی
+culture | فرهنگ | /ˈkʌltʃər/ | کالچِر
+defense | دفاع | /dɪˈfens/ | دیفِنس
+detail | جزئیات | /ˈdiːteɪl/ | دیتِیل
+diverse | گوناگون، متنوع | /daɪˈvɜːrs/ | دای‌وِرس
+enchant | مسحور کردن | /ɪnˈtʃænt/ | این‌چَنت
+equip | مجهز کردن | /ɪˈkwɪp/ | ایکویپ
+exception | استثنا | /ɪkˈsepʃn/ | ایکسِپشِن
+genre | ژانر، سبک | /ˈʒɑːnrə/ | ژانرا
+impact | تأثیر | /ˈɪmpækt/ | ایمپَکت
+lure | فریب دادن، کشاندن | /lʊr/ | لور
+obstacle | مانع | /ˈɑːbstəkl/ | آبستِکِل
+shelter | پناهگاه | /ˈʃeltər/ | شِلتِر
+supply | تأمین کردن | /səˈplaɪ/ | سِپلای
+vain | خودپسند | /veɪn/ | وِین
+
+@ 12
+alternative | جایگزین، گزینهٔ دیگر | /ɔːlˈtɜːrnətɪv/ | آلتِرنِتیو
+avenue | خیابان | /ˈævənuː/ | اَوِنو
+belly | شکم | /ˈbeli/ | بِلی
+bid | تلاش | /bɪd/ | بید
+blow | وزیدن، فوت کردن | /bloʊ/ | بلو
+conflict | درگیری، کشمکش | /ˈkɑːnflɪkt/ | کانفلیکت
+continent | قاره | /ˈkɑːntɪnənt/ | کانتینِنت
+current | جریان (آب یا هوا) | /ˈkɜːrənt/ | کِرِنت
+disrespect | بی‌احترامی | /ˌdɪsrɪˈspekt/ | دیس‌ری‌اسپِکت
+enthusiasm | شور و اشتیاق | /ɪnˈθuːziæzəm/ | این‌ثوزی‌اَزِم
+harsh | سخت، خشن | /hɑːrʃ/ | هارش
+lean | تکیه دادن، خم شدن | /liːn/ | لین
+meantime | در این میان، در همین حین | /ˈmiːntaɪm/ | مین‌تایم
+mischief | شیطنت | /ˈmɪstʃɪf/ | میسچیف
+muscle | ماهیچه، عضله | /ˈmʌsl/ | ماسِل
+rescue | نجات دادن | /ˈreskjuː/ | رِسکیو
+succession | پی‌درپی، توالی | /səkˈseʃn/ | سِکسِشِن
+terrain | زمین، ناهمواری‌ها | /təˈreɪn/ | تِرِین
+timid | کم‌رو، ترسو | /ˈtɪmɪd/ | تیمید
+violence | خشونت | /ˈvaɪələns/ | وایِلِنس
+
+@ 13
+affect | تأثیر گذاشتن | /əˈfekt/ | اِفِکت
+autograph | امضای یادگاری | /ˈɔːtəɡræf/ | آتِگرَف
+bead | قطره، دانه | /biːd/ | بید
+brew | دم کردن | /bruː/ | برو
+charm | مجذوب کردن | /tʃɑːrm/ | چارم
+destiny | سرنوشت | /ˈdestəni/ | دِستِنی
+equipment | تجهیزات | /ɪˈkwɪpmənt/ | ایکویپمِنت
+horn | بوق | /hɔːrn/ | هورن
+irritable | زودرنج، کج‌خلق | /ˈɪrɪtəbl/ | ایریتِبِل
+lag | عقب ماندن | /læɡ/ | لَگ
+nightmare | کابوس | /ˈnaɪtmer/ | نایت‌مِر
+nutritious | مغذی | /nuˈtrɪʃəs/ | نوتریشِس
+protein | پروتئین | /ˈproʊtiːn/ | پروتین
+signature | امضا | /ˈsɪɡnətʃər/ | سیگنِچِر
+stuff | چیزها، وسایل | /stʌf/ | استاف
+subconscious | ناخودآگاه | /ˌsʌbˈkɑːnʃəs/ | ساب‌کانشِس
+van | ون، وانت | /væn/ | وَن
+warn | هشدار دادن | /wɔːrn/ | وورن
+workout | تمرین ورزشی | /ˈwɜːrkaʊt/ | وِرک‌اوت
+zoom | با سرعت رفتن | /zuːm/ | زوم
+
+@ 14
+brick | آجر | /brɪk/ | بریک
+crumble | فرو ریختن، خرد شدن | /ˈkrʌmbl/ | کرامبِل
+dough | خمیر | /doʊ/ | دو
+express | بیان کردن | /ɪkˈspres/ | ایکسپرِس
+fist | مشت | /fɪst/ | فیست
+flexible | انعطاف‌پذیر | /ˈfleksəbl/ | فلِکسِبِل
+flush | سرخ شدن (چهره) | /flʌʃ/ | فلاش
+injure | زخمی کردن، آسیب زدن | /ˈɪndʒər/ | این‌جِر
+lump | تکه، کلوخ | /lʌmp/ | لامپ
+mixture | مخلوط، آمیزه | /ˈmɪkstʃər/ | میکسچِر
+reconcile | آشتی کردن | /ˈrekənsaɪl/ | رِکِنسایل
+ruin | خراب کردن | /ˈruːɪn/ | روئین
+shatter | خرد شدن، شکستن | /ˈʃætər/ | شَتِر
+shutter | کرکره، پشت‌دری | /ˈʃʌtər/ | شاتِر
+sift | الک کردن | /sɪft/ | سیفت
+slight | جزئی، اندک | /slaɪt/ | اسلایت
+sparkle | درخشیدن، برق زدن | /ˈspɑːrkl/ | اسپارکِل
+sprinkle | پاشیدن | /ˈsprɪŋkl/ | اسپرینکِل
+stale | بیات | /steɪl/ | استِیل
+utter | بر زبان آوردن | /ˈʌtər/ | آتِر
+
+@ 15
+although | اگرچه، با اینکه | /ɔːlˈðoʊ/ | آل‌ذو
+apply | زدن، مالیدن | /əˈplaɪ/ | اِپلای
+await | منتظر بودن | /əˈweɪt/ | اِوِیت
+beloved | محبوب، عزیز | /bɪˈlʌvɪd/ | بی‌لاوِد
+climate | آب‌وهوا، اقلیم | /ˈklaɪmət/ | کلایمِت
+complain | شکایت کردن | /kəmˈpleɪn/ | کِمپلِین
+confuse | گیج کردن | /kənˈfjuːz/ | کِنفیوز
+due | موعد، سررسید | /duː/ | دو
+establish | تأسیس کردن | /ɪˈstæblɪʃ/ | ایستَبلیش
+furnace | کوره، دستگاه گرمایش | /ˈfɜːrnɪs/ | فِرنِس
+leash | قلاده، بند | /liːʃ/ | لیش
+mature | بالغ شدن | /məˈtʃʊr/ | مِچور
+measure | اندازه گرفتن، سنجیدن | /ˈmeʒər/ | مِژِر
+midst | میان، وسط | /mɪdst/ | میدست
+misery | بدبختی، رنج | /ˈmɪzəri/ | میزِری
+powerless | ناتوان، بی‌قدرت | /ˈpaʊərləs/ | پاوِرلِس
+prior | پیشین، قبل | /ˈpraɪər/ | پرایِر
+research | پژوهش | /ˈriːsɜːrtʃ/ | ریسِرچ
+spaceship | سفینهٔ فضایی | /ˈspeɪsʃɪp/ | اسپِیس‌شیپ
+variety | گوناگونی، انواع | /vəˈraɪəti/ | وِرایِتی
+
+@ 16
+altogether | به‌کلی، کاملاً | /ˌɔːltəˈɡeðər/ | آلتِگِذِر
+bind | پیوند دادن، متحد کردن | /baɪnd/ | بایند
+bruise | کبودی | /bruːz/ | بروز
+custom | رسم، سنت | /ˈkʌstəm/ | کاستِم
+disobedient | نافرمان، سرکش | /ˌdɪsəˈbiːdiənt/ | دیسِبیدیِنت
+foresee | پیش‌بینی کردن | /fɔːrˈsiː/ | فورسی
+glimpse | نگاه گذرا انداختن | /ɡlɪmps/ | گلیمپس
+hoop | حلقه | /huːp/ | هوپ
+misfortune | بدبیاری | /ˌmɪsˈfɔːrtʃən/ | میس‌فورچِن
+negative | منفی | /ˈneɡətɪv/ | نِگِتیو
+per | برای هر، به ازای هر | /pər/ | پِر
+plead | التماس کردن | /pliːd/ | پلید
+rip | پاره کردن | /rɪp/ | ریپ
+sake | خاطر | /seɪk/ | سِیک
+scrape | خراشیدن | /skreɪp/ | اسکرِیپ
+source | منبع | /sɔːrs/ | سورس
+stern | سخت‌گیر، جدی | /stɜːrn/ | استِرن
+stitch | دوختن | /stɪtʃ/ | استیچ
+thump | صدای ضربه، تاپ | /θʌmp/ | ثامپ
+vehement | تند، پرشور | /ˈviːəmənt/ | ویِمِنت
+
+@ 17
+ailing | بیمار، رو به ضعف | /ˈeɪlɪŋ/ | اِیلینگ
+alike | شبیه، همانند | /əˈlaɪk/ | اِلایک
+appall | منزجر کردن، وحشت‌زده کردن | /əˈpɔːl/ | اِپال
+bathe | شستشو کردن، حمام کردن | /beɪð/ | بِیذ
+bounds | محدوده | /baʊndz/ | باوندز
+critique | نقد کردن | /krɪˈtiːk/ | کریتیک
+demography | جمعیت‌شناسی | /dɪˈmɑːɡrəfi/ | دیماگرِفی
+diagnosis | تشخیص (بیماری) | /ˌdaɪəɡˈnoʊsɪs/ | دایِگنوسیس
+dip | افت، کاهش | /dɪp/ | دیپ
+distress | پریشانی، اندوه | /dɪˈstres/ | دیسترِس
+fever | تب | /ˈfiːvər/ | فیوِر
+grim | ناگوار، ترسناک | /ɡrɪm/ | گریم
+gut | روده | /ɡʌt/ | گات
+helmet | کلاه ایمنی | /ˈhelmɪt/ | هِلمِت
+herb | گیاه دارویی، سبزی معطر | /ɜːrb/ | اِرب
+militant | ستیزه‌جو | /ˈmɪlɪtənt/ | میلیتِنت
+miracle | معجزه | /ˈmɪrəkl/ | میرِکِل
+mourn | سوگواری کردن | /mɔːrn/ | مورن
+nonsense | چرند، حرف بی‌معنی | /ˈnɑːnsens/ | نانسِنس
+physician | پزشک | /fɪˈzɪʃn/ | فیزیشِن
+
+@ 18
+accent | لهجه | /ˈæksent/ | اَکسِنت
+barber | سلمانی، آرایشگر مردانه | /ˈbɑːrbər/ | باربِر
+basement | زیرزمین | /ˈbeɪsmənt/ | بِیسمِنت
+blank | خالی، سفید | /blæŋk/ | بلَنک
+blink | پلک زدن | /blɪŋk/ | بلینک
+choir | گروه کر، گروه هم‌سرایان | /ˈkwaɪər/ | کوایِر
+comic | خنده‌دار، کمدی | /ˈkɑːmɪk/ | کامیک
+complicate | پیچیده کردن | /ˈkɑːmplɪkeɪt/ | کامپلیکِیت
+decline | رد کردن | /dɪˈklaɪn/ | دیکلاین
+errand | کار بیرون، مأموریت کوچک | /ˈerənd/ | اِرِند
+glove | دستکش | /ɡlʌv/ | گلاو
+hermit | گوشه‌نشین | /ˈhɜːrmɪt/ | هِرمیت
+justly | عادلانه | /ˈdʒʌstli/ | جاستلی
+leather | چرم | /ˈleðər/ | لِذِر
+ponder | اندیشیدن، تأمل کردن | /ˈpɑːndər/ | پاندِر
+reserve | رزرو کردن | /rɪˈzɜːrv/ | ری‌زِرو
+script | فیلمنامه، متن نمایش | /skrɪpt/ | اسکریپت
+search | جست‌وجو کردن | /sɜːrtʃ/ | سِرچ
+slam | محکم بستن، کوبیدن | /slæm/ | اسلَم
+staircase | راه‌پله | /ˈsterkeɪs/ | اِستِرکِیس
+
+@ 19
+afflicted | مبتلا، دچار | /əˈflɪktɪd/ | اِفلیکتِد
+aisle | راهرو | /aɪl/ | آیل
+atmosphere | جو (زمین) | /ˈætməsfɪr/ | اَتمِسفیر
+author | نویسنده | /ˈɔːθər/ | آثِر
+breakdown | خرابی، از کار افتادن | /ˈbreɪkdaʊn/ | برِیک‌داون
+cargo | بار، محموله | /ˈkɑːrɡoʊ/ | کارگو
+chapter | فصل (کتاب) | /ˈtʃæptər/ | چَپتِر
+connect | وصل کردن | /kəˈnekt/ | کِنِکت
+etc. | و غیره | /ˌet ˈsetərə/ | اِت‌سِتِرا
+flip | زدن (کلید) | /flɪp/ | فلیپ
+idle | بیکار | /ˈaɪdl/ | آیدِل
+notify | آگاه کردن، اطلاع دادن | /ˈnoʊtɪfaɪ/ | نوتیفای
+pea | نخود فرنگی | /piː/ | پی
+raisin | کشمش | /ˈreɪzn/ | رِیزِن
+retain | حفظ کردن، نگه داشتن | /rɪˈteɪn/ | ری‌تِین
+state | بیان کردن، اعلام کردن | /steɪt/ | اِستِیت
+tray | سینی | /treɪ/ | ترِی
+unfortunate | بدشانس، ناگوار | /ʌnˈfɔːrtʃənət/ | آن‌فورچِنِت
+vivid | زنده، پررنگ | /ˈvɪvɪd/ | ویوید
+vomit | استفراغ کردن | /ˈvɑːmɪt/ | وامیت
+
+@ 20
+ambition | جاه‌طلبی، بلندپروازی | /æmˈbɪʃn/ | اَمبیشِن
+ambulance | آمبولانس | /ˈæmbjələns/ | اَمبیولِنس
+ankle | مچ پا | /ˈæŋkl/ | اَنکِل
+cabin | کلبه | /ˈkæbɪn/ | کَبین
+calendar | تقویم | /ˈkælɪndər/ | کَلِندِر
+calorie | کالری | /ˈkæləri/ | کَلِری
+cave | غار | /keɪv/ | کِیو
+constantly | پیوسته، مدام | /ˈkɑːnstəntli/ | کانستِنتلی
+contingent | گروه، دسته | /kənˈtɪndʒənt/ | کِنتینجِنت
+deadline | مهلت | /ˈdedlaɪn/ | دِدلاین
+exert | به کار بردن (نیرو) | /ɪɡˈzɜːrt/ | ایگزِرت
+flank | در دو طرف قرار گرفتن، همراهی کردن | /flæŋk/ | فلَنک
+fond | علاقه‌مند، دلبسته | /fɑːnd/ | فاند
+forbid | منع کردن | /fərˈbɪd/ | فِربید
+haul | کشیدن، حمل کردن | /hɔːl/ | هال
+impair | تضعیف کردن، آسیب زدن | /ɪmˈper/ | ایمپِر
+impatient | بی‌حوصله، بی‌صبر | /ɪmˈpeɪʃnt/ | ایمپِیشِنت
+mid | میانه، وسط | /mɪd/ | مید
+nutrition | تغذیه | /nuˈtrɪʃn/ | نوتریشِن
+optimist | خوش‌بین | /ˈɑːptɪmɪst/ | آپتیمیست
+
+@ 21
+background | پیشینه، سابقه | /ˈbækɡraʊnd/ | بَک‌گراوند
+bait | طعمه | /beɪt/ | بِیت
+chronicle | ثبت کردن، وقایع‌نگاری کردن | /ˈkrɑːnɪkl/ | کرانیکِل
+copper | مس | /ˈkɑːpər/ | کاپِر
+disease | بیماری | /dɪˈziːz/ | دیزیز
+folklore | فرهنگ عامه، افسانه‌های عامیانه | /ˈfoʊklɔːr/ | فوک‌لور
+infect | آلوده کردن، مبتلا کردن | /ɪnˈfekt/ | این‌فِکت
+itch | خارش داشتن | /ɪtʃ/ | ایچ
+literature | ادبیات | /ˈlɪtrətʃər/ | لیتِرِچِر
+millennium | هزاره | /mɪˈleniəm/ | میلِنیِم
+myth | اسطوره | /mɪθ/ | میث
+promote | ارتقا دادن | /prəˈmoʊt/ | پرِموت
+relate | مربوط بودن | /rɪˈleɪt/ | ری‌لِیت
+religion | دین | /rɪˈlɪdʒən/ | ری‌لیجِن
+sum | مبلغ، جمع | /sʌm/ | سام
+teller | تحویلدار بانک | /ˈtelər/ | تِلِر
+trustworthy | قابل اعتماد | /ˈtrʌstwɜːrði/ | تراست‌وِرذی
+update | به‌روز کردن | /ˌʌpˈdeɪt/ | آپ‌دِیت
+vein | رگ، سیاهرگ | /veɪn/ | وِین
+venom | زهر، سم | /ˈvenəm/ | وِنِم
+
+@ 22
+charity | خیریه، نیکوکاری | /ˈtʃærəti/ | چَرِتی
+commerce | تجارت، داد و ستد | /ˈkɑːmɜːrs/ | کامِرس
+condemn | محکوم کردن | /kənˈdem/ | کِندِم
+cozy | دنج، گرم و راحت | /ˈkoʊzi/ | کوزی
+deplete | تمام کردن، ته کشیدن | /dɪˈpliːt/ | دیپلیت
+economy | اقتصاد | /ɪˈkɑːnəmi/ | ایکانِمی
+empire | امپراتوری | /ˈempaɪər/ | اِمپایِر
+goods | کالا | /ɡʊdz/ | گودز
+heed | توجه کردن، اعتنا کردن | /hiːd/ | هید
+hitchhike | اتواستاپ زدن | /ˈhɪtʃhaɪk/ | هیچ‌هایک
+mock | مسخره کردن | /mɑːk/ | ماک
+neutral | بی‌طرف | /ˈnuːtrəl/ | نوترِل
+persecute | آزار دادن | /ˈpɜːrsɪkjuːt/ | پِرسیکیوت
+pity | ترحم، دلسوزی | /ˈpɪti/ | پیتی
+reduce | کاهش دادن | /rɪˈduːs/ | ری‌دوس
+scribe | کاتب | /skraɪb/ | اسکرایب
+temper | خلق‌وخو، زودخشمی | /ˈtempər/ | تِمپِر
+throne | تخت پادشاهی | /θroʊn/ | ثرون
+unity | اتحاد، یکپارچگی | /ˈjuːnəti/ | یونِتی
+victor | پیروز، برنده | /ˈvɪktər/ | ویکتِر
+
+@ 23
+accurate | دقیق، درست | /ˈækjərət/ | اَکیورِت
+analyze | تحلیل کردن | /ˈænəlaɪz/ | اَنِلایز
+asteroid | سیارک | /ˈæstərɔɪd/ | اَستِروید
+controversy | بحث و جدل، مناقشه | /ˈkɑːntrəvɜːrsi/ | کانترِوِرسی
+evolve | تکامل یافتن | /iˈvɑːlv/ | ایوالو
+factor | عامل | /ˈfæktər/ | فَکتِر
+genetic | ژنتیکی | /dʒəˈnetɪk/ | جِنِتیک
+genome | ژنوم | /ˈdʒiːnoʊm/ | جینوم
+identical | یکسان، همسان | /aɪˈdentɪkl/ | آیدِنتیکِل
+intellectual | روشنفکر، فرهیخته | /ˌɪntəˈlektʃuəl/ | این‌تِلِکچوئِل
+majority | اکثریت | /məˈdʒɔːrəti/ | مِجورِتی
+mammal | پستاندار | /ˈmæml/ | مَمِل
+multiply | چند برابر شدن، افزایش یافتن | /ˈmʌltɪplaɪ/ | مالتیپلای
+offspring | فرزندان، زاده | /ˈɔːfsprɪŋ/ | آف‌اسپرینگ
+pesticide | آفت‌کش | /ˈpestɪsaɪd/ | پِستیساید
+regulate | تنظیم کردن، کنترل کردن | /ˈreɡjuleɪt/ | رِگیولِیت
+reinforce | تقویت کردن | /ˌriːɪnˈfɔːrs/ | ری‌این‌فورس
+stricken | گرفتار، آسیب‌دیده | /ˈstrɪkən/ | استریکِن
+vast | وسیع، پهناور | /væst/ | وَست
+vegetarian | گیاه‌خوار | /ˌvedʒəˈteriən/ | وِجِتِریِن
+
+@ 24
+bowl | کاسه | /boʊl/ | بول
+cooking | آشپزی | /ˈkʊkɪŋ/ | کوکینگ
+dense | انبوه، متراکم | /dens/ | دِنس
+dignity | وقار، متانت | /ˈdɪɡnəti/ | دیگنِتی
+dominate | مسلط بودن، چیره شدن | /ˈdɑːmɪneɪt/ | دامینِیت
+earthen | سفالی، گلی | /ˈɜːrθn/ | اِرثِن
+hostile | خصمانه، بدخواه | /ˈhɑːstl/ | هاستِل
+incorrect | نادرست | /ˌɪnkəˈrekt/ | این‌کِرِکت
+intake | مصرف، میزان دریافت | /ˈɪnteɪk/ | این‌تِیک
+likewise | به همین ترتیب، همین‌طور | /ˈlaɪkwaɪz/ | لایک‌وایز
+machine | دستگاه، ماشین | /məˈʃiːn/ | مِشین
+medication | دارو | /ˌmedɪˈkeɪʃn/ | مِدیکِیشِن
+obscure | ناشناخته، گمنام | /əbˈskjʊr/ | اِبسکیور
+oppress | سرکوب کردن، ستم کردن | /əˈpres/ | اِپرِس
+peel | پوست کندن | /piːl/ | پیل
+prescription | نسخه (پزشک) | /prɪˈskrɪpʃn/ | پری‌اسکریپشِن
+progress | پیشرفت | /ˈprɑːɡres/ | پراگرِس
+sandy | شنی | /ˈsændi/ | سَندی
+shortage | کمبود | /ˈʃɔːrtɪdʒ/ | شورتیج
+skillful | ماهر | /ˈskɪlfl/ | اسکیلفِل
+
+@ 25
+aircraft | هواپیما، هواگرد | /ˈerkræft/ | اِرکرَفت
+celebrity | فرد مشهور، سلبریتی | /səˈlebrəti/ | سِلِبرِتی
+concrete | بتن | /ˈkɑːŋkriːt/ | کانکریت
+decisive | قاطع | /dɪˈsaɪsɪv/ | دیسایسیو
+esteemed | محترم، ارجمند | /ɪˈstiːmd/ | ایستیمد
+ethical | اخلاقی | /ˈeθɪkl/ | اِثیکِل
+extinct | منقرض | /ɪkˈstɪŋkt/ | ایکستینکت
+hardy | مقاوم، سخت‌جان | /ˈhɑːrdi/ | هاردی
+institute | مؤسسه | /ˈɪnstɪtuːt/ | اینستیتوت
+jealousy | حسادت | /ˈdʒeləsi/ | جِلِسی
+migrate | مهاجرت کردن | /ˈmaɪɡreɪt/ | مایگرِیت
+nurture | پروراندن، رسیدگی کردن | /ˈnɜːrtʃər/ | نِرچِر
+overhead | بالای سر | /ˌoʊvərˈhed/ | اووِرهِد
+principle | اصل، اصول اخلاقی | /ˈprɪnsəpl/ | پرینسِپِل
+rural | روستایی | /ˈrʊrəl/ | رورِل
+secluded | دورافتاده، خلوت | /sɪˈkluːdɪd/ | سیکلودِد
+species | گونه | /ˈspiːʃiːz/ | اسپیشیز
+swamp | مرداب، باتلاق | /swɑːmp/ | سوامپ
+traverse | پیمودن، گذشتن از | /trəˈvɜːrs/ | ترِوِرس
+zoology | جانورشناسی | /zoʊˈɑːlədʒi/ | زوآلِجی
+
+@ 26
+accordingly | متناسب با آن، به همان نسبت | /əˈkɔːrdɪŋli/ | اِکوردینگلی
+anchor | لنگر | /ˈæŋkər/ | اَنکِر
+cause | باعث شدن | /kɔːz/ | کاز
+context | زمینه، بافت | /ˈkɑːntekst/ | کانتِکست
+designate | نامیدن، تعیین کردن | /ˈdezɪɡneɪt/ | دِزیگنِیت
+distort | تحریف کردن | /dɪˈstɔːrt/ | دیستورت
+dock | اسکله | /dɑːk/ | داک
+energy | انرژی، توان | /ˈenərdʒi/ | اِنِرجی
+frequent | مکرر، پیاپی | /ˈfriːkwənt/ | فریکوِنت
+gears | دنده | /ɡɪrz/ | گیرز
+genuine | اصل، واقعی | /ˈdʒenjuɪn/ | جِنیوئین
+grease | گریس، روغن | /ɡriːs/ | گریس
+knowledge | دانش | /ˈnɑːlɪdʒ/ | نالیج
+omit | از قلم انداختن، حذف کردن | /əˈmɪt/ | اُمیت
+offset | جبران کردن، خنثی کردن | /ˌɔːfˈset/ | آف‌سِت
+overlap | هم‌پوشانی داشتن | /ˌoʊvərˈlæp/ | اووِرلَپ
+secondhand | دست دوم | /ˌsekəndˈhænd/ | سِکِندهَند
+skill | مهارت | /skɪl/ | اسکیل
+slot | شکاف، شیار | /slɑːt/ | اسلات
+tactic | تاکتیک، شگرد | /ˈtæktɪk/ | تَکتیک
+
+@ 27
+beneficial | سودمند | /ˌbenɪˈfɪʃl/ | بِنیفیشِل
+birthplace | زادگاه | /ˈbɜːrθpleɪs/ | بِرث‌پلِیس
+capacity | ظرفیت | /kəˈpæsəti/ | کِپَسِتی
+comparative | نسبی، قابل مقایسه | /kəmˈpærətɪv/ | کِمپَرِتیو
+comprehensive | جامع | /ˌkɑːmprɪˈhensɪv/ | کامپری‌هِنسیو
+conserve | حفاظت کردن | /kənˈsɜːrv/ | کِنسِرو
+crucial | حیاتی، بسیار مهم | /ˈkruːʃl/ | کروشِل
+cumulative | انباشته، تجمعی | /ˈkjuːmjələtɪv/ | کیومیولِتیو
+deposit | واریز کردن، گذاشتن | /dɪˈpɑːzɪt/ | دیپازیت
+distribute | پخش کردن، توزیع کردن | /dɪˈstrɪbjuːt/ | دیستریبیوت
+equator | خط استوا | /ɪˈkweɪtər/ | ایکوِیتِر
+exotic | عجیب و غریب، بیگانه | /ɪɡˈzɑːtɪk/ | ایگزاتیک
+federal | فدرال، دولتی | /ˈfedərəl/ | فِدِرِل
+formation | تشکیل، شکل‌گیری | /fɔːrˈmeɪʃn/ | فورمِیشِن
+frequency | تکرار، بسامد | /ˈfriːkwənsi/ | فریکوِنسی
+objective | هدف | /əbˈdʒektɪv/ | اِبجِکتیو
+oxygen | اکسیژن | /ˈɑːksɪdʒən/ | آکسیجِن
+rainforest | جنگل بارانی | /ˈreɪnfɔːrɪst/ | رِین‌فورِست
+strategy | راهبرد، استراتژی | /ˈstrætədʒi/ | استرَتِجی
+wooded | جنگلی، پردرخت | /ˈwʊdɪd/ | وودِد
+
+@ 28
+avail | فایده، سود | /əˈveɪl/ | اِوِیل
+define | تعریف کردن | /dɪˈfaɪn/ | دیفاین
+dread | وحشت داشتن | /dred/ | درِد
+expand | گسترش یافتن، باد کردن | /ɪkˈspænd/ | ایکسپَند
+fundamental | بنیادی، اساسی | /ˌfʌndəˈmentl/ | فاندِمِنتِل
+horrifying | هولناک | /ˈhɔːrɪfaɪɪŋ/ | هوریفاییِنگ
+incredulous | ناباور | /ɪnˈkredʒələs/ | این‌کرِجِلِس
+linger | ماندن، باقی ماندن | /ˈlɪŋɡər/ | لینگِر
+organism | جاندار، موجود زنده | /ˈɔːrɡənɪzəm/ | اورگِنیزِم
+paraphrase | به زبان خود بیان کردن، بازنویسی کردن | /ˈpærəfreɪz/ | پَرِفرِیز
+plague | طاعون | /pleɪɡ/ | پلِیگ
+presently | اکنون، در حال حاضر | /ˈprezntli/ | پرِزِنتلی
+random | تصادفی، بی‌هدف | /ˈrændəm/ | رَندِم
+riot | شورش | /ˈraɪət/ | رایِت
+scribble | سرسری نوشتن، خط‌خطی کردن | /ˈskrɪbl/ | اسکریبِل
+shrine | زیارتگاه، معبد | /ʃraɪn/ | شراین
+solitude | تنهایی، خلوت | /ˈsɑːlətuːd/ | سالِتود
+stark | آشکار، شدید | /stɑːrk/ | استارک
+summon | فراخواندن | /ˈsʌmən/ | سامِن
+worsen | بدتر شدن | /ˈwɜːrsn/ | وِرسِن
+
+@ 29
+automobile | خودرو | /ˈɔːtəməbiːl/ | آتِمِبیل
+candidate | نامزد، داوطلب | /ˈkændɪdət/ | کَندیدِت
+confidential | محرمانه | /ˌkɑːnfɪˈdenʃl/ | کانفیدِنشِل
+corporate | شرکتی | /ˈkɔːrpərət/ | کورپِرِت
+enhance | بهتر کردن، افزایش دادن | /ɪnˈhæns/ | این‌هَنس
+era | دوره، عصر | /ˈɪrə/ | ایرا
+guideline | رهنمود | /ˈɡaɪdlaɪn/ | گایدلاین
+incorporate | گنجاندن، افزودن | /ɪnˈkɔːrpəreɪt/ | این‌کورپِرِیت
+interact | تعامل داشتن | /ˌɪntərˈækt/ | این‌تِرَکت
+interval | فاصله، وقفه | /ˈɪntərvl/ | این‌تِروِل
+mobile | قابل حمل، همراه | /ˈmoʊbl/ | موبِل
+modify | اصلاح کردن، کمی تغییر دادن | /ˈmɑːdɪfaɪ/ | مادیفای
+parallel | موازی | /ˈpærəlel/ | پَرِلِل
+phenomenon | پدیده | /fəˈnɑːmɪnən/ | فِنامینِن
+pollute | آلوده کردن | /pəˈluːt/ | پِلوت
+ridicule | مسخره کردن، ریشخند کردن | /ˈrɪdɪkjuːl/ | ریدیکیول
+solar | خورشیدی | /ˈsoʊlər/ | سولِر
+territory | قلمرو | /ˈterətɔːri/ | تِرِتوری
+tournament | مسابقات، تورنمنت | /ˈtʊrnəmənt/ | تورنِمِنت
+transportation | وسیلهٔ نقلیه، حمل و نقل | /ˌtrænspərˈteɪʃn/ | ترَنسپِرتِیشِن
+
+@ 30
+bill | صورت‌حساب، قبض | /bɪl/ | بیل
+boundary | مرز | /ˈbaʊndri/ | باوندری
+chaos | آشفتگی، هرج و مرج | /ˈkeɪɑːs/ | کِی‌آس
+consistent | ثابت‌قدم، باثبات | /kənˈsɪstənt/ | کِنسیستِنت
+cyclone | گردباد، طوفان چرخندی | /ˈsaɪkloʊn/ | سایکلون
+doomed | محکوم به شکست | /duːmd/ | دومد
+heir | وارث | /er/ | اِر
+martial | رزمی، جنگی | /ˈmɑːrʃl/ | مارشِل
+organic | ارگانیک | /ɔːrˈɡænɪk/ | اورگَنیک
+poultry | ماکیان، طیور | /ˈpoʊltri/ | پولتری
+scramble | شتابان رفتن | /ˈskræmbl/ | اسکرَمبِل
+sergeant | گروهبان | /ˈsɑːrdʒənt/ | سارجِنت
+sheer | محض، تمام‌عیار | /ʃɪr/ | شیر
+stance | موضع | /stæns/ | اِستَنس
+telegraph | تلگراف | /ˈtelɪɡræf/ | تِلیگرَف
+textile | پارچه | /ˈtekstaɪl/ | تِکستایل
+tornado | گردباد | /tɔːrˈneɪdoʊ/ | تورنِیدو
+typhoon | توفان، تیفون | /taɪˈfuːn/ | تایفون
+wail | شیون کردن | /weɪl/ | وِیل
+wardrobe | لباس‌ها، کمد لباس | /ˈwɔːrdroʊb/ | واردروب
