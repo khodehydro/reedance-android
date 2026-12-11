@@ -1,0 +1,1305 @@
+@ 1
+g | agree | to have the same opinion as someone else
+g | boat | a small vehicle that moves on water
+g | breakfast | the first meal of the day
+g | catch | to take hold of something that is moving
+g | duck | a water bird with a wide flat beak and webbed feet
+g | invite | to ask someone to come to a party, a meal or a place
+g | love | to like someone or something very much
+g | travel | to go from one place to another, often far away
+g | visit | to go and see a person or a place
+g | weather | how hot, cold, sunny, windy or rainy it is outside
+g | week | a period of seven days
+e | agree | My parents agree that we need a new car. | پدر و مادرم موافق‌اند که به ماشین تازه‌ای نیاز داریم.
+e | arrive | Our train will arrive at six o'clock. | قطار ما ساعت شش می‌رسد.
+e | August | School starts again at the end of August. | مدرسه آخر ماه اوت دوباره شروع می‌شود.
+e | boat | We took a boat to the small island. | با قایق به آن جزیرهٔ کوچک رفتیم.
+e | breakfast | I usually have bread and cheese for breakfast. | من معمولاً صبحانه نان و پنیر می‌خورم.
+e | camera | My uncle gave me a new camera for my birthday. | عمویم برای تولدم یک دوربین نو به من داد.
+e | catch | Can you catch the ball with one hand? | می‌توانی توپ را با یک دست بگیری؟
+e | duck | The children gave bread to the ducks in the park. | بچه‌ها به اردک‌های پارک نان دادند.
+e | invite | Let's invite our new neighbors to dinner. | بیا همسایه‌های جدیدمان را به شام دعوت کنیم.
+e | love | My little sister loves cats. | خواهر کوچکم عاشق گربه‌هاست.
+e | month | We see our grandparents once a month. | ماهی یک بار پدربزرگ و مادربزرگمان را می‌بینیم.
+e | travel | I want to travel to Japan one day. | می‌خواهم یک روز به ژاپن سفر کنم.
+e | typical | Rice is a typical food in many Asian countries. | برنج در بسیاری از کشورهای آسیایی غذایی معمول است.
+e | visit | Many tourists visit this old castle every summer. | هر تابستان گردشگران زیادی از این قلعهٔ قدیمی دیدن می‌کنند.
+e | weather | The weather was cold and windy yesterday. | دیروز هوا سرد و بادی بود.
+e | week | I go swimming twice a week. | هفته‌ای دو بار شنا می‌روم.
+t | A Week by the Sea | یک هفته کنار دریا
+s | Every August, Leila's family travels to a small town by the sea. | هر سال در ماه اوت، خانوادهٔ لیلا به شهری کوچک کنار دریا سفر می‌کند.
+s | It is a typical town with white houses, narrow streets and a busy port. | شهری معمولی است با خانه‌های سفید، کوچه‌های باریک و یک بندر شلوغ.
+s | This year they drove from the capital and arrived late at night. | امسال از پایتخت رانندگی کردند و آخر شب رسیدند.
+p
+s | The weather was sunny all week, so they ate breakfast on the balcony every morning. | تمام هفته هوا آفتابی بود، برای همین هر صبح صبحانه را در بالکن خوردند.
+s | Leila loves the sea, and she took photos of everything with her new camera. | لیلا عاشق دریاست و با دوربین تازه‌اش از همه‌چیز عکس گرفت.
+s | One day they rented a boat and visited a quiet beach. | یک روز قایقی کرایه کردند و به ساحلی آرام سر زدند.
+s | Her brother tried to catch fish, but he only saw a few ducks. | برادرش سعی کرد ماهی بگیرد، اما فقط چند اردک دید.
+p
+s | A kind old fisherman invited them to his home for dinner. | ماهیگیر پیر و مهربانی آن‌ها را برای شام به خانه‌اش دعوت کرد.
+s | The adults drank a little wine, but Leila's father never drinks alcohol, so he had juice. | بزرگ‌ترها کمی شراب نوشیدند، اما پدر لیلا هرگز الکل نمی‌نوشد، برای همین آب‌میوه خورد.
+s | Everyone enjoyed the fresh fish and the stories about the sea. | همه از ماهی تازه و داستان‌های دریا لذت بردند.
+s | On the last night, they all agreed that a month by the sea would be even better than a week. | شب آخر همه موافق بودند که یک ماه کنار دریا حتی از یک هفته هم بهتر است.
+
+@ 2
+g | carefully | in a way that avoids mistakes or danger
+g | chemical | a substance made or used in chemistry
+g | create | to make something new
+g | laugh | to make happy sounds because something is funny
+g | project | a piece of planned work, often for school
+g | scare | to make someone afraid
+g | shout | to say something very loudly
+g | smell | to notice something with your nose
+g | terrible | very bad
+e | approach | Do not approach the dog while it is eating. | وقتی سگ غذا می‌خورد به او نزدیک نشو.
+e | carefully | Please read the questions carefully before you answer. | لطفاً قبل از جواب دادن، سؤال‌ها را با دقت بخوان.
+e | chemical | Some cleaning chemicals are dangerous for children. | بعضی از مواد شیمیایی شوینده برای بچه‌ها خطرناک‌اند.
+e | create | The students created a short film about their city. | دانش‌آموزان فیلم کوتاهی دربارهٔ شهرشان ساختند.
+e | experiment | In today's experiment, we will mix water and oil. | در آزمایش امروز آب و روغن را مخلوط می‌کنیم.
+e | laugh | Everyone laughed at his funny story. | همه به داستان خنده‌دارش خندیدند.
+e | loud | The music at the party was too loud. | موسیقی مهمانی خیلی بلند بود.
+e | nervous | I always feel nervous before a big test. | همیشه قبل از یک امتحان مهم مضطرب می‌شوم.
+e | noise | I can't sleep because of the noise from the street. | به خاطر سروصدای خیابان نمی‌توانم بخوابم.
+e | project | Our class is working on a project about the ocean. | کلاس ما روی پروژه‌ای دربارهٔ اقیانوس کار می‌کند.
+e | scare | The big dog scared the little boy. | سگ بزرگ پسر کوچک را ترساند.
+e | secret | Can you keep a secret? | می‌توانی رازی را نگه داری؟
+e | shout | Don't shout. I can hear you. | داد نزن. صدایت را می‌شنوم.
+e | smell | I can smell fresh bread in the kitchen. | بوی نان تازه را در آشپزخانه حس می‌کنم.
+e | terrible | We had terrible weather on our trip. | در سفرمان هوای خیلی بدی داشتیم.
+t | The Green Smoke | دود سبز
+s | Sam and Nora were working on a science project after school. | سام و نورا بعد از مدرسه روی یک پروژهٔ علمی کار می‌کردند.
+s | Their teacher let them use the school laboratory for an experiment. | معلمشان اجازه داد برای یک آزمایش از آزمایشگاه مدرسه استفاده کنند.
+s | They wanted to create a plant food that would not kill insects. | می‌خواستند کودی گیاهی بسازند که حشره‌ها را نکشد.
+p
+s | Nora mixed two chemicals very carefully, but Sam was nervous. | نورا دو مادهٔ شیمیایی را با دقت زیاد مخلوط کرد، اما سام مضطرب بود.
+s | Suddenly the bottle made a loud noise, and green smoke came out. | ناگهان بطری صدای بلندی داد و دود سبزی بیرون آمد.
+s | The smell was terrible, even worse than old eggs. | بویش وحشتناک بود، حتی بدتر از تخم‌مرغ گندیده.
+s | Sam shouted that it was an evil gas and ran to the door. | سام فریاد زد که این یک گاز شیطانی است و به‌طرف در دوید.
+p
+s | Nora did not run; she approached the bottle and opened the window. | نورا فرار نکرد؛ به بطری نزدیک شد و پنجره را باز کرد.
+s | The smoke was only water and food color, so it did not scare her. | دود فقط آب و رنگ خوراکی بود، برای همین او را نترساند.
+s | Soon they both had a good laugh about their little adventure. | طولی نکشید که هر دو حسابی به ماجراجویی کوچکشان خندیدند.
+s | They decided to keep the green smoke a secret from their teacher. | تصمیم گرفتند دود سبز را از معلمشان پنهان نگه دارند.
+
+@ 3
+g | chart | a picture or table that shows information
+g | ever | at any time
+g | library | a building or room with books that people can read or borrow
+g | photograph | a picture made with a camera
+g | planet | a very large round object in space that moves around a star, like Earth
+g | shape | the form of something, such as round or square
+g | solve | to find the answer to a problem
+g | understand | to know what something means
+g | view | what you can see from a place; an opinion
+e | among | I found my keys among the books on my desk. | کلیدهایم را لای کتاب‌های روی میزم پیدا کردم.
+e | chart | The chart shows how many students walk to school. | این نمودار نشان می‌دهد چند دانش‌آموز پیاده به مدرسه می‌روند.
+e | cloud | There isn't one cloud in the sky today. | امروز حتی یک ابر هم در آسمان نیست.
+e | ever | Have you ever seen snow? | تا حالا برف دیده‌ای؟
+e | grade | She got a good grade in math. | او در ریاضی نمرهٔ خوبی گرفت.
+e | instead | We didn't have coffee, so I drank tea instead. | قهوه نداشتیم، برای همین به‌جایش چای خوردم.
+e | library | I borrow two books from the library every week. | هر هفته دو کتاب از کتابخانه امانت می‌گیرم.
+e | planet | Mars is called the red planet. | به مریخ سیارهٔ سرخ می‌گویند.
+e | shape | The cake was in the shape of a heart. | کیک به شکل قلب بود.
+e | solve | Can you help me solve this math problem? | می‌توانی کمکم کنی این مسئلهٔ ریاضی را حل کنم؟
+e | understand | I don't understand this word. | معنی این واژه را نمی‌فهمم.
+e | view | The view from the top of the mountain was beautiful. | منظره از بالای کوه زیبا بود.
+t | The Space Report | گزارش فضایی
+s | Tom had to write a report about a planet for his science class. | تام باید برای کلاس علومش گزارشی دربارهٔ یک سیاره می‌نوشت.
+s | He went to the library and looked among several books about space. | به کتابخانه رفت و میان چند کتاب دربارهٔ فضا گشت.
+s | He did not understand the charts, and he was afraid he would fail. | نمودارها را نمی‌فهمید و می‌ترسید مردود شود.
+p
+s | That night he looked at the sky instead of doing his homework. | آن شب به‌جای انجام تکلیفش به آسمان نگاه کرد.
+s | Suddenly a bright light came out from behind a cloud. | ناگهان نوری درخشان از پشت ابری بیرون آمد.
+s | It had a strange round shape, and a small alien stepped out of it. | شکلی عجیب و گرد داشت و موجود فضایی کوچکی از آن بیرون آمد.
+s | Tom supposed he was dreaming, but he was not afraid. | تام گمان کرد دارد خواب می‌بیند، اما نترسید.
+p
+s | The alien offered to help him solve his problem. | موجود فضایی پیشنهاد داد کمکش کند مشکلش را حل کند.
+s | It described its home, let him view it on a screen and showed him a photograph of two blue moons. | خانه‌اش را توصیف کرد، گذاشت آن را روی صفحه‌ای تماشا کند و عکسی از دو ماه آبی به او نشان داد.
+s | It was the most amazing thing Tom had ever seen. | این شگفت‌انگیزترین چیزی بود که تام تا آن روز دیده بود.
+s | The next week, his report got the best grade in the class. | هفتهٔ بعد، گزارشش بهترین نمرهٔ کلاس را گرفت.
+
+@ 4
+f | patient | صبور، شکیبا
+g | behave | to act in a certain way, especially in a good way
+g | calm | quiet and not worried or angry
+g | habit | something you do often, almost without thinking
+g | issue | an important topic; one copy of a magazine or newspaper
+g | patient | able to wait without getting angry or upset
+g | punish | to make someone suffer because they did something wrong
+g | represent | to speak or act for someone; to be a sign of something
+g | shake | to move quickly up and down or from side to side
+g | spread | to open something out; to move to more places or people
+g | village | a very small town in the country
+e | appropriate | Jeans are not appropriate for a wedding. | شلوار جین برای مراسم عروسی مناسب نیست.
+e | avoid | I try to avoid sugar at night. | سعی می‌کنم شب‌ها قند نخورم.
+e | behave | The children behaved well at the museum. | بچه‌ها در موزه رفتار خوبی داشتند.
+e | calm | Stay calm and listen to the teacher. | آرام باش و به حرف معلم گوش کن.
+e | habit | Reading before bed is a good habit. | کتاب خواندن پیش از خواب عادت خوبی است.
+e | issue | Pollution is an important issue in big cities. | آلودگی موضوع مهمی در شهرهای بزرگ است.
+e | patient | Be patient. The bus will come soon. | صبور باش. اتوبوس به‌زودی می‌آید.
+e | punish | The teacher did not punish him for being late. | معلم او را به خاطر دیر آمدن تنبیه نکرد.
+e | represent | She will represent our school in the competition. | او در مسابقه نمایندهٔ مدرسهٔ ما خواهد بود.
+e | shake | Shake the bottle before you drink the juice. | قبل از نوشیدن آب‌میوه، بطری را تکان بده.
+e | spread | She spread butter on her bread. | روی نانش کره مالید.
+e | village | My grandparents live in a small village near the mountains. | پدربزرگ و مادربزرگم در روستای کوچکی نزدیک کوه‌ها زندگی می‌کنند.
+t | The Dog with a Bell | سگی با زنگوله
+s | In a small village, there lived a dog with a very bad habit. | در روستایی کوچک، سگی زندگی می‌کرد که عادت بسیار بدی داشت.
+s | He frequently bit people when they strolled past his house. | او اغلب وقتی مردم از کنار خانه‌اش قدم می‌زدند، گازشان می‌گرفت.
+s | His owner was concerned, because none of the neighbors wanted to walk on that street. | صاحبش نگران بود، چون هیچ‌کدام از همسایه‌ها نمی‌خواستند از آن خیابان رد شوند.
+p
+s | He did not want to punish the dog, so he tried to be patient and instruct him. | نمی‌خواست سگ را تنبیه کند، برای همین سعی کرد صبور باشد و او را آموزش دهد.
+s | Finally, he put a bell around the dog's neck so people could hear him and avoid him. | سرانجام زنگوله‌ای به گردن سگ بست تا مردم صدایش را بشنوند و از او دوری کنند.
+s | The dog expected people to be angry, but they smiled when they heard the bell. | سگ انتظار داشت مردم عصبانی شوند، اما وقتی صدای زنگوله را شنیدند لبخند زدند.
+s | He thought the bell represented a prize, and he was very content. | فکر می‌کرد زنگوله نشانهٔ جایزه است و خیلی راضی بود.
+p
+s | He shook his head proudly so the bell would ring. | با غرور سرش را تکان داد تا زنگوله به صدا درآید.
+s | An old dog told him that this was not a positive issue; the bell was a warning. | سگی پیر به او گفت که این موضوع مثبتی نیست؛ زنگوله یک هشدار است.
+s | News about the bell spread quickly, and the young dog felt ashamed. | خبر زنگوله به‌سرعت پخش شد و سگ جوان شرمنده شد.
+s | After that, he stayed calm and behaved in an appropriate way. | از آن پس آرام ماند و رفتاری مناسب داشت.
+
+@ 5
+g | bad | not good
+g | balance | the ability to stay steady without falling
+g | choose | to pick one thing from several
+g | heart | the organ in your chest that pumps blood; the center of something
+g | life | the time when a person is alive; the way someone lives
+g | weight | how heavy something or someone is
+e | bad | Eating too much sugar is bad for your teeth. | خوردن قند زیاد برای دندان‌هایت بد است.
+e | balance | It is hard to keep your balance on ice. | حفظ تعادل روی یخ سخت است.
+e | bike | I ride my bike to school every day. | هر روز با دوچرخه به مدرسه می‌روم.
+e | choose | You can choose any color you like. | می‌توانی هر رنگی را که دوست داری انتخاب کنی.
+e | doctor | You should see a doctor about that cough. | باید به خاطر آن سرفه پیش پزشک بروی.
+e | during | Please turn off your phone during the movie. | لطفاً در طول فیلم تلفنت را خاموش کن.
+e | game | We played a card game after dinner. | بعد از شام یک بازی کارتی کردیم.
+e | heart | Exercise is good for your heart. | ورزش برای قلبت خوب است.
+e | life | My grandmother had a long and happy life. | مادربزرگم زندگی طولانی و شادی داشت.
+e | often | We often eat fish on Fridays. | ما اغلب جمعه‌ها ماهی می‌خوریم.
+e | weight | The doctor checked my height and weight. | دکتر قد و وزنم را اندازه گرفت.
+t | Grandpa's Big Race | مسابقهٔ بزرگ پدربزرگ
+s | Mr. Karimi is seventy years old, but he is still very active. | آقای کریمی هفتاد سال دارد، اما هنوز خیلی فعال است.
+s | When he was a young adult, he played football and golf because they were fun. | وقتی جوان بود، فوتبال و گلف بازی می‌کرد چون سرگرم‌کننده بودند.
+s | Later in life, he gained weight and had a bad heart. | در سال‌های بعد زندگی‌اش وزن اضافه کرد و قلبش بیمار شد.
+p
+s | His doctor told him to choose a healthy sport and increase his exercise slowly. | پزشکش به او گفت ورزشی سالم انتخاب کند و تمرینش را کم‌کم بیشتر کند.
+s | So he bought a bike and often rode it around the park. | پس دوچرخه‌ای خرید و اغلب با آن دور پارک رکاب می‌زد.
+s | At first his balance was poor, but he did not give up. | اول تعادل خوبی نداشت، اما دست نکشید.
+p
+s | Last year he joined a long race for older people. | پارسال در یک مسابقهٔ طولانی برای سالمندان شرکت کرد.
+s | The racers had to swim, ride and run for many kilometers. | شرکت‌کننده‌ها باید کیلومترها شنا می‌کردند، رکاب می‌زدند و می‌دویدند.
+s | During the race, he drank plenty of water and waved at the crowd. | در طول مسابقه آب فراوان نوشید و برای جمعیت دست تکان داد.
+s | He did not win, but at his age, finishing the game was the real prize. | برنده نشد، اما در سن او، به پایان رساندن این بازی خودش جایزهٔ واقعی بود.
+
+@ 6
+f | attribute | ویژگی، صفت
+f | dash | با عجله دویدن، شتافتن
+f | disgust | انزجار، نفرت
+f | mirror | آینه
+g | mirror | a piece of glass in which you can see yourself
+g | natural | coming from nature, not made by people
+g | sport | a game like football or tennis that people play for fun or exercise
+g | tense | nervous and worried, not relaxed
+e | completely | I completely forgot about my homework. | تکلیفم را کاملاً فراموش کردم.
+e | foreign | Do you speak any foreign languages? | آیا به زبان خارجی‌ای صحبت می‌کنی؟
+e | mirror | She looked at her face in the mirror. | او در آینه به صورتش نگاه کرد.
+e | natural | This juice is natural; it has no added sugar. | این آبمیوه طبیعی است؛ شکر اضافه ندارد.
+e | sport | My favorite sport is basketball. | ورزش مورد علاقه‌ام بسکتبال است.
+e | tense | I always feel tense before an exam. | همیشه پیش از امتحان مضطرب می‌شوم.
+t | The Twins | دوقلوها
+s | Sara and Mina are twins, but they are completely different. | سارا و مینا دوقلو هستند، اما کاملاً با هم فرق دارند.
+s | Sara loves sport and runs every morning, but Mina likes to read. | سارا عاشق ورزش است و هر صبح می‌دود، اما مینا دوست دارد کتاب بخواند.
+s | Mina always wears fashionable clothes and looks in the mirror a lot. | مینا همیشه لباس‌های مد روز می‌پوشد و زیاد در آینه نگاه می‌کند.
+s | Sara likes natural things, like plain shirts and no makeup. | سارا چیزهای طبیعی را دوست دارد، مثل پیراهن ساده و بی‌آرایشی.
+p
+s | Their mother is from France, so both girls are bilingual. | مادرشان اهل فرانسه است، پس هر دو دختر دوزبانه‌اند.
+s | Spoken French is easy for them, and they learn foreign words fast. | فرانسوی گفتاری برایشان آسان است و واژه‌های خارجی را زود یاد می‌گیرند.
+s | Nowadays, the girls go to different schools, so they spend the day apart. | این روزها دخترها به مدرسه‌های جدا می‌روند، پس روز را دور از هم می‌گذرانند.
+s | Last month, Mina felt there was a gulf between them, and she was tense and sad. | ماه پیش مینا حس کرد شکافی میانشان افتاده است و مضطرب و غمگین بود.
+p
+s | Then the school had a race, and both girls were participants. | بعد مدرسه مسابقهٔ دو برگزار کرد و هر دو دختر شرکت‌کننده بودند.
+s | Before the race, they did their old ritual: a hug and a secret word. | پیش از مسابقه، رسم قدیمی‌شان را انجام دادند: یک بغل و یک کلمهٔ رمز.
+s | Mina dashed to the finish line first, and everyone was surprised. | مینا زودتر از همه به خط پایان دوید و همه شگفت‌زده شدند.
+s | Sara showed no anger or disgust; she was totally happy for her sister. | سارا هیچ خشم یا نفرتی نشان نداد؛ او کاملاً برای خواهرش خوشحال بود.
+s | "What is your secret?" a teacher asked, but Mina's answer was vague. | معلمی پرسید «رازت چیست؟» اما جواب مینا مبهم بود.
+s | "My sister has one great attribute," she said. "She never lets me give up." | گفت: «خواهرم یک ویژگی عالی دارد. هیچ‌وقت نمی‌گذارد تسلیم شوم.»
+
+@ 7
+f | claim | ادعا کردن
+f | divide | تقسیم کردن، جدا کردن
+f | force | زور، نیرو
+f | harm | آسیب، ضرر
+f | lay | گذاشتن، پهن کردن
+f | sense | حس کردن، پی بردن
+g | allow | to let someone do something
+g | announce | to tell people something in an official way
+g | claim | to say that something is true, even without proof
+g | divide | to separate something into parts
+g | expert | a person who knows a lot about something
+g | famous | known by many people
+g | force | strength or power
+g | harm | damage or injury
+g | lay | to put something down carefully
+g | peace | a time without war or fighting; quiet and calm
+g | protect | to keep someone or something safe
+g | sense | to feel or know something without being told
+g | sudden | happening quickly and without warning
+e | allow | My parents allow me to watch TV after dinner. | پدر و مادرم اجازه می‌دهند بعد از شام تلویزیون تماشا کنم.
+e | announce | The teacher will announce the test results tomorrow. | معلم فردا نتایج امتحان را اعلام می‌کند.
+e | beside | Come and sit beside me. | بیا کنار من بنشین.
+e | claim | He claims that he saw a ghost. | او ادعا می‌کند که یک روح دیده است.
+e | divide | Let's divide the cake into eight pieces. | بیا کیک را به هشت تکه تقسیم کنیم.
+e | expert | My uncle is a computer expert. | عمویم کارشناس کامپیوتر است.
+e | famous | Paris is famous for the Eiffel Tower. | پاریس به‌خاطر برج ایفل مشهور است.
+e | force | The force of the wind broke the window. | نیروی باد پنجره را شکست.
+e | harm | Too much sun can do harm to your skin. | آفتاب زیاد می‌تواند به پوستت آسیب برساند.
+e | lay | Please lay the books on the table. | لطفاً کتاب‌ها را روی میز بگذار.
+e | peace | After the war, the two countries lived in peace. | بعد از جنگ، دو کشور در صلح زندگی کردند.
+e | protect | A helmet protects your head. | کلاه ایمنی از سرت محافظت می‌کند.
+e | sense | Dogs can sense when their owners are sad. | سگ‌ها می‌توانند حس کنند که صاحبشان غمگین است.
+e | sudden | There was a sudden noise outside. | صدایی ناگهانی از بیرون آمد.
+t | The Best Prince | بهترین شاهزاده
+s | Long ago, an old king lived beside a big lake with his three sons. | مدت‌ها پیش، پادشاهی پیر با سه پسرش کنار دریاچه‌ای بزرگ زندگی می‌کرد.
+s | One day, he decided to announce a challenge. | یک روز تصمیم گرفت چالشی را اعلام کند.
+s | "I will not divide my land," he said. "Only one prince will be king." | گفت: «سرزمینم را تقسیم نمی‌کنم. فقط یک شاهزاده پادشاه می‌شود.»
+s | "Each of you must contribute something to our country. That is my only condition." | «هر کدامتان باید چیزی به کشورمان ببخشید. این تنها شرط من است.»
+p
+s | The first son was famous for his strength, and he used force to win battles. | پسر اول به‌خاطر قدرتش مشهور بود و با زور در جنگ‌ها پیروز می‌شد.
+s | The second son was an expert in money, and he claimed he could make the country rich. | پسر دوم در کار پول کارشناس بود و ادعا می‌کرد می‌تواند کشور را ثروتمند کند.
+s | The youngest son went to the poor villages and did not allow anyone to harm the farmers. | کوچک‌ترین پسر به روستاهای فقیر رفت و اجازه نداد کسی به کشاورزان آسیب بزند.
+s | He helped them protect their fields and lay new roads. | به آن‌ها کمک کرد از مزرعه‌هایشان محافظت کنند و جاده‌های تازه بسازند.
+p
+s | After a year, there was a sudden change in the villages: people were happy and lived in peace. | پس از یک سال، تغییری ناگهانی در روستاها پیدا شد: مردم شاد بودند و در صلح زندگی می‌کردند.
+s | The king could sense the difference at once. | پادشاه بی‌درنگ تفاوت را حس کرد.
+s | "War and money are not enough," he said. "Therefore, my youngest son will be the next king." | گفت: «جنگ و پول کافی نیست. بنابراین کوچک‌ترین پسرم پادشاه بعدی خواهد بود.»
+
+@ 8
+g | accept | to take something that someone offers you
+g | arrange | to put things in a neat order
+g | chase | to run after someone or something to catch them
+g | grab | to take something quickly and roughly
+g | hang | to put something on a hook or in a high place so that it does not touch the ground
+g | pattern | shapes or colors that repeat in the same way
+g | release | to let someone or something go free
+g | require | to need something
+g | single | only one
+g | tear | to pull paper or cloth into pieces
+e | accept | Please accept this small gift. | لطفاً این هدیهٔ کوچک را بپذیر.
+e | arrange | She arranged the flowers in a vase. | او گل‌ها را در گلدان چید.
+e | chase | The cat chased the mouse around the kitchen. | گربه موش را دور آشپزخانه دنبال کرد.
+e | contrast | The contrast between black and white is very clear. | تضاد میان سیاه و سفید خیلی آشکار است.
+e | familiar | This song sounds familiar to me. | این آهنگ به گوشم آشناست.
+e | grab | He grabbed his bag and ran to the bus. | کیفش را قاپید و به‌طرف اتوبوس دوید.
+e | hang | Hang your coat on the door. | کتت را به در آویزان کن.
+e | pattern | I like the flower pattern on your dress. | نقش گل روی لباست را دوست دارم.
+e | release | They released the bird from the cage. | پرنده را از قفس رها کردند.
+e | require | This job requires a lot of patience. | این کار صبر زیادی لازم دارد.
+e | single | I didn't see a single star last night. | دیشب حتی یک ستاره هم ندیدم.
+e | tear | Be careful, don't tear the page. | مراقب باش، صفحه را پاره نکن.
+t | How the Sun and the Moon Were Made | خورشید و ماه چگونه ساخته شدند
+s | This is an old story about how the sun and the moon were made. | این داستانی قدیمی است دربارهٔ اینکه خورشید و ماه چگونه ساخته شدند.
+s | Long ago, the sky was dark, and two brothers lived in a huge cave. | مدت‌ها پیش آسمان تاریک بود و دو برادر در غاری بسیار بزرگ زندگی می‌کردند.
+s | The older brother was hot and loud, and the younger one was cool and quiet; the contrast between them was clear. | برادر بزرگ‌تر گرم و پرسروصدا بود و برادر کوچک‌تر خنک و آرام؛ تضاد میانشان آشکار بود.
+s | They liked to chase each other, and sometimes they would grab and tear each other's clothes. | دوست داشتند همدیگر را دنبال کنند و گاهی لباس‌های هم را می‌قاپیدند و پاره می‌کردند.
+p
+s | One day, the great spirit asked them to attend a meeting. | یک روز، روح بزرگ از آن‌ها خواست در جلسه‌ای حاضر شوند.
+s | "The people on earth require light," it said. "What is the purpose of your fighting?" | گفت: «مردم زمین به نور نیاز دارند. هدف از دعوای شما چیست؟»
+s | "I propose a plan, and I encourage you to accept it." | «طرحی پیشنهاد می‌کنم و شما را تشویق می‌کنم که آن را بپذیرید.»
+s | "It is necessary for one of you to shine in the day and the other at night." | «لازم است یکی از شما در روز بدرخشد و دیگری در شب.»
+p
+s | The brothers agreed, and the spirit released them into the sky. | برادرها پذیرفتند و روح آن‌ها را در آسمان رها کرد.
+s | The older brother became the sun, and the younger one became the moon, which seems to hang in the night sky. | برادر بزرگ‌تر خورشید شد و برادر کوچک‌تر ماه، که انگار در آسمان شب آویزان است.
+s | The spirit arranged the stars around the moon in a beautiful pattern, so it was not the single light in the dark. | روح ستاره‌ها را با نقشی زیبا دور ماه چید تا ماه تنها نور تاریکی نباشد.
+s | Now the sun and the moon are familiar to everyone, and the people on earth are satisfied. | حالا خورشید و ماه برای همه آشنا هستند و مردم زمین راضی‌اند.
+s | Of course, scientists have a different theory today! | البته دانشمندان امروز نظریهٔ دیگری دارند!
+
+@ 9
+f | command | فرمان، دستور
+g | animal | a living thing that can move, such as a dog, a bird or a fish
+g | bus | a big vehicle that carries many people on the road
+g | cat | a small animal with soft fur that people keep at home
+g | command | an order that someone must follow
+g | dog | an animal that people keep as a pet or to guard a house
+g | door | the thing you open and close to go into a room, a house or a car
+g | friend | a person you know well and like
+g | hear | to notice sounds with your ears
+g | help | to make it easier for someone to do something
+g | horse | a big animal that people ride or use on farms
+g | hospital | a place where sick or hurt people get help from doctors and nurses
+g | leg | one of the long body parts that you stand and walk on
+g | medical | about medicine, doctors or health
+g | open | to move something so that people or things can go in or out
+g | pull | to move something toward you
+g | rabbit | a small animal with long ears and soft fur
+g | school | a place where children go to learn
+g | see | to notice something with your eyes
+g | service | work that you do to help other people
+e | animal | The zoo has animals from all over the world. | باغ‌وحش حیواناتی از سراسر دنیا دارد.
+e | bus | I take the bus to school every day. | هر روز با اتوبوس به مدرسه می‌روم.
+e | cat | Our cat sleeps on my bed. | گربه‌مان روی تخت من می‌خوابد.
+e | command | The soldier waited for the command to start. | سرباز منتظر فرمان شروع ماند.
+e | dog | My dog barks when someone is at the door. | سگم وقتی کسی دم در است پارس می‌کند.
+e | door | Please close the door when you leave. | لطفاً وقتی می‌روی در را ببند.
+e | friend | Ali is my best friend. | علی بهترین دوست من است.
+e | hear | Can you hear the music? | صدای موسیقی را می‌شنوی؟
+e | help | Can you help me carry this box? | می‌توانی کمکم کنی این جعبه را ببرم؟
+e | horse | She rides her horse every weekend. | او هر آخر هفته سوار اسبش می‌شود.
+e | hospital | My grandmother is in the hospital. | مادربزرگم در بیمارستان است.
+e | leg | I hurt my leg playing football. | موقع فوتبال پایم آسیب دید.
+e | medical | He needs medical help right away. | او فوراً به کمک پزشکی نیاز دارد.
+e | open | Can you open the window, please? | لطفاً می‌توانی پنجره را باز کنی؟
+e | pull | Pull the door to open it. | در را بکش تا باز شود.
+e | rabbit | The rabbit ate a carrot. | خرگوش یک هویج خورد.
+e | school | My brother walks to school. | برادرم پیاده به مدرسه می‌رود.
+e | see | I can see the mountains from my window. | از پنجره‌ام کوه‌ها را می‌بینم.
+e | service | The hotel has very good service. | هتل خدمات خیلی خوبی دارد.
+t | Service Animals | حیوانات خدمت‌رسان
+s | Some animals do special work for people. They are called service animals. | بعضی حیوانات برای انسان‌ها کار ویژه‌ای انجام می‌دهند. به آن‌ها حیوانات خدمت‌رسان می‌گویند.
+s | Dogs are the most common, but horses, cats and even rabbits can help, too. | سگ‌ها از همه رایج‌ترند، اما اسب‌ها، گربه‌ها و حتی خرگوش‌ها هم می‌توانند کمک کنند.
+s | My friend Reza cannot see, so he depends on his dog, Max. | دوستم رضا نمی‌تواند ببیند، پس به سگش، مکس، وابسته است.
+s | Max takes him to school and helps him get on the bus. | مکس او را به مدرسه می‌برد و کمکش می‌کند سوار اتوبوس شود.
+p
+s | Max knows many commands. When Reza says "Door," Max finds the door. | مکس فرمان‌های زیادی بلد است. وقتی رضا می‌گوید «در»، مکس در را پیدا می‌کند.
+s | He can even pull a rope to open it. | حتی می‌تواند طنابی را بکشد تا در را باز کند.
+s | Max can hear cars before Reza does, and he always stops at the corner. | مکس صدای ماشین‌ها را زودتر از رضا می‌شنود و همیشه سر پیچ می‌ایستد.
+p
+s | My aunt's neighbor had a bad leg after an accident. | همسایهٔ خاله‌ام بعد از یک تصادف پای آسیب‌دیده‌ای داشت.
+s | In the hospital, a small horse visited him every week as part of his medical care. | در بیمارستان، یک اسب کوچک هر هفته به‌عنوان بخشی از درمان پزشکی‌اش به دیدنش می‌آمد.
+s | "These animals give a great service," the nurse said. "They help people feel happy and strong." | پرستار گفت: «این حیوانات خدمت بزرگی می‌کنند. به آدم‌ها کمک می‌کنند شاد و قوی باشند.»
+
+@ 10
+u | The First Peacock
+f | far | دور
+f | separate | جدا، جداگانه
+g | benefit | something good that helps you
+g | far | a long way away
+g | focus | to give all your attention to one thing
+g | grass | the green plant that covers fields and gardens
+g | guard | to keep someone or something safe
+g | primary | most important; main
+g | proud | happy about something good that you or someone close to you did
+g | remain | to stay in the same place or state
+g | rest | to relax or sleep after work
+g | separate | not joined to something else; different
+g | trouble | a problem or difficulty
+e | benefit | Exercise has many benefits for your health. | ورزش فایده‌های زیادی برای سلامتی‌ات دارد.
+e | far | The airport is far from the city. | فرودگاه از شهر دور است.
+e | focus | Turn off the TV so you can focus on your homework. | تلویزیون را خاموش کن تا روی تکلیفت تمرکز کنی.
+e | grass | The children played on the grass. | بچه‌ها روی چمن بازی کردند.
+e | guard | Two men guard the bank at night. | دو مرد شب‌ها از بانک نگهبانی می‌کنند.
+e | primary | Our primary goal is to finish the project. | هدف اصلی ما تمام کردن پروژه است.
+e | proud | I am proud of my little brother. | به برادر کوچکم افتخار می‌کنم.
+e | remain | Please remain in your seats. | لطفاً روی صندلی‌هایتان بمانید.
+e | rest | You should rest after a long day. | بعد از یک روز طولانی باید استراحت کنی.
+e | separate | My brother and I have separate rooms. | من و برادرم اتاق‌های جدا داریم.
+e | trouble | I had trouble finding your house. | برای پیدا کردن خانه‌ات به زحمت افتادم.
+t | The First Peacock | نخستین طاووس
+s | Long ago, there was a plain gray bird with a short tail. | مدت‌ها پیش، پرنده‌ای خاکستری و ساده با دمی کوتاه زندگی می‌کرد.
+s | Its primary job was to guard the king's garden. | کار اصلی‌اش نگهبانی از باغ پادشاه بود.
+s | All day, it walked on the grass and watched the site carefully. | تمام روز روی چمن راه می‌رفت و آن محل را با دقت می‌پایید.
+s | It could focus for hours and never needed to rest. | می‌توانست ساعت‌ها تمرکز کند و هیچ‌وقت نیازی به استراحت نداشت.
+p
+s | One night, a fox came from far away to cause trouble in the garden. | یک شب، روباهی از راه دور آمد تا در باغ دردسر درست کند.
+s | The bird gave an immediate cry and woke up the king. | پرنده بی‌درنگ فریاد کشید و پادشاه را بیدار کرد.
+s | The king was certain that the bird had saved his garden, and he wanted to thank it. | پادشاه مطمئن بود که پرنده باغش را نجات داده است و می‌خواست از آن تشکر کند.
+s | "A good guard is essential," he said. "I will give you a chance to choose a gift." | گفت: «یک نگهبان خوب ضروری است. به تو فرصت می‌دهم هدیه‌ای انتخاب کنی.»
+p
+s | The bird asked for a tail with a hundred eyes, so it could see better. | پرنده دمی با صد چشم خواست تا بهتر ببیند.
+s | The king painted the image of an eye on each separate feather. | پادشاه روی هر پر جداگانه تصویر یک چشم را نقاشی کرد.
+s | The effect was beautiful, and the bird became very proud. | نتیجه زیبا بود و پرنده بسیار مغرور شد.
+s | The new tail had a function and a benefit, too: it scared enemies away. | دم تازه کارکرد و مزیتی هم داشت: دشمنان را فراری می‌داد.
+s | That was the first peacock, and its tail remains beautiful today. | آن نخستین طاووس بود و دمش تا امروز زیبا مانده است.
+
+@ 11
+f | clean | تمیز کردن
+f | country | کشور؛ حومهٔ شهر
+f | glass | شیشه‌ای
+f | plastic | پلاستیکی
+g | advertise | to tell people about a product so that they buy it
+g | battery | a small object that gives power to toys, phones and other things
+g | black | the darkest color, like the night sky
+g | city | a large and important town
+g | clean | to take the dirt away from something
+g | country | an area with its own government, like Iran or Japan; also the land outside cities
+g | electric | using electricity to work
+g | fact | something that is true
+g | glass | made of glass
+g | history | the study of things that happened in the past
+g | never | not at any time
+g | plastic | made of a light material that is not natural
+g | problem | something that is difficult to deal with
+g | street | a road in a town or city with houses or shops
+g | think | to use your mind to have ideas or opinions
+e | advertise | Companies advertise new phones on TV. | شرکت‌ها گوشی‌های تازه را در تلویزیون تبلیغ می‌کنند.
+e | battery | My phone battery is almost empty. | باتری گوشی‌ام تقریباً خالی است.
+e | black | She has long black hair. | او موهای بلند سیاه دارد.
+e | city | Tehran is a very big city. | تهران شهر خیلی بزرگی است.
+e | clean | We clean our rooms every Saturday. | هر شنبه اتاق‌هایمان را تمیز می‌کنیم.
+e | country | Canada is a very large country. | کانادا کشور خیلی بزرگی است.
+e | electric | My father bought an electric car. | پدرم یک ماشین برقی خرید.
+e | fact | It is a fact that the earth goes around the sun. | این یک واقعیت است که زمین به دور خورشید می‌چرخد.
+e | glass | Put the juice in a glass bottle. | آبمیوه را در بطری شیشه‌ای بریز.
+e | history | I love reading about the history of Iran. | عاشق خواندن دربارهٔ تاریخ ایرانم.
+e | never | I never drink coffee at night. | هیچ‌وقت شب‌ها قهوه نمی‌خورم.
+e | plastic | Please don't use plastic bags. | لطفاً از کیسه‌های پلاستیکی استفاده نکن.
+e | problem | We have a problem with our car. | با ماشینمان مشکلی داریم.
+e | street | There is a new bakery on our street. | در خیابان ما یک نانوایی تازه هست.
+e | think | I think it will rain today. | فکر می‌کنم امروز باران ببارد.
+t | Keeping Our Earth Clean | پاک نگه داشتن زمین
+s | People in our city have a big problem: the streets are full of trash. | مردم شهر ما مشکل بزرگی دارند: خیابان‌ها پر از زباله است.
+s | Plastic bags and glass bottles are everywhere, and the air is often black with smoke. | کیسه‌های پلاستیکی و بطری‌های شیشه‌ای همه‌جا هست و هوا اغلب از دود سیاه است.
+s | Many people are not aware of this, or they never think about it. | خیلی از مردم از این موضوع آگاه نیستند یا هرگز به آن فکر نمی‌کنند.
+p
+s | Our teacher told us a sad fact: plastic stays in nature for hundreds of years. | معلممان واقعیتی تلخ به ما گفت: پلاستیک صدها سال در طبیعت می‌ماند.
+s | "For most of history, people used less," she said. "Life in the country was simple." | گفت: «در بیشتر تاریخ، مردم کمتر مصرف می‌کردند. زندگی در روستا ساده بود.»
+s | "Now we must develop new habits." | «حالا باید عادت‌های تازه‌ای در خودمان پرورش دهیم.»
+p
+s | So our class made a plan to clean the park near our school. | پس کلاس ما برنامه‌ای ریخت تا پارک نزدیک مدرسه را تمیز کند.
+s | We made posters to advertise our plan, and many families came to help. | پوسترهایی ساختیم تا برنامه‌مان را تبلیغ کنیم و خانواده‌های زیادی برای کمک آمدند.
+s | We also collected old batteries, because they are bad for the earth. | باتری‌های کهنه را هم جمع کردیم، چون برای زمین بد هستند.
+s | My father says he will buy an electric car, and eventually our air will be clean again. | پدرم می‌گوید یک ماشین برقی می‌خرد و سرانجام هوای ما دوباره پاک خواهد شد.
+s | Small changes like these can help our whole country. | تغییرهای کوچکی مثل این‌ها می‌توانند به کل کشورمان کمک کنند.
+
+@ 12
+f | judge | قضاوت کردن، داوری کردن
+g | artist | a person who paints, draws or makes music
+g | beauty | the quality of being beautiful
+g | compare | to look at two or more things to see how they are the same or different
+g | judge | to decide if someone or something is good or bad
+g | magazine | a thin book with pictures and stories that comes out every week or month
+g | meal | the food you eat at one time, like breakfast, lunch or dinner
+g | neighbor | a person who lives next to you or near you
+g | profit | the money you make when you sell something for more than it cost you
+g | stair | one of the steps that take you up or down inside a building
+g | thin | not thick or fat
+e | alone | She lives alone in a small house. | او تنها در خانه‌ای کوچک زندگی می‌کند.
+e | artist | My aunt is an artist; she paints flowers. | خاله‌ام هنرمند است؛ گل نقاشی می‌کند.
+e | attitude | She always has a positive attitude. | او همیشه نگرشی مثبت دارد.
+e | beauty | We were amazed by the beauty of the lake. | از زیبایی دریاچه شگفت‌زده شدیم.
+e | compare | Compare these two pictures and find the differences. | این دو تصویر را مقایسه کن و تفاوت‌ها را پیدا کن.
+e | judge | Don't judge people by their clothes. | دربارهٔ آدم‌ها از روی لباسشان قضاوت نکن.
+e | magazine | I read a magazine on the train. | در قطار یک مجله خواندم.
+e | meal | Breakfast is the most important meal of the day. | صبحانه مهم‌ترین وعدهٔ غذایی روز است.
+e | neighbor | Our neighbor has a big dog. | همسایهٔ ما یک سگ بزرگ دارد.
+e | profit | The shop made a big profit this year. | مغازه امسال سود زیادی کرد.
+e | stair | Be careful, the stairs are wet. | مراقب باش، پله‌ها خیس است.
+e | thin | The book is thin, so I can read it in one day. | کتاب نازک است، پس می‌توانم آن را یک‌روزه بخوانم.
+t | The Crazy Artist | هنرمند دیوانه
+s | Mr. Brown is an artist who lives alone in a small apartment above ours. | آقای براون هنرمندی است که تنها در آپارتمانی کوچک بالای آپارتمان ما زندگی می‌کند.
+s | Our neighbors think he is crazy because his method is strange. | همسایه‌هایمان فکر می‌کنند او دیوانه است، چون روشش عجیب است.
+s | He paints with coffee, old magazines and other cheap material. | با قهوه، مجله‌های کهنه و مواد ارزان دیگر نقاشی می‌کند.
+s | Sometimes he forgets to eat a meal, and he sits on the stairs for hours and looks at the sky. | گاهی یادش می‌رود غذا بخورد و ساعت‌ها روی پله‌ها می‌نشیند و به آسمان نگاه می‌کند.
+p
+s | One day, I asked him why. "I am looking for beauty," he said. | یک روز از او پرسیدم چرا. گفت: «دنبال زیبایی می‌گردم.»
+s | "People compare my work to the work of professional painters, and they judge me." | «مردم کار مرا با کار نقاش‌های حرفه‌ای مقایسه می‌کنند و درباره‌ام قضاوت می‌کنند.»
+s | "But I don't care about profit. I care about the quality of the idea." | «اما سود برایم مهم نیست. کیفیت ایده برایم مهم است.»
+s | He showed me a painting of a thin tree in a large empty space. | نقاشی‌ای از درختی باریک در فضایی بزرگ و خالی به من نشان داد.
+s | "This tree is a symbol of hope," he said. | گفت: «این درخت نماد امید است.»
+p
+s | Last month, a newspaper wrote an article about his paintings. | ماه پیش، روزنامه‌ای مقاله‌ای دربارهٔ نقاشی‌هایش نوشت.
+s | Now people visit him every day, and their attitude has changed. | حالا مردم هر روز به دیدنش می‌آیند و نگرششان عوض شده است.
+s | Nobody calls him crazy anymore. | دیگر هیچ‌کس او را دیوانه نمی‌نامد.
+
+@ 13
+f | appeal | درخواست کردن؛ جذاب بودن
+f | dull | کسل‌کننده؛ کُند، کدر
+f | found | بنیان گذاشتن، تأسیس کردن
+f | scholarship | بورس تحصیلی
+f | treasure | گنج، گنجینه
+g | appeal | to ask for something in a serious way; also, to be interesting to someone
+g | borrow | to take something from someone and give it back later
+g | downtown | the center of a city, where there are many shops and offices
+g | dull | boring; not interesting
+g | embarrass | to make someone feel shy or ashamed in front of other people
+g | loan | money that you borrow and must pay back
+g | practical | useful and sensible
+g | scholarship | money given to a good student to pay for school or university
+g | temporary | lasting only for a short time
+g | treasure | gold, money or other things that are worth a lot
+e | appeal | The police appealed for help to find the lost child. | پلیس برای پیدا کردن کودک گمشده درخواست کمک کرد.
+e | borrow | Can I borrow your pen? | می‌توانم خودکارت را قرض بگیرم؟
+e | downtown | We went shopping downtown. | برای خرید به مرکز شهر رفتیم.
+e | dull | The movie was so dull that I fell asleep. | فیلم آن‌قدر کسل‌کننده بود که خوابم برد.
+e | embarrass | My dad embarrassed me by singing in the street. | پدرم با آواز خواندن در خیابان مرا خجالت‌زده کرد.
+e | loan | He got a loan from the bank to buy a car. | برای خرید ماشین از بانک وام گرفت.
+e | practical | Comfortable shoes are more practical for walking. | کفش راحت برای پیاده‌روی کاربردی‌تر است.
+e | scholarship | She won a scholarship to study in Canada. | او بورسیه‌ای برای تحصیل در کانادا گرفت.
+e | temporary | This is only a temporary job for the summer. | این فقط یک کار موقت برای تابستان است.
+e | treasure | The pirates hid their treasure on an island. | دزدان دریایی گنجشان را در جزیره‌ای پنهان کردند.
+t | The Taxi Driver | رانندهٔ تاکسی
+s | Mr. Karimi drives a taxi downtown. | آقای کریمی در مرکز شهر تاکسی می‌راند.
+s | He is a former accounting teacher, so many people assume that he is rich. | او معلم سابق حسابداری است، پس خیلی‌ها فرض می‌کنند ثروتمند است.
+s | But his salary was small, and the taxi is only a temporary job for him. | اما حقوقش کم بود و تاکسی برایش فقط کاری موقت است.
+s | His days are long and often dull, but he has a dream: to found his own small company. | روزهایش طولانی و اغلب کسل‌کننده است، اما رؤیایی دارد: تأسیس شرکت کوچک خودش.
+p
+s | One evening, a young client got into his taxi. | یک شب، مسافر جوانی سوار تاکسی‌اش شد.
+s | At the end of the ride, she was embarrassed because she had no money for the fare. | آخر مسیر خجالت‌زده بود، چون پولی برای کرایه نداشت.
+s | "Don't worry," Mr. Karimi said. "Think of it as a small loan." | آقای کریمی گفت: «نگران نباش. آن را یک وام کوچک حساب کن.»
+s | She told him about her studies. She had a scholarship, but she often had to borrow money for books. | از درسش برایش گفت. بورسیه داشت، اما اغلب مجبور بود برای کتاب‌ها پول قرض بگیرد.
+p
+s | A quarter of an hour later, they arrived at her university. | یک ربع بعد به دانشگاهش رسیدند.
+s | "Your future is a treasure," he said. "Invest in your education." | گفت: «آینده‌ات گنج است. روی تحصیلت سرمایه‌گذاری کن.»
+s | He gave her some practical advice and urged her to never give up. | چند نصیحت کاربردی به او کرد و ترغیبش کرد که هرگز ناامید نشود.
+s | A year later, she sent him a letter. In it, she appealed to him to come to her graduation. | یک سال بعد برایش نامه‌ای فرستاد و در آن از او درخواست کرد به جشن فارغ‌التحصیلی‌اش بیاید.
+
+@ 14
+f | control | کنترل کردن، مهار کردن
+f | limit | حد، محدودیت
+f | print | چاپ کردن
+f | sheet | ملحفه؛ ورق کاغذ
+f | silly | احمقانه، مسخره
+f | store | فروشگاه، مغازه
+g | coach | a person who trains a sports player or a team
+g | direct | going straight from one place to another
+g | exam | a test of what you know
+g | limit | the most that is allowed or possible
+g | local | from or in the area near you
+g | magical | strange and wonderful, as if made by magic
+g | mail | letters and packages sent by post
+g | outline | a short plan of the main points
+g | poet | a person who writes poems
+g | print | to put words or pictures on paper with a machine
+g | sheet | a large piece of cloth for a bed, or a piece of paper
+g | silly | not serious or sensible; foolish
+g | store | a shop
+g | technology | the use of science to make machines and tools
+e | coach | Our coach makes us run every morning. | مربی‌مان هر صبح ما را به دویدن وادار می‌کند.
+e | direct | Is there a direct flight to London? | آیا پرواز مستقیمی به لندن هست؟
+e | exam | I have a math exam tomorrow. | فردا امتحان ریاضی دارم.
+e | limit | The speed limit here is fifty kilometers an hour. | حد مجاز سرعت اینجا پنجاه کیلومتر در ساعت است.
+e | local | We buy bread from a local bakery. | نانمان را از نانوایی محله می‌خریم.
+e | magical | The city looks magical with all the lights. | شهر با این‌همه چراغ جادویی به نظر می‌رسد.
+e | mail | Did we get any mail today? | امروز نامه‌ای برایمان آمد؟
+e | outline | Write an outline before you write your essay. | پیش از نوشتن انشا، طرح کلی‌اش را بنویس.
+e | poet | Hafez is a famous Persian poet. | حافظ شاعر مشهور ایرانی است.
+e | print | Can you print this page for me? | می‌توانی این صفحه را برایم چاپ کنی؟
+e | silly | Stop making silly faces! | این‌قدر قیافه‌های مسخره درنیاور!
+e | store | I need to go to the store to buy milk. | باید برای خرید شیر به فروشگاه بروم.
+e | technology | Technology changes our lives every day. | فناوری هر روز زندگی‌مان را تغییر می‌دهد.
+t | A Magical Book | کتابی جادویی
+s | Ben was a silly boy who did not like to read. | بن پسری سربه‌هوا بود که خواندن را دوست نداشت.
+s | He loved technology and played games on his phone all day. | عاشق فناوری بود و تمام روز با گوشی‌اش بازی می‌کرد.
+s | One day, a strange package came in the mail. | یک روز بسته‌ای عجیب با پست رسید.
+s | Inside was an old novel and a sheet of paper with a short outline of the story. | داخلش رمانی قدیمی بود و برگه‌ای کاغذ با طرح کلی کوتاهی از داستان.
+s | On the back, someone wrote: "This book is magical. Read one scene a day." | پشت برگه کسی نوشته بود: «این کتاب جادویی است. روزی یک صحنه بخوان.»
+p
+s | When Ben read the first scene, he was suddenly inside the story! | وقتی بن صحنهٔ اول را خواند، ناگهان داخل داستان بود!
+s | He met a poet who lived in a small local store. | با شاعری آشنا شد که در مغازه‌ای کوچک و محلی زندگی می‌کرد.
+s | The poet gave a description of a dragon that made the people of the town suffer. | شاعر اژدهایی را توصیف کرد که مردم شهر را رنج می‌داد.
+s | "Nobody can control it," he said. "Only a brave reader can stop it." | گفت: «هیچ‌کس نمی‌تواند مهارش کند. فقط یک خوانندهٔ شجاع می‌تواند جلویش را بگیرد.»
+p
+s | Ben used words as his weapon, and the dragon became smaller with each page. | بن واژه‌ها را سلاح خود کرد و اژدها با هر صفحه کوچک‌تر شد.
+s | When he came back, his coach and his teacher saw a different boy. | وقتی برگشت، مربی و معلمش پسر دیگری دیدند.
+s | He passed his English exam easily, and he even printed his own short story. | امتحان انگلیسی‌اش را به‌راحتی قبول شد و حتی داستان کوتاه خودش را چاپ کرد.
+s | "This is a good example of what reading can do," his teacher said. | معلمش گفت: «این مثال خوبی است از کاری که خواندن می‌تواند بکند.»
+s | For Ben, books have no limit; they are a direct road to adventure. | برای بن، کتاب‌ها حد و مرزی ندارند؛ راهی مستقیم به ماجراجویی‌اند.
+
+@ 15
+f | prize | جایزه
+f | risk | خطر، ریسک
+f | wonder | تعجب کردن، از خود پرسیدن
+g | breathe | to take air into your body and let it out
+g | fear | the feeling you have when you are afraid
+g | mistake | something that is not correct
+g | prize | something that you get for winning
+g | race | a competition to see who is the fastest
+g | risk | the chance that something bad will happen
+g | yet | until now (in questions and negative sentences)
+e | across | We walked across the bridge. | از روی پل رد شدیم.
+e | breathe | Breathe slowly and relax. | آرام نفس بکش و آرام باش.
+e | fear | My brother has a fear of dogs. | برادرم از سگ‌ها می‌ترسد.
+e | mistake | I made a mistake on my test. | در امتحانم یک اشتباه کردم.
+e | prize | She won first prize in the art competition. | او در مسابقهٔ نقاشی جایزهٔ اول را برد.
+e | race | Who won the race? | چه کسی مسابقه را برد؟
+e | risk | Driving too fast is a big risk. | خیلی تند رانندگی کردن خطر بزرگی است.
+e | yet | I haven't finished my homework yet. | هنوز تکلیفم را تمام نکرده‌ام.
+t | The Big Race | مسابقهٔ بزرگ
+s | Every year, our town has a big race across the park. | هر سال شهر ما مسابقهٔ دوی بزرگی در سراسر پارک برگزار می‌کند.
+s | The prize is a new bike, and this always excites the children. | جایزه یک دوچرخهٔ نو است و این همیشه بچه‌ها را هیجان‌زده می‌کند.
+s | This year, Nima had the opportunity to run, and he was extremely happy. | امسال نیما فرصت یافت که بدود و بسیار خوشحال بود.
+s | Every day, he observed the older runners and learned how they breathe. | هر روز دونده‌های بزرگ‌تر را تماشا می‌کرد و یاد می‌گرفت چطور نفس می‌کشند.
+p
+s | His teacher said, "Speed is not the only characteristic of a good runner. You must also be smart." | معلمش گفت: «سرعت تنها ویژگی یک دوندهٔ خوب نیست. باید باهوش هم باشی.»
+s | "Don't consume too much food before the race, and don't take a risk at the start." | «پیش از مسابقه غذای زیادی نخور و در شروع ریسک نکن.»
+s | On the day of the race, Nima felt fear, and he wondered if he could win. | روز مسابقه نیما ترسید و از خودش پرسید آیا می‌تواند ببرد.
+p
+s | Halfway through the race, he made a mistake and fell. | نیمهٔ مسابقه اشتباهی کرد و زمین خورد.
+s | He realized that the others were far ahead, but the race was not over yet. | فهمید دیگران خیلی جلوترند، اما مسابقه هنوز تمام نشده بود.
+s | He got up and ran the whole length of the last road as fast as he could. | بلند شد و تمام طول جادهٔ آخر را با همهٔ توانش دوید.
+s | What happened next surprised everyone: Nima came first! | آنچه بعد اتفاق افتاد همه را شگفت‌زده کرد: نیما اول شد!
+s | When people asked how he felt, he responded, "I am very fortunate. I didn't give up." | وقتی مردم پرسیدند چه حسی دارد، پاسخ داد: «خیلی خوش‌شانسم. تسلیم نشدم.»
+
+@ 16
+f | exchange | عوض کردن، مبادله کردن
+g | art | paintings, music, dance and other beautiful things that people make
+g | book | pages with writing that are joined together inside a cover
+g | community | all the people who live in one area
+g | dinner | the main meal of the day, usually eaten in the evening
+g | end | to finish or stop
+g | family | a group of people who are related, like parents and their children
+g | from | showing where someone or something starts or comes from
+g | green | the color of grass and leaves
+g | home | the place where you live
+g | red | the color of blood or tomatoes
+g | seven | the number 7
+g | start | to begin
+g | together | with each other
+g | wear | to have clothes on your body
+g | year | a period of twelve months
+e | art | We visited the art museum on Friday. | جمعه به موزهٔ هنر رفتیم.
+e | book | I am reading a book about space. | دارم کتابی دربارهٔ فضا می‌خوانم.
+e | community | Our community has a new library. | محلهٔ ما یک کتابخانهٔ تازه دارد.
+e | dinner | We have dinner at eight o'clock. | ساعت هشت شام می‌خوریم.
+e | end | The movie ends at ten. | فیلم ساعت ده تمام می‌شود.
+e | family | There are five people in my family. | خانوادهٔ من پنج نفر است.
+e | from | My teacher is from Shiraz. | معلمم اهل شیراز است.
+e | green | Her eyes are green. | چشم‌هایش سبز است.
+e | home | I go home after school. | بعد از مدرسه به خانه می‌روم.
+e | red | She is wearing a red dress. | او لباسی قرمز پوشیده است.
+e | seven | I wake up at seven every morning. | هر صبح ساعت هفت بیدار می‌شوم.
+e | start | School starts at eight. | مدرسه ساعت هشت شروع می‌شود.
+e | together | We always eat lunch together. | ما همیشه با هم ناهار می‌خوریم.
+e | wear | I wear a uniform to school. | به مدرسه لباس فرم می‌پوشم.
+e | year | My sister is ten years old. | خواهرم ده سال دارد.
+t | Kwanzaa | کوانزا
+s | Kwanzaa is a holiday that many African American families celebrate. | کوانزا جشنی است که بسیاری از خانواده‌های آمریکایی آفریقایی‌تبار برگزار می‌کنند.
+s | It starts on December 26 and ends on January 1. | از ۲۶ دسامبر شروع می‌شود و اول ژانویه تمام می‌شود.
+s | It lasts for seven days, and each day has a special idea, like working together. | هفت روز طول می‌کشد و هر روز ایدهٔ ویژه‌ای دارد، مثل کار کردن با هم.
+s | A teacher from a university in California created it in 1966. | استادی از دانشگاهی در کالیفرنیا آن را در سال ۱۹۶۶ پایه گذاشت.
+p
+s | During Kwanzaa, families decorate their homes in black, red and green. | در کوانزا، خانواده‌ها خانه‌هایشان را با رنگ‌های سیاه، قرمز و سبز تزئین می‌کنند.
+s | Many people wear African clothes, and children read books about the history of Africa. | بسیاری لباس آفریقایی می‌پوشند و بچه‌ها کتاب‌هایی دربارهٔ تاریخ آفریقا می‌خوانند.
+s | The community comes together to enjoy music, dance and art. | اهالی محله دور هم جمع می‌شوند تا از موسیقی، رقص و هنر لذت ببرند.
+p
+s | On the last night, there is a big dinner. | در شب آخر، شامی مفصل برگزار می‌شود.
+s | People exchange small gifts, which are often made by hand. | مردم هدیه‌های کوچکی با هم عوض می‌کنند که اغلب دست‌ساز است.
+s | Then each family talks about its hopes for the new year. | بعد هر خانواده دربارهٔ آرزوهایش برای سال نو حرف می‌زند.
+
+@ 17
+f | beat | شکست دادن
+g | appreciate | to be thankful for something
+g | beat | to win against someone in a game or a competition
+g | bright | full of light
+g | celebrate | to do something special for a happy event
+g | decide | to choose what to do after thinking
+g | disappear | to go away so that people cannot see it anymore
+g | fair | treating everyone in the same way
+g | flow | to move along smoothly, like water in a river
+g | forward | toward the front
+g | hill | a high area of land, smaller than a mountain
+g | level | the height or amount of something
+g | lone | only one; without others
+g | puddle | a small pool of water on the ground, often after rain
+g | season | one of the four parts of the year: spring, summer, fall and winter
+g | solution | a way to fix a problem
+g | waste | to use too much of something or to use it badly
+g | whether | if (used when there are two possibilities)
+e | appreciate | I really appreciate your help. | واقعاً از کمکت سپاسگزارم.
+e | beat | Our team beat them three to one. | تیم ما آن‌ها را سه بر یک شکست داد.
+e | bright | The sun is very bright today. | امروز خورشید خیلی درخشان است.
+e | celebrate | We celebrated my birthday at a restaurant. | تولدم را در یک رستوران جشن گرفتیم.
+e | decide | I can't decide which shirt to buy. | نمی‌توانم تصمیم بگیرم کدام پیراهن را بخرم.
+e | disappear | The sun disappeared behind the clouds. | خورشید پشت ابرها ناپدید شد.
+e | fair | It isn't fair that he got more cake than me. | منصفانه نیست که او بیشتر از من کیک گرفت.
+e | flow | The river flows into the sea. | رودخانه به دریا می‌ریزد.
+e | forward | Please take two steps forward. | لطفاً دو قدم جلو بیا.
+e | hill | Our house is on top of a hill. | خانهٔ ما بالای یک تپه است.
+e | level | The water level in the lake is low this year. | سطح آب دریاچه امسال پایین است.
+e | lone | A lone tree stood in the field. | درختی تنها در دشت ایستاده بود.
+e | puddle | The kids jumped in the puddles after the rain. | بچه‌ها بعد از باران در چاله‌های آب پریدند.
+e | season | Winter is my favorite season. | زمستان فصل مورد علاقهٔ من است.
+e | solution | We need to find a solution to this problem. | باید برای این مشکل راه‌حلی پیدا کنیم.
+e | waste | Don't waste water when you brush your teeth. | وقتی مسواک می‌زنی آب را هدر نده.
+e | whether | I don't know whether he will come or not. | نمی‌دانم که او می‌آید یا نه.
+t | The Race for Water | مسابقه برای آب
+s | One summer, there was no rain for months, and the river stopped flowing. | یک تابستان، ماه‌ها باران نبارید و رودخانه از جریان افتاد.
+s | The water level was so low that only a lone puddle was available, on top of a hill. | سطح آب آن‌قدر پایین بود که فقط یک چالهٔ آب تنها، بالای یک تپه، در دسترس بود.
+s | All the animals wanted the water, and they began to fight. | همهٔ حیوانات آن آب را می‌خواستند و شروع به دعوا کردند.
+p
+s | The wise old owl said, "Let's have a race. The winner can decide what to do with the water." | جغد پیر و دانا گفت: «بیایید مسابقه بدهیم. برنده می‌تواند تصمیم بگیرد با آب چه کنیم.»
+s | Everyone thought this was fair, so the race started on a bright morning. | همه فکر کردند این منصفانه است، پس مسابقه در صبحی روشن شروع شد.
+s | The rabbit ran forward very fast and beat the others easily. | خرگوش خیلی تند به جلو دوید و به‌راحتی بقیه را شکست داد.
+s | But during the race, the sun got hotter, and the puddle began to disappear. | اما در طول مسابقه، خورشید داغ‌تر شد و چالهٔ آب کم‌کم ناپدید می‌شد.
+p
+s | The rabbit's response surprised everyone: "Nobody will win if we waste time. The water is for everyone." | پاسخ خرگوش همه را شگفت‌زده کرد: «اگر وقت را هدر بدهیم، هیچ‌کس برنده نمی‌شود. آب مال همه است.»
+s | "Whether we are big or small, each of us can drink a little. That is the only solution." | «چه بزرگ باشیم چه کوچک، هر کدام می‌توانیم کمی بنوشیم. این تنها راه‌حل است.»
+s | Nobody else had a better idea, so they all agreed. | هیچ‌کس دیگری فکر بهتری نداشت، پس همه موافقت کردند.
+s | Soon the rainy season came, and the animals celebrated together. | به‌زودی فصل باران رسید و حیوانات با هم جشن گرفتند.
+s | Since that day, they appreciate every drop of water. | از آن روز، قدر هر قطرهٔ آب را می‌دانند.
+
+@ 18
+g | always | at all times; every time
+g | ask | to say something to get an answer or help
+g | bread | a food made from flour and water and baked in an oven
+g | cake | a sweet food made from flour, eggs and sugar
+g | chicken | a farm bird that people keep for its eggs and meat; also its meat
+g | eat | to put food in your mouth and swallow it
+g | food | what people and animals eat
+g | fruit | the sweet part of a plant, like an apple or an orange
+g | great | very good
+g | health | how well or sick your body is
+g | restaurant | a place where you buy and eat a meal
+g | water | the clear liquid in rivers and seas that we drink
+e | always | I always brush my teeth before bed. | همیشه پیش از خواب مسواک می‌زنم.
+e | ask | Can I ask you a question? | می‌توانم سؤالی از تو بپرسم؟
+e | bread | We buy fresh bread every morning. | هر صبح نان تازه می‌خریم.
+e | cake | Mom made a cake for my birthday. | مامان برای تولدم کیک پخت.
+e | chicken | We had chicken and rice for lunch. | ناهار مرغ و برنج خوردیم.
+e | eat | I eat an apple every day. | هر روز یک سیب می‌خورم.
+e | food | Italian food is my favorite. | غذای ایتالیایی را از همه بیشتر دوست دارم.
+e | fruit | Eat more fruit and vegetables. | میوه و سبزیجات بیشتری بخور.
+e | great | We had a great time at the party. | در مهمانی خیلی خوش گذراندیم.
+e | health | Smoking is bad for your health. | سیگار کشیدن برای سلامتی‌ات بد است.
+e | restaurant | Let's eat at that new restaurant tonight. | بیا امشب در آن رستوران تازه غذا بخوریم.
+e | water | Drink eight glasses of water a day. | روزی هشت لیوان آب بنوش.
+t | Eat Healthy! | سالم غذا بخور!
+s | Arash loved chocolate and cake, and he never wanted to eat a carrot. | آرش عاشق شکلات و کیک بود و هیچ‌وقت دلش نمی‌خواست هویج بخورد.
+s | He always felt tired, so his mother took him to a doctor. | همیشه خسته بود، پس مادرش او را پیش دکتر برد.
+s | The doctor asked him about his diet. | دکتر دربارهٔ رژیم غذایی‌اش از او سؤال کرد.
+s | "Sweet food contains a lot of sugar," she said. "Think about your health." | گفت: «غذای شیرین قند زیادی دارد. به فکر سلامتی‌ات باش.»
+p
+s | That weekend, Arash's father took him to a restaurant with healthy food. | آن آخر هفته، پدر آرش او را به رستورانی با غذای سالم برد.
+s | They had chicken, fresh bread and a big salad. | مرغ، نان تازه و یک سالاد بزرگ خوردند.
+s | To his surprise, it was delicious! | در کمال تعجب، خوشمزه بود!
+s | The cook gave them a special recipe for a banana and fruit drink. | آشپز دستور ویژه‌ای برای نوشیدنی موز و میوه به آن‌ها داد.
+p
+s | Now Arash drinks more water and eats fruit every day. | حالا آرش آب بیشتری می‌نوشد و هر روز میوه می‌خورد.
+s | He still eats cake, but only on birthdays. | هنوز کیک می‌خورد، اما فقط در جشن تولد.
+s | He feels great, and he has more energy for football. | حالش عالی است و انرژی بیشتری برای فوتبال دارد.
+
+@ 19
+g | captain | the person in charge of a ship or a plane
+g | glad | happy and pleased
+g | lawyer | a person whose job is to help people with the law
+g | old | having lived or been used for a long time
+g | speech | a talk that someone gives to a group of people
+g | staff | the people who work for a company or a school
+g | toward | in the direction of
+g | wood | the hard material that trees are made of
+e | alive | Is the fish still alive? | ماهی هنوز زنده است؟
+e | captain | The captain told everyone to stay calm. | ناخدا به همه گفت آرام بمانند.
+e | glad | I'm glad you came to my party. | خوشحالم که به مهمانی‌ام آمدی.
+e | lawyer | My cousin wants to be a lawyer. | پسرعمویم می‌خواهد وکیل شود.
+e | old | My grandfather is old, but he still works. | پدربزرگم پیر است، اما هنوز کار می‌کند.
+e | speech | The principal gave a speech on the first day of school. | مدیر روز اول مدرسه سخنرانی کرد.
+e | staff | The hotel staff were very friendly. | کارکنان هتل خیلی مهربان بودند.
+e | toward | The dog ran toward me. | سگ به طرف من دوید.
+e | wood | This table is made of wood. | این میز از چوب ساخته شده است.
+t | Shipwrecked | کشتی‌شکسته
+s | Ten years ago, an old ship was on its way to an international meeting. | ده سال پیش، کشتی‌ای قدیمی در راه یک نشست بین‌المللی بود.
+s | On board were a famous lawyer and the ship's staff. | یک وکیل مشهور و کارکنان کشتی سوار آن بودند.
+s | The lawyer was going to give a speech about social problems and injustice in the world. | وکیل قرار بود دربارهٔ مشکلات اجتماعی و بی‌عدالتی در جهان سخنرانی کند.
+s | During a storm, the ship hit some rocks and broke into pieces of wood. | در طوفانی، کشتی به صخره‌ها خورد و به تکه‌های چوب تبدیل شد.
+p
+s | The next morning, the lawyer woke up on a small island. He was alive! | صبح روز بعد، وکیل در جزیره‌ای کوچک بیدار شد. زنده بود!
+s | Soon he saw the captain walking toward him, and he was very glad. | به‌زودی ناخدا را دید که به سویش می‌آمد و خیلی خوشحال شد.
+s | Together, they explored the island and found fresh water, fruit and some old bones. | با هم جزیره را گشتند و آب شیرین، میوه و چند استخوان قدیمی پیدا کردند.
+p
+s | The captain had no doubt that a ship would find them. | ناخدا شک نداشت که کشتی‌ای پیدایشان می‌کند.
+s | However, days passed, and nobody came. | با این حال، روزها گذشت و کسی نیامد.
+s | The lawyer didn't bother to complain; he built a big fire every night. | وکیل به خودش زحمت گله کردن نداد؛ هر شب آتش بزرگی روشن می‌کرد.
+s | Finally, a ship saw the fire and saved them. | سرانجام کشتی‌ای آتش را دید و نجاتشان داد.
+s | Months later, the lawyer gave his speech, and he mentioned the captain in it. | ماه‌ها بعد، وکیل سخنرانی‌اش را کرد و در آن از ناخدا نام برد.
+s | In his conclusion, he said, "My new policy is simple: always help each other." | در پایان گفت: «سیاست تازهٔ من ساده است: همیشه به هم کمک کنید.»
+
+@ 20
+f | lie | دروغ گفتن
+f | meat | گوشت
+f | regard | در نظر گرفتن، تلقی کردن
+f | worth | به ارزشِ، می‌ارزد
+g | already | before now, or sooner than expected
+g | entertain | to do something that people enjoy, like telling stories or singing
+g | extra | more than usual
+g | goal | something that you want to do or get in the future
+g | lie | to say something that is not true
+g | meat | the parts of an animal that people eat
+g | opinion | what you think about something
+g | real | true; not imagined or fake
+g | reflect | to send back light or an image, like a mirror; also, to show something
+g | serve | to give food or drinks to people
+g | vegetable | a plant that we eat, like a carrot or a potato
+g | worth | having a certain value; good enough to have or do
+e | already | I have already eaten lunch. | من ناهار خورده‌ام.
+e | entertain | The clown entertained the children at the party. | دلقک در مهمانی بچه‌ها را سرگرم کرد.
+e | extra | Take an extra coat; it's cold outside. | یک کت اضافه بردار؛ بیرون سرد است.
+e | goal | My goal is to learn English this year. | هدفم این است که امسال انگلیسی یاد بگیرم.
+e | lie | Never lie to your parents. | هیچ‌وقت به پدر و مادرت دروغ نگو.
+e | opinion | In my opinion, this movie is boring. | به نظر من، این فیلم کسل‌کننده است.
+e | real | Is that a real diamond? | آن الماس واقعی است؟
+e | serve | The waiter served us tea. | گارسون برایمان چای آورد.
+e | vegetable | Potatoes and onions are vegetables. | سیب‌زمینی و پیاز از سبزیجات‌اند.
+e | worth | This old painting is worth a lot of money. | این نقاشی قدیمی پول زیادی می‌ارزد.
+t | The Seven Cities of Gold | هفت شهر طلا
+s | About five hundred years ago, people in Spain heard about seven cities of gold in America. | حدود پانصد سال پیش، مردم اسپانیا دربارهٔ هفت شهر طلا در آمریکا شنیدند.
+s | Many people regarded the story as true, but nobody had seen the cities. | بسیاری داستان را راست می‌پنداشتند، اما هیچ‌کس آن شهرها را ندیده بود.
+s | A man named Coronado considered it a great chance, and he made it his goal to find them. | مردی به نام کورونادو آن را فرصتی بزرگ دانست و پیدا کردنشان را هدف خود کرد.
+s | His friends advised him to stay home, but he had already made his plan. | دوستانش به او توصیه کردند در خانه بماند، اما او از پیش نقشه‌اش را کشیده بود.
+p
+s | He took hundreds of men and horses, and extra food like meat and vegetables. | صدها مرد و اسب و غذای اضافی مثل گوشت و سبزیجات با خود برد.
+s | On the way, the people of the land served them food and entertained them with music. | در راه، مردم آن سرزمین به آن‌ها غذا دادند و با موسیقی سرگرمشان کردند.
+s | A guide told them the gold was only a bit farther away, but he lied. | راهنمایی گفت طلا فقط کمی دورتر است، اما دروغ می‌گفت.
+p
+s | After two years, Coronado did not achieve his goal. The cities were not real. | پس از دو سال، کورونادو به هدفش نرسید. آن شهرها واقعی نبودند.
+s | They were only villages with basic houses made of mud. | آن‌ها فقط روستاهایی با خانه‌های ساده و گلی بودند.
+s | Sadly, his men started a war with the people there and destroyed some villages. | متأسفانه مردانش با مردم آنجا جنگ به راه انداختند و چند روستا را نابود کردند.
+s | In my opinion, his trip was not worth all that pain. | به نظر من، سفرش به آن‌همه رنج نمی‌ارزید.
+s | Still, his story reflects how much people wanted gold. | با این حال، داستانش نشان می‌دهد مردم چقدر طلا می‌خواستند.
+
+@ 21
+g | appear | to come into sight
+g | clerk | a person who works in an office or a shop and helps customers
+g | effort | hard work to do something
+g | enter | to go into a place
+g | hurry | to do something or go somewhere fast
+g | leave | to go away from a place
+g | nurse | a person who takes care of sick people, usually in a hospital
+g | pain | the feeling you have when part of your body hurts
+g | refuse | to say no to something
+g | though | but; even if
+e | appear | A rainbow appeared after the rain. | بعد از باران رنگین‌کمانی پدیدار شد.
+e | clerk | The clerk gave me my change. | فروشنده بقیهٔ پولم را به من داد.
+e | effort | She made a big effort to finish on time. | تلاش زیادی کرد تا به‌موقع تمام کند.
+e | enter | Please knock before you enter the room. | لطفاً پیش از ورود به اتاق در بزن.
+e | hurry | Hurry, or we will miss the bus! | عجله کن، وگرنه به اتوبوس نمی‌رسیم!
+e | leave | I leave home at seven every morning. | هر صبح ساعت هفت از خانه بیرون می‌روم.
+e | nurse | The nurse gave me some medicine. | پرستار به من دارو داد.
+e | pain | I have a pain in my back. | کمرم درد می‌کند.
+e | refuse | He refused to eat his vegetables. | از خوردن سبزیجاتش سر باز زد.
+e | though | It was cold, though it was sunny. | هوا سرد بود، هرچند آفتابی بود.
+t | Katy | کِیتی
+s | Katy works as a nurse in a big hospital. | کیتی در یک بیمارستان بزرگ پرستار است.
+s | She chose this career because she wanted to help people. | این حرفه را انتخاب کرد چون می‌خواست به مردم کمک کند.
+s | Her friends think she is a hero, though she says she is only doing her job. | دوستانش فکر می‌کنند او قهرمان است، هرچند خودش می‌گوید فقط کارش را انجام می‌دهد.
+p
+s | One night, a clerk from the front desk hurried to her room. | یک شب، کارمند پذیرش با عجله به اتاقش آمد.
+s | "A man is here with a terrible pain in his head," he informed her. | به او خبر داد: «مردی اینجاست که سرش به‌شدت درد می‌کند.»
+s | Katy could not locate the doctor, so she tried various phone numbers. | کیتی نتوانست دکتر را پیدا کند، پس شماره‌تلفن‌های گوناگونی را امتحان کرد.
+s | A few minutes later, the doctor appeared and entered the room. | چند دقیقه بعد، دکتر پیدا شد و وارد اتاق شد.
+s | He looked at the pictures and said, "There is a problem at the base of his brain. He needs an operation now." | به تصویرها نگاه کرد و گفت: «در قاعدهٔ مغزش مشکلی هست. همین حالا باید جراحی شود.»
+p
+s | The operation was long, and everyone made a great effort. | عمل طولانی بود و همه تلاش زیادی کردند.
+s | Katy refused to leave until the man was safe. | کیتی حاضر نشد آنجا را ترک کند تا وقتی مرد در امان باشد.
+s | The next day, the man opened his eyes and smiled. | روز بعد، مرد چشم‌هایش را باز کرد و لبخند زد.
+s | "You did an excellent job," the doctor told Katy. | دکتر به کیتی گفت: «کارت عالی بود.»
+
+@ 22
+f | contact | تماس گرفتن
+f | opposite | متضاد، عکس
+f | reward | پاداش
+f | set | گذاشتن، قرار دادن، چیدن
+f | steal | دزدیدن
+g | actual | real; true
+g | charge | the money that you pay for a service
+g | comfort | to make someone feel better when they are sad or worried
+g | customer | a person who buys things from a shop or a business
+g | deliver | to take something to a person or a place
+g | earn | to get money for the work you do
+g | gate | a door in a fence or a wall
+g | manage | to be in charge of a business or a group; also, to do something difficult
+g | mystery | something strange that people cannot explain
+g | opposite | a person or thing that is completely different from another
+g | plate | a flat round dish for food
+g | receive | to get something that someone gives or sends you
+g | reward | something that you get for doing something good
+g | set | to put something somewhere
+g | steal | to take something that is not yours without asking
+g | thief | a person who steals
+e | actual | The actual price was higher than the price online. | قیمت واقعی بیشتر از قیمت اینترنتی بود.
+e | charge | There is no charge for children under five. | برای بچه‌های زیر پنج سال هزینه‌ای گرفته نمی‌شود.
+e | comfort | She comforted her friend after the bad news. | پس از خبر بد، دوستش را دلداری داد.
+e | customer | The shop gives every customer a free coffee. | مغازه به هر مشتری یک قهوهٔ رایگان می‌دهد.
+e | deliver | The mailman delivers letters every morning. | نامه‌رسان هر صبح نامه‌ها را می‌رساند.
+e | earn | She earns a lot of money as a doctor. | او در شغل پزشکی پول زیادی درمی‌آورد.
+e | gate | Please close the gate behind you. | لطفاً در حیاط را پشت سرت ببند.
+e | manage | My mother manages a small hotel. | مادرم هتل کوچکی را اداره می‌کند.
+e | mystery | How the cat got onto the roof is a mystery. | اینکه گربه چطور روی پشت‌بام رفت یک معماست.
+e | opposite | The opposite of hot is cold. | متضاد گرم، سرد است.
+e | plate | Put the plates on the table, please. | لطفاً بشقاب‌ها را روی میز بگذار.
+e | receive | I received a letter from my aunt. | از خاله‌ام نامه‌ای دریافت کردم.
+e | reward | The police offered a reward for information. | پلیس برای دادن اطلاعات پاداش تعیین کرد.
+e | set | She set the vase on the table. | گلدان را روی میز گذاشت.
+e | steal | Someone tried to steal my bike last night. | دیشب کسی سعی کرد دوچرخه‌ام را بدزدد.
+e | thief | The police caught the thief. | پلیس دزد را گرفت.
+t | A Better Reward | پاداشی بهتر
+s | Mr. Rahimi manages a small café near the train station. | آقای رحیمی کافهٔ کوچکی نزدیک ایستگاه قطار را اداره می‌کند.
+s | One morning, something strange occurred: a gold watch disappeared from a table. | یک روز صبح اتفاق عجیبی افتاد: ساعتی طلایی از روی یک میز ناپدید شد.
+s | The customer was very sad, and Mr. Rahimi tried to comfort her. | مشتری خیلی غمگین بود و آقای رحیمی سعی کرد دلداری‌اش دهد.
+s | "Who would steal a watch from a café?" she cried. "I will give a reward to anyone who finds it." | گریه‌کنان گفت: «چه کسی از کافه ساعت می‌دزدد؟ به هر کسی که پیدایش کند پاداش می‌دهم.»
+p
+s | That afternoon, the boy who delivers bread to the café came in. | آن بعدازظهر، پسری که به کافه نان می‌رساند وارد شد.
+s | "I saw a man with a gold watch near the gate of the park," he said. | گفت: «مردی را با یک ساعت طلایی نزدیک در پارک دیدم.»
+s | Mr. Rahimi contacted the police, and they caught the thief on the opposite side of the street. | آقای رحیمی با پلیس تماس گرفت و پلیس دزد را آن طرف خیابان گرفت.
+s | The mystery was solved! | معما حل شد!
+p
+s | When the boy received the money, he set it on a plate and gave it back. | وقتی پسر پول را گرفت، آن را در بشقابی گذاشت و پس داد.
+s | "I don't want money," he said. "The actual reward I want is a job here." | گفت: «پول نمی‌خواهم. پاداش واقعی‌ای که می‌خواهم کاری در اینجاست.»
+s | Mr. Rahimi was amazed, and he gave the boy a job. | آقای رحیمی شگفت‌زده شد و به پسر کار داد.
+s | Now the boy earns his own money, and his pay includes a free lunch with no charge! | حالا پسر پول خودش را درمی‌آورد و دستمزدش یک ناهار مجانی و بی‌هزینه را هم شامل می‌شود!
+
+@ 23
+f | advance | پیش رفتن، جلو رفتن
+f | match | جور بودن، همخوانی داشتن
+f | shoot | شلیک کردن؛ پرتاب کردن (توپ)
+f | sound | به نظر رسیدن؛ صدا دادن
+g | athlete | a person who is good at sports
+g | behavior | the way someone acts
+g | lower | to move something down
+g | match | to go well with something, or to be the same as something
+g | member | a person who belongs to a group or a club
+g | passenger | a person who travels in a car, bus, train or plane but does not drive it
+g | poem | a piece of writing with short lines, often with words that rhyme
+g | pole | a long thin stick of wood or metal
+g | remove | to take something away
+g | safety | being safe from danger
+g | shoot | to fire a gun or an arrow; also, to kick or throw a ball at a goal
+g | sound | to seem, from what you hear or read; also, to make a noise
+g | swim | to move through water using your arms and legs
+e | athlete | She is a great athlete and plays three sports. | او ورزشکار بزرگی است و سه رشتهٔ ورزشی بازی می‌کند.
+e | behavior | The teacher was happy with our behavior. | معلم از رفتار ما راضی بود.
+e | behind | The cat is hiding behind the sofa. | گربه پشت مبل پنهان شده است.
+e | lower | Please lower your voice; the baby is sleeping. | لطفاً صدایت را پایین بیاور؛ بچه خواب است.
+e | match | Your shoes match your bag. | کفش‌هایت با کیفت جور است.
+e | member | I am a member of the school chess club. | من عضو باشگاه شطرنج مدرسه هستم.
+e | passenger | The bus had twenty passengers. | اتوبوس بیست مسافر داشت.
+e | poem | We learned a poem by heart. | شعری را از حفظ کردیم.
+e | pole | The flag is at the top of the pole. | پرچم بالای میله است.
+e | remove | Please remove your shoes at the door. | لطفاً کفش‌هایت را دم در دربیاور.
+e | safety | Wear a helmet for your safety. | برای ایمنی‌ات کلاه ایمنی بگذار.
+e | shoot | He shot the ball, and it went into the basket. | توپ را پرتاب کرد و توپ داخل سبد رفت.
+e | sound | Your plan sounds great! | نقشه‌ات عالی به نظر می‌رسد!
+e | swim | I learned to swim when I was six. | وقتی شش ساله بودم شنا یاد گرفتم.
+t | The Camp | اردو
+s | Last summer, I went to a sports camp in the mountains. | تابستان گذشته به یک اردوی ورزشی در کوهستان رفتم.
+s | We went there by bus, and every passenger was a young athlete. | با اتوبوس به آنجا رفتیم و همهٔ مسافران ورزشکاران جوان بودند.
+s | I was an average swimmer, and I wanted to advance to the next level. | شناگری معمولی بودم و می‌خواستم به سطح بعدی پیشرفت کنم.
+p
+s | Each morning, we took a different course: swimming, running or basketball. | هر صبح دورهٔ متفاوتی داشتیم: شنا، دو یا بسکتبال.
+s | Our coach always talked about safety and good behavior. | مربی‌مان همیشه دربارهٔ ایمنی و رفتار خوب حرف می‌زد.
+s | "Strong legs are not enough," he said. "Mental strength and a good personality are important, too." | گفت: «پاهای قوی کافی نیست. قدرت ذهنی و شخصیت خوب هم مهم‌اند.»
+s | In the afternoons, we would swim in the lake or shoot balls at the basket. | بعدازظهرها در دریاچه شنا می‌کردیم یا توپ به سبد پرتاب می‌کردیم.
+p
+s | On the last day, there was a big game, and every member of our team wore a shirt that matched our flag. | روز آخر بازی بزرگی برگزار شد و همهٔ اعضای تیم ما پیراهنی پوشیدند که با پرچممان جور بود.
+s | Before the game, we lowered the old flag from the pole and put up our own. | پیش از بازی، پرچم قدیمی را از میله پایین آوردیم و پرچم خودمان را بالا بردیم.
+s | In the evening, a girl read a poem about the camp, and it sounded beautiful. | شب، دختری شعری دربارهٔ اردو خواند و بسیار زیبا به گوش می‌رسید.
+s | Behind our tent, a spider made a web in the moonlight. | پشت چادرمان، عنکبوتی زیر نور ماه تار تنید.
+s | When we removed our things from the tents and went home, I felt sad, but I knew I would come back. | وقتی وسایلمان را از چادرها برداشتیم و به خانه رفتیم، غمگین بودم، اما می‌دانستم برمی‌گردم.
+
+@ 24
+f | block | قطعه، بلوک؛ مانع
+f | exercise | ورزش کردن، تمرین کردن
+g | block | a solid piece of something, like wood or stone; also, something that stops movement
+g | bury | to put something in the ground and cover it
+g | cheer | to shout to show that you like something or to support someone
+g | critic | a person who writes about whether books, films or art are good or bad
+g | direction | the way someone or something is going; directions tell you how to get somewhere
+g | exercise | to move your body to stay healthy and strong
+g | friendship | the relationship between friends
+g | perform | to sing, dance or act in front of people; also, to do a job
+g | pressure | the feeling that you must do something; also, the force of pushing
+g | public | for all people
+g | smart | clever
+g | strike | to hit someone or something
+g | support | to help someone, for example with love or money
+g | term | a word with a special meaning; also, a part of the school year
+e | block | The children built a tower with wooden blocks. | بچه‌ها با قطعه‌های چوبی برج ساختند.
+e | bury | The dog buried a bone in the garden. | سگ استخوانی را در باغچه چال کرد.
+e | cheer | The fans cheered when their team scored. | وقتی تیمشان گل زد، هواداران هورا کشیدند.
+e | critic | The critic loved the new movie. | منتقد فیلم تازه را خیلی پسندید.
+e | direction | Which direction is the station? | ایستگاه از کدام طرف است؟
+e | exercise | I exercise for thirty minutes every day. | هر روز سی دقیقه ورزش می‌کنم.
+e | friendship | Their friendship started at school. | دوستی‌شان از مدرسه شروع شد.
+e | perform | The band will perform in the park tonight. | گروه امشب در پارک اجرا می‌کند.
+e | pressure | Students feel a lot of pressure before exams. | دانش‌آموزان پیش از امتحان فشار زیادی حس می‌کنند.
+e | public | You can borrow books from the public library. | می‌توانی از کتابخانهٔ عمومی کتاب امانت بگیری.
+e | smart | She is a smart girl and learns fast. | او دختر باهوشی است و زود یاد می‌گیرد.
+e | strike | Be careful not to strike your head on the door. | مراقب باش سرت به در نخورد.
+e | support | My parents always support me. | پدر و مادرم همیشه از من حمایت می‌کنند.
+e | term | "Byte" is a computer term. | «بایت» یک اصطلاح کامپیوتری است.
+t | A Strong Friendship | دوستی‌ای محکم
+s | Leo and Sam have had a strong friendship since they were five. | لئو و سام از پنج‌سالگی دوستی محکمی با هم دارند.
+s | Leo is very smart, and Sam loves to perform music. | لئو خیلی باهوش است و سام عاشق اجرای موسیقی است.
+s | They exercise together after school and support each other in everything. | بعد از مدرسه با هم ورزش می‌کنند و در همه چیز پشت هم هستند.
+p
+s | Last term, the school had a big public event: a music contest. | ترم پیش، مدرسه یک رویداد بزرگ عمومی برگزار کرد: مسابقهٔ موسیقی.
+s | Sam wanted to play, but the song was complex, and he felt a lot of pressure. | سام می‌خواست بنوازد، اما آهنگ پیچیده بود و فشار زیادی حس می‌کرد.
+s | Because of a lack of time, he thought he would probably fail. | به‌خاطر کمبود وقت، فکر می‌کرد احتمالاً شکست می‌خورد.
+s | Leo became his guide and gave him clear directions for every hard part. | لئو راهنمایش شد و برای هر بخش سخت به او دستورهای روشنی داد.
+p
+s | On the day of the contest, workers put big stone blocks across the road, and the bus could not pass. | روز مسابقه، کارگرها قطعه‌سنگ‌های بزرگی سر راه گذاشتند و اتوبوس نتوانست رد شود.
+s | So the two friends ran all the way to school together. | پس دو دوست تمام راه را تا مدرسه با هم دویدند.
+s | Sam began to strike the strings of his guitar, and the music filled the hall. | سام شروع به زخمه زدن بر سیم‌های گیتارش کرد و موسیقی سالن را پر کرد.
+s | Everyone cheered, and even a famous music critic smiled. | همه تشویق کردند و حتی یک منتقد مشهور موسیقی هم لبخند زد.
+s | "We should bury our fears and unite," Sam said later. "Together, we are stronger." | سام بعدها گفت: «باید ترس‌هایمان را دفن کنیم و متحد شویم. با هم قوی‌تریم.»
+
+@ 25
+f | associate | ربط دادن، مرتبط دانستن
+f | mix | مخلوط، ترکیب
+g | factory | a building where people use machines to make things
+g | medicine | something that you take when you are sick to feel better
+g | mix | a combination of different things
+g | organize | to plan or arrange something
+g | recognize | to know someone or something because you have seen or heard them before
+g | sign | a board with words or pictures that gives information; also, something that shows something
+g | tip | the pointed end of something; also, a useful piece of advice; also, money you give to a waiter
+g | wide | far from one side to the other
+e | factory | My uncle works in a car factory. | عمویم در کارخانهٔ خودروسازی کار می‌کند.
+e | medicine | Take this medicine three times a day. | این دارو را روزی سه بار بخور.
+e | mix | The class is a mix of boys and girls. | کلاس ترکیبی از پسرها و دخترهاست.
+e | organize | We organized a party for our teacher. | برای معلممان جشنی ترتیب دادیم.
+e | recognize | I didn't recognize you with your new haircut. | با مدل موی تازه‌ات تو را نشناختم.
+e | sign | The sign says "No swimming." | روی تابلو نوشته «شنا ممنوع».
+e | tip | Here is a tip: drink water before you exercise. | یک نکته: پیش از ورزش آب بنوش.
+e | wide | The river is very wide here. | رودخانه اینجا خیلی پهن است.
+t | Joe's Pond | برکهٔ جو
+s | When Joe was a boy, he loved the pond behind his house. | وقتی جو بچه بود، عاشق برکهٔ پشت خانه‌شان بود.
+s | It was wide and clean, and many fish and birds populated it. | پهن و تمیز بود و ماهی‌ها و پرنده‌های زیادی در آن زندگی می‌کردند.
+s | Joe always associated the pond with happy summers. | جو همیشه آن برکه را با تابستان‌های شاد پیوند می‌داد.
+p
+s | Years later, a factory was built near the pond. | سال‌ها بعد، کارخانه‌ای نزدیک برکه ساخته شد.
+s | It produced medicine, but it also put its dirty water into the pond. | دارو تولید می‌کرد، اما آب کثیفش را هم در برکه می‌ریخت.
+s | Soon the pond was full of trash and a strange mix of chemicals. | به‌زودی برکه پر از زباله و مخلوط عجیبی از مواد شیمیایی شد.
+s | When Joe came back after a long period away, he did not recognize it. | وقتی جو پس از مدتی طولانی دوری برگشت، آن را نشناخت.
+p
+s | He decided to organize a group to save the pond. | تصمیم گرفت گروهی را برای نجات برکه سازمان دهد.
+s | The plan involved a range of people, from children to old farmers. | این طرح طیف گسترده‌ای از مردم را درگیر کرد، از بچه‌ها تا کشاورزان پیر.
+s | For instance, students made signs with tips for keeping the environment clean. | برای نمونه، دانش‌آموزان تابلوهایی با نکته‌هایی برای پاکیزه نگه داشتن محیط زیست ساختند.
+s | They held regular cleaning days, and the factory had to change its ways. | روزهای منظم پاک‌سازی برگزار کردند و کارخانه مجبور شد روش‌هایش را تغییر دهد.
+s | Today, clean water is the best feature of the town, and cleaning the pond every spring has become a tradition. | امروز آب پاک بهترین ویژگی شهر است و تمیز کردن برکه در هر بهار به یک سنت تبدیل شده است.
+
+@ 26
+g | advice | words that tell someone what you think they should do
+g | climb | to go up something using your hands and feet
+g | drop | to let something fall
+g | neither | not one and not the other of two people or things
+g | physical | about the body
+g | prove | to show that something is true
+g | ride | to sit on a horse or a bicycle and make it move
+g | standard | a level of quality or behavior that people expect
+g | suggest | to give someone an idea or a plan
+e | advice | Can you give me some advice about my new job? | می‌توانی دربارهٔ کار تازه‌ام راهنمایی‌ام کنی؟
+e | along | We walked along the beach. | در امتداد ساحل قدم زدیم.
+e | climb | The cat climbed the tree. | گربه از درخت بالا رفت.
+e | drop | Don't drop the glass! | لیوان را نینداز!
+e | neither | Neither of my brothers likes fish. | هیچ‌کدام از برادرهایم ماهی دوست ندارند.
+e | physical | Swimming is good physical exercise. | شنا ورزش بدنی خوبی است.
+e | prove | Can you prove that you are right? | می‌توانی ثابت کنی که حق با توست؟
+e | ride | I ride my bike to school. | با دوچرخه به مدرسه می‌روم.
+e | standard | This restaurant has high standards. | این رستوران معیارهای بالایی دارد.
+e | suggest | I suggest that we take a taxi. | پیشنهاد می‌کنم تاکسی بگیریم.
+t | Archie and His Donkey | آرچی و الاغش
+s | Archie and his son lived in a small village situated near a big market town. | آرچی و پسرش در روستایی کوچک زندگی می‌کردند که نزدیک شهری بازاری قرار داشت.
+s | One day, they decided to sell their donkey, so they walked along the road to the market. | یک روز تصمیم گرفتند الاغشان را بفروشند، پس در امتداد جاده به‌سوی بازار راه افتادند.
+s | Soon they met some girls who laughed and said, "Why does neither of you ride the donkey?" | به‌زودی چند دختر دیدند که خندیدند و گفتند: «چرا هیچ‌کدامتان سوار الاغ نمی‌شوید؟»
+s | So Archie told his son to climb onto the donkey. | پس آرچی به پسرش گفت سوار الاغ شود.
+p
+s | A little further on, they attracted the attention of an old man. | کمی جلوتر، توجه پیرمردی را جلب کردند.
+s | "What has happened to our society?" he said. "In my day, the standard was different: the young walked and the old rode!" | گفت: «جامعهٔ ما را چه شده است؟ در زمان ما معیار چیز دیگری بود: جوان‌ها پیاده می‌رفتند و پیرها سوار می‌شدند!»
+s | The son felt bad, so he got off, and Archie rode the donkey. | پسر ناراحت شد، پس پیاده شد و آرچی سوار الاغ شد.
+s | Then some women reacted angrily: "Poor boy! He must walk while his father rides!" | بعد چند زن با عصبانیت واکنش نشان دادند: «طفلک پسر! باید پیاده برود و پدرش سوار باشد!»
+s | Their words implied that Archie was a bad father. | حرفشان تلویحاً می‌رساند که آرچی پدر بدی است.
+p
+s | To prove them wrong, Archie suggested that they both ride. | آرچی برای اینکه ثابت کند اشتباه می‌کنند، پیشنهاد کرد هر دو سوار شوند.
+s | But a man shouted, "Your poor donkey! That is too much physical work for one animal. Carry it, otherwise it will die!" | اما مردی فریاد زد: «الاغ بیچاره! این برای یک حیوان کار بدنی بیش از حد است. آن را حمل کنید، وگرنه می‌میرد!»
+s | So they tied the donkey to a pole and carried it, but on a bridge it kicked, and they dropped it into the river. | پس الاغ را به چوبی بستند و حملش کردند، اما روی پلی الاغ لگد زد و آن را در رودخانه انداختند.
+s | Archie learned a final lesson: "Listen to advice, but you cannot please everyone. Maintain your own way." | آرچی درس آخر را گرفت: «به پند دیگران گوش کن، اما نمی‌توانی همه را راضی کنی. راه خودت را حفظ کن.»
+
+@ 27
+f | bite | گاز، گزش
+f | deal | معامله، قرار
+f | puzzle | معما، پازل
+g | bite | a small piece that you take with your teeth; also, a hurt from an insect or an animal
+g | coast | the land next to the sea
+g | deal | an agreement, often in business
+g | desert | a large dry area with sand and very little rain
+g | examine | to look at something very carefully
+g | false | not true
+g | gift | something that you give to someone; a present
+g | puzzle | a game or a problem that you have to think about to solve
+g | rather | instead; also, a little
+g | spider | a small animal with eight legs that makes webs
+g | trip | a journey to a place and back again
+e | bite | Can I have a bite of your sandwich? | می‌توانم یک گاز از ساندویچت بزنم؟
+e | coast | We spent our holiday on the coast. | تعطیلاتمان را در ساحل گذراندیم.
+e | deal | Let's make a deal: you wash the dishes, and I'll cook. | بیا قرار بگذاریم: تو ظرف‌ها را بشوی، من آشپزی می‌کنم.
+e | desert | Camels can live in the desert. | شترها می‌توانند در بیابان زندگی کنند.
+e | examine | The doctor examined my throat. | دکتر گلویم را معاینه کرد.
+e | false | Is this sentence true or false? | این جمله درست است یا نادرست؟
+e | gift | Thank you for the lovely gift! | از هدیهٔ قشنگت ممنونم!
+e | puzzle | My little brother likes to do puzzles. | برادر کوچکم دوست دارد پازل حل کند.
+e | rather | I would rather stay home tonight. | ترجیح می‌دهم امشب خانه بمانم.
+e | spider | There is a spider in the bathroom! | یک عنکبوت در حمام است!
+e | trip | We took a trip to the mountains last weekend. | آخر هفتهٔ گذشته سفری به کوهستان رفتیم.
+t | The Spider and the Bird | عنکبوت و پرنده
+s | A small spider lived on the coast, near the edge of a dry desert. | عنکبوتی کوچک در ساحل، نزدیک لبهٔ بیابانی خشک زندگی می‌کرد.
+s | One day, a bird landed near her web and said, "I am on a long journey, and I am weak with hunger." | یک روز پرنده‌ای کنار تارش نشست و گفت: «در سفری طولانی هستم و از گرسنگی بی‌حالم.»
+s | The spider was afraid that the bird would eat her in one bite. | عنکبوت می‌ترسید که پرنده او را با یک لقمه بخورد.
+s | "Let's make a deal," she said. "I will help you find food, and you will not eat me." | گفت: «بیا معامله‌ای کنیم. کمکت می‌کنم غذا پیدا کنی و تو مرا نخوری.»
+p
+s | The bird agreed, but the spider wanted to examine his promise first. Was it true or false? | پرنده پذیرفت، اما عنکبوت می‌خواست اول قولش را بسنجد. راست بود یا دروغ؟
+s | She gave him a puzzle: "What is small but can catch something big?" | معمایی به او داد: «چه چیزی کوچک است اما می‌تواند چیز بزرگی را بگیرد؟»
+s | The bird thought for a long time, but he couldn't figure it out. | پرنده مدت زیادی فکر کرد، اما نتوانست جوابش را پیدا کند.
+s | "A web!" said the spider. "It is quite effective. Watch." | عنکبوت گفت: «تار! خیلی مؤثر است. نگاه کن.»
+s | Soon, the web caught many flies, and the bird ate them happily. | به‌زودی تار مگس‌های زیادی گرفت و پرنده با خوشحالی آن‌ها را خورد.
+s | "I imagined that small things were weak," the bird said, "but actually, you are very clever." | پرنده گفت: «خیال می‌کردم چیزهای کوچک ضعیف‌اند، اما در واقع تو خیلی باهوشی.»
+p
+s | The next spring, the bird came back from a trip with a gift for the spider. | بهار بعد، پرنده از سفری برگشت و هدیه‌ای برای عنکبوت آورد.
+s | "Would you rather have food or a tour of the coast on my back?" he asked. | پرسید: «ترجیح می‌دهی غذا بگیری یا سوار پشت من گشتی در ساحل بزنی؟»
+s | The spider chose a specific place that she always wanted to see: the top of the old lighthouse. | عنکبوت جای مشخصی را انتخاب کرد که همیشه می‌خواست ببیند: بالای فانوس دریایی قدیمی.
+
+@ 28
+f | instrument | ساز موسیقی؛ ابزار
+f | notice | متوجه شدن
+f | own | داشتن، مالک بودن
+g | band | a group of people who play music together
+g | driveway | a short road from the street to a house or a garage
+g | instrument | something that you play to make music, like a piano or a guitar; also, a tool
+g | list | names or things written one after another
+g | message | words that you send to someone
+g | notice | to see or become aware of something
+g | own | to have something that belongs to you
+g | professor | a teacher at a university
+g | rush | to go or do something very quickly
+g | schedule | a plan that shows when things will happen
+g | share | to use or have something together with other people
+g | stage | the raised floor in a theater where people perform
+g | storm | very bad weather with strong winds and rain
+g | within | inside; before the end of a period of time
+e | band | My brother plays the drums in a band. | برادرم در یک گروه موسیقی درام می‌زند.
+e | barely | I was so tired that I could barely walk. | آن‌قدر خسته بودم که به‌زحمت راه می‌رفتم.
+e | driveway | Dad parked the car in the driveway. | بابا ماشین را در ورودی خانه پارک کرد.
+e | instrument | Can you play a musical instrument? | می‌توانی سازی بنوازی؟
+e | list | I made a list of things to buy. | فهرستی از چیزهایی که باید بخرم نوشتم.
+e | message | I sent her a message on my phone. | با گوشی‌ام برایش پیامی فرستادم.
+e | notice | Did you notice her new haircut? | متوجه مدل موی تازه‌اش شدی؟
+e | own | My uncle owns two cars. | عمویم دو ماشین دارد.
+e | professor | My aunt is a professor of history. | خاله‌ام استاد تاریخ است.
+e | rush | Don't rush; we have lots of time. | عجله نکن؛ وقت زیادی داریم.
+e | schedule | What is your schedule for tomorrow? | برنامه‌ات برای فردا چیست؟
+e | share | I share a room with my sister. | با خواهرم در یک اتاق شریکم.
+e | stage | The actors came onto the stage. | بازیگران روی صحنه آمدند.
+e | storm | The storm knocked down many trees. | توفان درخت‌های زیادی را انداخت.
+e | within | I will call you back within an hour. | ظرف یک ساعت به تو زنگ می‌زنم.
+t | The Party | جشن
+s | Mina wanted to have a big party for her professor, who was leaving the university. | مینا می‌خواست برای استادش که دانشگاه را ترک می‌کرد جشن بزرگی بگیرد.
+s | She made a list of everything she needed and a schedule for the day. | فهرستی از همهٔ چیزهای لازم و برنامه‌ای برای آن روز نوشت.
+s | Her friend Ali offered to share the cost, and they found a good band. | دوستش علی پیشنهاد کرد در هزینه شریک شود و یک گروه موسیقی خوب پیدا کردند.
+s | Ali owns a big house, so they built a small stage in his garden. | علی خانهٔ بزرگی دارد، پس صحنهٔ کوچکی در باغش ساختند.
+p
+s | But on the morning of the party, the weather report predicted a big storm. | اما صبح روز جشن، گزارش هواشناسی توفان بزرگی پیش‌بینی کرد.
+s | Mina got a message from the band: "We want to cancel. Our instruments can't get wet." | مینا پیامی از گروه گرفت: «می‌خواهیم لغو کنیم. سازهایمان نباید خیس شوند.»
+s | She could barely believe it. The party was going to be boring! | به‌زحمت می‌توانست باورش کند. جشن قرار بود کسل‌کننده شود!
+p
+s | Then Ali noticed his empty garage next to the driveway. | بعد علی متوجه گاراژ خالی‌اش کنار ورودی خانه شد.
+s | They rushed to clean it and took out all the old garbage. | با عجله تمیزش کردند و همهٔ آشغال‌های کهنه را بیرون بردند.
+s | Within an hour, the garage was ready, and the band agreed to come. | ظرف یک ساعت گاراژ آماده بود و گروه موسیقی پذیرفت که بیاید.
+s | The party was full of magic, and the professor was very happy. | جشن پر از جادو بود و استاد خیلی خوشحال شد.
+
+@ 29
+f | compromise | سازش کردن، کوتاه آمدن
+f | craft | با مهارت ساختن، با دست ساختن
+f | shiver | لرز، لرزه
+f | speed | به‌سرعت رفتن، شتافتن
+g | craft | to make something carefully with your hands
+g | half | one of two equal parts
+g | lead | to show the way by going in front
+g | meeting | a time when people come together to talk about something
+g | settle | to end an argument; also, to start living somewhere; also, to become calm
+g | shiver | a shaking movement of your body because you are cold or afraid
+g | speed | to move very quickly
+e | craft | She crafted a beautiful box from wood. | او جعبه‌ای زیبا از چوب ساخت.
+e | half | I ate half of the pizza. | نصف پیتزا را خوردم.
+e | lead | The teacher will lead the students to the museum. | معلم دانش‌آموزان را تا موزه می‌برد.
+e | meeting | We have a class meeting on Monday. | دوشنبه جلسهٔ کلاس داریم.
+e | settle | They settled their argument and became friends again. | دعوایشان را فیصله دادند و دوباره دوست شدند.
+e | shiver | A shiver went down my back when I heard the noise. | وقتی صدا را شنیدم، لرزه‌ای بر پشتم افتاد.
+e | speed | Cars speed past our house all day. | ماشین‌ها تمام روز با سرعت از جلوی خانهٔ ما رد می‌شوند.
+t | The Demon's Bridge | پل دیو
+s | Long ago, there was a small village with a fast river in the middle. | مدت‌ها پیش روستایی کوچک بود که رودخانه‌ای تند از وسطش می‌گذشت.
+s | Half of the people lived on one side, and the other half lived on the other side. | نیمی از مردم یک طرف زندگی می‌کردند و نیم دیگر طرف دیگر.
+s | The only way to cross was a fragile old boat, and every trip was a burden. | تنها راه عبور قایقی قدیمی و شکننده بود و هر رفت‌وآمد باری سنگین بود.
+s | The villagers were sociable and talkative, and they wanted to merge the two sides into one town. | روستاییان خوش‌مشرب و پرحرف بودند و می‌خواستند دو طرف را در یک شهر یکی کنند.
+p
+s | At a meeting, they decided to build a bridge, but nobody could craft one strong enough. | در جلسه‌ای تصمیم گرفتند پلی بسازند، اما هیچ‌کس نمی‌توانست پلی به اندازهٔ کافی محکم بسازد.
+s | Then a demon came and said, "I will build it in one night. For payment, I want the first soul that crosses it." | آنگاه دیوی آمد و گفت: «یک‌شبه آن را می‌سازم. در عوض، نخستین جانداری را که از آن بگذرد می‌خواهم.»
+s | The people felt a shiver of fear. They asked for something moderate, but the demon would not compromise. | مردم لرزی از ترس حس کردند. چیز معقول‌تری خواستند، اما دیو کوتاه نیامد.
+s | They were overwhelmed, so they agreed. | درمانده شده بودند، پس پذیرفتند.
+p
+s | All night, the demon's servants seemed to speed through the air with heavy stones. | تمام شب، خدمتکاران دیو با سنگ‌های سنگین در هوا می‌شتافتند.
+s | In the morning, the bridge was ready, and a clever girl decided to lead a goat onto it first. | صبح پل آماده بود و دختری زیرک تصمیم گرفت اول بزی را روی آن ببرد.
+s | The demon's perception was that people were stupid, but the girl's innocence fooled him. | برداشت دیو این بود که مردم نادان‌اند، اما معصومیت دختر او را فریب داد.
+s | He was so angry that he decided to dive into the river, and he never came back. | چنان خشمگین شد که تصمیم گرفت در رودخانه شیرجه بزند و دیگر هرگز برنگشت.
+s | Now life in the village has settled, and crossing the river is usual and easy. | حالا زندگی در روستا آرام گرفته و رد شدن از رودخانه کاری معمول و آسان است.
+
+@ 30
+f | common | رایج، معمول؛ مشترک
+f | cost | قیمت داشتن، خرج برداشتن
+f | inside | داخل، درون
+f | jail | زندان
+f | master | استاد؛ صاحب، ارباب
+g | above | higher than something
+g | ahead | in front; in the future
+g | common | happening often; also, shared by people
+g | cost | to have a price
+g | different | not the same
+g | honesty | telling the truth
+g | independent | not needing help from other people
+g | inside | the inner part of something
+g | jail | a place where criminals are kept
+g | master | a person who is very good at something; also, the owner of an animal
+g | memory | the ability to remember; also, something that you remember
+g | pocket | a small bag sewn into clothes to keep things in
+g | proper | right or correct
+g | sale | the act of selling something
+e | above | There is a picture above my bed. | بالای تختم یک تابلو هست.
+e | ahead | Go straight ahead, and you will see the bank. | مستقیم جلو برو تا بانک را ببینی.
+e | common | Ali is a common name in Iran. | علی در ایران نامی رایج است.
+e | cost | How much does this shirt cost? | این پیراهن چند است؟
+e | different | My sister and I like different music. | من و خواهرم موسیقی‌های متفاوتی دوست داریم.
+e | honesty | Honesty is very important in a friendship. | صداقت در دوستی خیلی مهم است.
+e | independent | My grandmother is very independent and lives alone. | مادربزرگم خیلی مستقل است و تنها زندگی می‌کند.
+e | inside | The inside of the box was red. | داخل جعبه قرمز بود.
+e | master | He is a master of chess. | او استاد شطرنج است.
+e | memory | I have a good memory for names. | حافظه‌ام برای نام‌ها خوب است.
+e | pocket | I put the keys in my pocket. | کلیدها را در جیبم گذاشتم.
+e | proper | Wear proper shoes for running. | برای دویدن کفش مناسب بپوش.
+e | sale | The house is for sale. | خانه برای فروش است.
+t | Cats and Secrets | گربه‌ها و رازها
+s | Our cat, Coco, is very independent. She goes out alone and comes home when she wants. | گربه‌مان، کوکو، خیلی مستقل است. تنها بیرون می‌رود و هر وقت بخواهد برمی‌گردد.
+s | There is a common belief that cats have secrets, and I think it is true. | باوری رایج هست که گربه‌ها رازهایی دارند و فکر می‌کنم درست است.
+s | Every night, Coco sits above the door and looks at something that we cannot see. | هر شب کوکو بالای در می‌نشیند و به چیزی نگاه می‌کند که ما نمی‌بینیم.
+p
+s | One day, I found evidence of her secret life: a small bell inside her collar. | یک روز مدرکی از زندگی پنهانش پیدا کردم: زنگوله‌ای کوچک داخل قلاده‌اش.
+s | I followed her to the center of town, to an old shop with a "Sale" sign. | دنبالش رفتم تا مرکز شهر، تا مغازه‌ای قدیمی با تابلوی «حراج».
+s | Inside, an old man was giving a large amount of fish to many cats. | داخل، پیرمردی مقدار زیادی ماهی به گربه‌های زیادی می‌داد.
+s | "Coco is a different cat here," he laughed. "Here, I am her master!" | خندید و گفت: «کوکو اینجا گربهٔ دیگری است. اینجا من صاحبش هستم!»
+p
+s | He said that the fish cost a lot, but the memory of his own cat made him do it. | گفت ماهی‌ها گران تمام می‌شود، اما خاطرهٔ گربهٔ خودش او را به این کار وامی‌دارد.
+s | He took a photo from his pocket. "Years ago, I was in jail, and a cat was my only friend," he said. | عکسی از جیبش درآورد و گفت: «سال‌ها پیش در زندان بودم و یک گربه تنها دوستم بود.»
+s | I liked his honesty, so I thanked him in the proper way and promised to keep his secret. | از صداقتش خوشم آمد، پس آن‌طور که شایسته بود از او تشکر کردم و قول دادم رازش را نگه دارم.
+s | "Do you know the idiom 'curiosity killed the cat'?" he asked with a smile. "Don't follow her again!" | با لبخند پرسید: «اصطلاح "کنجکاوی گربه را کشت" را می‌دانی؟ دیگر دنبالش نکن!»
+s | On the way home, Coco walked ahead of me, as if she wanted to demonstrate that she knew the way. | در راه خانه، کوکو جلوتر از من راه می‌رفت، انگار می‌خواست نشان دهد راه را بلد است.
+
+# Second pass: meanings that named another part of speech, English phrases inside Persian meanings, a few
+# dictionary-style definitions.
+@ 1
+g | typical | normal for a person, a thing or a place
+@ 2
+f | laugh | خنده
+f | smell | بوییدن؛ بو دادن
+g | laugh | the sound you make when something is funny
+e | laugh | My grandfather has a loud laugh. | پدربزرگم خندهٔ بلندی دارد.
+@ 3
+f | photograph | عکس
+f | view | نگاه کردن، تماشا کردن
+g | view | to look at something carefully
+e | view | Many people came to view the paintings. | افراد زیادی برای تماشای نقاشی‌ها آمدند.
+@ 4
+f | content | راضی، خرسند
+@ 5
+f | balance | تعادل، توازن
+f | fun | سرگرم‌کننده، مفرح
+f | plenty | فراوانی، مقدار زیاد
+@ 19
+g | explore | to travel around a place to learn about it
+@ 26
+g | attract | to make someone interested, or to make someone or something come near
+@ 30
+g | evidence | facts or things that show that something is true

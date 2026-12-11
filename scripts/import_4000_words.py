@@ -95,9 +95,10 @@ class Report(collections.Counter):
     pass
 
 
-def repair(lesson, unit, parts, glosses, report, translations):
+def repair(lesson, unit, parts, glosses, report, translations, rewrite):
     words = lesson['vocabulary']
     by_id = {w['lexemeId']: w for w in words}
+    by_lemma = {w['lemma'].lower(): w for w in words}
     # Part of speech.
     assert [p[0].lower() for p in parts] == [w['lemma'].lower() for w in words], (unit, parts)
     for word, (_, part) in zip(words, parts):
@@ -105,6 +106,38 @@ def repair(lesson, unit, parts, glosses, report, translations):
         if word.get('partEn') != en:
             report['partOfSpeech'] += 1
         word['partEn'], word['partFa'] = en, fa
+    # Hand-written fixes (scripts/data/4000-bookN-rewrite.txt): meanings, English definitions, examples.
+    edits = rewrite.get(unit, {})
+    lesson['topic'] = edits.get('topic', lesson['topic'])
+    for lemma, fa in edits.get('fa', {}).items():
+        card = by_lemma[lemma.lower()]
+        for q in lesson['questions']:
+            for option in q['options']:
+                if option['fa'] == card['translationFa']:
+                    option['fa'] = fa
+            for key in ('promptFa', 'explanationFa'):
+                q[key] = q[key].replace(f'«{card["translationFa"]}»', f'«{fa}»')
+        card['translationFa'] = fa
+        report['meaningFa'] += 1
+    for lemma, gloss in edits.get('gloss', {}).items():
+        card = by_lemma[lemma.lower()]
+        for q in lesson['questions']:
+            for option in q['options']:
+                if option.get('en') == card.get('translationEn'):
+                    option['en'] = gloss
+            if card.get('translationEn'):
+                for key in ('promptEn', 'explanationEn'):
+                    q[key] = q[key].replace(card['translationEn'], gloss)
+        card['translationEn'] = gloss
+        report['definitionEn'] += 1
+    for card in words:
+        if card['lemma'].lower() in EXAMPLES:
+            text, fa = EXAMPLES[card['lemma'].lower()]
+            card['example'] = {'text': text, 'translationFa': fa, 'translationEn': text}
+            report['exampleReplaced'] += 1
+    for lemma, (text, fa) in edits.get('examples', {}).items():
+        by_lemma[lemma.lower()]['example'] = {'text': text, 'translationFa': fa, 'translationEn': text}
+        report['exampleRewritten'] += 1
     # Questions.
     for q in lesson['questions']:
         assert q['type'] == 'choice', q['id']
@@ -129,6 +162,10 @@ def repair(lesson, unit, parts, glosses, report, translations):
         else:
             raise AssertionError((unit, q['id'], q.get('skillEn')))
         assert sum(o['id'] == q['correctId'] for o in q['options']) == 1
+    # Story: a real story using all 20 words replaces the drafts' template ("Sara read “X” aloud …").
+    if 'story' in edits:
+        lesson['story'] = story_from(edits['story'], words, unit)
+        report['storyRewritten'] += 1
     # Story lines: drop a Persian tail pasted into the English sentence ("…its meaning: دوربین عکاسی.").
     for page in lesson['story']['pages']:
         for line in page:
@@ -151,6 +188,10 @@ def repair(lesson, unit, parts, glosses, report, translations):
         idiom.pop('lineId', None)
     for q in lesson['questions']:
         q['lineId'] = f'line-{words.index(by_id[q["relatedLexemeIds"][0]]) + 1}'
+    # The drafts' five "Word in context" choices (words 11–15) become the 1100 mix: two match rounds and two typed
+    # blanks (words 11–20) and one sentence to put in order — 15 questions, every word practised.
+    lesson['questions'] = [q for q in lesson['questions'] if q['skillEn'] == 'Word meaning'] + mixed_questions(lesson, words)
+    report['questionMixed'] += 5
     # Token glosses; punctuation joins its word ("“agree”", "plan.") like the 504 tokens, so no bare comma is tappable.
     for line in lesson['lyrics'] + [line for page in lesson['story']['pages'] for line in page]:
         line['tokens'] = join_punctuation(line['tokens'], line['text'])
@@ -207,6 +248,120 @@ EXAMPLES = {
     'dive': ('The boy likes to dive into the cool pool.', 'پسر دوست دارد در استخر خنک شیرجه بزند.'),
     'jail': ('The thief spent two years in jail.', 'دزد دو سال در زندان ماند.'),
 }
+
+
+def load_rewrite(path):
+    """The hand-written fixes, one unit after `@ N`:
+      f | lemma | Persian meaning        g | lemma | English definition
+      e | lemma | example | its Persian translation
+      t | story title | Persian title    s | story line | Persian line    p (new story page)
+      u | unit topic (a typo in the drafts' title)"""
+    units, unit = {}, None
+    for raw in path.read_text('utf-8').splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('@'):
+            unit = units.setdefault(int(line[1:]), {})
+            continue
+        tag, *fields = [f.strip() for f in line.split('|')]
+        if tag == 'f':
+            unit.setdefault('fa', {})[fields[0]] = fields[1]
+        elif tag == 'g':
+            unit.setdefault('gloss', {})[fields[0]] = fields[1]
+        elif tag == 'e':
+            unit.setdefault('examples', {})[fields[0]] = (fields[1], fields[2])
+        elif tag == 'u':
+            unit['topic'] = fields[0]
+        elif tag == 't':
+            unit['story'] = {'title': fields[0], 'titleFa': fields[1], 'pages': [[]]}
+        elif tag == 's':
+            unit['story']['pages'][-1].append((fields[0], fields[1]))
+        elif tag == 'p':
+            unit['story']['pages'].append([])
+        else:
+            raise AssertionError(raw)
+    return units
+
+
+def mark(text, words):
+    """Space tokens of a sentence; a token that is a form of one of the unit's words carries its lexemeId."""
+    tokens, phrase = [], None
+    for surface in text.split():
+        word, token = bare(surface), {'surface': surface}
+        for card in words:
+            parts = card['lemma'].lower().split()
+            if word in word_forms(parts[0]) or (phrase is card and word in parts[1:]):
+                token['lexemeId'] = card['lexemeId']
+                phrase = card if len(parts) > 1 else None
+                break
+        tokens.append(token)
+    return tokens
+
+
+def story_from(story, words, unit):
+    pages = []
+    for p, page in enumerate(story['pages'], 1):
+        lines = []
+        for n, (text, fa) in enumerate(page, 1):
+            lines.append({'id': f'story-{p}-{n}', 'text': text, 'translationFa': fa, 'tokens': mark(text, words)})
+        pages.append(lines)
+    used = {t.get('lexemeId') for page in pages for line in page for t in line['tokens']}
+    missing = [w['lemma'] for w in words if w['lexemeId'] not in used]
+    assert not missing, (unit, missing)
+    return {'title': story['title'], 'titleFa': story['titleFa'], 'pages': pages}
+
+
+def mixed_questions(lesson, words):
+    song, lines = lesson['songId'], {line['id']: line for line in lesson['lyrics']}
+    out = []
+
+    def match(group):
+        pairs = [{'id': w['lemma'].lower().replace(' ', '-'), 'text': w['lemma'], 'fa': w['translationFa'],
+                  'en': w.get('translationEn', ''), 'lexemeId': w['lexemeId']} for w in group]
+        return {
+            'id': f'q-{11 + len(out)}', 'type': 'match', 'skillFa': 'تطبیق واژه', 'skillEn': 'Word matching',
+            'promptFa': 'هر واژه را به معنی فارسی‌اش وصل کن.', 'promptEn': 'Match each word to its Persian meaning.',
+            'explanationFa': '، '.join(f'{p["text"]}={p["fa"]}' for p in pairs),
+            'explanationEn': '; '.join(f'{p["text"]}={p["en"]}' for p in pairs),
+            'lineId': f'line-{words.index(group[0]) + 1}', 'pairs': pairs,
+            'relatedLexemeIds': [w['lexemeId'] for w in group],
+        }
+
+    def typing(number):
+        card, line = words[number - 1], lines[f'line-{number}']
+        hit = next(i for i, t in enumerate(line['tokens']) if t.get('lexemeId') == card['lexemeId'])
+        surface = line['tokens'][hit]['surface']
+        word = re.sub(r"^[^\w]+|[^\w'’-]+$|[’']s$", '', surface)
+        context = ' '.join(surface.replace(word, '____', 1) if i == hit else t['surface'] for i, t in enumerate(line['tokens']))
+        return {
+            'id': f'q-{11 + len(out)}', 'type': 'typing', 'skillFa': 'تکمیل جمله', 'skillEn': 'Fill in the blank',
+            'promptFa': f'جای خالی را با واژهٔ درس به معنی «{card["translationFa"]}» پر کن.',
+            'promptEn': 'Type the missing lesson word.', 'context': context, 'accepted': [word],
+            'translationFa': line['translationFa'],
+            'explanationFa': f'«{word}» — {line["translationFa"]}', 'explanationEn': f'“{word}”: {line["text"]}',
+            'lineId': line['id'], 'relatedLexemeIds': [card['lexemeId']],
+        }
+
+    out.append(match(words[10:14]))
+    out.append(match(words[14:18]))
+    out.append(typing(19))
+    out.append(typing(20))
+    candidates = [l for l in lesson['lyrics'][:18] if 6 <= len(l['tokens']) <= 12] or lesson['lyrics']
+    line = sorted(candidates, key=lambda l: hashlib.sha256(f'{song}|order|{l["id"]}'.encode()).hexdigest())[0]
+    tokens = [t['surface'] for t in line['tokens']]
+    cut = [0, len(tokens) // 3, 2 * len(tokens) // 3, len(tokens)]
+    out.append({
+        'id': 'q-15', 'type': 'order', 'skillFa': 'ترتیب جمله', 'skillEn': 'Sentence order',
+        'promptFa': 'تکه‌ها را مرتب کن تا جملهٔ درست ساخته شود.', 'promptEn': 'Put the chunks in order to rebuild the sentence.',
+        'explanationFa': f'ترتیب درست: {line["text"]}', 'explanationEn': f'Correct order: {line["text"]}',
+        'translationFa': line['translationFa'], 'lineId': line['id'],
+        'chunks': [{'id': f'c-{i + 1}', 'text': ' '.join(tokens[cut[i]:cut[i + 1]])} for i in range(3)],
+        'presentationOrder': ['c-3', 'c-1', 'c-2'],
+    })
+    return out
+
+
 IRREGULAR = {
     'be': 'am is are was were been being', 'begin': 'began begun', 'bring': 'brought', 'build': 'built', 'buy': 'bought',
     'catch': 'caught', 'choose': 'chose chosen', 'come': 'came', 'do': 'did done does', 'draw': 'drew drawn',
@@ -253,10 +408,6 @@ def example_lines(words, report, translations):
     part of a phrasal verb) carries the card's lexemeId so it is bold and blue."""
     lines = []
     for number, card in enumerate(words, 1):
-        if card['lemma'].lower() in EXAMPLES:
-            text, fa = EXAMPLES[card['lemma'].lower()]
-            card['example'] = {'text': text, 'translationFa': fa, 'translationEn': text}
-            report['exampleReplaced'] += 1
         example = card['example']
         if PLACEHOLDER_FA in example.get('translationFa', ''):
             # A third of the drafts' examples say "an example of X meaning Y" instead of translating the sentence.
@@ -297,6 +448,8 @@ def main():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     glosses = song_glosses()
+    glosses.update(json.loads((ROOT / 'scripts/data/4000-extra-glosses.json').read_text('utf-8'))['glosses'])
+    rewrite = load_rewrite(ROOT / f'scripts/data/4000-book{book}-rewrite.txt')
     translations = json.loads((ROOT / f'scripts/data/4000-book{book}-examples-fa.json').read_text('utf-8'))['examples']
     # The book's own headwords (any unit) gloss first: dictionary meanings beat the 504/1100 in-context glosses.
     for path in sorted(source.glob('Unit */Unit *.rddraft.json')):
@@ -312,7 +465,7 @@ def main():
         song_id = lesson['songId']
         assert song_id == f'en-4000-book{book}-u{unit:02d}', song_id
         lesson.update({'book': book, 'unit': unit, 'topic': topic(draft, unit)})
-        repair(lesson, unit, book_parts(data, unit), glosses, report, translations)
+        repair(lesson, unit, book_parts(data, unit), glosses, report, translations, rewrite)
         path = out / f'{song_id}.json'
         path.write_text(json.dumps(lesson, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
         total += path.stat().st_size

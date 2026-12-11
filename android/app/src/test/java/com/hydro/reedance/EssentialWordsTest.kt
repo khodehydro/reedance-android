@@ -102,13 +102,16 @@ class EssentialWordsTest {
             assertEquals("${Words4000Book1Folder}/${info.songId}.json", vocabLessonAsset(info.songId))
             val lesson = parseVocabLesson(File(folder, "${info.songId}.json").readText())
             assertEquals(20, lesson.words.size)
-            // Every authored question can be practised, and the key points at the target word's meaning.
+            // Every authored question can be practised (10 meanings, 2 match, 2 typed blanks, 1 order), and a meaning
+            // question's key points at the target word's meaning.
             assertEquals(info.songId, 15, lesson.questions.size)
-            lesson.questions.forEach { q ->
+            assertEquals(List(10) { "choice" } + listOf("match", "match", "typing", "typing", "order"), lesson.questions.map { it.question.s("type") })
+            lesson.questions.filter { it.question.s("type") == "choice" }.forEach { q ->
                 val target = lesson.words.first { it.s("lexemeId") == q.question.strings("relatedLexemeIds").first() }
                 val right = q.question.a("options").first { it.s("id") == q.question.s("correctId") }
                 assertTrue(info.songId, right.s("fa") == target.s("translationFa") || right.s("fa") == target.s("lemma"))
             }
+            assertTrue(info.songId, !lesson.storyTitle.contains("Word Wall"))
             // Lines: every word used in its example sentence, bold and blue (a core token of that word).
             assertEquals(20, lesson.sentences.size)
             lesson.sentences.zip(lesson.words).forEach { (line, word) ->

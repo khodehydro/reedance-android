@@ -1230,13 +1230,33 @@ class AssetTests(unittest.TestCase):
             self.assertEqual([w['lexemeId'] for w in info['words']], [w['lexemeId'] for w in lesson['vocabulary']])
             self.assertTrue(all(w['partEn'] in parts and w['partFa'] != 'واژه' for w in lesson['vocabulary']), info['songId'])
             cards = {w['lexemeId']: w for w in lesson['vocabulary']}
-            self.assertEqual(15, len(lesson['questions']))
+            # 15 questions like the 1100 lessons: 10 meanings, 2 match rounds, 2 typed blanks, 1 sentence order.
+            self.assertEqual(['choice'] * 10 + ['match', 'match', 'typing', 'typing', 'order'], [q['type'] for q in lesson['questions']])
+            practised = set()
             for q in lesson['questions']:
-                right = [o for o in q['options'] if o['id'] == q['correctId']]
-                self.assertEqual(1, len(right), (info['songId'], q['id']))
-                target = cards[q['relatedLexemeIds'][0]]
-                self.assertIn(right[0]['fa'], (target['translationFa'], target['lemma']), (info['songId'], q['id']))
-                self.assertEqual(len(q['options']), len({o['fa'] for o in q['options']}))
+                practised.update(q.get('relatedLexemeIds', []))
+                if q['type'] == 'choice':
+                    right = [o for o in q['options'] if o['id'] == q['correctId']]
+                    self.assertEqual(1, len(right), (info['songId'], q['id']))
+                    target = cards[q['relatedLexemeIds'][0]]
+                    self.assertIn(right[0]['fa'], (target['translationFa'], target['lemma']), (info['songId'], q['id']))
+                    self.assertEqual(len(q['options']), len({o['fa'] for o in q['options']}))
+                elif q['type'] == 'match':
+                    self.assertTrue(all(cards[p['lexemeId']]['translationFa'] == p['fa'] for p in q['pairs']))
+                    self.assertEqual(len(q['pairs']), len({p['fa'] for p in q['pairs']}))
+                elif q['type'] == 'typing':
+                    self.assertEqual(1, q['context'].count('____'), q['context'])
+                    line = next(l for l in lesson['lyrics'] if l['id'] == q['lineId'])
+                    self.assertEqual(line['text'], q['context'].replace('____', q['accepted'][0]))
+                else:
+                    self.assertEqual(3, len(q['chunks']))
+                    self.assertIn(' '.join(c['text'] for c in q['chunks']), [l['text'] for l in lesson['lyrics']])
+            self.assertEqual(set(cards), practised, info['songId'])
+            # Hand-written story (scripts/data/4000-book1-rewrite.txt), not the drafts' "The Word Wall" template.
+            self.assertNotIn('Word Wall', lesson['story']['title'])
+            self.assertTrue(lesson['story']['titleFa'])
+            self.assertTrue(all(line['translationFa'] for page in lesson['story']['pages'] for line in page))
+            self.assertTrue(all(not re.search('[A-Za-z]', w['translationFa']) for w in lesson['vocabulary']), info['songId'])
             # Lines: each word used in its example sentence (not «The word X means …»), with a real translation.
             self.assertEqual(20, len(lesson['lyrics']))
             for line, card in zip(lesson['lyrics'], lesson['vocabulary']):
