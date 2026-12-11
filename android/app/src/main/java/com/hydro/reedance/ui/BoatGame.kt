@@ -6,6 +6,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import android.content.Context
@@ -348,14 +350,14 @@ private val HudStyle = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWe
     shadow = Shadow(Color(0x55003A66), Offset(0f, 3f), 8f))
 
 // iOS system tints for the sheet badges and the destructive action.
-private val SheetBlue = Color(0xFF0A84FF)
-private val SheetRed = Color(0xFFFF3B30)
-private val SheetOrange = Color(0xFFFF9F0A)
-private val sheetEnter = fadeIn(tween(220)) + scaleIn(tween(260), initialScale = .92f)
-private val sheetExit = fadeOut(tween(160))
+internal val SheetBlue = Color(0xFF0A84FF)
+internal val SheetRed = Color(0xFFFF3B30)
+internal val SheetOrange = Color(0xFFFF9F0A)
+internal val sheetEnter = fadeIn(tween(220)) + scaleIn(tween(260), initialScale = .92f)
+internal val sheetExit = fadeOut(tween(160))
 
-/** Western or Persian digits, following the app language. */
-@Composable private fun digitsFor(text: String): String =
+/** Western or Persian digits, following the app language. Shared by the games' cards (this file and SliceGame.kt). */
+@Composable internal fun digitsFor(text: String): String =
     if(LocalFa.current) text.map { if(it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it - '0'] else it }.joinToString("") else text
 
 /**
@@ -363,7 +365,7 @@ private val sheetExit = fadeOut(tween(160))
  * dark, like the rest of the app), 28 dp corners, grouped rows and full-width buttons. [swallowTaps]: taps on the
  * card do not reach the river (the start card lets them through: a tap anywhere starts).
  */
-@Composable private fun GameSheet(dim: Float = .42f, swallowTaps: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun GameSheet(dim: Float = .42f, swallowTaps: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val fa = LocalFa.current
     val colors = MaterialTheme.colorScheme
     CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -379,18 +381,18 @@ private val sheetExit = fadeOut(tween(160))
     }
 }
 
-@Composable private fun SheetBadge(color: Color, content: @Composable BoxScope.() -> Unit) {
+@Composable internal fun SheetBadge(color: Color, content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(color), contentAlignment = Alignment.Center, content = content)
 }
 
-@Composable private fun SheetTitle(title: String, message: String) {
+@Composable internal fun SheetTitle(title: String, message: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
-@Composable private fun BigScore(score: Int) {
+@Composable internal fun BigScore(score: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(digitsFor("$score"), style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black, letterSpacing = (-1).sp))
         Text(tr("امتیاز", "Score"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -398,7 +400,7 @@ private val sheetExit = fadeOut(tween(160))
 }
 
 /** The inset grouped box of iOS lists (one card colour darker than the sheet), hairlines between rows. */
-@Composable private fun InsetGroup(content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun InsetGroup(content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     val light = colors.surface.luminance() > .5f
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = if(light) colors.background else colors.surfaceContainerHigh) {
@@ -406,10 +408,10 @@ private val sheetExit = fadeOut(tween(160))
     }
 }
 
-@Composable private fun GroupDivider() =
+@Composable internal fun GroupDivider() =
     HorizontalDivider(Modifier.padding(start = 16.dp), thickness = .5.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
-@Composable private fun StatGroup(rows: List<Pair<String, String>>) {
+@Composable internal fun StatGroup(rows: List<Pair<String, String>>) {
     InsetGroup {
         rows.forEachIndexed { i, (label, value) ->
             if(i > 0) GroupDivider()
@@ -422,9 +424,10 @@ private val sheetExit = fadeOut(tween(160))
 }
 
 /** The filled primary action, and the leave action in red under it (as iOS draws a destructive choice). */
-@Composable private fun SheetButtons(primary: String, icon: Int, onPrimary: () -> Unit, leave: String, onLeave: () -> Unit) {
+@Composable internal fun SheetButtons(primary: String, icon: Int, onPrimary: () -> Unit, leave: String, onLeave: () -> Unit,
+    colors: ButtonColors = ButtonDefaults.buttonColors()) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        PressButton(onPrimary, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
+        PressButton(onPrimary, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp), colors = colors) {
             AppIcon(icon, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(primary, style = MaterialTheme.typography.titleMedium)
@@ -478,7 +481,7 @@ private val sheetExit = fadeOut(tween(160))
 }
 
 /** A rule with a small tinted icon square in front, like an iOS settings row. */
-@Composable private fun RuleRow(icon: Int, tint: Color, text: String) {
+@Composable internal fun RuleRow(icon: Int, tint: Color, text: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(tint), contentAlignment = Alignment.Center) {
@@ -543,7 +546,7 @@ private val sheetExit = fadeOut(tween(160))
 }
 
 /** On the end screen: the words finished in this run (and the answer of the one left open), as a grouped list. */
-@Composable private fun RunWords(learned: List<BoatWord>, open: BoatWord?) {
+@Composable internal fun RunWords(learned: List<BoatWord>, open: BoatWord?) {
     if(learned.isEmpty() && open == null) return
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(tr("واژه‌های این دور", "Words this run"), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.labelLarge,
@@ -561,7 +564,7 @@ private val sheetExit = fadeOut(tween(160))
     }
 }
 
-@Composable private fun WordLine(word: BoatWord, tag: String?) {
+@Composable internal fun WordLine(word: BoatWord, tag: String?) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -583,7 +586,7 @@ private val sheetExit = fadeOut(tween(160))
 }
 
 /** Two bars: pausing is what the corner button does while a run is on. */
-@Composable private fun PauseGlyph() {
+@Composable internal fun PauseGlyph() {
     val label = tr("مکث", "Pause")
     Canvas(Modifier.size(18.dp).semantics { contentDescription = label }) {
         val w = size.width * .28f

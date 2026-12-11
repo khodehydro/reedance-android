@@ -17,6 +17,7 @@
         <activity android:name=".StarterActivity" android:exported="false" android:theme="@style/Theme.Reedance" />
         <activity android:name=".WordGameActivity" android:exported="false" android:theme="@style/Theme.Reedance" />
         <activity android:name=".BoatGameActivity" android:exported="false" android:theme="@style/Theme.Reedance" android:screenOrientation="portrait" />
+        <activity android:name=".SliceGameActivity" android:exported="false" android:theme="@style/Theme.Reedance" android:screenOrientation="portrait" />
         <receiver android:name=".widget.ReviewWidgetProvider" android:exported="true" android:label="@string/widget_review_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_review_info" />

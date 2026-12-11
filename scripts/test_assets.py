@@ -1037,7 +1037,7 @@ class AssetTests(unittest.TestCase):
     def test_game_page_offers_word_game_and_boat_game(self):
         java = ASSETS / 'main/java/com/hydro/reedance'
         game = (java / 'ui/Game.kt').read_text()
-        self.assertIn('object GameKind { const val WORDS = 0; const val BOAT = 1 }', game)
+        self.assertIn('object GameKind { const val WORDS = 0; const val BOAT = 1; const val SLICE = 2 }', game)
         # A hub of tiles like Learn; every game runs full screen in its own activity.
         self.assertIn('HubTile(gameTitle(tile.kind)', game)
         self.assertIn('launcher.launch(GameActivity.intent(context, kind))', game)
@@ -1080,11 +1080,50 @@ class AssetTests(unittest.TestCase):
         # The game's own text uses the app font (Estedad), never the phone's; start / pause / game over are iOS-style
         # cards (app surface, 28 dp corners, grouped rows, full-width primary button and a red leave action).
         self.assertNotRegex(boat, r'TextStyle\((?!fontFamily = EstedadFamily)')
-        for token in ['@Composable private fun GameSheet(', 'shape = RoundedCornerShape(28.dp), color = colors.surface',
-                      'StatGroup(rows)', 'SheetButtons(tr("دوباره بازی کن", "Play again")', 'private val SheetRed = Color(0xFFFF3B30)',
+        for token in ['@Composable internal fun GameSheet(', 'shape = RoundedCornerShape(28.dp), color = colors.surface',
+                      'StatGroup(rows)', 'SheetButtons(tr("دوباره بازی کن", "Play again")', 'internal val SheetRed = Color(0xFFFF3B30)',
                       'GameSheet(dim = .26f, swallowTaps = false)']:
             self.assertIn(token, boat)
         self.assertNotIn('YellowButton', boat)
+
+    def test_game_page_offers_the_fruit_slice_letter_game(self):
+        # «شکار حروف»: the fruit-slicing game of khodehydro/Drop (fruit-sword-game-development) as a third full-screen
+        # game: its wooden board, fruits, bombs, halves, juice and blade, with the boat game's words and iOS cards.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        game = (java / 'ui/Game.kt').read_text()
+        self.assertIn('GameTile(GameKind.SLICE, UiIcons.Fruit, UiIcons.FruitFilled,', game)
+        self.assertIn('GameKind.SLICE -> SliceGameScreen(model, Modifier.fillMaxSize(), exit = back)', game)
+        self.assertIn('GameKind.SLICE -> tr("شکار حروف", "Letter Slice")', game)
+        activity = (java / 'GameActivity.kt').read_text()
+        self.assertIn('class SliceGameActivity: GameActivity(GameKind.SLICE)', activity)
+        self.assertIn('GameKind.SLICE -> SliceGameActivity::class.java', activity)
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        self.assertIn('<activity android:name=".SliceGameActivity" android:exported="false" android:theme="@style/Theme.Reedance" android:screenOrientation="portrait" />', manifest)
+        icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
+        for name in ['Fruit', 'FruitFilled']:
+            self.assertEqual('watermelon', icons[name]['glyph'])
+            self.assertIn('val %s = R.drawable.%s' % (name, icons[name]['drawable']), (java / 'ui/Icons.kt').read_text())
+            self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).exists())
+        physics = (java / 'domain/SliceGame.kt').read_text()
+        for token in ['internal const val SliceWorldWidth = 397f', 'enum class FruitKind(val juice: Long, val inside: Long)',
+                      'WATERMELON(0xFFF36550, 0xFFF78370)', 'KIWI(0xFF9FBF48, 0xFFDCE79A)', 'val vy = -sqrt(2f * g * (y - peak))',
+                      'val points = 10 + max(0, combo - 1) * 5', 'combo = if(clock - lastCutAt < .62f) combo + 1 else 1',
+                      'it.r * .88f', 'it.r * .82f', '.sortedBy { along(it.x, it.y, x0, y0, x1, y1) }',
+                      'val includeNeed = sinceNeeded >= 2 ||', 'fromWord.isNotEmpty() && random.nextFloat() < .45f',
+                      'lives = min(MaxLives, lives + 1)', 'const val MaxLives = 3', 'private fun firstBomb() = if(wordMode) 9f else 4.2f']:
+            self.assertIn(token, physics)
+        ui = (java / 'ui/SliceGame.kt').read_text()
+        for token in ['getSharedPreferences("slice_game"', 'model.syncGameWords(language, subscribed)', 'boatWordsFrom(definitions)',
+                      'model.speak(done.display, locale, "slice:" + done.key)', 'if(!running) { game.pause()', 'BackHandler {',
+                      'withFrameNanos', 'game.swipe(last.x / k, last.y / k, p.x / k, p.y / k)', 'private fun DrawScope.paintWood(',
+                      'Color(0xFF4B290F)', 'private fun DrawScope.drawBlade(', 'private fun DrawScope.drawHalf(',
+                      'FruitKind.WATERMELON to FruitColors(Color(0xFFB8E16A), Color(0xFF62A83A), Color(0xFF28602C))',
+                      'GameSheet(dim = .3f, swallowTaps = false)', 'SheetButtons(tr("دوباره بازی کن", "Play again")',
+                      'RunWords(learned,', 'game.topReserve = hudBottom * SliceWorldWidth / widthPx']:
+            self.assertIn(token, ui)
+        # The game's text is Estedad, never the phone's font.
+        self.assertNotRegex(ui, r'TextStyle\((?!fontFamily = EstedadFamily)')
+        self.assertNotIn('Arial', ui)
 
     def test_mini_player_matches_switch_and_tabs_width(self):
         # The mini player (playback page scrolled) lines up with the section switch above and the lesson tabs below.

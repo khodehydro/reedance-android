@@ -470,6 +470,18 @@
       "codepoint": "0xf45b",
       "drawable": "uicon_cloud_download_filled",
       "style": "Solid Rounded"
+    },
+    "Fruit": {
+      "glyph": "watermelon",
+      "codepoint": "0xfeeb",
+      "drawable": "uicon_fruit",
+      "style": "Regular Rounded"
+    },
+    "FruitFilled": {
+      "glyph": "watermelon",
+      "codepoint": "0xfec2",
+      "drawable": "uicon_fruit_filled",
+      "style": "Solid Rounded"
     }
   }
 }

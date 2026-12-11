@@ -85,6 +85,7 @@ abstract class GameActivity(private val game: Int): ComponentActivity() {
 
         fun intent(context: Context, game: Int): Intent = Intent(context, when(game) {
             GameKind.BOAT -> BoatGameActivity::class.java
+            GameKind.SLICE -> SliceGameActivity::class.java
             else -> WordGameActivity::class.java
         })
     }
@@ -95,3 +96,6 @@ class WordGameActivity: GameActivity(GameKind.WORDS)
 
 /** «قایق‌ران»: the boat game. */
 class BoatGameActivity: GameActivity(GameKind.BOAT)
+
+/** «شکار حروف»: the fruit-slicing letter game. */
+class SliceGameActivity: GameActivity(GameKind.SLICE)

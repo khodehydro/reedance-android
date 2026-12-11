@@ -94,17 +94,19 @@ internal object GameSounds {
     }
 }
 
-internal object GameKind { const val WORDS = 0; const val BOAT = 1 }
+internal object GameKind { const val WORDS = 0; const val BOAT = 1; const val SLICE = 2 }
 
 private data class GameTile(val kind: Int, val icon: Int, val backdrop: Int, val color: Color)
 
 private val gameTiles = listOf(
     GameTile(GameKind.WORDS, UiIcons.Words, UiIcons.WordsFilled, Color(0xFF8B3DF5)),
-    GameTile(GameKind.BOAT, UiIcons.Game, UiIcons.GameFilled, Color(0xFF0284C7))
+    GameTile(GameKind.BOAT, UiIcons.Game, UiIcons.GameFilled, Color(0xFF0284C7)),
+    GameTile(GameKind.SLICE, UiIcons.Fruit, UiIcons.FruitFilled, Color(0xFFE0453A))
 )
 
 @Composable internal fun gameTitle(kind: Int): String = when(kind) {
     GameKind.BOAT -> tr("قایق‌ران", "Boat run")
+    GameKind.SLICE -> tr("شکار حروف", "Letter Slice")
     else -> tr("واژه‌سازی", "Word game")
 }
 
@@ -147,6 +149,7 @@ private val gameTiles = listOf(
     }
     when(kind) {
         GameKind.BOAT -> BoatGameScreen(model, Modifier.fillMaxSize(), exit = back)
+        GameKind.SLICE -> SliceGameScreen(model, Modifier.fillMaxSize(), exit = back)
         else -> Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }

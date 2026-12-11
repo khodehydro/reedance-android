@@ -95,6 +95,8 @@ object UiIcons {
     val Eraser = R.drawable.uicon_eraser
     val Bulb = R.drawable.uicon_bulb
     val Skip = R.drawable.uicon_skip
+    val Fruit = R.drawable.uicon_fruit
+    val FruitFilled = R.drawable.uicon_fruit_filled
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)
