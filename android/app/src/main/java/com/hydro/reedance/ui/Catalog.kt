@@ -193,7 +193,7 @@ private const val HomeSongsBeforePremium = 4
 internal data class ExploreArtist(val key: String, val name: String, val songs: List<JsonObject>,
     val imageUrl: String = "", val nameFa: String = "")
 
-private fun artistKey(name: String) = name.trim().replace(artistSpace, " ").lowercase(Locale.ROOT)
+internal fun artistKey(name: String) = name.trim().replace(artistSpace, " ").lowercase(Locale.ROOT)
 
 /**
  * Songs grouped by artist, merged with the registered artists in assets/artists.json: a registered

@@ -23,7 +23,7 @@ import java.util.Locale
 /** A play action at the start of the original line; translation sits below the text, not the button. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun LyricLine(line: JsonObject, mode: Int, active: Boolean, onPlay: () -> Unit, onToken: ((JsonObject) -> Unit)?, playing: Boolean = false, single: Boolean = false, onLine: (() -> Unit)? = null, songLanguage: String = "",
-    highlighted: Set<String> = emptySet(), onReply: (() -> Unit)? = null) {
+    highlighted: Set<String> = emptySet(), onReply: (() -> Unit)? = null, onShare: (() -> Unit)? = null) {
     val fa = LearningLanguage.persian
     val interfaceDirection = LayoutDirection.Rtl
     val lineAction = if(onLine == null) Modifier else Modifier.clip(GroupedCardShape)
@@ -72,11 +72,21 @@ import java.util.Locale
                     if(mode == 1) CompositionLocalProvider(LocalLayoutDirection provides interfaceDirection) {
                         Text(com.hydro.reedance.domain.BidiText.anchorLatin(line.tr("translation", fa)), Modifier.fillMaxWidth(), style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), textAlign = if(single) TextAlign.Center else if(fa) TextAlign.Right else TextAlign.Left)
                     }
-                }
-                // "Reply to this line" (list mode): opens the discussion with this line already quoted.
-                if(onReply != null && !single) PressIconButton(onReply, Modifier.size(40.dp)) {
-                    AppIcon(UiIcons.Comment, tr("پاسخ به این خط: ${line.s("text")}", "Reply to this line: ${line.s("text")}"), Modifier.size(17.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f))
+                    // List mode: "reply to this line" and "share this line as an image" sit under the line, at its end.
+                    if(!single && (onReply != null || onShare != null)) Row(Modifier.align(Alignment.End).offset(x = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val actionTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f)
+                        // Opens the discussion with this line already quoted.
+                        if(onReply != null && !single) PressIconButton(onReply, Modifier.size(40.dp)) {
+                            AppIcon(UiIcons.Comment, tr("پاسخ به این خط: ${line.s("text")}", "Reply to this line: ${line.s("text")}"), Modifier.size(17.dp),
+                                tint = actionTint)
+                        }
+                        // A square image of the line and its meaning (LyricSharing.kt).
+                        if(onShare != null) PressIconButton(onShare, Modifier.size(40.dp)) {
+                            AppIcon(UiIcons.Share, tr("اشتراک‌گذاری این خط: ${line.s("text")}", "Share this line: ${line.s("text")}"), Modifier.size(17.dp),
+                                tint = actionTint)
+                        }
+                    }
                 }
             }
         }

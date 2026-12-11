@@ -125,6 +125,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     }
     // "Reply to this line": the lyric line handed to the composer as a quote.
     var replyLine by rememberSaveable(songId) { mutableStateOf<String?>(null) }
+    var shareLineId by rememberSaveable(songId) { mutableStateOf<String?>(null) }
     BackHandler(showComments && LocalPageActive.current) { section = 0 }
     val draggingLyrics by scroll.interactionSource.collectIsDraggedAsState()
     val followLyrics = available && !showComments && tab == 0 && !singleLyric && autoScroll && playing && activePlayback?.songId == songId
@@ -256,7 +257,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     val unlock = { subscriptionInfo = true }
                     when(tab) {
                         0 -> {
-                            item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن و روی حباب برای پاسخ به خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, or the bubble to reply to the line.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن بزن.", "Tap a word for its meaning, the card for line notes, or play to listen."), style = MaterialTheme.typography.bodySmall) }
+                            item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن، روی حباب برای پاسخ به خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the bubble to reply to the line, or share to make an image of it.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, or share to make an image of the line."), style = MaterialTheme.typography.bodySmall) }
                             val visibleLines = lines.take(access.limit("lyrics"))
                             val renderLine: @Composable (JsonObject) -> Unit = { line ->
                                 val lineId = line.s("id")
@@ -269,6 +270,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                         else model.playFromLine(songId, line.n("startMs"))
                                     }, onLine = if(!singleLyric && !foreign && lineId in visibleLyricIndices) ({ selectedLineId = lineId }) else null,
                                     onReply = if(commentsOn && !singleLyric && lineId in visibleLyricIndices) ({ replyLine = line.s("text"); section = 1 }) else null,
+                                    onShare = if(!singleLyric && lineId in visibleLyricIndices) ({ shareLineId = lineId }) else null,
                                     onToken = if(foreign) null else { token ->
                                     if(access.preview && token.s("lexemeId") !in wordsById) subscriptionInfo = true
                                     else selectedWord = wordsById[token.s("lexemeId")] ?: JsonObject().apply {
@@ -391,6 +393,11 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
             key(songId, selectedLineId) { LineLearningSheet(model, lesson, line, access, onUnlock = { subscriptionInfo = true }, onWord = {
                 selectedLineId = null; selectedWord = it
             }) { selectedLineId = null } }
+        }
+    }
+    if(LocalPageActive.current && lesson != null) {
+        lines.take(access.limit("lyrics")).firstOrNull { it.s("id") == shareLineId }?.let { line ->
+            key(songId, shareLineId) { LyricShareDialog(model, lesson, song, line) { shareLineId = null } }
         }
     }
     if(LocalPageActive.current && lesson != null && showHighlights) highlights?.let { picks ->

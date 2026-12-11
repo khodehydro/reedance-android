@@ -138,27 +138,7 @@ private val posterPalettes = listOf(
         error = ""
         scope.launch {
             try {
-                val uri = withContext(Dispatchers.IO) {
-                    val dir = File(app.cacheDir, "shared-cards").apply { mkdirs() }
-                    val cutoff = System.currentTimeMillis() - 86_400_000L
-                    dir.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
-                    val file = File.createTempFile("reedance-card-", ".png", dir)
-                    val bitmap = drawPoster(app, 1080, palette, title, artist, flag, cover, text)
-                    try { file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } }
-                    finally { bitmap.recycle() }
-                    FileProvider.getUriForFile(app, "${app.packageName}.sharedcards", file)
-                }
-                val intent = if(instagram) Intent("com.instagram.share.ADD_TO_STORY").apply {
-                    setPackage("com.instagram.android")
-                    setDataAndType(uri, "image/png")
-                    BuildConfig.INSTAGRAM_APP_ID.takeIf { it.isNotBlank() }?.let { putExtra("source_application", it) }
-                } else Intent(Intent.ACTION_SEND).apply {
-                    setType("image/png")
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                }
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                intent.clipData = ClipData.newRawUri("Reedance card", uri)
-                context.startActivity(if(instagram) intent else Intent.createChooser(intent, null))
+                shareRenderedImage(context, instagram) { drawPoster(app, 1080, palette, title, artist, flag, cover, text) }
                 close()
             } catch(cancelled: CancellationException) { throw cancelled }
             catch(_: ActivityNotFoundException) { error = if(instagram) unavailable else failed }
@@ -204,7 +184,37 @@ private val posterPalettes = listOf(
     }
 }
 
-@Composable private fun PosterShareAction(@DrawableRes icon: Int?, title: String, enabled: Boolean,
+/**
+ * Renders a share image with [render] (off the main thread), keeps it as a PNG in the cache's shared-cards folder
+ * (served by the FileProvider; files older than a day are removed) and opens Instagram Stories or the share sheet.
+ * Throws [ActivityNotFoundException] when Instagram (or any target) is missing.
+ */
+internal suspend fun shareRenderedImage(context: Context, instagram: Boolean, render: () -> Bitmap) {
+    val app = context.applicationContext
+    val uri = withContext(Dispatchers.IO) {
+        val dir = File(app.cacheDir, "shared-cards").apply { mkdirs() }
+        val cutoff = System.currentTimeMillis() - 86_400_000L
+        dir.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+        val file = File.createTempFile("reedance-card-", ".png", dir)
+        val bitmap = render()
+        try { file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } }
+        finally { bitmap.recycle() }
+        FileProvider.getUriForFile(app, "${app.packageName}.sharedcards", file)
+    }
+    val intent = if(instagram) Intent("com.instagram.share.ADD_TO_STORY").apply {
+        setPackage("com.instagram.android")
+        setDataAndType(uri, "image/png")
+        BuildConfig.INSTAGRAM_APP_ID.takeIf { it.isNotBlank() }?.let { putExtra("source_application", it) }
+    } else Intent(Intent.ACTION_SEND).apply {
+        setType("image/png")
+        putExtra(Intent.EXTRA_STREAM, uri)
+    }
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    intent.clipData = ClipData.newRawUri("Reedance card", uri)
+    context.startActivity(if(instagram) intent else Intent.createChooser(intent, null))
+}
+
+@Composable internal fun PosterShareAction(@DrawableRes icon: Int?, title: String, enabled: Boolean,
     featured: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val tint = (if(featured) colors.primary else colors.onSurface).copy(alpha = if(enabled) 1f else .4f)
@@ -435,7 +445,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
 }
 
 /** [primary] with [fallback] for the glyphs it lacks (Typeface.CustomFallbackBuilder, API 29+); null below 29 or on error. */
-private fun withCyrillicFallback(context: Context, primary: Int, fallback: Int): Typeface? {
+internal fun withCyrillicFallback(context: Context, primary: Int, fallback: Int): Typeface? {
     if(android.os.Build.VERSION.SDK_INT < 29) return null
     return try {
         val res = context.resources

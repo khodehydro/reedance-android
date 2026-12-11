@@ -1866,6 +1866,44 @@ class AssetTests(unittest.TestCase):
                       'splitCommentQuote(comment.text)', 'CommentLineQuote(quote,', 'tr("پاسخ به این خط", "Replying to this line")']:
             self.assertIn(token, comments)
 
+    def test_lyric_lines_share_as_a_square_image_with_the_cover_on_top(self):
+        # List-mode lyrics: reply and share sit side by side under the line (not beside it); share opens a 1:1 image.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        line = (java / 'ui/LyricLine.kt').read_text()
+        self.assertIn('onReply: (() -> Unit)? = null, onShare: (() -> Unit)? = null) {', line)
+        actions = line.split('if(!single && (onReply != null || onShare != null)) Row(Modifier.align(Alignment.End)')[1]
+        self.assertLess(actions.index('PressIconButton(onReply'), actions.index('if(onShare != null) PressIconButton(onShare'))
+        # The action row comes after the translation, inside the text column.
+        self.assertLess(line.index('if(mode == 1) CompositionLocalProvider'), line.index('if(!single && (onReply != null || onShare != null))'))
+        self.assertIn('AppIcon(UiIcons.Share, tr("اشتراک‌گذاری این خط: ${line.s("text")}"', line)
+        song = (java / 'ui/Song.kt').read_text()
+        self.assertIn('onShare = if(!singleLyric && lineId in visibleLyricIndices) ({ shareLineId = lineId }) else null', song)
+        self.assertIn('LyricShareDialog(model, lesson, song, line) { shareLineId = null }', song)
+        sharing = (java / 'ui/LyricSharing.kt').read_text()
+        poster = sharing.split('internal fun drawLyricPoster(')[1]
+        # Square output; the cover fills the top half, the rest is the content and the footer.
+        self.assertIn('Bitmap.createBitmap(width, width, Bitmap.Config.ARGB_8888)', poster)
+        for token in ['const val Size = 1080f', 'const val Seam = 540f', 'const val Brand = "REEDANCE"']:
+            self.assertIn(token, sharing)
+        self.assertIn('val top = RectF(0f, 0f, p.Size, p.Seam)', poster)
+        self.assertIn('val cropHeight = side / 2', poster)
+        # App icon as a rounded square, the lyric, then the Persian meaning; footer with the round artist photo and name.
+        self.assertIn('R.drawable.reedance_logo', poster)
+        self.assertIn('addRoundRect(logoRect, p.LogoRadius, p.LogoRadius', poster)
+        self.assertLess(poster.index('text.lyric.takeIf'), poster.index('text.meaning.takeIf'))
+        self.assertIn('PosterTextDirection.PERSIAN, centered = true', poster)
+        self.assertIn('addOval(avatar, Path.Direction.CW)', poster)
+        self.assertIn('line.tr("translation", true)', sharing)
+        self.assertIn('artistImageUrl(registry, artist)', sharing)
+        # Estedad everywhere (Manrope only for Cyrillic glyphs Estedad lacks).
+        self.assertIn('withCyrillicFallback(context, R.font.estedad, R.font.manrope)', poster)
+        self.assertIn('withCyrillicFallback(context, R.font.estedad_bold, R.font.manrope_bold)', poster)
+        self.assertNotIn('Typeface.DEFAULT', poster)
+        self.assertIn('shareRenderedImage(context, instagram) { drawLyricPoster(app, 1080, cover, photo, text) }', sharing)
+        self.assertIn('internal suspend fun shareRenderedImage(context: Context, instagram: Boolean, render: () -> Bitmap)',
+                      (java / 'ui/CardSharing.kt').read_text())
+        self.assertIn('internal fun artistKey(name: String)', (java / 'ui/Catalog.kt').read_text())
+
     def test_package_versions_follow_the_handoff(self):
         # reedance-site-doc docs/package-version-handoff.md: installed version tracked, Update only for a higher
         # catalog packageVersion, sha/version checked, no rollback, old install kept until the new one is active.
