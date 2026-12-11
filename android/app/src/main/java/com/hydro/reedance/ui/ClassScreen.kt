@@ -46,6 +46,8 @@ import com.hydro.reedance.data.ClassProgressStore
 import com.hydro.reedance.data.a
 import com.hydro.reedance.data.s
 import com.hydro.reedance.domain.*
+// Explicit: androidx.compose.runtime.* also exposes a CheckResult, and an explicit import wins over both star imports.
+import com.hydro.reedance.domain.CheckResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
