@@ -3134,6 +3134,15 @@ class AssetTests(unittest.TestCase):
         for permission in ['WRITE_EXTERNAL_STORAGE', 'READ_EXTERNAL_STORAGE', 'MANAGE_EXTERNAL_STORAGE', 'SCHEDULE_EXACT_ALARM']:
             self.assertNotIn(permission, manifest)
 
+    def test_every_activity_is_locked_to_portrait(self):
+        # The app never rotates, even with the phone's auto-rotate on: every activity is fixed to portrait.
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        activities = re.findall(r'<activity\b[^>]*>', manifest)
+        self.assertEqual(5, len(activities))
+        for activity in activities:
+            self.assertIn('android:screenOrientation="portrait"', activity)
+        self.assertNotIn('requestedOrientation', ''.join(f.read_text() for f in (ASSETS / 'main/java').rglob('*.kt')))
+
     def test_learning_reminders_are_removed(self):
         source = ASSETS / 'main/java/com/hydro/reedance'
         manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
