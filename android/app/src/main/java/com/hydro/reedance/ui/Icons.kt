@@ -49,6 +49,8 @@ object UiIcons {
     val ReviewFilled = R.drawable.uicon_review_filled
     val LibraryFilled = R.drawable.uicon_library_filled
     val Back = R.drawable.uicon_back
+    /** ">" of a list row; mirrored in Persian. */
+    val ChevronForward = R.drawable.uicon_chevron_forward
     val Backspace = R.drawable.uicon_backspace
     val AddToHome = R.drawable.uicon_add_to_home
     val Home = R.drawable.uicon_home

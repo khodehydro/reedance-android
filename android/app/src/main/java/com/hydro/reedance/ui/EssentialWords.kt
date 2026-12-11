@@ -95,6 +95,11 @@ private class EssentialScores(context: Context) {
     private companion object { const val SCORES = "scores" }
 }
 
+/** Lessons passed per book (504, 1100, all 4000 books together) from the device-local scores, for the Learn rows. */
+internal fun completedLessonsByBook(context: Context): Map<String, Int> =
+    EssentialScores(context).load().filterValues { essentialLessonStatus(it) == LessonStatus.DONE }.keys
+        .mapNotNull { vocabBookOf(it)?.key?.substringBefore('-') }.groupingBy { it }.eachCount()
+
 private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 
 @Composable internal fun bookTitle(book: VocabBook): String = when(book) {

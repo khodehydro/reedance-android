@@ -3134,6 +3134,40 @@ class AssetTests(unittest.TestCase):
         for permission in ['WRITE_EXTERNAL_STORAGE', 'READ_EXTERNAL_STORAGE', 'MANAGE_EXTERNAL_STORAGE', 'SCHEDULE_EXACT_ALARM']:
             self.assertNotIn(permission, manifest)
 
+    def test_learn_shows_the_word_books_as_wide_gradient_rows_and_the_rest_as_tiles(self):
+        main = ASSETS / 'main'
+        hub = (main / 'java/com/hydro/reedance/ui/StudyHub.kt').read_text()
+        self.assertIn('private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Route)', hub)
+        screen = hub.split('@Composable internal fun StudyHubScreen(')[1].split('\n}\n')[0]
+        self.assertIn('books.forEach { tile -> StudyBookRow(tile, bookSubtitle(tile.route, completed)) { open(tile.route) } }', screen)
+        self.assertIn('shown.filter { it.route !in bookRoutes }.chunked(2)', screen)
+        self.assertIn('StudySectionTile(tile, Modifier.weight(1f))', screen)
+        row = hub.split('@Composable private fun StudyBookRow(')[1].split('\n}\n')[0]
+        # Colour at the icon edge fading to near black at the chevron edge, mirrored in Persian.
+        self.assertIn('val colors = if(rtl) listOf(end, start) else listOf(start, end)', row)
+        self.assertIn('Brush.horizontalGradient(colors)', row)
+        self.assertIn('heightIn(min = 82.dp).clip(StudyBookShape)', row)
+        self.assertIn('StudyBookIcon(tile)', row)
+        self.assertIn('color = Color.White, maxLines = 1', row)
+        self.assertIn('AppIcon(UiIcons.ChevronForward, null', row)
+        self.assertIn('private val StudyBookShape = RoundedCornerShape(26.dp)', hub)
+        # Subtitles count the book, then the lessons passed so far.
+        for text in ['"${hubNumber(42)} درس · ${hubNumber(504)} واژه", "42 lessons · 504 words"',
+                     '"${hubNumber(46)} هفته · ${hubNumber(1100)} واژه", "46 weeks · 1,100 words"',
+                     '"${hubNumber(6)} کتاب · ${hubNumber(4000)} واژه", "6 books · 4,000 words"']:
+            self.assertIn(text, hub)
+        self.assertIn('if(active) value = withContext(Dispatchers.IO) { completedLessonsByBook(context) }', screen)
+        words = (main / 'java/com/hydro/reedance/ui/EssentialWords.kt').read_text()
+        self.assertIn('internal fun completedLessonsByBook(context: Context): Map<String, Int>', words)
+        self.assertIn(".mapNotNull { vocabBookOf(it)?.key?.substringBefore('-') }", words)
+        # The chevron is the Uicons glyph and flips with the layout direction.
+        icons = load(main / 'assets/uicons-provenance.json')['icons']
+        self.assertEqual(('angle-small-right', 'Regular Rounded'), (icons['ChevronForward']['glyph'], icons['ChevronForward']['style']))
+        self.assertIn('val ChevronForward = R.drawable.uicon_chevron_forward', (main / 'java/com/hydro/reedance/ui/Icons.kt').read_text())
+        chevron = (main / 'res/drawable/uicon_chevron_forward.xml').read_text()
+        self.assertIn('android:autoMirrored="true"', chevron)
+        self.assertIn('android:pathData="M', chevron)
+
     def test_every_activity_is_locked_to_portrait(self):
         # The app never rotates, even with the phone's auto-rotate on: every activity is fixed to portrait.
         manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()

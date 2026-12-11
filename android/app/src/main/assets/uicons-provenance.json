@@ -494,6 +494,12 @@
       "codepoint": "0xf27e",
       "drawable": "uicon_book_open_filled",
       "style": "Solid Rounded"
+    },
+    "ChevronForward": {
+      "glyph": "angle-small-right",
+      "codepoint": "0xf155",
+      "drawable": "uicon_chevron_forward",
+      "style": "Regular Rounded"
     }
   }
 }
