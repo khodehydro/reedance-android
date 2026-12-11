@@ -3,7 +3,8 @@
 
 Source: khodehydro/reednace-contents-doc
   en/4000-words/Book N/Unit NN/Unit NN.rddraft.json   30 Studio drafts per book, 20 core words each
-  en/data/bookN/data.json                             the book's unit list (word list with the part of speech)
+  en/data/bookN/data.json                             the book itself: per unit the word list (part of speech,
+                                                      definition, example) and the reading text (the unit's story)
 
 Each unit is kept exactly as for 504 Words (import_504_words.lesson), one file per unit like 1100 Words:
 
@@ -17,10 +18,13 @@ shows a wrong answer as right:
     the option carrying the target word's meaning (the explanation names it too);
   * "Word in context" questions asked "which word means «X»?" with X itself among the options (and the same two
     distractors in every question); the options become English words of the unit;
-  * story lines with the Persian meaning pasted into the English sentence lose that Persian tail;
-  * Lines: the drafts' "The word X means …" definitions are replaced by each word's example sentence (the word used in
-    a sentence, bold and blue); 202 placeholder translations ("نمونه‌ای برای کاربرد …") come from
-    scripts/data/4000-book1-examples-fa.json, and 5 examples that never use their word are rewritten;
+  * Story: the drafts' template ("The Word Wall — Unit N") is replaced by the book's own reading text, split into
+    sentences and pages; the words the book links carry their card's lexemeId (bold and blue);
+  * definitions and examples: the book's own (the drafts' were long and flowery);
+  * Lines: each word's example sentence (the word used in a sentence, bold and blue), not a definition;
+  * translations: every example, story line and story title has a hand-made Persian translation in
+    scripts/data/4000-book{N}-fa.txt (and -examples-fa.json); a missing one stops the import and is listed;
+  * Persian meanings that named another part of speech are fixed by scripts/data/4000-book{N}-rewrite.txt;
   * word tokens: the drafts repeat the English surface as its "Persian" gloss (and core words carry the whole line's
     translation); core words get their card meaning, other words a gloss from the bundled 504/1100 lessons or none.
 
@@ -29,6 +33,7 @@ Usage: python3 scripts/import_4000_words.py /path/to/reednace-contents-doc [comm
 import collections
 import glob
 import hashlib
+import html
 import importlib.util
 import json
 import pathlib
@@ -78,11 +83,110 @@ def song_glosses():
     return {word: c.most_common(1)[0][0] for word, c in counts.items()}
 
 
+ITEM = re.compile(r'<li img="[^"]*" pro="[^"]*" word="([^"]*)"><div><em>([^<]*)</em>(.*?)</div><div>(.*?)</div></li>', re.S)
+VOCA = re.compile(r'<a class="voca" href="#" tabindex="(\d+)"><strong>(.*?)</strong></a>', re.S)
+MARK = re.compile(r'⟦(\d+)\|([^⟧]*)⟧')
+SPEECH = re.compile(r'^[A-Z][\w’\']*(?: [A-Z][\w’\']*)?(?: [a-z]+)? (?:said|asked|shouted|replied|thought|cried|answered|'
+                    r'yelled|whispered|added|claimed|explained|announced|called|continued|responded|suggested|admitted|'
+                    r'warned|promised|exclaimed|laughed|screamed|told \w+)\b[^"“”]*[.!?]$')
+ABBR = re.compile(r'\b(?:Mr|Mrs|Ms|Dr|St|a\.m|p\.m|U\.S|etc|vs)\.$')
+MISSING = []
+
+
+def text_of(fragment):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', fragment)).replace('\xa0', ' ')).strip()
+
+
+def book_items(reading):
+    """The unit's word list: (word, part of speech, definition, (example, {forms in <strong>})) in the book's order."""
+    out = []
+    for word, part, definition, example in ITEM.findall(reading):
+        strong = {bare(w) for s in re.findall(r'<strong>(.*?)</strong>', example, re.S) for w in text_of(s).split()}
+        out.append((word.strip(), part.strip(), text_of(definition), (text_of(example), strong)))
+    return out
+
+
 def book_parts(data, unit):
     """Headwords of one unit in the book's order with their part of speech (`<em>v.</em>`)."""
-    reading = data['flashcard'][unit - 1]['reading']
-    found = re.findall(r'<li img="[^"]*" pro="[^"]*" word="([^"]*)"><div><em>([^<]*)</em>', reading)
-    return [(word.strip(), part.strip()) for word, part in found]
+    return [(word, part) for word, part, _, _ in book_items(data['flashcard'][unit - 1]['reading'])]
+
+
+def translate(translations, text):
+    if text not in translations:
+        MISSING.append(text)
+        return PLACEHOLDER_FA
+    return translations[text]
+
+
+def split_sentences(paragraph):
+    parts = re.split(r'(?:(?<=[.!?])|(?<=[.!?]["”’]))\s+(?=["“‘A-Z0-9⟦])', paragraph)
+    out = []
+    for part in (p.strip() for p in parts if p.strip()):
+        # «"Let's go." Liz said.» stays one line; so does «Mr. Smith».
+        if out and (SPEECH.match(MARK.sub(r'\2', part)) and re.search(r'[.!?]["”]$', out[-1]) or ABBR.search(MARK.sub(r'\2', out[-1]))):
+            out[-1] += ' ' + part
+        else:
+            out.append(part)
+    return out
+
+
+def book_story(reading, words, translations):
+    """The reading text after the word list: title, paragraphs → lines; the words the book links (`class="voca"`,
+    `tabindex` = 0-based word number) carry their card's lexemeId, other forms of the unit's words too."""
+    sub = reading[reading.find('<h3'):]
+
+    def plain(fragment):
+        fragment = VOCA.sub(lambda m: ' '.join(f'⟦{m.group(1)}|{w}⟧' for w in text_of(m.group(2)).split()), fragment)
+        # «…for you."The spider agreed.» / «…answer?""False!"»: the book drops the space between sentences.
+        return re.sub(r'([.!?][”"])(?=[“"A-Z])', r'\1 ', text_of(fragment))
+
+    title = plain(re.search(r'<h3>(.*?)</h3>', sub, re.S).group(1))
+    paragraphs = [split_sentences(p) for p in (plain(x) for x in re.findall(r'<p>(.*?)</p>', sub, re.S)) if p]
+    # Pages of 4–10 lines that end with a paragraph (the dialogues have many one-line paragraphs); a longer paragraph
+    # is cut into even pieces.
+    pages, page = [], []
+    for paragraph in paragraphs:
+        if len(page) >= 4 and len(page) + len(paragraph) > 10:
+            pages.append(page)
+            page = []
+        pieces = -(-len(paragraph) // 10)
+        size = -(-len(paragraph) // pieces)
+        for start in range(0, len(paragraph), size):
+            page += paragraph[start:start + size]
+            if len(page) >= 4 and start + size < len(paragraph):
+                pages.append(page)
+                page = []
+        if len(page) >= 4:
+            pages.append(page)
+            page = []
+    if page:
+        (pages[-1].extend(page) if pages and len(page) < 3 else pages.append(page))
+    linked = {int(n) for page in pages for line in page for n, _ in MARK.findall(line)}
+    out = []
+    for p, page in enumerate(pages, 1):
+        lines = []
+        for n, raw in enumerate(page, 1):
+            tokens = []
+            for surface in raw.split():
+                hit = MARK.fullmatch(re.sub(r'^([^⟦]*)⟦', r'⟦', re.sub(r'⟧([^⟧]*)$', r'⟧', surface)) or '')
+                plain_surface = MARK.sub(r'\2', surface)
+                token = {'surface': plain_surface}
+                if hit:
+                    card = words[int(hit.group(1))]
+                    parts = card['lemma'].lower().split()
+                    if len(parts) == 1 or bare(plain_surface) in parts:
+                        token['lexemeId'] = card['lexemeId']
+                else:
+                    word = bare(plain_surface)
+                    for i, card in enumerate(words):
+                        if i not in linked and ' ' not in card['lemma'] and word in word_forms(card['lemma'].lower()):
+                            token['lexemeId'] = card['lexemeId']
+                            break
+                tokens.append(token)
+            text = MARK.sub(r'\2', raw)
+            lines.append({'id': f'story-{p}-{n}', 'text': text, 'translationFa': translate(translations, text), 'tokens': tokens})
+        out.append(lines)
+    return {'title': MARK.sub(r'\2', title), 'titleFa': translate(translations, MARK.sub(r'\2', title)), 'pages': out}
 
 
 def pick_distractors(words, target, seed, count=2):
@@ -95,7 +199,8 @@ class Report(collections.Counter):
     pass
 
 
-def repair(lesson, unit, parts, glosses, report, translations, rewrite):
+def repair(lesson, unit, reading, glosses, report, translations, rewrite):
+    parts = [(word, part) for word, part, _, _ in book_items(reading)]
     words = lesson['vocabulary']
     by_id = {w['lexemeId']: w for w in words}
     by_lemma = {w['lemma'].lower(): w for w in words}
@@ -119,25 +224,22 @@ def repair(lesson, unit, parts, glosses, report, translations, rewrite):
                 q[key] = q[key].replace(f'«{card["translationFa"]}»', f'«{fa}»')
         card['translationFa'] = fa
         report['meaningFa'] += 1
-    for lemma, gloss in edits.get('gloss', {}).items():
-        card = by_lemma[lemma.lower()]
+    # The book's own definition and example sentence for every word (the drafts' were long and flowery).
+    for card, (_, _, definition, example) in zip(words, book_items(reading)):
         for q in lesson['questions']:
             for option in q['options']:
-                if option.get('en') == card.get('translationEn'):
-                    option['en'] = gloss
+                if card.get('translationEn') and option.get('en') == card['translationEn']:
+                    option['en'] = definition
             if card.get('translationEn'):
                 for key in ('promptEn', 'explanationEn'):
-                    q[key] = q[key].replace(card['translationEn'], gloss)
-        card['translationEn'] = gloss
-        report['definitionEn'] += 1
-    for card in words:
-        if card['lemma'].lower() in EXAMPLES:
-            text, fa = EXAMPLES[card['lemma'].lower()]
-            card['example'] = {'text': text, 'translationFa': fa, 'translationEn': text}
-            report['exampleReplaced'] += 1
-    for lemma, (text, fa) in edits.get('examples', {}).items():
-        by_lemma[lemma.lower()]['example'] = {'text': text, 'translationFa': fa, 'translationEn': text}
-        report['exampleRewritten'] += 1
+                    q[key] = q[key].replace(card['translationEn'], definition)
+        card['translationEn'] = definition
+        report['definitionBook'] += 1
+        text, strong = example
+        if card['example']['text'] != text:
+            card['example'] = {'text': text, 'translationFa': translate(translations, text), 'translationEn': text}
+            report['exampleBook'] += 1
+        card['_strong'] = strong
     # Questions.
     for q in lesson['questions']:
         assert q['type'] == 'choice', q['id']
@@ -162,10 +264,9 @@ def repair(lesson, unit, parts, glosses, report, translations, rewrite):
         else:
             raise AssertionError((unit, q['id'], q.get('skillEn')))
         assert sum(o['id'] == q['correctId'] for o in q['options']) == 1
-    # Story: a real story using all 20 words replaces the drafts' template ("Sara read “X” aloud …").
-    if 'story' in edits:
-        lesson['story'] = story_from(edits['story'], words, unit)
-        report['storyRewritten'] += 1
+    # Story: the book's reading text (en/data/bookN/data.json) replaces the drafts' template ("Sara read “X” aloud …").
+    lesson['story'] = book_story(reading, words, translations)
+    report['storyLineBook'] += sum(len(page) for page in lesson['story']['pages'])
     # Story lines: drop a Persian tail pasted into the English sentence ("…its meaning: دوربین عکاسی.").
     for page in lesson['story']['pages']:
         for line in page:
@@ -204,7 +305,14 @@ def repair(lesson, unit, parts, glosses, report, translations, rewrite):
             if not any(c.isalnum() for c in token['surface']):
                 token.pop('translationFa', None)
                 continue
+            word = word.replace('’', "'")
+            if re.fullmatch(r'[$\d.,:-]+(?:-\w+)?', word) and not re.search(r'[a-z]{3}', word):
+                token.pop('translationFa', None)  # "7", "$10.25", "1966": nothing to look up
+                continue
             gloss = TEMPLATE_GLOSSES.get(word) or glosses.get(word)
+            for stem in (re.sub(r"'s?$", '', word), word.split('—')[0], word.split('-')[-1]):
+                if gloss is None and stem != word:
+                    gloss = glosses.get(stem)
             if gloss is None:
                 for suffix in ('s', 'es', 'ed', 'd', 'ing'):
                     if word.endswith(suffix) and glosses.get(word[:-len(suffix)]):
@@ -239,22 +347,9 @@ def join_punctuation(tokens, text):
     return out
 
 
-# Examples of the drafts that do not use their word (bad, meat, jail) or hide it in a compound (bedsheets,
-# sky-diving): replaced with plain sentences that do.
-EXAMPLES = {
-    'bad': ('Eating too much sugar is bad for your teeth.', 'خوردن قند زیاد برای دندان‌هایت بد است.'),
-    'sheet': ('Please put a clean sheet on the bed.', 'لطفاً یک ملحفهٔ تمیز روی تخت پهن کن.'),
-    'meat': ('My father cooks meat and rice for dinner on Fridays.', 'پدرم جمعه‌ها برای شام گوشت و برنج می‌پزد.'),
-    'dive': ('The boy likes to dive into the cool pool.', 'پسر دوست دارد در استخر خنک شیرجه بزند.'),
-    'jail': ('The thief spent two years in jail.', 'دزد دو سال در زندان ماند.'),
-}
-
-
 def load_rewrite(path):
-    """The hand-written fixes, one unit after `@ N`:
-      f | lemma | Persian meaning        g | lemma | English definition
-      e | lemma | example | its Persian translation
-      t | story title | Persian title    s | story line | Persian line    p (new story page)
+    """Hand-written fixes, one unit after `@ N`:
+      f | lemma | Persian meaning (the drafts' named another part of speech or carried English phrases)
       u | unit topic (a typo in the drafts' title)"""
     units, unit = {}, None
     for raw in path.read_text('utf-8').splitlines():
@@ -267,18 +362,8 @@ def load_rewrite(path):
         tag, *fields = [f.strip() for f in line.split('|')]
         if tag == 'f':
             unit.setdefault('fa', {})[fields[0]] = fields[1]
-        elif tag == 'g':
-            unit.setdefault('gloss', {})[fields[0]] = fields[1]
-        elif tag == 'e':
-            unit.setdefault('examples', {})[fields[0]] = (fields[1], fields[2])
         elif tag == 'u':
             unit['topic'] = fields[0]
-        elif tag == 't':
-            unit['story'] = {'title': fields[0], 'titleFa': fields[1], 'pages': [[]]}
-        elif tag == 's':
-            unit['story']['pages'][-1].append((fields[0], fields[1]))
-        elif tag == 'p':
-            unit['story']['pages'].append([])
         else:
             raise AssertionError(raw)
     return units
@@ -297,19 +382,6 @@ def mark(text, words):
                 break
         tokens.append(token)
     return tokens
-
-
-def story_from(story, words, unit):
-    pages = []
-    for p, page in enumerate(story['pages'], 1):
-        lines = []
-        for n, (text, fa) in enumerate(page, 1):
-            lines.append({'id': f'story-{p}-{n}', 'text': text, 'translationFa': fa, 'tokens': mark(text, words)})
-        pages.append(lines)
-    used = {t.get('lexemeId') for page in pages for line in page for t in line['tokens']}
-    missing = [w['lemma'] for w in words if w['lexemeId'] not in used]
-    assert not missing, (unit, missing)
-    return {'title': story['title'], 'titleFa': story['titleFa'], 'pages': pages}
 
 
 def mixed_questions(lesson, words):
@@ -411,20 +483,21 @@ def example_lines(words, report, translations):
         example = card['example']
         if PLACEHOLDER_FA in example.get('translationFa', ''):
             # A third of the drafts' examples say "an example of X meaning Y" instead of translating the sentence.
-            example['translationFa'] = translations[example['text']]
+            example['translationFa'] = translate(translations, example['text'])
             report['exampleTranslated'] += 1
-        assert PLACEHOLDER_FA not in example['translationFa'], example['text']
+        assert PLACEHOLDER_FA not in example['translationFa'] or MISSING, example['text']
         parts = card['lemma'].lower().split()
         forms = word_forms(parts[0])
         tokens, marked = [], 0
         for surface in example['text'].split():
             token = {'surface': surface}
             word = bare(surface)
-            if word in forms or (len(parts) > 1 and marked and word in parts[1:]):
+            if word in forms or word in card.get('_strong', ()) or any(piece in forms for piece in word.split('-')[1:]) or (len(parts) > 1 and marked and word in parts[1:]):
                 token['lexemeId'] = card['lexemeId']
                 marked += 1
             tokens.append(token)
         assert marked, (card['lemma'], example['text'])
+        card.pop('_strong', None)
         lines.append({'id': f'line-{number}', 'text': example['text'], 'translationFa': example['translationFa'],
                       'translationEn': example.get('translationEn', example['text']), 'tokens': tokens})
     return lines
@@ -435,6 +508,17 @@ def topic(draft, unit):
     match = re.search(rf'Unit {unit}: (.+)$', draft['title'])
     assert match, draft['title']
     return match.group(1).strip()
+
+
+def load_pairs(path):
+    """`English sentence | Persian translation` per line: the book's examples, story lines and story titles."""
+    pairs = {}
+    if path.exists():
+        for raw in path.read_text('utf-8').splitlines():
+            if raw.strip() and not raw.startswith(('#', '@ ')):
+                en, fa = raw.rsplit(' | ', 1)
+                pairs[en.strip()] = fa.strip()
+    return pairs
 
 
 def main():
@@ -451,6 +535,7 @@ def main():
     glosses.update(json.loads((ROOT / 'scripts/data/4000-extra-glosses.json').read_text('utf-8'))['glosses'])
     rewrite = load_rewrite(ROOT / f'scripts/data/4000-book{book}-rewrite.txt')
     translations = json.loads((ROOT / f'scripts/data/4000-book{book}-examples-fa.json').read_text('utf-8'))['examples']
+    translations.update(load_pairs(ROOT / f'scripts/data/4000-book{book}-fa.txt'))
     # The book's own headwords (any unit) gloss first: dictionary meanings beat the 504/1100 in-context glosses.
     for path in sorted(source.glob('Unit */Unit *.rddraft.json')):
         for card in json.loads(path.read_text('utf-8'))['vocabulary']:
@@ -465,14 +550,19 @@ def main():
         song_id = lesson['songId']
         assert song_id == f'en-4000-book{book}-u{unit:02d}', song_id
         lesson.update({'book': book, 'unit': unit, 'topic': topic(draft, unit)})
-        repair(lesson, unit, book_parts(data, unit), glosses, report, translations, rewrite)
+        MISSING.append(f'@ {unit}')
+        repair(lesson, unit, data['flashcard'][unit - 1]['reading'], glosses, report, translations, rewrite)
         path = out / f'{song_id}.json'
         path.write_text(json.dumps(lesson, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
         total += path.stat().st_size
         index.append({
-            'number': unit, 'songId': song_id, 'level': lesson['level'], 'storyTitle': lesson['topic'],
+            'number': unit, 'songId': song_id, 'level': lesson['level'], 'storyTitle': lesson['story']['title'],
             'words': [base.pick(w, 'lexemeId', 'lemma', 'translationFa', 'translationEn') for w in lesson['vocabulary']],
         })
+    missing = [m for i, m in enumerate(MISSING) if not (m.startswith('@ ') and (i + 1 == len(MISSING) or MISSING[i + 1].startswith('@ ')))]
+    if missing:
+        pathlib.Path('/tmp/4000-missing-fa.txt').write_text('\n'.join(dict.fromkeys(missing)) + '\n', 'utf-8')
+        sys.exit(f'{sum(not m.startswith("@") for m in missing)} sentences need a Persian translation: /tmp/4000-missing-fa.txt')
     result = {
         'formatVersion': 1,
         'book': book,

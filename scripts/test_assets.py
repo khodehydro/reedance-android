@@ -1252,9 +1252,13 @@ class AssetTests(unittest.TestCase):
                     self.assertEqual(3, len(q['chunks']))
                     self.assertIn(' '.join(c['text'] for c in q['chunks']), [l['text'] for l in lesson['lyrics']])
             self.assertEqual(set(cards), practised, info['songId'])
-            # Hand-written story (scripts/data/4000-book1-rewrite.txt), not the drafts' "The Word Wall" template.
+            # The book's own reading text (en/data/book1/data.json), titled like the unit; not the drafts' "The Word
+            # Wall" template and not an invented story.
             self.assertNotIn('Word Wall', lesson['story']['title'])
+            self.assertEqual(info['storyTitle'], lesson['story']['title'])
             self.assertTrue(lesson['story']['titleFa'])
+            self.assertTrue(all(4 <= len(page) <= 10 for page in lesson['story']['pages'][:-1]), info['songId'])
+            self.assertTrue(all('نمونه‌ای برای کاربرد' not in line['translationFa'] for page in lesson['story']['pages'] for line in page))
             self.assertTrue(all(line['translationFa'] for page in lesson['story']['pages'] for line in page))
             self.assertTrue(all(not re.search('[A-Za-z]', w['translationFa']) for w in lesson['vocabulary']), info['songId'])
             # Lines: each word used in its example sentence (not «The word X means …»), with a real translation.
@@ -1271,6 +1275,15 @@ class AssetTests(unittest.TestCase):
                 self.assertTrue(all(any(c.isalnum() for c in t['surface']) for t in line['tokens']))
             story = {t.get('lexemeId') for page in lesson['story']['pages'] for line in page for t in line['tokens']}
             self.assertTrue(set(cards) <= story, info['songId'])
+        stories = {l['number']: load(folder / f"{l['songId']}.json")['story'] for l in lessons}
+        first = lambda n: stories[n]['pages'][0][0]['text']
+        self.assertEqual('The Amalfi Coast in Italy is a beautiful place to travel.', first(1))
+        self.assertEqual("Mia's father had a laboratory, but she had no idea what was in it.", first(2))
+        self.assertEqual('A dog saw a group of animals across the road.', first(15))
+        self.assertEqual('That\'s how the idiom "let the cat out of the bag" came to mean to tell a secret.',
+                         stories[30]['pages'][-1][-1]['text'])
+        self.assertEqual(1078, sum(len(page) for story in stories.values() for page in story['pages']))
+        self.assertEqual('مسابقهٔ بزرگ', stories[15]['titleFa'])
         java = ASSETS / 'main/java/com/hydro/reedance'
         domain = (java / 'domain/EssentialWords.kt').read_text()
         for token in ['E4000B1("4000-1", "en-4000-book1-", 20)', 'internal const val Words4000Book1Folder = "vocab4000/book1"',
