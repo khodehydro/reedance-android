@@ -25,12 +25,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.domain.EssentialWordsLanguage
 
-/** One of the six books of 4000 Essential English Words; [route] is null while the book is not bundled yet. */
-private data class Words4000Book(val number: Int, val ordinalFa: String, val route: String?, val units: Int = 30, val words: Int = 600)
+/**
+ * One of the six books of 4000 Essential English Words in its own tile colour (Book 1 red, Book 2 yellow);
+ * [route] is null while the book is not bundled yet.
+ */
+private data class Words4000Book(val number: Int, val ordinalFa: String, val route: String?, val color: Color = Words4000Color,
+                                 val units: Int = 30, val words: Int = 600)
 
 private val words4000Books = listOf(
     Words4000Book(1, "اول", Words4000Book1Route),
-    Words4000Book(2, "دوم", null),
+    Words4000Book(2, "دوم", Words4000Book2Route, Words4000Book2Color),
     Words4000Book(3, "سوم", null),
     Words4000Book(4, "چهارم", null),
     Words4000Book(5, "پنجم", null),
@@ -40,7 +44,7 @@ private val words4000Books = listOf(
 private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
 private fun faDigits(value: String): String = value.map { if(it in '0'..'9') PersianDigits[it - '0'] else it }.joinToString("")
 
-/** The red "4000" section of Learn: six book tiles, Book 1 opens its 30 units; Books 2–6 are marked "coming soon". */
+/** The red "4000" section of Learn: six book tiles; Books 1 and 2 open their 30 units, Books 3–6 are marked "coming soon". */
 @Composable internal fun Words4000Screen(model: AppModel, open: (String) -> Unit) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val fa = LocalFa.current
@@ -67,29 +71,30 @@ private fun faDigits(value: String): String = value.map { if(it in '0'..'9') Per
 }
 
 /**
- * A square book tile in the Learn hub style: an available book is solid red with a tilted open-book backdrop;
- * one still to come is a soft red tint with a lock and "Coming soon" (not clickable), readable in light and dark.
+ * A square book tile in the Learn hub style: an available book is solid in its colour with a tilted open-book
+ * backdrop; one still to come is a soft red tint with a lock and "Coming soon" (not clickable), readable in light and dark.
  */
 @Composable private fun Words4000BookTile(book: Words4000Book, fa: Boolean, modifier: Modifier, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val available = book.route != null
-    val container = if(available) Words4000Color else lerp(colors.surfaceContainerLow, Words4000Color, .10f)
+    val tone = book.color
+    val container = if(available) tone else lerp(colors.surfaceContainerLow, tone, .10f)
     val ink = if(available) Color.White else colors.onSurfaceVariant
     val soon = tr("به‌زودی", "Coming soon")
     val title = tr("کتاب ${book.ordinalFa}", "Book ${book.number}")
     val tap = if(available) Modifier.clickable(role = Role.Button, onClickLabel = title, onClick = open)
         else Modifier.semantics { stateDescription = soon }
     Surface(modifier.aspectRatio(1f).clip(GroupedCardShape).then(tap), shape = GroupedCardShape, color = container,
-        contentColor = ink, border = if(available) null else BorderStroke(1.dp, Words4000Color.copy(alpha = .28f))) {
+        contentColor = ink, border = if(available) null else BorderStroke(1.dp, tone.copy(alpha = .28f))) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tileWidth = maxWidth
             AppIcon(UiIcons.BookOpenFilled, null, Modifier.align(Alignment.CenterEnd).size(tileWidth * .62f)
                 .graphicsLayer { rotationZ = -13f },
-                tint = if(available) Color.White.copy(alpha = .16f) else Words4000Color.copy(alpha = .08f))
+                tint = if(available) Color.White.copy(alpha = .16f) else tone.copy(alpha = .08f))
             Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = NestedTileShape, contentColor = if(available) Color.White else Words4000Color,
-                        color = if(available) Color.White.copy(alpha = .16f) else Words4000Color.copy(alpha = .12f)) {
+                    Surface(shape = NestedTileShape, contentColor = if(available) Color.White else tone,
+                        color = if(available) Color.White.copy(alpha = .16f) else tone.copy(alpha = .12f)) {
                         Box(Modifier.size(minOf(42.dp, tileWidth * .3f)), contentAlignment = Alignment.Center) {
                             Text(if(fa) faDigits("${book.number}") else "${book.number}", style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold)

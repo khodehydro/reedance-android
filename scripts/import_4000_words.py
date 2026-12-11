@@ -28,6 +28,9 @@ shows a wrong answer as right:
   * word tokens: the drafts repeat the English surface as its "Persian" gloss (and core words carry the whole line's
     translation); core words get their card meaning, other words a gloss from the bundled 504/1100 lessons or none.
 
+Book 2 on have no Studio drafts: each unit is built from en/data/bookN/data.json alone, with hand-made Persian
+meanings, IPA and Persian readings in scripts/data/4000-bookN-meanings.txt.
+
 Usage: python3 scripts/import_4000_words.py /path/to/reednace-contents-doc [commit] [book]
 """
 import collections
@@ -53,6 +56,7 @@ spec.loader.exec_module(base)
 PARTS = {
     'n.': ('noun', 'اسم'), 'v.': ('verb', 'فعل'), 'adj.': ('adjective', 'صفت'), 'adv.': ('adverb', 'قید'),
     'prep.': ('preposition', 'حرف اضافه'), 'pron.': ('pronoun', 'ضمیر'), 'conj.': ('conjunction', 'حرف ربط'),
+    'aux. v.': ('verb', 'فعل کمکی'), 'aux.': ('verb', 'فعل کمکی'),
 }
 PERSIAN = re.compile('[\u0600-\u06FF]')
 EDGE = '“”"\'’‘.,!?;:()[]'
@@ -89,7 +93,7 @@ MARK = re.compile(r'⟦(\d+)\|([^⟧]*)⟧')
 SPEECH = re.compile(r'^[A-Z][\w’\']*(?: [A-Z][\w’\']*)?(?: [a-z]+)? (?:said|asked|shouted|replied|thought|cried|answered|'
                     r'yelled|whispered|added|claimed|explained|announced|called|continued|responded|suggested|admitted|'
                     r'warned|promised|exclaimed|laughed|screamed|told \w+)\b[^"“”]*[.!?]$')
-ABBR = re.compile(r'\b(?:Mr|Mrs|Ms|Dr|St|a\.m|p\.m|U\.S|etc|vs)\.$')
+ABBR = re.compile(r'\b(?:Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|a\.m|p\.m|U\.S|etc|vs)\.$')
 MISSING = []
 
 
@@ -141,7 +145,9 @@ def book_story(reading, words, translations):
         return re.sub(r'([.!?][”"])(?=[“"A-Z])', r'\1 ', text_of(fragment))
 
     title = plain(re.search(r'<h3>(.*?)</h3>', sub, re.S).group(1))
-    paragraphs = [split_sentences(p) for p in (plain(x) for x in re.findall(r'<p>(.*?)</p>', sub, re.S)) if p]
+    # Footnotes ("* hooves - the feet of animals like deer and horses") are dropped with their marks ("hooves*").
+    texts = [re.sub(r'(?<=\S)\*', '', plain(x)) for x in re.findall(r'<p>(.*?)</p>', sub, re.S)]
+    paragraphs = [split_sentences(p) for p in texts if p and not p.startswith('*')]
     # Pages of 4–10 lines that end with a paragraph (the dialogues have many one-line paragraphs); a longer paragraph
     # is cut into even pieces.
     pages, page = [], []
@@ -161,6 +167,11 @@ def book_story(reading, words, translations):
             page = []
     if page:
         (pages[-1].extend(page) if pages and len(page) < 3 else pages.append(page))
+    # A short page followed by a long paragraph can still run past 10 lines: such a page is cut into even pieces.
+    def even(page):
+        size = -(-len(page) // -(-len(page) // 10))
+        return [page[i:i + size] for i in range(0, len(page), size)]
+    pages = [piece for page in pages for piece in even(page)]
     linked = {int(n) for page in pages for line in page for n, _ in MARK.findall(line)}
     out = []
     for p, page in enumerate(pages, 1):
@@ -173,6 +184,11 @@ def book_story(reading, words, translations):
                 token = {'surface': plain_surface}
                 if hit:
                     card = words[int(hit.group(1))]
+                    # A few links carry another word's number («minerals» → miner, «rent» → accomplish): the word whose
+                    # forms match wins; irregular forms («dug», «overcame») keep the book's link.
+                    word = bare(plain_surface)
+                    if ' ' not in card['lemma'] and word not in word_forms(card['lemma'].lower()):
+                        card = next((c for c in words if ' ' not in c['lemma'] and word in word_forms(c['lemma'].lower())), card)
                     parts = card['lemma'].lower().split()
                     if len(parts) == 1 or bare(plain_surface) in parts:
                         token['lexemeId'] = card['lexemeId']
@@ -207,7 +223,7 @@ def repair(lesson, unit, reading, glosses, report, translations, rewrite):
     # Part of speech.
     assert [p[0].lower() for p in parts] == [w['lemma'].lower() for w in words], (unit, parts)
     for word, (_, part) in zip(words, parts):
-        en, fa = PARTS[part]
+        en, fa = PARTS[PART_FIXES.get((lesson.get('book'), word['lemma']), part)]
         if word.get('partEn') != en:
             report['partOfSpeech'] += 1
         word['partEn'], word['partFa'] = en, fa
@@ -352,7 +368,7 @@ def load_rewrite(path):
       f | lemma | Persian meaning (the drafts' named another part of speech or carried English phrases)
       u | unit topic (a typo in the drafts' title)"""
     units, unit = {}, None
-    for raw in path.read_text('utf-8').splitlines():
+    for raw in (path.read_text('utf-8') if path.exists() else '').splitlines():
         line = raw.strip()
         if not line or line.startswith('#'):
             continue
@@ -492,7 +508,7 @@ def example_lines(words, report, translations):
         for surface in example['text'].split():
             token = {'surface': surface}
             word = bare(surface)
-            if word in forms or word in card.get('_strong', ()) or any(piece in forms for piece in word.split('-')[1:]) or (len(parts) > 1 and marked and word in parts[1:]):
+            if word in forms or word in card.get('_strong', ()) or ('-' in word and any(piece in forms for piece in word.split('-'))) or (len(parts) > 1 and marked and word in parts[1:]):
                 token['lexemeId'] = card['lexemeId']
                 marked += 1
             tokens.append(token)
@@ -508,6 +524,89 @@ def topic(draft, unit):
     match = re.search(rf'Unit {unit}: (.+)$', draft['title'])
     assert match, draft['title']
     return match.group(1).strip()
+
+
+def load_meanings(path):
+    """Books without Studio drafts (Book 2 on): `@ N` then `lemma | Persian meaning | IPA | Persian reading` per word."""
+    units, unit = {}, None
+    for raw in path.read_text('utf-8').splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('@ '):
+            unit = units.setdefault(int(line[2:]), {})
+            continue
+        lemma, fa, ipa, reading = [x.strip() for x in line.split(' | ')]
+        assert PERSIAN.search(fa) and PERSIAN.search(reading) and ipa.startswith('/') and ipa.endswith('/'), line
+        unit[lemma.lower()] = (fa, ipa, reading)
+    return units
+
+
+def lesson_from_book(book, unit, flashcard, meanings, translations, level):
+    """A unit built from the book alone, shaped like base.lesson() of a Studio draft so repair() treats both alike:
+    the 20 cards (hand-made Persian meaning, IPA and reading; the book's part of speech, definition and example) and
+    ten "Word meaning" questions (words 1–10; repair() adds the match, typing and order questions)."""
+    topic_en = re.sub(r'^Unit \d+:\s*', '', text_of(flashcard['en']))
+    song_id = f'en-4000-book{book}-u{unit:02d}'
+    cards = []
+    for word, part, definition, (example, _) in book_items(flashcard['reading']):
+        fa, ipa, reading = meanings[unit][word.lower()]
+        part_en, part_fa = PARTS[PART_FIXES.get((book, word), part)]
+        cards.append({'lexemeId': 'en:' + word.lower().replace(' ', '-'), 'lemma': word, 'translationFa': fa,
+                      'translationEn': definition, 'ipa': ipa, 'faReading': reading, 'partFa': part_fa, 'partEn': part_en,
+                      'example': {'text': example, 'translationFa': translate(translations, example), 'translationEn': example}})
+    assert len(cards) == WORDS_PER_LESSON and len(meanings[unit]) == WORDS_PER_LESSON, (unit, len(cards))
+    assert len({c['translationFa'] for c in cards}) == WORDS_PER_LESSON, unit
+    questions = []
+    for number, card in enumerate(cards[:10], 1):
+        seed = f'{song_id}|q-{number}'
+        choices = [card] + pick_distractors(cards, card, seed)
+        slot = int(hashlib.sha256(seed.encode()).hexdigest(), 16) % len(choices)
+        choices.insert(slot, choices.pop(0))
+        questions.append({
+            'id': f'q-{number}', 'type': 'choice', 'skillFa': 'معنی واژه', 'skillEn': 'Word meaning',
+            'promptFa': f'معنی «{card["lemma"]}» کدام است؟', 'promptEn': f'What does “{card["lemma"]}” mean?',
+            'options': [{'id': f'o-{i + 1}', 'fa': w['translationFa'], 'en': w['translationEn']} for i, w in enumerate(choices)],
+            'correctId': f'o-{slot + 1}',
+            'explanationFa': f'«{card["lemma"]}» به معنی «{card["translationFa"]}» است.',
+            'explanationEn': f'“{card["lemma"]}” means: {card["translationEn"]}',
+            'relatedLexemeIds': [card['lexemeId']],
+        })
+    return {
+        'number': unit, 'songId': song_id,
+        'title': f'4000 Essential English Words — Book {book} — Unit {unit}: {topic_en}',
+        'level': level, 'locale': 'en-US', 'targetLanguage': 'en', 'lyrics': [], 'vocabulary': cards, 'glossary': [],
+        'idioms': [], 'sentences': [], 'questions': questions, 'story': {'title': topic_en, 'pages': []},
+        'book': book, 'unit': unit, 'topic': topic_en,
+    }
+
+
+# Slips in the book data (en/data/bookN/data.json): typos, closing quotes it dropped, a garbled definition and a
+# definition that is an example sentence. Each `old` must occur exactly once in the unit's reading HTML.
+SOURCE_FIXES = {2: {
+    2: [('<strong>consist </strong>of certain is to be made of parts or things them.',
+         '<strong>consist </strong>of certain parts or things is to be made of them.')],
+    3: [('"We must fight,” the Spartan', '“We must fight,” the Spartan')],
+    8: [('"Well, you win, Ricky said.', '"Well, you win," Ricky said.')],
+    13: [('I will <strong>guarantee </strong>that the loan will be repaid.',
+          'To <strong>guarantee </strong>something is to promise that it will happen.')],
+    25: [('How Comet Got His Taill', 'How Comet Got His Tail'),
+         (', the rock replied. “But', ',” the rock replied. “But'),
+         ('"Come a little closer, the star said', '"Come a little closer," the star said')],
+    29: [('I will give it to him or her, Set said.', 'I will give it to him or her," Set said.')],
+    30: [('"Now you are cought!"', '"Now you are caught!"')],
+}}
+
+# Slips in the book data's part of speech ("also" an adjective, "write" a noun — their definitions say otherwise).
+PART_FIXES = {(2, 'also'): 'adv.', (2, 'write'): 'v.'}
+BOOK_NOTICE = {
+    'noticeFa': 'فهرست سرواژه‌ها، تعریف‌ها، جمله‌های مثال و داستان هر واحد از خود کتاب 4000 واژهٔ ضروری انگلیسی، جلد {n} است؛ '
+                'معنی و تلفظ فارسی، ترجمه‌ها و تمرین‌ها برای ریدنس آماده شده‌اند.',
+    'noticeEn': 'Headwords, definitions, example sentences and each unit\'s story come from 4000 Essential English Words '
+                'Book {n}. Persian meanings and readings, translations and practice are prepared for Reedance.',
+}
+# Book 2 on: the units' level (Book 1 takes it from the drafts).
+BOOK_LEVEL = {2: 'A2', 3: 'B1', 4: 'B1', 5: 'B2', 6: 'B2'}
 
 
 def load_pairs(path):
@@ -527,6 +626,11 @@ def main():
     book = int(sys.argv[3]) if len(sys.argv) > 3 else 1
     source = repo / f'en/4000-words/Book {book}'
     data = json.loads((repo / f'en/data/book{book}/data.json').read_text('utf-8'))
+    for unit, fixes in SOURCE_FIXES.get(book, {}).items():
+        card = data['flashcard'][unit - 1]
+        for old, new in fixes:
+            assert card['reading'].count(old) == 1, (unit, old)
+            card['reading'] = card['reading'].replace(old, new)
     out = ASSETS / f'vocab4000/book{book}'
     if out.exists():
         shutil.rmtree(out)
@@ -534,23 +638,33 @@ def main():
     glosses = song_glosses()
     glosses.update(json.loads((ROOT / 'scripts/data/4000-extra-glosses.json').read_text('utf-8'))['glosses'])
     rewrite = load_rewrite(ROOT / f'scripts/data/4000-book{book}-rewrite.txt')
-    translations = json.loads((ROOT / f'scripts/data/4000-book{book}-examples-fa.json').read_text('utf-8'))['examples']
+    examples = ROOT / f'scripts/data/4000-book{book}-examples-fa.json'
+    translations = json.loads(examples.read_text('utf-8'))['examples'] if examples.exists() else {}
     translations.update(load_pairs(ROOT / f'scripts/data/4000-book{book}-fa.txt'))
+    # Book 1 comes from Studio drafts; later books from the book data alone, with hand-made meanings.
+    drafted = source.exists()
+    meanings = None if drafted else load_meanings(ROOT / f'scripts/data/4000-book{book}-meanings.txt')
     # The book's own headwords (any unit) gloss first: dictionary meanings beat the 504/1100 in-context glosses.
     for path in sorted(source.glob('Unit */Unit *.rddraft.json')):
         for card in json.loads(path.read_text('utf-8'))['vocabulary']:
             glosses[card['lemma'].lower()] = card['translationFa']
+    for words in (meanings or {}).values():
+        glosses.update({lemma: fa for lemma, (fa, _, _) in words.items()})
     index, credits, total, report = [], {}, 0, Report()
     for unit in range(1, UNITS + 1):
-        name = f'Unit {unit:02d}'
-        draft = json.loads((source / name / f'{name}.rddraft.json').read_text('utf-8'))
-        assert draft['draftSchemaVersion'] == 1 and draft['targetLanguage'] == 'en'
-        credits = draft.get('credits', credits)
-        lesson = base.lesson(unit, draft, WORDS_PER_LESSON)
+        MISSING.append(f'@ {unit}')
+        if drafted:
+            name = f'Unit {unit:02d}'
+            draft = json.loads((source / name / f'{name}.rddraft.json').read_text('utf-8'))
+            assert draft['draftSchemaVersion'] == 1 and draft['targetLanguage'] == 'en'
+            credits = draft.get('credits', credits)
+            lesson = base.lesson(unit, draft, WORDS_PER_LESSON)
+            lesson.update({'book': book, 'unit': unit, 'topic': topic(draft, unit)})
+        else:
+            credits = {k: v.format(n=book) for k, v in BOOK_NOTICE.items()}
+            lesson = lesson_from_book(book, unit, data['flashcard'][unit - 1], meanings, translations, BOOK_LEVEL[book])
         song_id = lesson['songId']
         assert song_id == f'en-4000-book{book}-u{unit:02d}', song_id
-        lesson.update({'book': book, 'unit': unit, 'topic': topic(draft, unit)})
-        MISSING.append(f'@ {unit}')
         repair(lesson, unit, data['flashcard'][unit - 1]['reading'], glosses, report, translations, rewrite)
         path = out / f'{song_id}.json'
         path.write_text(json.dumps(lesson, ensure_ascii=False, separators=(',', ':')) + '\n', 'utf-8')
@@ -566,7 +680,8 @@ def main():
     result = {
         'formatVersion': 1,
         'book': book,
-        'source': {'repository': 'khodehydro/reednace-contents-doc', 'path': f'en/4000-words/Book {book}', 'commit': commit},
+        'source': {'repository': 'khodehydro/reednace-contents-doc',
+                   'path': f'en/4000-words/Book {book}' if drafted else f'en/data/book{book}', 'commit': commit},
         'noticeFa': credits.get('noticeFa', ''),
         'noticeEn': credits.get('noticeEn', ''),
         'repairs': dict(sorted(report.items())),

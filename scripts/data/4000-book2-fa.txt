@@ -1,0 +1,1459 @@
+# English sentence | Persian translation: the examples, reading texts and story titles of 4000 Essential English
+# Words Book 2 (en/data/book2/data.json), translated by hand; used by scripts/import_4000_words.py.
+@ 1
+We need to study because we have a test tomorrow. | باید درس بخوانیم، چون فردا امتحان داریم.
+My window looks to the east, so I can watch the sunrise every morning. | پنجرهٔ اتاقم رو به شرق است، برای همین هر صبح می‌توانم طلوع خورشید را تماشا کنم.
+My friend drives an expensive sports car. | دوستم یک ماشین اسپرت گران سوار می‌شود.
+She gave pink flowers to her grandmother. | او به مادربزرگش گل‌های صورتی داد.
+The garden is very bright and colorful in the spring. | باغ در بهار خیلی روشن و رنگارنگ است.
+Monday was a holiday, so there was no school or work. | دوشنبه تعطیل بود، برای همین نه مدرسه بود نه کار.
+There are many people on the street. | آدم‌های زیادی در خیابان هستند.
+Almost 19 million people live in Delhi, India. | نزدیک به ۱۹ میلیون نفر در دهلی هند زندگی می‌کنند.
+Mount Everest is the highest mountain in the world. | قلهٔ اورست بلندترین کوه جهان است.
+A library is a place where people can read books. | کتابخانه جایی است که مردم می‌توانند در آن کتاب بخوانند.
+These people are listening to a popular man speak. | این آدم‌ها دارند به سخنرانی مردی محبوب گوش می‌دهند.
+The man likes to ski and goes every weekend. | مرد اسکی کردن را دوست دارد و هر آخر هفته می‌رود.
+I have never seen such a beautiful sunset before. | تا حالا چنین غروب زیبایی ندیده بودم.
+The total cost of the items she bought was $52. | مجموع قیمت چیزهایی که خرید ۵۲ دلار بود.
+This is a very famous tower in Italy. | این برج بسیار مشهوری در ایتالیاست.
+I come from a small town, and everyone there knows each other. | من از یک شهر کوچک می‌آیم و همه آنجا همدیگر را می‌شناسند.
+The train is very fast, so we can get home in one hour. | قطار خیلی سریع است، برای همین می‌توانیم یک‌ساعته به خانه برسیم.
+The children walk to school in the morning. | بچه‌ها صبح پیاده به مدرسه می‌روند.
+My friend came over to watch a movie with me. | دوستم آمد تا با من فیلم تماشا کند.
+What are the names of the five oceans of the world? | اسم پنج اقیانوس جهان چیست؟
+More people visit France than any other place in the world. | مردم بیش از هر جای دیگری در جهان از فرانسه دیدن می‌کنند.
+A total of 82.6 million people visited France in 2016. | در سال ۲۰۱۶ در مجموع ۸۲٫۶ میلیون نفر از فرانسه دیدن کردند.
+Why is France such a popular country? | چرا فرانسه چنین کشور محبوبی است؟
+It is because there is something for everyone. | چون برای هر کسی چیزی در آن هست.
+There are many things to do in Paris, the capital of France. | در پاریس، پایتخت فرانسه، کارهای زیادی برای انجام دادن هست.
+Visitors can walk through the streets and enjoy famous buildings, such as the Eiffel Tower, the Louvre, the Arc de Triomphe, and Notre Dame Cathedral. | بازدیدکنندگان می‌توانند در خیابان‌ها قدم بزنند و از ساختمان‌های مشهوری مثل برج ایفل، موزهٔ لوور، طاق پیروزی و کلیسای نوتردام لذت ببرند.
+While sightseeing, visitors can eat at many different restaurants. | بازدیدکنندگان هنگام گشت‌وگذار می‌توانند در رستوران‌های گوناگون زیادی غذا بخورند.
+Many visitors like to try "haute cuisine," which is expensive French food. | بسیاری از بازدیدکنندگان دوست دارند «اوت کوزین» را امتحان کنند که غذای گران فرانسوی است.
+However, visitors can also enjoy cheaper food at restaurants and cafés. | با این حال، بازدیدکنندگان می‌توانند از غذای ارزان‌تر در رستوران‌ها و کافه‌ها هم لذت ببرند.
+Those who love nature can visit the many gardens and parks of Paris. | کسانی که عاشق طبیعت‌اند می‌توانند از باغ‌ها و پارک‌های فراوان پاریس دیدن کنند.
+Luxembourg Garden is a beautiful place for people to see flowers and trees. | باغ لوکزامبورگ جای زیبایی برای دیدن گل‌ها و درختان است.
+It is also home to over a hundred statues, and there is a museum nearby. | همچنین بیش از صد مجسمه در آن هست و یک موزه هم نزدیکش قرار دارد.
+Every day of the week, it is common to see people eating lunch, playing with their children, and going for walks. | هر روز هفته، دیدن آدم‌هایی که ناهار می‌خورند، با بچه‌هایشان بازی می‌کنند و قدم می‌زنند عادی است.
+Visitors who love sports can go to a soccer game, since soccer is the most popular sport in France. | بازدیدکنندگانی که ورزش را دوست دارند می‌توانند به تماشای مسابقهٔ فوتبال بروند، چون فوتبال محبوب‌ترین ورزش فرانسه است.
+Visitors can take the train and watch games in different towns, such as Lyon, Marseille, Bordeaux, and Nice. | بازدیدکنندگان می‌توانند سوار قطار شوند و در شهرهای مختلفی مثل لیون، مارسی، بوردو و نیس مسابقه تماشا کنند.
+France is also a great place for visitors who love to ski. | فرانسه برای بازدیدکنندگانی که عاشق اسکی‌اند هم جای فوق‌العاده‌ای است.
+The French Alps in the east of France are popular because there are many mountains. | آلپ فرانسه در شرق این کشور محبوب است، چون کوه‌های زیادی دارد.
+Some of the ski resorts are packed with people on certain holidays. | برخی از پیست‌های اسکی در بعضی تعطیلات پر از آدم می‌شوند.
+Although numbers have gone down, France still gets the most visitors each year. | با اینکه آمار کمتر شده، فرانسه هنوز هر سال بیشترین بازدیدکننده را دارد.
+It's expected that a hundred million visitors will travel to France by 2020. | انتظار می‌رود تا سال ۲۰۲۰ صد میلیون بازدیدکننده به فرانسه سفر کنند.
+The Most Visited Country | پربازدیدترین کشور
+@ 2
+She was anxious about not making her appointment on time. | او نگران بود که به قرار ملاقاتش سر وقت نرسد.
+Her performance last night was awful. | اجرای دیشبش افتضاح بود.
+Today's choices for lunch consisted of pizza, hamburgers, and hot dogs. | گزینه‌های ناهار امروز شامل پیتزا، همبرگر و هات‌داگ بود.
+My sister desires a big house and lots of money. | خواهرم یک خانهٔ بزرگ و پول زیاد آرزو دارد.
+The man was eager to talk about the good news. | مرد مشتاق بود دربارهٔ خبر خوب حرف بزند.
+Our household is made up of my father, my mother, and me. | خانوادهٔ ما از پدرم، مادرم و من تشکیل شده است.
+Her intent is to visit Italy next summer. | قصدش این است که تابستان آینده به ایتالیا برود.
+The landscape of the country is very green. | چشم‌انداز این کشور خیلی سرسبز است.
+The man tried to lift the box. | مرد سعی کرد جعبه را بلند کند.
+The man loaded the boxes into a truck. | مرد جعبه‌ها را بار کامیون کرد.
+Having strong lungs is necessary for a healthy life. | داشتن ریه‌های قوی برای زندگی سالم لازم است.
+The police officer made a motion with his hand. | افسر پلیس با دستش اشاره‌ای کرد.
+I ran the race at a slower pace than my friend. | من مسابقه را با سرعتی کمتر از دوستم دویدم.
+The boy was very polite; he behaved very thoughtfully. | پسر خیلی مؤدب بود؛ رفتارش بسیار سنجیده بود.
+My uncle possesses three sheep, a chicken, a cow, and a dog. | عمویم سه گوسفند، یک مرغ، یک گاو و یک سگ دارد.
+The train moved rapidly on the tracks. | قطار به‌سرعت روی ریل حرکت کرد.
+The teacher remarked on how quickly the students were learning. | معلم دربارهٔ اینکه دانش‌آموزان چقدر سریع یاد می‌گیرند اظهار نظر کرد.
+If I have a problem, I seek my sister's advice. | اگر مشکلی داشته باشم، از خواهرم راهنمایی می‌خواهم.
+The candles are shining in the dark room. | شمع‌ها در اتاق تاریک می‌درخشند.
+I spilled the coffee on the table. | قهوه را روی میز ریختم.
+An awful woman lived with her daughter and stepdaughter in her household. | زنی بدجنس با دختر و دخترخوانده‌اش در خانه‌اش زندگی می‌کرد.
+She possessed feelings of hate for her stepdaughter, Anna. | او نسبت به دخترخوانده‌اش، آنا، احساس نفرت داشت.
+Anna worked while her stepsister did nothing. | آنا کار می‌کرد، در حالی که خواهرخوانده‌اش هیچ کاری نمی‌کرد.
+On a cold January night, Anna's stepmother remarked, "Your stepsister desires flowers. | در یک شب سرد ژانویه، نامادری آنا گفت: «خواهرخوانده‌ات گل می‌خواهد.
+Go and find some." | برو و چند تا پیدا کن.»
+Anna was anxious about walking through the chilly landscape. | آنا از راه رفتن در آن منظرهٔ سرد و یخ‌زده نگران بود.
+The cold air made her lungs burn. | هوای سرد ریه‌هایش را می‌سوزاند.
+She walked at a slow pace because of the snow. | به‌خاطر برف آهسته راه می‌رفت.
+Soon, she saw a group of people. | خیلی زود گروهی از آدم‌ها را دید.
+It consisted of twelve men. | آن گروه از دوازده مرد تشکیل شده بود.
+Anna told them about the flowers. | آنا ماجرای گل‌ها را برایشان تعریف کرد.
+One of the men said they were the twelve months and that they would help Anna. | یکی از مردها گفت که آن‌ها دوازده ماه سال‌اند و به آنا کمک می‌کنند.
+January walked to her and made a motion with his hand. | ژانویه به سمت او رفت و با دستش اشاره‌ای کرد.
+The days of the month passed rapidly until it was February's turn. | روزهای آن ماه به‌سرعت گذشتند تا نوبت فوریه شد.
+February also made the month speed up. | فوریه هم ماه را تند کرد.
+Then, March made the sun shine, and flowers grew in the field. | سپس مارس خورشید را تاباند و گل‌ها در دشت روییدند.
+Anna loaded her basket with so many flowers that she could hardly lift it. | آنا سبدش را آن‌قدر از گل پر کرد که به‌زحمت می‌توانست بلندش کند.
+Then, she gave a quick but polite "thank you" to the twelve men and returned home. | سپس «متشکرم» کوتاه اما مؤدبانه‌ای به دوازده مرد گفت و به خانه برگشت.
+She was very eager to show her stepmother all the flowers. | خیلی مشتاق بود همهٔ گل‌ها را به نامادری‌اش نشان دهد.
+Back at the house, she spilled the flowers onto the table. | در خانه، گل‌ها را روی میز ریخت.
+Then, she told her stepmother about the twelve men. | بعد ماجرای دوازده مرد را برای نامادری‌اش تعریف کرد.
+Anna's stepmother and stepsister went to seek the twelve months. | نامادری و خواهرخواندهٔ آنا به جست‌وجوی دوازده ماه رفتند.
+Their intent was to ask for gifts. | قصدشان این بود که هدیه بخواهند.
+They looked and looked. | گشتند و گشتند.
+They became lost and never found their way home, so Anna lived happily by herself. | گم شدند و هرگز راه خانه را پیدا نکردند، و آنا به‌تنهایی با خوشی زندگی کرد.
+The Twelve Months | دوازده ماه
+@ 3
+The arrow flew through the air and hit the target. | تیر در هوا پرواز کرد و به هدف خورد.
+The battle lasted for many days. | نبرد روزهای زیادی طول کشید.
+He went hunting with a bow and arrow. | او با تیر و کمان به شکار رفت.
+The brave firefighter saved the girl from the burning building. | آتش‌نشان شجاع دختر را از ساختمان در حال سوختن نجات داد.
+The chief led the people through the mountains. | رئیس قبیله مردم را از میان کوه‌ها هدایت کرد.
+Mike had a disadvantage in the race since he hurt his knee. | مایک در مسابقه وضعیت نامساعدی داشت، چون زانویش آسیب دیده بود.
+The enemy prepared to attack the kingdom. | دشمن آماده شد تا به پادشاهی حمله کند.
+The gate was locked, so Bill had to find a different entrance. | دروازه قفل بود، پس بیل باید ورودی دیگری پیدا می‌کرد.
+I hardly saw the concert since I had to leave early. | به‌زحمت کنسرت را دیدم، چون باید زود می‌رفتم.
+I intend to finish college in three years. | قصد دارم دانشگاه را سه‌ساله تمام کنم.
+Susan's joke made her classmates burst into laughter. | شوخی سوزان همکلاسی‌هایش را از خنده روده‌بر کرد.
+The fire was too small, so we added another log to it. | آتش خیلی کوچک بود، پس یک کندهٔ دیگر رویش گذاشتیم.
+I joined the military after I finished high school. | بعد از تمام کردن دبیرستان به ارتش پیوستم.
+My little sister did not obey my mother. Now, she is in trouble. | خواهر کوچکم از مادرم اطاعت نکرد. حالا توی دردسر افتاده است.
+I was able to secure a good grade on my test after weeks of studying. | بعد از هفته‌ها درس خواندن توانستم نمرهٔ خوبی در امتحانم به دست آورم.
+The problem was hard, but she remained steady and solved it. | مسئله سخت بود، اما او آرامشش را حفظ کرد و آن را حل کرد.
+I trust my friends; they don't tell my secrets to other people. | به دوستانم اعتماد دارم؛ آن‌ها رازهایم را به دیگران نمی‌گویند.
+She twisted the spaghetti around her fork. | او اسپاگتی را دور چنگالش پیچاند.
+Unless you clean your room, you cannot play with your friends. | تا اتاقت را تمیز نکنی، نمی‌توانی با دوستانت بازی کنی.
+Swords have been used as weapons for thousands of years. | شمشیرها هزاران سال است که به‌عنوان سلاح به کار رفته‌اند.
+This is a true story. | این یک داستان واقعی است.
+It happened long ago in Greece. | مدت‌ها پیش در یونان اتفاق افتاد.
+“We must fight,” the Spartan chief told his small army of brave men. | فرماندهٔ اسپارتی به ارتش کوچکش از مردان شجاع گفت: «باید بجنگیم.»
+They were at a great disadvantage. | آن‌ها در وضعیت بسیار نامساعدی بودند.
+There were only three hundred of them. | فقط سیصد نفر بودند.
+The Persian military had hundreds of thousands of men. | ارتش ایران صدها هزار سرباز داشت.
+They were going to lose unless they could secure a small entrance. | اگر نمی‌توانستند یک ورودی باریک را در دست بگیرند، شکست می‌خوردند.
+The enemy couldn't move through it easily. | دشمن نمی‌توانست به‌راحتی از آن عبور کند.
+They intended to stop the enemy there. | آن‌ها قصد داشتند دشمن را همان‌جا متوقف کنند.
+The chief and his men got ready for the battle. | فرمانده و مردانش برای نبرد آماده شدند.
+Soon, long lines of the enemy's army twisted around the hills. | خیلی زود صف‌های طولانی ارتش دشمن در میان تپه‌ها پیچ‌وتاب خوردند.
+The chief met the enemy with laughter. | فرمانده با خنده به استقبال دشمن رفت.
+He knew that his men's weapons and skills were better. | می‌دانست که سلاح‌ها و مهارت‌های مردانش بهتر است.
+The Spartans trusted their leader and obeyed him. | اسپارتی‌ها به فرمانده‌شان اعتماد داشتند و از او اطاعت می‌کردند.
+First, the enemy soldiers shot arrows from their bows. | اول، سربازان دشمن با کمان‌هایشان تیر انداختند.
+The chief told his men to lift their shields. | فرمانده به مردانش گفت سپرهایشان را بالا ببرند.
+The arrows stuck into the shields but did not hurt any of the men. | تیرها در سپرها فرو رفتند، اما به هیچ‌کدام از مردان آسیبی نزدند.
+Then, the enemy's soldiers attacked the Spartans with long spears. | سپس سربازان دشمن با نیزه‌های بلند به اسپارتی‌ها حمله کردند.
+The chief surprised them. | فرمانده آن‌ها را غافلگیر کرد.
+His men sent logs down the hills at the enemy. | مردانش کنده‌های درخت را از تپه‌ها به سمت دشمن غلتاندند.
+They fought for three days. | سه روز جنگیدند.
+Although they hardly slept at all, the chief and his men remained steady. | با اینکه تقریباً اصلاً نخوابیدند، فرمانده و مردانش استوار ماندند.
+But the enemy found a way to beat the Spartans. | اما دشمن راهی برای شکست دادن اسپارتی‌ها پیدا کرد.
+The chief and all of his men were killed. | فرمانده و همهٔ مردانش کشته شدند.
+Even though they lost, the Battle of Thermopylae is one of the most famous battles in history. | با اینکه شکست خوردند، نبرد ترموپیل یکی از مشهورترین نبردهای تاریخ است.
+The Battle of Thermopylae | نبرد ترموپیل
+@ 4
+The water in the lake was as high as my chest. | آب دریاچه تا سینه‌ام می‌رسید.
+I have confidence that I did well on the test. | اطمینان دارم که امتحانم را خوب داده‌ام.
+As a consequence of missing my bus, I had to find another way to work. | در نتیجهٔ جا ماندن از اتوبوس، مجبور شدم راه دیگری برای رفتن سر کار پیدا کنم.
+When the car crashed, it was a disaster. | وقتی ماشین تصادف کرد، فاجعه بود.
+The loud noise disturbed me while I was working. | سروصدای بلند وقتی کار می‌کردم آزارم داد.
+The boy estimated that he was one meter tall. | پسر تخمین زد که قدش یک متر است.
+Each year we honor those who died fighting for their country. | هر سال کسانی را که در جنگ برای کشورشان جان باختند گرامی می‌داریم.
+He was able to impress the girls with his new dance. | او توانست با رقص تازه‌اش دخترها را تحت تأثیر قرار دهد.
+The bridge is too narrow for a car to drive across it. | پل برای عبور یک ماشین خیلی باریک است.
+The girl's skin was very pale. | پوست دختر خیلی رنگ‌پریده بود.
+The rough ground hurt my feet. | زمین ناهموار پاهایم را آزرد.
+It will satisfy my teacher if I finish all my homework. | اگر همهٔ تکالیفم را تمام کنم، معلمم راضی می‌شود.
+The girl saw a spider and screamed. | دختر یک عنکبوت دید و جیغ کشید.
+My teeth are sensitive to cold things. | دندان‌هایم به چیزهای سرد حساس‌اند.
+It was hot outside, so the boy sat in the shade of a tree. | بیرون گرم بود، پس پسر در سایهٔ یک درخت نشست.
+Eating good food builds up your strength. | خوردن غذای خوب نیرویت را بیشتر می‌کند.
+He supplements his diet with fresh fruits. | او رژیم غذایی‌اش را با میوه‌های تازه کامل می‌کند.
+I felt a sense of terror when the tiger chased me. | وقتی ببر دنبالم کرد احساس وحشت کردم.
+Due to the dark clouds, there was a threat of a bad storm. | به‌خاطر ابرهای تیره، خطر یک توفان شدید وجود داشت.
+I was a victim of a robbery. | من قربانی یک سرقت بودم.
+A deer told himself every day, "I am the most handsome deer in the forest. | گوزنی هر روز به خودش می‌گفت: «من خوش‌قیافه‌ترین گوزن جنگلم.
+My large chest shows my power. | سینهٔ بزرگم قدرتم را نشان می‌دهد.
+And my beautiful horns impress other animals.” | و شاخ‌های زیبایم حیوانات دیگر را تحت تأثیر قرار می‌دهند.»
+But he did not like his legs and hooves. | اما پاها و سم‌هایش را دوست نداشت.
+"My legs are narrow, and my hooves are ugly. | «پاهایم باریک‌اند و سم‌هایم زشت.
+They do not satisfy me." | راضی‌ام نمی‌کنند.»
+One day, the deer saw a big dog. | یک روز، گوزن سگ بزرگی دید.
+The deer made some noise and disturbed the dog. | گوزن سروصدا کرد و سگ را آزرد.
+The dog woke up and ran after him. | سگ بیدار شد و دنبالش دوید.
+The deer felt terror. | گوزن وحشت کرد.
+He screamed. | فریاد کشید.
+He did not want to be a victim, so he ran into the forest. | نمی‌خواست قربانی شود، پس به جنگل دوید.
+His strong legs helped him run fast. | پاهای قوی‌اش کمکش کردند تند بدود.
+His pale brown hooves were hard, so they were not sensitive to the rough rocks. | سم‌های قهوه‌ای کم‌رنگش سفت بودند، پس در برابر سنگ‌های ناهموار حساس نبودند.
+However, his horns got caught in branches and slowed him down. | اما شاخ‌هایش به شاخه‌ها گیر کرد و سرعتش را کم کرد.
+His large chest could not fit between the thick trees. | سینهٔ بزرگش میان درختان انبوه جا نمی‌شد.
+The deer estimated that he ran for an hour. | گوزن تخمین زد که یک ساعت دویده است.
+He felt like he was running to the limit of his strength. | احساس می‌کرد تا آخرین حد توانش دویده است.
+In the end, the deer escaped the threat of the dog. | سرانجام گوزن از خطر سگ گریخت.
+He sat in the shade of a tree. | در سایهٔ یک درخت نشست.
+“That was almost a disaster! | «نزدیک بود فاجعه شود!
+I almost did not escape because of my chest and horns. | به‌خاطر سینه و شاخ‌هایم نزدیک بود نتوانم فرار کنم.
+My legs and hooves saved me." | پاها و سم‌هایم نجاتم دادند.»
+As a consequence, the deer learned to honor his fast legs and have confidence in his strong hooves. | در نتیجه، گوزن یاد گرفت پاهای تندش را ارج بنهد و به سم‌های محکمش اطمینان داشته باشد.
+"Pretty things only supplement important things,” he thought. | با خودش فکر کرد: «چیزهای زیبا فقط مکمل چیزهای مهم‌اند.»
+The Deer and His Image | گوزن و تصویرش
+@ 5
+My ancestors came from Germany. | نیاکانم از آلمان آمده‌اند.
+The giraffe turned its head to see from another angle. | زرافه سرش را چرخاند تا از زاویهٔ دیگری ببیند.
+He wore boots so that his feet wouldn't get wet. | چکمه پوشید تا پاهایش خیس نشود.
+The postcard had a pretty green border of pine needles. | کارت‌پستال حاشیهٔ سبز قشنگی از برگ‌های سوزنی کاج داشت.
+Bill and Angela congratulated each other on a job well done. | بیل و آنجلا به‌خاطر کاری که خوب انجام شده بود به هم تبریک گفتند.
+I have to get a frame for my friend's picture. | باید برای عکس دوستم قاب بگیرم.
+When I die, I hope that I go to heaven. | وقتی بمیرم، امیدوارم به بهشت بروم.
+I have an incredible story to tell you about my vacation. | داستانی باورنکردنی دربارهٔ تعطیلاتم دارم که برایت تعریف کنم.
+There is a well-known legend about a king and his queen. | افسانهٔ مشهوری دربارهٔ یک پادشاه و ملکه‌اش هست.
+The coach praised the athletes after a good practice. | مربی بعد از یک تمرین خوب ورزشکاران را تحسین کرد.
+My son and I proceeded to the beach so we could go fishing. | من و پسرم به سمت ساحل رفتیم تا ماهیگیری کنیم.
+The rose was pure. It had no dirt or imperfections. | گل رز ناب بود. هیچ خاک یا عیبی نداشت.
+My relatives came by to see the new baby. | خویشاوندانم آمدند تا نوزاد تازه را ببینند.
+Because he got his job first, Bob is the senior chef. | چون باب زودتر استخدام شده، سرآشپز ارشد است.
+Since no one was home, the house was silent. | چون هیچ‌کس خانه نبود، خانه ساکت بود.
+The boat had a hole in it, and it sank into the ocean. | قایق سوراخ بود و در اقیانوس غرق شد.
+I think cooking outdoors is superior to cooking indoors. | فکر می‌کنم آشپزی در فضای باز بهتر از آشپزی در خانه است.
+We surrounded the suspect on all four sides. | مظنون را از هر چهار طرف محاصره کردیم.
+The fog was so thick that I couldn't see through it. | مه آن‌قدر غلیظ بود که نمی‌توانستم از میانش چیزی ببینم.
+I wrapped his gift and put a bow on it. | هدیه‌اش را کادو کردم و رویش یک پاپیون گذاشتم.
+Today is the most important day of my life. | امروز مهم‌ترین روز زندگی من است.
+I finally climbed Mt. Everest, the tallest mountain in the world. | سرانجام از قلهٔ اورست، بلندترین کوه جهان، بالا رفتم.
+My name is Edmund Hillary. | اسم من ادموند هیلاری است.
+The top of the mountain was amazing. | قلهٔ کوه شگفت‌انگیز بود.
+It felt like we were close to heaven. | احساس می‌کردیم به بهشت نزدیکیم.
+The snow was so thick that my boots sank into it. | برف آن‌قدر ضخیم بود که چکمه‌هایم در آن فرو رفتند.
+The air was silent. | هوا ساکت بود.
+I looked at the beauty that surrounded me. | به زیبایی‌ای که دورم را گرفته بود نگاه کردم.
+Maybe my story will be a legend someday. | شاید داستان من روزی افسانه شود.
+I want people to remember this forever. | می‌خواهم مردم این را برای همیشه به یاد داشته باشند.
+I was the senior explorer in my group, and I knew we needed something to show others about our climb. | من کاوشگر ارشد گروهم بودم و می‌دانستم برای نشان دادن صعودمان به دیگران به چیزی نیاز داریم.
+I took many pictures with my camera. | با دوربینم عکس‌های زیادی گرفتم.
+I'll put them in a frame and hang them on the wall of my house. | آن‌ها را قاب می‌کنم و به دیوار خانه‌ام آویزان می‌کنم.
+On the mountain, the air was very cold. | روی کوه، هوا خیلی سرد بود.
+I wrapped my coat around my body. | کتم را دور بدنم پیچیدم.
+I looked over the side of the mountaintop. | از لبهٔ قله به پایین نگاه کردم.
+From that angle, I saw the border of the clouds touch the rocks below. | از آن زاویه، دیدم که لبهٔ ابرها به سنگ‌های پایین می‌رسد.
+The snow was thick. | برف ضخیم بود.
+It looked pure. | ناب به نظر می‌رسید.
+There was no sign of modern life. | هیچ نشانی از زندگی امروزی نبود.
+Thousands of years ago, my ancestors saw the world this way. | هزاران سال پیش، نیاکانم دنیا را این‌گونه می‌دیدند.
+After fifteen minutes, I knew it was time to proceed down the mountain. | بعد از پانزده دقیقه، دانستم وقت آن است که از کوه پایین برویم.
+The whole team congratulated each other. | همهٔ اعضای تیم به هم تبریک گفتند.
+My superior, John Hunt, praised us all. | فرماندهٔ ما، جان هانت، همه‌مان را تحسین کرد.
+I sent messages to my relatives to tell them that I was safe. | برای خویشاوندانم پیام فرستادم تا بگویم سالمم.
+But it was hard to leave the mountain so quickly. | اما ترک کردن کوه به این زودی سخت بود.
+I wanted to enjoy the incredible sight even longer. | می‌خواستم باز هم بیشتر از آن منظرهٔ باورنکردنی لذت ببرم.
+May 29, 1953 | ۲۹ مه ۱۹۵۳
+@ 6
+I like blue, and I also like yellow. | من آبی را دوست دارم و زرد را هم دوست دارم.
+The man automatically smiled when he thought about his friend. | مرد وقتی به دوستش فکر کرد، بی‌اختیار لبخند زد.
+Everyone is busy at the office today. | امروز همه در دفتر سرشان شلوغ است.
+Sad news can make her cry. | خبر بد می‌تواند او را به گریه بیندازد.
+I need to clear my desk because it is too messy. | باید میزم را خلوت کنم، چون خیلی به‌هم‌ریخته است.
+The man wanted to close the door tightly. | مرد می‌خواست در را محکم ببندد.
+James began to discuss his report with his teacher. | جیمز شروع کرد دربارهٔ گزارشش با معلمش صحبت کند.
+The girl must feel happy because it is her birthday today. | دختر حتماً خوشحال است، چون امروز تولدش است.
+Lisa wanted to listen carefully to her friend. | لیزا می‌خواست با دقت به حرف‌های دوستش گوش کند.
+Ken's mother wanted to meet his teacher today. | مادر کن می‌خواست امروز معلم او را ببیند.
+The boy makes music by playing a guitar. | پسر با نواختن گیتار موسیقی می‌سازد.
+It is normal to wear school uniforms in private schools. | پوشیدن لباس فرم در مدرسه‌های خصوصی عادی است.
+The man told the children to be quiet. | مرد به بچه‌ها گفت ساکت باشند.
+Nicole likes to relax by reading books. | نیکول دوست دارد با کتاب خواندن استراحت کند.
+The child goes to sleep in her bedroom at night. | کودک شب‌ها در اتاق‌خوابش می‌خوابد.
+Dan has a lot of stress at work. | دن در محل کار استرس زیادی دارد.
+The woman needed a quiet place to study for a big test. | زن برای درس خواندن برای یک امتحان بزرگ به جای ساکتی نیاز داشت.
+They went someplace to talk to each other. | به جایی رفتند تا با هم حرف بزنند.
+They need to work together to finish an important project. | باید با هم کار کنند تا پروژهٔ مهمی را تمام کنند.
+I need to write a story for my homework. | باید برای تکلیفم یک داستان بنویسم.
+Everyone experiences stress. | همه استرس را تجربه می‌کنند.
+Stress is a normal part of life, but too much stress can create health problems. | استرس بخش عادی زندگی است، اما استرس زیاد می‌تواند مشکلات سلامتی ایجاد کند.
+People who are stressed can suffer from headaches, depression, and even heart problems. | کسانی که استرس دارند ممکن است از سردرد، افسردگی و حتی مشکلات قلبی رنج ببرند.
+Whether you are busy studying or working, you need to make sure you have time to relax. | چه سرت به درس گرم باشد چه به کار، باید مطمئن شوی که برای استراحت وقت داری.
+One of the best ways to relax and reduce stress is to meditate. | یکی از بهترین راه‌ها برای آرام شدن و کم کردن استرس، مدیتیشن است.
+First, find a quiet place and sit up straight. | اول، جای ساکتی پیدا کن و صاف بنشین.
+Then, close your eyes, clear your mind, and pay attention to your breathing. | سپس چشم‌هایت را ببند، ذهنت را خالی کن و به نفس کشیدنت توجه کن.
+This practice will make you feel relaxed and happier. | این تمرین باعث می‌شود احساس آرامش و شادی بیشتری کنی.
+It will also help you sleep better at night. | همچنین کمک می‌کند شب‌ها بهتر بخوابی.
+Studies show that sleep is very important because that is when your body repairs itself. | پژوهش‌ها نشان می‌دهند که خواب بسیار مهم است، چون در آن زمان بدن خودش را ترمیم می‌کند.
+In addition, being tired can make your stress worse. | به‌علاوه، خستگی می‌تواند استرست را بدتر کند.
+Another way to relax is to listen to music. | راه دیگر برای آرام شدن گوش دادن به موسیقی است.
+Music is a very powerful tool. | موسیقی ابزار بسیار قدرتمندی است.
+Listening to slow and quiet music can relax your mind. | گوش دادن به موسیقی آرام و ملایم می‌تواند ذهنت را آرام کند.
+Listening to fast, lively music can make you feel happy, which will then help you relax and reduce your stress. | گوش دادن به موسیقی تند و شاد می‌تواند حالت را خوب کند، که بعد به آرام شدن و کم شدن استرست کمک می‌کند.
+Some people find that singing along to songs helps take their minds off whatever is giving them stress. | بعضی‌ها می‌بینند که همراه آهنگ‌ها خواندن کمکشان می‌کند ذهنشان را از هر چیزی که استرس‌زاست دور کنند.
+If your stress is worrying you, it is best to meet with a friend and talk it out. | اگر استرس نگرانت کرده، بهتر است دوستی را ببینی و درباره‌اش حرف بزنی.
+When you discuss your feelings and problems with someone, you will automatically feel better. | وقتی احساسات و مشکلاتت را با کسی در میان می‌گذاری، بی‌درنگ حالت بهتر می‌شود.
+At times when you don't feel like talking, you can write instead. | وقت‌هایی که حوصلهٔ حرف زدن نداری، می‌توانی به‌جایش بنویسی.
+Many people find it helpful to keep a journal and record their feelings. | بسیاری از مردم داشتن دفترچهٔ یادداشت روزانه و ثبت احساساتشان را مفید می‌دانند.
+Remember that stress is a part of life and that you cannot completely get rid of it. | به یاد داشته باش که استرس بخشی از زندگی است و نمی‌توانی کاملاً از شرش خلاص شوی.
+That being said, you need to reduce stress as much as you can. | با این همه، باید تا جایی که می‌توانی استرس را کم کنی.
+Make time for yourself and try the above suggestions in order to feel relaxed and stay happy and healthy. | برای خودت وقت بگذار و پیشنهادهای بالا را امتحان کن تا آرام باشی و شاد و سالم بمانی.
+Ways to Reduce Stress | راه‌های کاهش استرس
+@ 7
+My grandfather gets his hearing checked on a yearly basis. | پدربزرگم هر سال شنوایی‌اش را معاینه می‌کند.
+We learned about the human heart in biology class. | در کلاس زیست‌شناسی دربارهٔ قلب انسان یاد گرفتیم.
+We put the parrots in their cage at night. | شب‌ها طوطی‌ها را در قفسشان می‌گذاریم.
+My colleague helped me finish the job. | همکارم کمکم کرد کار را تمام کنم.
+The USA was at one time a colony of Great Britain. | ایالات متحده زمانی مستعمرهٔ بریتانیای کبیر بود.
+The husband and wife debated which TV to buy. | زن و شوهر بحث کردند که کدام تلویزیون را بخرند.
+The plane departed for Italy at 3:00 this afternoon. | هواپیما امروز ساعت ۳ بعدازظهر به مقصد ایتالیا حرکت کرد.
+The bad news from work depressed the man. | خبر بدِ محل کار مرد را افسرده کرد.
+John learns about history from factual books. | جان تاریخ را از کتاب‌های مستند یاد می‌گیرد.
+The kitten was fascinated by the ball of yarn. | بچه‌گربه مجذوب کلاف کاموا شده بود.
+The woman's mission was to help sick people. | مأموریت آن زن کمک به بیماران بود.
+He is usually friendly. Nevertheless, he wasn't friendly this afternoon. | او معمولاً مهربان است. با این حال، امروز بعدازظهر مهربان نبود.
+My father's occupation is a dentist. | شغل پدرم دندان‌پزشکی است.
+John often goes overseas for vacations. | جان اغلب برای تعطیلات به خارج از کشور می‌رود.
+The children persuaded their parents to buy them gifts. | بچه‌ها پدر و مادرشان را راضی کردند که برایشان هدیه بخرند.
+I saw many new houses along the route to the city. | در مسیر شهر خانه‌های نوساز زیادی دیدم.
+I visited some interesting ruins in Greece. | از چند ویرانهٔ جالب در یونان دیدن کردم.
+The scholar knew much about art history. | آن دانشمند دربارهٔ تاریخ هنر چیزهای زیادی می‌دانست.
+I read many significant novels as a literature major in university. | در دانشگاه به‌عنوان دانشجوی ادبیات رمان‌های مهم زیادی خواندم.
+When the volcano erupted, smoke and heat filled the air. | وقتی آتشفشان فوران کرد، دود و گرما هوا را پر کرد.
+Dr. Norton's occupation was a scholar of biology. | شغل دکتر نورتون پژوهشگری در زیست‌شناسی بود.
+He learned all about animals on a daily basis. | او هر روز دربارهٔ حیوانات چیز یاد می‌گرفت.
+One day, he met a sailor from a colony overseas. | یک روز، با ملوانی از یک مستعمرهٔ آن سوی دریا آشنا شد.
+The man told Dr. Norton about a talking bird! | مرد دربارهٔ یک پرندهٔ سخنگو به دکتر نورتون گفت!
+The bird fascinated Dr. Norton, so he told his colleagues about it. | پرنده دکتر نورتون را مجذوب کرد، پس او ماجرا را به همکارانش گفت.
+They debated with him: no one thought a bird would be able to talk. | با او بحث کردند: هیچ‌کس فکر نمی‌کرد پرنده بتواند حرف بزند.
+He tried to persuade them, but they laughed at him. | سعی کرد قانعشان کند، اما به او خندیدند.
+Nevertheless, Dr. Norton believed the bird was real. | با این حال، دکتر نورتون باور داشت که پرنده واقعی است.
+His new mission was to find it. | مأموریت تازه‌اش پیدا کردن آن بود.
+He wanted factual proof. | مدرکی واقعی می‌خواست.
+The next day, he departed for the colony. | روز بعد، به سمت مستعمره راه افتاد.
+The sailor he had met told him to look for a man named Jai, who would be able to help him in his search. | ملوانی که دیده بود به او گفت دنبال مردی به نام جای بگردد که می‌تواند در جست‌وجو کمکش کند.
+After a month of sailing, Dr. Norton finally reached the colony, where he met Jai. | پس از یک ماه دریانوردی، دکتر نورتون سرانجام به مستعمره رسید و آنجا جای را دید.
+"I can take you to where it lives. | «می‌توانم ببرمت جایی که زندگی می‌کند.
+It lives by the volcano," Jai said. | کنار آتشفشان زندگی می‌کند.» جای این را گفت.
+They left the next day. | روز بعد راه افتادند.
+A week later, they arrived at the volcano. | یک هفته بعد به آتشفشان رسیدند.
+Every day, they walked around and looked for the bird, but they couldn't find it. | هر روز اطراف را می‌گشتند و دنبال پرنده بودند، اما پیدایش نمی‌کردند.
+After one month, Dr. Norton could not find the bird, and this depressed him. | پس از یک ماه، دکتر نورتون نتوانست پرنده را پیدا کند و این افسرده‌اش کرد.
+He decided to go home. | تصمیم گرفت به خانه برگردد.
+On the route back, he walked past some old ruins. | در مسیر بازگشت از کنار چند ویرانهٔ قدیمی گذشت.
+He heard someone say, "Hello.” | شنید کسی گفت: «سلام.»
+"Who are you?" he asked. | پرسید: «تو کی هستی؟»
+Dr. Norton looked up and saw a bird! | دکتر نورتون بالا را نگاه کرد و یک پرنده دید!
+Dr. Norton put the talking bird into a cage. | دکتر نورتون پرندهٔ سخنگو را در قفس گذاشت.
+Then, he returned home. | سپس به خانه برگشت.
+He had made a significant discovery. | کشف مهمی کرده بود.
+A Beautiful Bird | پرنده‌ای زیبا
+@ 8
+The river is very long and broad. | رودخانه خیلی طولانی و پهن است.
+My dad and I planted some small bushes around the house. | من و پدرم دور خانه چند بوتهٔ کوچک کاشتیم.
+The Olympic athlete is capable of lifting a lot of weight. | ورزشکار المپیکی می‌تواند وزنهٔ خیلی سنگینی بلند کند.
+They cheated on the test by sharing answers. | آن‌ها با رد و بدل کردن جواب‌ها در امتحان تقلب کردند.
+I could not concentrate on my homework because the room was so loud. | نمی‌توانستم روی تکالیفم تمرکز کنم، چون اتاق خیلی پرسروصدا بود.
+I saw crumbs on my dog's face, so I concluded that he ate my cookie. | روی صورت سگم خرده‌نان دیدم، پس نتیجه گرفتم که کلوچه‌ام را خورده است.
+She was confident she could climb the mountain due to her training. | به‌خاطر تمریناتش مطمئن بود که می‌تواند از کوه بالا برود.
+They paid a considerable amount of money for that car. | برای آن ماشین مبلغ قابل‌توجهی پول دادند.
+That picture of a crying child conveys a feeling of sadness. | آن عکس کودک گریان حس غم را منتقل می‌کند.
+There is a definite connection between hard work and success. | میان سخت‌کوشی و موفقیت ارتباطی قطعی وجود دارد.
+He felt such delight after getting a promotion at work. | بعد از ترفیع گرفتن در کارش خیلی شاد شد.
+The destination of this plane is Munich, Germany. | مقصد این هواپیما مونیخ آلمان است.
+He ran to the edge of the cliff. | تا لبهٔ صخره دوید.
+Just follow the instructions and you will be OK. | فقط دستورالعمل‌ها را دنبال کن تا مشکلی پیش نیاید.
+We followed a path through the woods. | کوره‌راهی را در میان جنگل دنبال کردیم.
+I hope they don't resort to violence to end the argument. | امیدوارم برای پایان دادن به دعوا به خشونت متوسل نشوند.
+The man's shadow was taller than he was. | سایهٔ مرد از خودش بلندتر بود.
+He will continue to work on the robot until he succeeds. | او به کار روی ربات ادامه می‌دهد تا موفق شود.
+I suspect that those kids stole the money. | گمان می‌کنم آن بچه‌ها پول را دزدیده‌اند.
+We looked at the valley below from the top of the mountain. | از بالای کوه به درهٔ پایین نگاه کردیم.
+Ricky the rabbit and Tera the turtle met by the edge of the river. | ریکیِ خرگوش و ترای لاک‌پشت کنار رودخانه به هم برخوردند.
+"No one is capable of beating me in a race!" Ricky said. | ریکی گفت: «هیچ‌کس نمی‌تواند در مسابقه مرا شکست دهد!»
+He was confident - his smile conveyed that. | خیلی مطمئن بود؛ لبخندش این را نشان می‌داد.
+"I can beat you,” Tera said. | ترا گفت: «من می‌توانم شکستت بدهم.»
+Ricky laughed with delight. | ریکی از سر خوشی خندید.
+Tera said, "We will race tomorrow. | ترا گفت: «فردا مسابقه می‌دهیم.
+The destination is the hill." | مقصد، تپه است.»
+Ricky agreed. | ریکی قبول کرد.
+Tera concentrated on winning the race. | ترا روی بردن مسابقه تمرکز کرد.
+She was not faster than Ricky. | او از ریکی سریع‌تر نبود.
+She needed a definite way to succeed. | به راهی مطمئن برای پیروزی نیاز داشت.
+She told her family about the race: "I have concluded that I have to resort to something bad. | ماجرای مسابقه را به خانواده‌اش گفت: «به این نتیجه رسیده‌ام که باید به کار بدی متوسل شوم.
+I will cheat." She quietly told her instructions to them. | تقلب می‌کنم.» آهسته دستورهایش را به آن‌ها گفت.
+Her family members all looked very similar! | همهٔ اعضای خانواده‌اش خیلی شبیه هم بودند!
+They hid in the shadows on the path. | در سایه‌های کنار مسیر پنهان شدند.
+The race began. | مسابقه شروع شد.
+Tera was soon far behind. | ترا خیلی زود عقب افتاد.
+However, Tera's brother hid behind a bush in the valley below. | اما برادر ترا پشت بوته‌ای در درهٔ پایین پنهان شده بود.
+When Ricky got close, Tera's brother began to run. | وقتی ریکی نزدیک شد، برادر ترا شروع به دویدن کرد.
+He looked just like Tera! | درست شبیه ترا بود!
+Ricky ran as fast as he could along the path. | ریکی تا جایی که می‌توانست تند در مسیر دوید.
+But, to him, it seemed like Tera was always ahead. | اما به نظرش می‌آمد که ترا همیشه جلوتر است.
+Ricky had used a considerable amount of energy. | ریکی انرژی زیادی مصرف کرده بود.
+He reached the top, but Tera's sister was already there. | به قله رسید، اما خواهر ترا از قبل آنجا بود.
+"Well, you win," Ricky said. | ریکی گفت: «خب، تو بردی.»
+Later, Tera had a broad smile on her face. | بعدها، لبخند پهنی روی صورت ترا بود.
+Ricky never suspected. | ریکی هرگز شک نکرد.
+He had been cheated by a family of slow turtles. | او از خانواده‌ای از لاک‌پشت‌های کُند فریب خورده بود.
+Tricky Turtle | لاک‌پشت حقه‌باز
+@ 9
+They both leaned against the wall. | هر دو به دیوار تکیه دادند.
+The little girl built a sandcastle on the beach. | دختر کوچک در ساحل یک قلعهٔ شنی ساخت.
+The car was damaged in the accident. | ماشین در تصادف آسیب دید.
+I discovered some new information in this book. | در این کتاب اطلاعات تازه‌ای کشف کردم.
+Anger is a common emotion that we all feel. | خشم احساس رایجی است که همهٔ ما تجربه‌اش می‌کنیم.
+My dad has many tools to help him fix broken things. | پدرم ابزارهای زیادی دارد که در تعمیر چیزهای شکسته کمکش می‌کنند.
+I used the file to identify his name. | از پرونده برای شناسایی نام او استفاده کردم.
+Japan is a group of islands. | ژاپن مجموعه‌ای از جزیره‌هاست.
+The ocean can make powerful waves. | اقیانوس می‌تواند موج‌های پرقدرتی بسازد.
+Perhaps I will eat an apple for lunch. | شاید برای ناهار یک سیب بخورم.
+The character had a pleasant look on its face. | آن شخصیت حالت دلنشینی در چهره داشت.
+The handcuffs prevented me from moving my hands. | دستبند نمی‌گذاشت دست‌هایم را تکان بدهم.
+I stacked rocks on top of one another. | سنگ‌ها را روی هم چیدم.
+I want to help save the world. | می‌خواهم به نجات دنیا کمک کنم.
+The baby smiled at me. | نوزاد به من لبخند زد.
+Be careful where you step. | مراقب باش پایت را کجا می‌گذاری.
+They are still waiting in line to get tickets. | آن‌ها هنوز در صف خرید بلیت منتظرند.
+The taste of the fruit was sweet. | مزهٔ میوه شیرین بود.
+The pitcher can throw the baseball very fast. | پرتاب‌کننده می‌تواند توپ بیسبال را خیلی سریع پرتاب کند.
+The water was filled with large blue waves. | آب پر از موج‌های بزرگ آبی بود.
+Last summer I took a trip to an island. | تابستان گذشته به یک جزیره سفر کردم.
+I had a lot of fun. | خیلی خوش گذشت.
+I sat and watched the waves and listened to the ocean. | نشستم و موج‌ها را تماشا کردم و به صدای اقیانوس گوش دادم.
+I learned to identify birds. | یاد گرفتم پرنده‌ها را از هم تشخیص دهم.
+I discovered pretty things and enjoyed the taste of new foods. | چیزهای قشنگی کشف کردم و از مزهٔ غذاهای تازه لذت بردم.
+It was a very nice time. | اوقات خیلی خوبی بود.
+One evening I took a pleasant walk by the ocean. | یک شب در کنار اقیانوس قدم‌زدنی دلپذیر کردم.
+When the waves came in, many starfish fell on the beach. | وقتی موج‌ها آمدند، ستاره‌های دریایی زیادی روی ساحل افتادند.
+Some starfish went back into the water, and they were safe. | بعضی از ستاره‌های دریایی به آب برگشتند و در امان ماندند.
+But other starfish were still on the sand. | اما بقیهٔ ستاره‌های دریایی هنوز روی شن بودند.
+They would die if they did not get into the water. | اگر به آب برنمی‌گشتند، می‌مردند.
+There were many starfish on the beach that night. | آن شب ستاره‌های دریایی زیادی روی ساحل بودند.
+It made me sad, but I knew I could not fix the problem. | غمگینم کرد، اما می‌دانستم که نمی‌توانم مشکل را حل کنم.
+I stepped very carefully so I did not damage them. | خیلی با احتیاط قدم برمی‌داشتم تا به آن‌ها آسیب نزنم.
+Then I saw a little girl. | بعد دختر کوچکی را دیدم.
+She was also sad about the starfish. | او هم برای ستاره‌های دریایی غمگین بود.
+She wanted to prevent all of them from dying. | می‌خواست نگذارد هیچ‌کدامشان بمیرند.
+She asked me if I could perhaps help her. | از من پرسید که شاید بتوانم کمکش کنم.
+"I don't think we can do anything," I said. | گفتم: «فکر نمی‌کنم کاری از دستمان بربیاید.»
+The little girl started to cry. | دختر کوچک گریه را سر داد.
+She sat back against a rock and thought for a while. | به سنگی تکیه داد و مدتی فکر کرد.
+Finally, the emotion was gone. | سرانجام آن احساس از بین رفت.
+She stopped crying and stood up. | گریه‌اش را بند آورد و بلند شد.
+Then she picked up a starfish and threw it into the water. | بعد یک ستارهٔ دریایی برداشت و آن را در آب انداخت.
+"What are you doing?" I asked her. | از او پرسیدم: «چه کار می‌کنی؟»
+But she did not answer me. | اما جوابم را نداد.
+She just threw as many starfish as she could. | فقط هر چند ستارهٔ دریایی که می‌توانست را پرت کرد.
+"You cannot save all of them!" I said. | گفتم: «نمی‌توانی همه‌شان را نجات بدهی!»
+She stopped to look at me. | دست نگه داشت تا به من نگاه کند.
+“No, I cannot save them all,” she replied. | جواب داد: «نه، نمی‌توانم همه‌شان را نجات بدهم.»
+Then she picked up a very big starfish and said, "But I can save this one." | بعد ستارهٔ دریایی خیلی بزرگی برداشت و گفت: «اما می‌توانم این یکی را نجات بدهم.»
+And then she smiled and threw the starfish as far as she could into the ocean. | و بعد لبخند زد و ستارهٔ دریایی را تا جایی که می‌توانست دور در اقیانوس انداخت.
+The Starfish | ستارهٔ دریایی
+@ 10
+Carlos was born in Spain. He is a Spanish citizen. | کارلوس در اسپانیا به دنیا آمد. او شهروند اسپانیاست.
+The council met to discuss the new laws for the city. | شورا تشکیل جلسه داد تا دربارهٔ قوانین تازهٔ شهر گفت‌وگو کند.
+I declared my love for him. | عشقم را به او ابراز کردم.
+My dog looks enormous next to yours. | سگ من کنار سگ تو خیلی عظیم به نظر می‌رسد.
+The fireman who rescued the girl was extraordinary. | آتش‌نشانی که دختر را نجات داد فوق‌العاده بود.
+I did not want to drive in the thick fog. | نمی‌خواستم در مه غلیظ رانندگی کنم.
+They had a funeral for the soldier who died during the war. | برای سربازی که در جنگ جان باخت مراسم تشییع گرفتند.
+The giant truck got in my way. | کامیون غول‌پیکر سر راهم قرار گرفت.
+Most people's first impression of Dr. Giani is that he is mean. | برداشت اول بیشتر مردم از دکتر جیانی این است که آدم بدجنسی است.
+Do you have good intentions? | آیا نیت خوبی داری؟
+Mother got mad when I didn't listen to her. | وقتی به حرف مادرم گوش ندادم، عصبانی شد.
+I ought to take my library books back. | باید کتاب‌های کتابخانه را پس ببرم.
+He resisted the treatment at the hospital. | او در بیمارستان در برابر درمان مقاومت کرد.
+I will reveal where I hid the candy bar. | فاش می‌کنم که شکلات را کجا قایم کرده‌ام.
+We rid our home of mice by using traps. | با تله‌گذاری خانه‌مان را از شر موش‌ها خلاص کردیم.
+They used to use swords in battles in ancient times. | در دوران باستان در نبردها از شمشیر استفاده می‌کردند.
+She told her two friends about the wild tale of her day. | او ماجرای عجیب و غریب روزش را برای دو دوستش تعریف کرد.
+We trapped butterflies in a net. | پروانه‌ها را با تور به دام انداختیم.
+He went on trial for robbing the bank. | او به‌خاطر سرقت از بانک محاکمه شد.
+The man was put into jail because he was violent. | مرد را به زندان انداختند، چون خشن بود.
+A long time ago, Blackbeard was one of the most violent pirates ever. | مدت‌ها پیش، ریش‌سیاه یکی از خشن‌ترین دزدان دریایی تاریخ بود.
+He was also an enormous man. | او مردی بسیار تنومند هم بود.
+One day, there was a thick fog over the water. | یک روز، مه غلیظی روی آب نشسته بود.
+Blackbeard did an extraordinary thing. | ریش‌سیاه کار عجیبی کرد.
+With his sword in his belt, he attacked several giant ships near a town and took some of the town's citizens. | با شمشیری در کمربندش، به چند کشتی غول‌پیکر نزدیک یک شهر حمله کرد و چند تن از شهروندان آن شهر را گرفت.
+Then, he revealed his intentions. | سپس نیتش را آشکار کرد.
+He declared: "You will give me medicine!" | اعلام کرد: «باید به من دارو بدهید!»
+Blackbeard wanted the medicine for some of the sick pirates on his ship. | ریش‌سیاه دارو را برای چند دزد دریایی بیمار در کشتی‌اش می‌خواست.
+The people had a bad impression of him. | مردم برداشت بدی از او داشتند.
+They were mad, and they resisted. | عصبانی بودند و مقاومت کردند.
+But they were trapped. | اما در دام افتاده بودند.
+They wanted to get rid of him. | می‌خواستند از شرش خلاص شوند.
+So the town's council decided to give him the medicine. | پس شورای شهر تصمیم گرفت دارو را به او بدهد.
+After this, there was a reward for catching Blackbeard. | پس از این ماجرا، برای دستگیری ریش‌سیاه جایزه تعیین شد.
+If Blackbeard was caught, he would have a trial. | اگر ریش‌سیاه دستگیر می‌شد، محاکمه می‌شد.
+He didn't want to go to jail, so he quit being a pirate. | نمی‌خواست به زندان برود، پس دزدی دریایی را کنار گذاشت.
+Blackbeard became a fisherman. | ریش‌سیاه ماهیگیر شد.
+But he ought to have stayed on land. | اما باید در خشکی می‌ماند.
+The Royal Navy was still looking for him. | نیروی دریایی سلطنتی هنوز دنبالش بود.
+They attacked him while he was fishing on his boat. | وقتی روی قایقش ماهی می‌گرفت به او حمله کردند.
+Blackbeard fought as hard as he could, but finally, he was killed. | ریش‌سیاه تا جایی که می‌توانست سخت جنگید، اما سرانجام کشته شد.
+He didn't even get a funeral. | حتی مراسم تشییع هم برایش نگرفتند.
+But people still tell tales about him many years later. | اما مردم سال‌ها بعد هنوز قصه‌هایش را تعریف می‌کنند.
+Blackbeard | ریش‌سیاه
+@ 11
+The admission ticket to the movie was $5. | بلیت ورودی فیلم ۵ دلار بود.
+Harold loved looking at the stars, so he decided to study astronomy. | هارولد عاشق تماشای ستاره‌ها بود، پس تصمیم گرفت نجوم بخواند.
+My mom blamed me for something I didn't do. | مادرم مرا به‌خاطر کاری که نکرده بودم مقصر دانست.
+In chemistry class, the professor taught us about chemical reactions. | در کلاس شیمی، استاد دربارهٔ واکنش‌های شیمیایی به ما درس داد.
+We still played the game despite the cold weather. | با وجود هوای سرد باز هم بازی کردیم.
+I like to see the dinosaur bones at the museum. | دوست دارم استخوان‌های دایناسور را در موزه ببینم.
+My painting will be exhibited at the fair. | نقاشی من در نمایشگاه به نمایش گذاشته می‌شود.
+He had fame and fortune, but he was not happy. | او شهرت و ثروت داشت، اما خوشحال نبود.
+The forecast says that it will rain all week. | پیش‌بینی هوا می‌گوید که تمام هفته باران می‌آید.
+Since she was a genius, she easily passed all of her school exams. | چون نابغه بود، به‌راحتی همهٔ امتحان‌های مدرسه‌اش را قبول شد.
+He is very gentle with the baby. | او با نوزاد خیلی ملایم است.
+I had to draw a map for geography class. | برای کلاس جغرافیا باید یک نقشه می‌کشیدم.
+My little sister always interferes when I'm trying to study. | خواهر کوچکم همیشه وقتی می‌خواهم درس بخوانم مزاحمم می‌شود.
+Draw lightly so you do not tear your paper. | آرام بکش تا کاغذت پاره نشود.
+My school's principal can be very strict with the rules. | مدیر مدرسه‌مان می‌تواند در مورد قوانین خیلی سخت‌گیر باشد.
+James put all of his toy soldiers into neat rows. | جیمز همهٔ سربازهای اسباب‌بازی‌اش را در ردیف‌های مرتب چید.
+I keep my clothes on a shelf in my closet. | لباس‌هایم را در یک قفسهٔ کمدم نگه می‌دارم.
+He snuck into his sister's room and stole her bag out of spite. | از روی کینه یواشکی به اتاق خواهرش رفت و کیفش را دزدید.
+My dad said I did a super job cleaning the house. | پدرم گفت خانه را عالی تمیز کرده‌ام.
+Since my dog was wet, he tried to shake all the water off his body. | چون سگم خیس بود، سعی کرد همهٔ آب را از تنش بتکاند.
+It was the worst morning ever. | بدترین صبح دنیا بود.
+When Carl woke up, he realized that he hadn't done his astronomy and chemistry homework. | وقتی کارل بیدار شد، فهمید که تکالیف نجوم و شیمی‌اش را انجام نداده است.
+Also, the forecast called for rain, and that would mean no baseball practice. | به‌علاوه، پیش‌بینی هوا باران اعلام کرده بود و این یعنی تمرین بیسبال در کار نیست.
+Suddenly, his mother interfered: "Take out the garbage right now!" | ناگهان مادرش وسط پرید: «همین حالا زباله‌ها را ببر بیرون!»
+When Carl returned from taking the garbage outside, he was all wet. | وقتی کارل از بیرون گذاشتن زباله‌ها برگشت، خیس آب شده بود.
+"What a terrible day," he said. | گفت: «چه روز وحشتناکی.»
+He walked to class. | پیاده به کلاس رفت.
+He put his umbrella on the shelf and sat in the third row. | چترش را روی قفسه گذاشت و در ردیف سوم نشست.
+But the teacher asked why Carl's umbrella was on the floor. | اما معلم پرسید که چرا چتر کارل روی زمین است.
+He told her not to blame him because it had fallen down. | به معلم گفت سرزنشش نکند، چون چتر خودش افتاده بود.
+But she sent him to the principal anyway out of spite. | اما معلم از روی کینه به هر حال او را پیش مدیر فرستاد.
+Next, he took a geography test. | بعد، امتحان جغرافیا داد.
+Despite studying, Carl didn't know the answers. | کارل با وجود درس خواندن، جواب‌ها را نمی‌دانست.
+He started drawing patterns lightly on his paper. | شروع کرد به کشیدن آرام نقش‌هایی روی برگه‌اش.
+Carl drew a huge dinosaur. | کارل یک دایناسور عظیم کشید.
+What if it were real? | اگر واقعی بود چه؟
+He saw it in his mind. | آن را در ذهنش دید.
+Carl's friends said he was a genius for creating a dinosaur. | دوستان کارل گفتند که به‌خاطر ساختن یک دایناسور نابغه است.
+Soon, Carl's fame spread through school. | خیلی زود شهرت کارل در مدرسه پیچید.
+He taught his dinosaur to be very gentle and exhibited it to the public. | به دایناسورش یاد داد خیلی آرام باشد و آن را در معرض دید عموم گذاشت.
+But admission would only be given to those who paid him a fee. | اما فقط به کسانی اجازهٔ ورود داده می‌شد که به او پول ورودی می‌دادند.
+His idea was super. | ایده‌اش فوق‌العاده بود.
+"It's time to turn in your tests," the teacher said. | معلم گفت: «وقت تحویل برگه‌هاست.»
+Carl looked at his paper. | کارل به برگه‌اش نگاه کرد.
+As he was dreaming in class, he hadn't finished the test! | چون سر کلاس خیال‌پردازی می‌کرد، امتحان را تمام نکرده بود!
+Dinosaur Drawings | نقاشی‌های دایناسور
+@ 12
+The mean man abused his dog when it barked too loudly. | مرد بدجنس وقتی سگش بلند پارس کرد با آن بدرفتاری کرد.
+I've been saving my money so I can afford to buy a new bike. | پولم را پس‌انداز کرده‌ام تا بتوانم از پس خرید یک دوچرخهٔ نو بربیایم.
+My sister is a good cook. She bakes delicious cakes. | خواهرم آشپز خوبی است. کیک‌های خوشمزه می‌پزد.
+There are many different kinds of beans to eat. | انواع زیادی لوبیا برای خوردن وجود دارد.
+When the lights went out, we lit some candles. | وقتی برق رفت، چند شمع روشن کردیم.
+The man converted his messy field into a garden of flowers. | مرد زمین به‌هم‌ریخته‌اش را به یک باغ گل تبدیل کرد.
+I have not paid my gas bill. I owe a debt to the gas company. | قبض گازم را نپرداخته‌ام. به شرکت گاز بدهکارم.
+Hiring more police officers has decreased crime in the city. | استخدام پلیس‌های بیشتر جرم را در شهر کاهش داده است.
+It is my fault that the cat ran away. I left the door open. | تقصیر من است که گربه فرار کرد. در را باز گذاشتم.
+We all put money into our club's fund. | همهٔ ما در صندوق باشگاهمان پول گذاشتیم.
+The generous man donated several new computers to our school. | مرد سخاوتمند چند رایانهٔ نو به مدرسهٔ ما اهدا کرد.
+The main ingredients in cake are eggs, sugar, and flour. | مواد اصلی کیک تخم‌مرغ، شکر و آرد است.
+I insist that you try some of these cookies. | اصرار دارم که چندتا از این کلوچه‌ها را امتحان کنی.
+Heather's room was a complete mess. | اتاق هدر کاملاً به‌هم‌ریخته بود.
+Steel is a common metal that is used to build buildings. | فولاد فلز رایجی است که برای ساختن ساختمان‌ها به کار می‌رود.
+The teacher monitors the students when they take tests. | معلم هنگام امتحان دانش‌آموزان را زیر نظر دارد.
+I want to be a police officer because I oppose crime. | می‌خواهم پلیس شوم، چون با جرم مخالفم.
+Marcie is so passive that she never solves her own problems. | مارسی آن‌قدر منفعل است که هیچ‌وقت مشکلات خودش را حل نمی‌کند.
+I have a small quantity of milk in my glass. | مقدار کمی شیر در لیوانم دارم.
+I sued the company after I slipped on a banana peel in their hallway. | بعد از اینکه در راهروی آن شرکت روی پوست موز لیز خوردم، از آن شکایت کردم.
+Once there was a chef who was mean to his cooks. | روزی روزگاری سرآشپزی بود که با آشپزهایش بدرفتاری می‌کرد.
+He was mean to the people who came in to eat. | با کسانی که برای غذا خوردن می‌آمدند هم بدرفتار بود.
+He charged too much for meals. | برای غذاها پول زیادی می‌گرفت.
+Many people were not able to afford the cheapest bean dish. | خیلی‌ها حتی از پس ارزان‌ترین غذای لوبیا هم برنمی‌آمدند.
+When his metal oven broke, he did not have it fixed. | وقتی اجاق فلزی‌اش خراب شد، آن را تعمیر نکرد.
+So everything they tried to bake in it burned. | برای همین هر چیزی که سعی می‌کردند در آن بپزند می‌سوخت.
+The only light was from candles, and the whole place was a mess. | تنها روشنایی از شمع‌ها بود و کل آنجا به‌هم‌ریخته بود.
+Sometimes, he didn't pay his waiters. | گاهی حقوق پیشخدمت‌هایش را نمی‌داد.
+Since they had no funds, they had many debts. | چون پولی نداشتند، بدهی‌های زیادی داشتند.
+The chef behaved this way all the time. | سرآشپز همیشه همین‌طور رفتار می‌کرد.
+He monitored the cooks and got angry if they did not do things his way. | آشپزها را زیر نظر داشت و اگر کارها را به روش او انجام نمی‌دادند عصبانی می‌شد.
+One day, the cooks decided that they were tired of the abuse and that they would not be passive anymore. | یک روز، آشپزها تصمیم گرفتند که دیگر از بدرفتاری خسته شده‌اند و دیگر منفعل نخواهند بود.
+Everyone opposed the chef. | همه در برابر سرآشپز ایستادند.
+At first, they thought about suing him. | اول به فکر شکایت از او افتادند.
+Instead, they made him sit quietly while they controlled the restaurant! | به‌جایش، او را وادار کردند ساکت بنشیند و خودشان رستوران را اداره کردند!
+They decreased the price of food. | قیمت غذا را پایین آوردند.
+They used the best ingredients and served large quantities of food. | از بهترین مواد استفاده کردند و غذا را به مقدار زیاد سرو کردند.
+They repaired the equipment. | وسایل را تعمیر کردند.
+They turned on the lights. | چراغ‌ها را روشن کردند.
+The restaurant was converted into a happy place. | رستوران به جایی شاد تبدیل شد.
+For the first time, many people came to eat. | برای اولین بار، خیلی‌ها برای غذا خوردن آمدند.
+The chef realized that the restaurant's problems were his fault. | سرآشپز فهمید که مشکلات رستوران تقصیر خودش بوده است.
+The chef learned an important lesson, and now the generous chef insisted on giving the customers a free meal. | سرآشپز درس مهمی گرفت و حالا سرآشپزِ سخاوتمند اصرار داشت به مشتری‌ها یک وعدهٔ غذای رایگان بدهد.
+The Mean Chef | سرآشپز بدجنس
+@ 13
+This is adequate for my needs. | این برای نیازهای من کافی است.
+When I have to climb to high places, I'm filled with anxiety. | وقتی باید از جاهای بلند بالا بروم، دلشوره سراپایم را می‌گیرد.
+The army protects all the people in the country. | ارتش از همهٔ مردم کشور محافظت می‌کند.
+There are billions of stars in outer space. | در فضای بیرونی میلیاردها ستاره هست.
+My father usually carves the turkey for Thanksgiving. | پدرم معمولاً بوقلمون شب شکرگزاری را می‌بُرد.
+I will consult my accountant to find a way to pay my bills. | با حسابدارم مشورت می‌کنم تا راهی برای پرداخت قبض‌هایم پیدا کنم.
+There is a huge fire in my house! This is an emergency! | آتش بزرگی در خانه‌ام افتاده! این یک وضعیت اضطراری است!
+I have good fortune when I play cards. | وقتی ورق‌بازی می‌کنم شانس می‌آورم.
+I guarantee that the sun will come up in the morning. | تضمین می‌کنم که خورشید صبح طلوع می‌کند.
+The initial step when writing a paper is to find a good topic. | اولین قدم در نوشتن یک مقاله پیدا کردن موضوعی خوب است.
+The skunk made an intense odor that filled the air. | راسو بوی تندی پخش کرد که هوا را پر کرد.
+My sister lost her pen, so I will lend her mine. | خواهرم خودکارش را گم کرده، پس خودکارم را به او قرض می‌دهم.
+There is snow on the peaks of those mountains. | روی قله‌های آن کوه‌ها برف هست.
+I've thought of some potential problems with your idea. | به چند مشکل احتمالی در ایده‌ات فکر کرده‌ام.
+I take pride in getting good grades. | به گرفتن نمره‌های خوب افتخار می‌کنم.
+They used his fingerprint for proof that he committed the crime. | از اثر انگشتش به‌عنوان مدرک ارتکاب جرم استفاده کردند.
+I quit running because I got tired. | دویدن را کنار گذاشتم، چون خسته شدم.
+The boy kept spinning until he fell down. | پسر آن‌قدر دور خودش چرخید تا زمین خورد.
+A baby's hand is tiny. | دست نوزاد خیلی کوچک است.
+My sister is bad at math. So my mother hired a tutor to help her. | خواهرم در ریاضی ضعیف است. برای همین مادرم معلم خصوصی گرفت تا کمکش کند.
+One day, a cat climbed a mountain. | یک روز، گربه‌ای از کوهی بالا رفت.
+When he reached the peak, he met a fox. | وقتی به قله رسید، روباهی را دید.
+They began talking about how to get away from their enemies. | شروع کردند به حرف زدن دربارهٔ اینکه چطور از دست دشمنانشان فرار کنند.
+"I am very smart. | روباه گفت: «من خیلی باهوشم.
+I have the potential to think of billions of ideas. | توانایی این را دارم که به میلیاردها ایده فکر کنم.
+For instance, I can carve a tiny hole in a tree and then climb in," the fox said. | مثلاً می‌توانم سوراخ کوچکی در درخت بکَنم و بعد داخلش بروم.»
+He added, "I have a lot of friends. | اضافه کرد: «دوستان زیادی دارم.
+If I am in trouble, I can call them to lend their help. | اگر به دردسر بیفتم، می‌توانم صدایشان کنم تا کمکم کنند.
+I can escape a whole army if I have to!" | اگر لازم باشد می‌توانم از دست یک ارتش کامل فرار کنم!»
+Then, the fox asked, "What are your plans?" | بعد روباه پرسید: «نقشه‌های تو چیست؟»
+The cat said, "I have only one plan. | گربه گفت: «من فقط یک نقشه دارم.
+Climb a tree." | از درخت بالا رفتن.»
+The fox said, "I hope you have good fortune, then! | روباه گفت: «پس امیدوارم شانس بیاوری!
+However, one plan does not seem to be adequate. | اما یک نقشه کافی به نظر نمی‌رسد.
+Do you want me to be your tutor? | می‌خواهی معلمت باشم؟
+I can help you develop many new plans." | می‌توانم کمکت کنم نقشه‌های تازهٔ زیادی بکشی.»
+The cat said, "I guarantee that my plan works every time. | گربه گفت: «تضمین می‌کنم که نقشه‌ام هر بار جواب می‌دهد.
+We can quit talking about it." | می‌توانیم دیگر درباره‌اش حرف نزنیم.»
+Soon, they saw a group of wolves. | کمی بعد، گروهی از گرگ‌ها را دیدند.
+It was clearly an emergency and the time to put plans into action The cat quickly followed her plan. | آشکارا وضعیت اضطراری بود و وقت عملی کردن نقشه‌ها. گربه به‌سرعت نقشه‌اش را دنبال کرد.
+She ran up a tree. | از درختی بالا دوید.
+The fox was so full of intense anxiety that he could not decide which plan to use. | روباه آن‌قدر دلشورهٔ شدیدی داشت که نمی‌توانست تصمیم بگیرد از کدام نقشه استفاده کند.
+"What should my initial move be? | «اولین حرکتم چه باشد؟
+Should I consult my friends?" | با دوستانم مشورت کنم؟»
+All he could do was spin in a circle. | تنها کاری که از دستش برمی‌آمد این بود که دور خودش بچرخد.
+The wolves caught the fox. | گرگ‌ها روباه را گرفتند.
+The cat was full of pride. | گربه سرشار از غرور بود.
+This is proof that having one good plan is better than having many bad plans. | این ثابت می‌کند که داشتن یک نقشهٔ خوب بهتر از داشتن نقشه‌های بد زیاد است.
+The Cat and the Fox | گربه و روباه
+@ 14
+Her happiness was apparent from the smile on her face. | شادی‌اش از لبخندی که بر لب داشت آشکار بود.
+The blind man didn't see the hole and almost fell in. | مرد نابینا چاله را ندید و نزدیک بود در آن بیفتد.
+I calculated how much money I would need to buy the car. | حساب کردم که برای خرید ماشین چقدر پول لازم دارم.
+Even though they were far apart, the couple chatted every day. | با اینکه از هم دور بودند، زوج هر روز با هم گپ می‌زدند.
+Seth wanted to go home, but he had committed to finishing the job. | ست می‌خواست به خانه برود، اما متعهد شده بود کار را تمام کند.
+Tony composed his report using many sources of information. | تونی گزارشش را با استفاده از منابع اطلاعاتی زیادی نوشت.
+I will move into the dormitory at the beginning of the school year. | اول سال تحصیلی به خوابگاه نقل مکان می‌کنم.
+John exhausted himself by swimming all day. | جان با شنا کردن در تمام روز خودش را از پا انداخت.
+We have a small greenhouse in our backyard where we grow plants. | در حیاط پشتی‌مان گلخانهٔ کوچکی داریم که در آن گیاه پرورش می‌دهیم.
+I ignored the message he was making and kept studying. | پیغامی را که می‌داد نادیده گرفتم و به درس خواندن ادامه دادم.
+It was obvious that he was tired. He kept falling asleep. | معلوم بود که خسته است. مدام خوابش می‌برد.
+In physics class, we used Newton's Cradle to learn about energy. | در کلاس فیزیک، برای یادگیری دربارهٔ انرژی از گهوارهٔ نیوتن استفاده کردیم.
+I only ate a small portion of the pizza. | فقط تکهٔ کوچکی از پیتزا را خوردم.
+Nick's dad reminded him to do his homework. | پدر نیک به او یادآوری کرد که تکالیفش را انجام دهد.
+Rebecca asked her secretary to type a report. | ربکا از منشی‌اش خواست یک گزارش تایپ کند.
+After hitting his hand with the hammer, Sam was in severe pain. | سم بعد از اینکه چکش را به دستش زد، درد شدیدی داشت.
+Maria has a talent for playing the piano. | ماریا در نواختن پیانو استعداد دارد.
+She did not support her thesis very well. | او از پایان‌نامه‌اش خیلی خوب دفاع نکرد.
+All the members of our marching band wear matching uniforms. | همهٔ اعضای گروه موسیقی رژه‌ای ما لباس فرم یکسان می‌پوشند.
+The eye doctor tested my vision. | چشم‌پزشک بینایی‌ام را آزمایش کرد.
+Sue left her dormitory early that morning. | سو آن روز صبح زود از خوابگاهش بیرون رفت.
+She had even washed her uniform the night before. | حتی شب قبل لباس فرمش را هم شسته بود.
+She wanted to look nice for the day. | می‌خواست آن روز خوش‌پوش باشد.
+Sue was committed to learning, and she had a talent for getting good grades. | سو به یادگیری متعهد بود و در گرفتن نمره‌های خوب استعداد داشت.
+In fact, Sue didn't sleep much. | در واقع، سو زیاد نمی‌خوابید.
+She calculated, however, that she only had enough time for a few hours of sleep. | با این حال حساب کرد که فقط برای چند ساعت خواب وقت دارد.
+She composed a paper and did some work on her thesis about the importance of greenhouses. | مقاله‌ای نوشت و کمی روی پایان‌نامه‌اش دربارهٔ اهمیت گلخانه‌ها کار کرد.
+She also studied for her physics test. | برای امتحان فیزیکش هم درس خواند.
+Sue was already tired. | سو از قبل خسته بود.
+During the test, she felt sick. | وسط امتحان حالش بد شد.
+Her face got hot, and her vision began to become unclear. | صورتش داغ شد و دیدش تار شد.
+She was blind for a moment. | یک لحظه چیزی نمی‌دید.
+The teacher saw Sue's apparent problem. | معلم مشکل آشکار سو را دید.
+He wanted to send her to the nurse, but she wouldn't go. | می‌خواست او را پیش پرستار بفرستد، اما سو نمی‌رفت.
+Sue still had a portion of the test to finish. | سو هنوز بخشی از امتحان را باید تمام می‌کرد.
+After that, Sue went to the nurse. | بعد از آن، سو پیش پرستار رفت.
+After seeing the secretary, she waited. | پس از دیدن منشی، منتظر ماند.
+A few minutes later, the nurse came in with a glass of juice and told Sue they needed to chat. | چند دقیقه بعد، پرستار با یک لیوان آب‌میوه آمد و به سو گفت که باید با هم حرف بزنند.
+"It is obvious that you have exhausted yourself," the nurse said. | پرستار گفت: «معلوم است که خودت را از پا انداخته‌ای.
+"If you keep working so hard, it could have severe results." | اگر این‌قدر سخت کار کنی، ممکن است عواقب جدی داشته باشد.»
+"My parents tell me that all the time. | «پدر و مادرم همیشه این را به من می‌گویند.
+I guess I shouldn't ignore them," Sue said. | فکر کنم نباید حرفشان را نادیده بگیرم.» سو این را گفت.
+"You have to remind yourself that it is OK to rest," the nurse said. | پرستار گفت: «باید به خودت یادآوری کنی که استراحت کردن اشکالی ندارد.»
+When Sue got back to her room, she went right to bed. | وقتی سو به اتاقش برگشت، یکراست به رختخواب رفت.
+She made sure she got enough rest every night after that. | از آن به بعد مطمئن شد که هر شب به اندازهٔ کافی استراحت می‌کند.
+The Good Student | دانش‌آموز خوب
+@ 15
+He used a sponge to absorb the water on the floor. | با اسفنج آب روی زمین را جذب کرد.
+My boss is a nice person. | رئیسم آدم خوبی است.
+I give money each year to a charitable foundation. | هر سال به یک بنیاد خیریه پول می‌دهم.
+The school's committee agreed on a new dress code for students. | کمیتهٔ مدرسه روی قانون تازهٔ پوشش برای دانش‌آموزان توافق کرد.
+The woman signed a contract when she bought the house. | زن وقتی خانه را خرید قرارداد امضا کرد.
+My father has a crew that helps him build houses. | پدرم گروهی دارد که در ساختن خانه‌ها کمکش می‌کنند.
+She devotes two hours a day to playing the piano. | او روزی دو ساعت را به نواختن پیانو اختصاص می‌دهد.
+My dog digs in the yard so he can hide his bones. | سگم در حیاط زمین را می‌کند تا استخوان‌هایش را قایم کند.
+The young couple dined at their home. | زوج جوان در خانه‌شان شام خوردند.
+We donate money to charities every year. | هر سال به خیریه‌ها پول اهدا می‌کنیم.
+I paid almost double the amount for that shirt. | برای آن پیراهن تقریباً دو برابر پول دادم.
+The flavor of the ice cream was very good. | طعم بستنی خیلی خوب بود.
+The foundation raised money to give scholarships to students. | بنیاد پول جمع کرد تا به دانش‌آموزان بورسیه بدهد.
+My grandparents are from a different generation than me. | پدربزرگ و مادربزرگم از نسلی متفاوت با من هستند.
+The pot is very hot, so pick it up by the handle. | قابلمه خیلی داغ است، پس از دسته‌اش بلندش کن.
+There was a layer of snow on the tops of the houses this morning. | امروز صبح لایه‌ای از برف روی بام خانه‌ها بود.
+My brother played rugby in the mud. Now, he's dirty. | برادرم در گِل راگبی بازی کرد. حالا کثیف شده است.
+The baby's skin felt very smooth. | پوست نوزاد خیلی نرم بود.
+The boy planted flowers in the soil and watered them every day. | پسر در خاک گل کاشت و هر روز به آن‌ها آب داد.
+Her dog is unique. I've never seen one quite like it. | سگش بی‌همتاست. هیچ‌وقت سگی درست مثل آن ندیده‌ام.
+Last year, I had a unique chance to work with my uncle, who has devoted his life to studying past generations. | پارسال فرصت بی‌نظیری پیدا کردم تا با عمویم کار کنم، کسی که زندگی‌اش را وقف مطالعهٔ نسل‌های گذشته کرده است.
+I was part of a crew of students he had hired. | عضو گروهی از دانشجوها بودم که او استخدام کرده بود.
+We signed a contract to work with him. | برای کار با او قرارداد امضا کردیم.
+He was the boss. | او رئیس بود.
+We lived far from the nearest town, and we dined on what we could find. | دور از نزدیک‌ترین شهر زندگی می‌کردیم و هر چه پیدا می‌کردیم می‌خوردیم.
+Some of the things we ate had an unusual flavor. | بعضی از چیزهایی که می‌خوردیم طعم غیرعادی‌ای داشتند.
+We had been there about a month and still hadn't found anything. | حدود یک ماه آنجا بودیم و هنوز چیزی پیدا نکرده بودیم.
+One day, I began to dig in the soil. | یک روز شروع کردم به کندن خاک.
+The layers of soil got wetter. | لایه‌های خاک خیس‌تر شدند.
+Soon, I was digging in the mud. | کمی بعد داشتم گِل را می‌کندم.
+My shovel began to get very heavy. | بیلم خیلی سنگین شد.
+It felt like it had doubled in weight because the ground had absorbed such a lot of water. | انگار وزنش دو برابر شده بود، چون زمین آب خیلی زیادی جذب کرده بود.
+Finally, I saw something in the mud. | سرانجام چیزی در گِل دیدم.
+It was an old knife! | یک چاقوی قدیمی بود!
+The handle felt smooth in my hand. | دسته‌اش در دستم صاف و نرم بود.
+I lifted it up so I could see it better. | بالا گرفتمش تا بهتر ببینمش.
+There was writing on it. | رویش چیزی نوشته شده بود.
+It says "it will bring good luck," my uncle said with a smile. | عمویم با لبخند گفت: «نوشته "خوش‌شانسی می‌آورد."»
+The next day, we found many more things. | روز بعد چیزهای خیلی بیشتری پیدا کردیم.
+There were pots and tools. | ظرف‌ها و ابزارهایی بود.
+My uncle donated all of the things to a special committee of a charitable foundation. | عمویم همهٔ آن چیزها را به کمیتهٔ ویژهٔ یک بنیاد خیریه اهدا کرد.
+Many newspapers wrote stories about it. | روزنامه‌های زیادی درباره‌اش مطلب نوشتند.
+It seemed the knife really did bring good luck! | انگار آن چاقو واقعاً خوش‌شانسی آورد!
+The Lucky Knife | چاقوی خوش‌شانس
+@ 16
+There are many courses taught at the academy that I go to. | در آکادمی‌ای که به آن می‌روم دوره‌های زیادی تدریس می‌شود.
+I want to see the ancient buildings in Rome. | می‌خواهم ساختمان‌های باستانی رُم را ببینم.
+The sign was made of a few wooden boards. | تابلو از چند تختهٔ چوبی ساخته شده بود.
+Our company is celebrating a century of business in London. | شرکت ما صدمین سال فعالیتش در لندن را جشن می‌گیرد.
+The detective found some clues on the sidewalk. | کارآگاه در پیاده‌رو چند سرنخ پیدا کرد.
+I enjoyed the concert last night. The band was very good. | از کنسرت دیشب لذت بردم. گروه خیلی خوب بود.
+He wanted to represent the citizens of his county. | می‌خواست نمایندهٔ شهروندان شهرستانش باشد.
+I use the dictionary to learn new words. | برای یاد گرفتن واژه‌های تازه از فرهنگ لغت استفاده می‌کنم.
+Do you really think that unicorns ever existed? | واقعاً فکر می‌کنی تک‌شاخ‌ها هیچ‌وقت وجود داشته‌اند؟
+My parents bought a new flat-screen TV on the weekend. | پدر و مادرم آخر هفته یک تلویزیون صفحه‌تخت نو خریدند.
+My grandfather is a kind and helpful gentleman. | پدربزرگم آقایی مهربان و کمک‌رسان است.
+The hidden camera recorded everything in the parking lot. | دوربین مخفی همه‌چیز را در پارکینگ ضبط کرد.
+If I focus hard enough, maybe I can come up with the right answer. | اگر به اندازهٔ کافی تمرکز کنم، شاید بتوانم به جواب درست برسم.
+The soldiers followed the orders of the officer. | سربازها از دستورهای افسر پیروی کردند.
+This is the original painting of the Mona Lisa. | این نسخهٔ اصلی تابلوی مونالیزاست.
+He pounded the nail with the hammer. | با چکش روی میخ کوبید.
+Making a cake is a long process. | درست کردن کیک فرایندی طولانی است.
+That company publishes daily newspapers. | آن شرکت روزنامه‌های روزانه منتشر می‌کند.
+We went to the theater to see a play. | برای دیدن یک نمایش به تئاتر رفتیم.
+One of the most important things for some people is wealth. | یکی از مهم‌ترین چیزها برای بعضی‌ها ثروت است.
+Adams Academy was a good school. | آکادمی آدامز مدرسهٔ خوبی بود.
+Boys lived there and took classes. | پسرها آنجا زندگی می‌کردند و سر کلاس می‌رفتند.
+Tom worked hard all week. | تام تمام هفته سخت کار کرد.
+On a spring Saturday, he wanted to do something fun. | در یک شنبهٔ بهاری، می‌خواست کار سرگرم‌کننده‌ای بکند.
+He asked his friend Jeff to go to the movie theater. | از دوستش جف خواست با هم به سینما بروند.
+"Sorry," Jeff answered. | جف جواب داد: «ببخشید.
+"I'm going to a concert." | دارم به کنسرت می‌روم.»
+So Tom asked Joe to go to the movies. | پس تام از جو خواست به سینما بروند.
+But Joe's soccer team had a game. | اما تیم فوتبال جو مسابقه داشت.
+Next, Tom went down the hall to Brad's room. | بعد، تام از راهرو به اتاق برد رفت.
+Brad was reading a very large old book. | برد داشت یک کتاب قدیمی خیلی بزرگ می‌خواند.
+“Hi, Brad,” Tom said. | تام گفت: «سلام، برد.
+“Are you reading a dictionary? | داری فرهنگ لغت می‌خوانی؟
+It looks ancient." | خیلی قدیمی به نظر می‌رسد.»
+"No. | «نه.
+This is called The Wealth of Adams County. | اسم این "ثروت شهرستان آدامز" است.
+It's about hidden gold in Adams County. | دربارهٔ طلای پنهان در شهرستان آدامز است.
+It's more than a century old. | بیش از صد سال قدمت دارد.
+It was published in 1870! | سال ۱۸۷۰ منتشر شده!
+Look, it even has the original cover on it." | ببین، حتی جلد اصلی‌اش هم رویش است.»
+Tom asked, "Where did you get it?" | تام پرسید: «از کجا آوردیش؟»
+"It's from my dad's friend. | «مال دوست پدرم است.
+He is a nice gentleman, an officer in the army," answered Brad. | آقای خوبی است، افسر ارتش.» برد این را جواب داد.
+"The gold doesn't really exist, does it?" Tom asked. | تام پرسید: «طلا واقعاً وجود ندارد، نه؟»
+"I don't know, but maybe! | «نمی‌دانم، ولی شاید!
+There are clues in this book. | در این کتاب سرنخ‌هایی هست.
+Let's find it!" | بیا پیدایش کنیم!»
+Looking for gold sounded like fun. | گشتن دنبال طلا سرگرم‌کننده به نظر می‌رسید.
+The first clue was to find a flat tree underground. | اولین سرنخ پیدا کردن یک درخت صاف زیر زمین بود.
+"It must be in the forest," Tom said. | تام گفت: «حتماً در جنگل است.»
+Brad said, "The flat tree could be a board under the dirt. | برد گفت: «درخت صاف می‌تواند تخته‌ای زیر خاک باشد.
+It could cover the gold." | ممکن است روی طلا را پوشانده باشد.»
+Tom and Brad dug in the dirt all morning. | تام و برد تمام صبح خاک را کندند.
+The process of looking for gold made them hungry. | فرایند گشتن دنبال طلا گرسنه‌شان کرد.
+They were ready to stop for lunch. | آماده بودند برای ناهار دست بکشند.
+But then Brad hit something hard. | اما بعد بیل برد به چیز سفتی خورد.
+It was a board! | یک تخته بود!
+Brad pounded on the board until it broke. | برد آن‌قدر روی تخته کوبید تا شکست.
+There was a small hole under it. | زیرش سوراخ کوچکی بود.
+"Look!" | «نگاه کن!»
+He held up a gold coin. | یک سکهٔ طلا را بالا گرفت.
+Tom saw a piece of paper in the hole. | تام تکه‌کاغذی در سوراخ دید.
+"Brad, there's more. | «برد، باز هم هست.
+It's a map to the rest of the gold!" | نقشهٔ بقیهٔ طلاست!»
+Brad smiled. | برد لبخند زد.
+"Let's go!" | «برویم!»
+And they hurried to find the wealth of Adams County. | و با عجله رفتند تا ثروت شهرستان آدامز را پیدا کنند.
+Adams County's Gold | طلای شهرستان آدامز
+@ 17
+My aim is to become a helicopter pilot. | هدفم این است که خلبان هلی‌کوپتر شوم.
+I attached the socks to the clothesline to dry. | جوراب‌ها را به بند رخت وصل کردم تا خشک شوند.
+How much will you bet that your horse will win? | چقدر شرط می‌بندی که اسبت می‌برد؟
+We took a carriage ride in the park. | در پارک کالسکه‌سواری کردیم.
+The athlete made a classic mistake-he started running too soon. | ورزشکار اشتباهی کلاسیک کرد: خیلی زود شروع به دویدن کرد.
+I usually commute to work on the train. | معمولاً با قطار به محل کار رفت‌وآمد می‌کنم.
+Winning the game confirmed that James was a good player. | بردن مسابقه تأیید کرد که جیمز بازیکن خوبی است.
+He criticized his wife for spending too much money. | از همسرش به‌خاطر خرج کردن پول زیاد انتقاد کرد.
+I differ from my brother: he is short, while I am tall. | من با برادرم فرق دارم: او کوتاه است، در حالی که من بلندم.
+She wrote down all the expenses for her trip. | او همهٔ هزینه‌های سفرش را یادداشت کرد.
+It was a formal dinner, so we wore our best clothes. | شام رسمی بود، پس بهترین لباس‌هایمان را پوشیدیم.
+My height is 168 centimeters. | قد من ۱۶۸ سانتی‌متر است.
+My grandfather has invented some interesting things. | پدربزرگم چند چیز جالب اختراع کرده است.
+When she started at the company, she was only a junior manager. | وقتی در آن شرکت شروع به کار کرد، فقط یک مدیر رده‌پایین بود.
+Building the house took a lot of labor. | ساختن خانه کار زیادی برد.
+We took the car to the mechanic to be fixed. | ماشین را پیش مکانیک بردیم تا تعمیر شود.
+Dirty air is a prime cause of illness. | هوای آلوده یکی از علت‌های اصلی بیماری است.
+He shifted to the other side of the table to eat his breakfast. | برای خوردن صبحانه‌اش به آن طرف میز جابه‌جا شد.
+The coach blew his whistle as a signal to begin the game. | مربی به نشانهٔ شروع بازی سوت زد.
+He sounded sincere when he apologized to me. | وقتی از من عذرخواهی کرد صادق به نظر می‌رسید.
+My name is Henry Ford, and I invented a car called the Model T. | اسم من هنری فورد است و ماشینی به نام مدل تی اختراع کردم.
+I used to watch carriages on the streets. | قبلاً کالسکه‌ها را در خیابان‌ها تماشا می‌کردم.
+They were very interesting. | خیلی جالب بودند.
+Then, I got a job as a junior mechanic. | بعد، به‌عنوان مکانیک تازه‌کار شغلی پیدا کردم.
+My father criticized me. | پدرم از من انتقاد کرد.
+He wanted me to run the farm. | می‌خواست من مزرعه را اداره کنم.
+When I shifted to Detroit, I worked for the Detroit Auto Company. | وقتی به دیترویت نقل مکان کردم، برای شرکت خودروسازی دیترویت کار کردم.
+But I wanted to make cars using less labor. | اما می‌خواستم ماشین‌ها را با نیروی کار کمتری بسازم.
+That way, there would be fewer expenses. | این‌طوری هزینه‌ها کمتر می‌شد.
+I started the Ford Motor Company in 1903. | شرکت موتور فورد را در سال ۱۹۰۳ راه انداختم.
+At first, the company did not do well. | اوایل، شرکت خوب کار نمی‌کرد.
+But many people were betting on my success. | اما خیلی‌ها روی موفقیتم شرط بسته بودند.
+I also had a sincere aim to make a car that anybody could buy. | هدفی صادقانه هم داشتم: ساختن ماشینی که هر کسی بتواند بخرد.
+Then, in 1908, I introduced the Model T. | سپس، در سال ۱۹۰۸، مدل تی را معرفی کردم.
+It confirmed that I was right: it was possible to build a car my way! | این تأیید کرد که حق با من بود: ساختن ماشین به روش من ممکن بود!
+The Model T differed from other vehicles. | مدل تی با خودروهای دیگر فرق داشت.
+Each worker would attach a different part to the car. | هر کارگر قطعهٔ متفاوتی را به ماشین وصل می‌کرد.
+This made their job easy to learn and saved a lot of time. | این کار یاد گرفتن شغلشان را آسان می‌کرد و وقت زیادی صرفه‌جویی می‌کرد.
+One Model T could be put together in 93 minutes. | هر مدل تی در ۹۳ دقیقه سر هم می‌شد.
+All of them had the same classic design. | همه‌شان یک طراحی کلاسیک داشتند.
+They were all the same size and height. | همه‌شان یک اندازه و یک ارتفاع داشتند.
+The prime reason for doing this was to save money. | دلیل اصلی این کار صرفه‌جویی در پول بود.
+We had a formal ceremony to celebrate our success when the millionth car was made in our factory. | وقتی میلیونمین ماشین در کارخانه‌مان ساخته شد، برای جشن گرفتن موفقیتمان مراسمی رسمی برگزار کردیم.
+Over 19 years, I sold more than 15 million Model Ts. | در طول ۱۹ سال، بیش از ۱۵ میلیون مدل تی فروختم.
+This sent a signal to other companies. | این پیامی برای شرکت‌های دیگر داشت.
+People would buy cars to commute to work if the price was low enough. | اگر قیمت به اندازهٔ کافی پایین بود، مردم برای رفت‌وآمد به محل کار ماشین می‌خریدند.
+Henry Ford's Famous Car | ماشین مشهور هنری فورد
+@ 18
+His swimming abilities let him cross the entire lake. | توانایی‌هایش در شنا به او امکان داد کل دریاچه را طی کند.
+The farmer studied agriculture in college. | کشاورز در دانشگاه کشاورزی خوانده بود.
+Sometimes, people draw cartoons for the newspaper. | گاهی مردم برای روزنامه کاریکاتور می‌کشند.
+He painted the ceiling with a special roller. | سقف را با یک غلتک مخصوص رنگ کرد.
+She convinced me to buy the house. | او مرا قانع کرد که خانه را بخرم.
+I opened up the clock because I was curious about how it worked. | ساعت را باز کردم، چون کنجکاو بودم بدانم چطور کار می‌کند.
+I was delayed at the airport for over two hours. | بیش از دو ساعت در فرودگاه معطل شدم.
+I do not let anybody read my diary. | نمی‌گذارم هیچ‌کس دفتر خاطراتم را بخواند.
+Tackling an opponent is Johnny's favorite element of American football. | تکل زدن به حریف بخش مورد علاقهٔ جانی در فوتبال آمریکایی است.
+The sick girl had faith in doctors. She knew they would make her better. | دختر بیمار به پزشکان ایمان داشت. می‌دانست که حالش را خوب می‌کنند.
+The farmer planted two fields of grain this year. | کشاورز امسال دو مزرعه غله کاشت.
+When my friend came over, I greeted him at the door. | وقتی دوستم آمد، دم در به او خوشامد گفتم.
+The detective went to investigate the crime. | کارآگاه رفت تا جرم را بررسی کند.
+I love baseball. I feel joy when I play. | عاشق بیسبالم. وقتی بازی می‌کنم احساس شادی می‌کنم.
+The label on the back of your shirt will tell you what size it is. | برچسب پشت پیراهنت می‌گوید که سایزش چند است.
+The monks knew a lot about religion. | راهبان دربارهٔ دین چیزهای زیادی می‌دانستند.
+Her cat is odd. It walks on two feet. | گربه‌اش عجیب است. روی دو پا راه می‌رود.
+Since she was so hungry, she paused to make a snack. | چون خیلی گرسنه بود، دست نگه داشت تا یک خوراکی درست کند.
+The priest taught us about God. | کشیش دربارهٔ خدا به ما آموزش داد.
+He loved sailing, so he chose to work on ships as a profession. | عاشق دریانوردی بود، پس کار روی کشتی را به‌عنوان حرفه انتخاب کرد.
+A young priest was always sad. | کشیش جوانی همیشه غمگین بود.
+He was good at his profession, but he still had no joy. | در حرفه‌اش خوب بود، اما باز هم شادی نداشت.
+He visited a group of monks. | به دیدن گروهی از راهبان رفت.
+When he got to the monks' house, they greeted him and let him in. | وقتی به خانهٔ راهبان رسید، به او خوشامد گفتند و راهش دادند.
+The monks asked the priest, "What is the matter?” | راهبان از کشیش پرسیدند: «چه شده است؟»
+The priest said, "I should be happy, but I am not. | کشیش گفت: «باید شاد باشم، اما نیستم.
+I don't know what to do.” | نمی‌دانم چه کار کنم.»
+The wise monks paused for a minute. | راهبان دانا یک دقیقه مکث کردند.
+Then, one said, “We are convinced of your faith. | سپس یکی گفت: «ما به ایمانت باور داریم.
+You are a very good priest. | تو کشیش بسیار خوبی هستی.
+But to find joy, you have to do more. | اما برای پیدا کردن شادی باید کار بیشتری بکنی.
+Above all, investigate the elements of your life that you love." The priest thought that this answer was odd, but he was curious. | بیش از همه، بخش‌هایی از زندگی‌ات را که دوستشان داری کاوش کن.» کشیش فکر کرد این جواب عجیب است، اما کنجکاو شد.
+The next day, the priest thought about his abilities. | روز بعد، کشیش به توانایی‌هایش فکر کرد.
+He got a few ideas, and he did not want to delay any longer. | چند ایده به ذهنش رسید و نمی‌خواست بیش از این معطل کند.
+He liked to draw, so he made some cartoons. | نقاشی را دوست داشت، پس چند کاریکاتور کشید.
+He also liked to write, so he started a diary. | نوشتن را هم دوست داشت، پس دفتر خاطراتی شروع کرد.
+He was interested in agriculture, so he planted some grain. | به کشاورزی علاقه داشت، پس مقداری غله کاشت.
+He made jam from fruit. | از میوه مربا درست کرد.
+He made his own labels to put on the jars of jam. | برای شیشه‌های مربا برچسب‌های خودش را ساخت.
+He painted his ceiling. | سقف خانه‌اش را رنگ کرد.
+The priest learned something. | کشیش چیزی یاد گرفت.
+It is not too hard to be happy after all. | شاد بودن آخرش آن‌قدرها هم سخت نیست.
+All one has to do is find things one likes doing and do them! | تنها کاری که باید کرد این است که کارهایی را که دوست داری پیدا کنی و انجامشان بدهی!
+The Priest | کشیش
+@ 19
+Seth bought a new soccer ball. | ست یک توپ فوتبال نو خرید.
+Sarah is so tall that her feet can touch the bottom of the swimming pool. | سارا آن‌قدر قدبلند است که پاهایش به کف استخر می‌رسد.
+I want to work for a small software company. | می‌خواهم برای یک شرکت نرم‌افزاری کوچک کار کنم.
+The woman likes to drink water after she exercises. | زن دوست دارد بعد از ورزش آب بنوشد.
+I have only a few coins. | فقط چند سکه دارم.
+This is the longest line I have ever seen. | این طولانی‌ترین صفی است که تا حالا دیده‌ام.
+Tyler likes to spend time with his pet dog. | تایلر دوست دارد با سگ خانگی‌اش وقت بگذراند.
+There's no room for even one more product in Melissa's bag. | در کیف ملیسا حتی برای یک جنس دیگر هم جا نیست.
+Peter is responsible for leading his department. | پیتر مسئول ادارهٔ بخشش است.
+This man's job is to sell houses. | کار این مرد فروختن خانه است.
+Be careful of the snake in the tree. | مراقب مار روی درخت باش.
+Allan prefers to stand and work at his desk. | آلن ترجیح می‌دهد ایستاده پشت میزش کار کند.
+They are wearing strange masks. | آن‌ها نقاب‌های عجیبی زده‌اند.
+Many people drink green tea because it has many health benefits. | خیلی‌ها چای سبز می‌نوشند، چون فواید زیادی برای سلامتی دارد.
+His job is to test the electricity to make sure it works correctly. | کارش آزمایش برق است تا مطمئن شود درست کار می‌کند.
+The cat uses its tongue to drink water. | گربه با زبانش آب می‌خورد.
+They are playing a fun game. | آن‌ها دارند یک بازی سرگرم‌کننده می‌کنند.
+Tulips are a type of flower. | لاله نوعی گل است.
+An elephant is a very big animal. | فیل حیوان خیلی بزرگی است.
+She has to wait for the airplane to arrive. | او باید منتظر بماند تا هواپیما برسد.
+Strange and unusual jobs are usually not popular. | شغل‌های عجیب و غیرمعمول معمولاً محبوب نیستند.
+However, they pay well and may be a good option for people who want to do something fun and exciting for work. | با این حال، درآمد خوبی دارند و ممکن است برای کسانی که می‌خواهند کار سرگرم‌کننده و هیجان‌انگیزی بکنند گزینهٔ خوبی باشند.
+Here are a few strange and unusual jobs. | در اینجا چند شغل عجیب و غیرمعمول آمده است.
+A tea sampler is a person who drinks tea. | چای‌چش کسی است که چای می‌نوشد.
+Tea samplers have very good tongues. | چای‌چش‌ها ذائقهٔ بسیار خوبی دارند.
+They must know all the different types of teas from around the world. | باید همهٔ انواع چای از سراسر جهان را بشناسند.
+It can take years to train for this job. | آموزش برای این شغل ممکن است سال‌ها طول بکشد.
+This is not an office job, as tea samplers travel around the world throughout the year. | این شغلی پشت میزی نیست، چون چای‌چش‌ها در طول سال به سراسر جهان سفر می‌کنند.
+Another unusual but well-paying job is a professional line stander. | شغل غیرمعمول اما پردرآمد دیگر، صف‌ایستِ حرفه‌ای است.
+For this job, a person stands in line for another person. | در این شغل، یک نفر به‌جای کس دیگری در صف می‌ایستد.
+Professional line standers are usually very busy during big sales such as Black Friday or the day a new smartphone comes out. | صف‌ایست‌های حرفه‌ای معمولاً در حراج‌های بزرگی مثل جمعهٔ سیاه یا روز عرضهٔ یک گوشی هوشمند تازه خیلی سرشان شلوغ است.
+During these sales, line standers can earn quite a lot of money. | در این حراج‌ها، صف‌ایست‌ها می‌توانند پول نسبتاً زیادی دربیاورند.
+For example, one professional line stander waited in line for an iPhone 5 for 100 hours and earned $1,500. | برای مثال، یک صف‌ایست حرفه‌ای ۱۰۰ ساعت برای آیفون ۵ در صف ایستاد و ۱۵۰۰ دلار درآمد داشت.
+Pet food companies hire pet food tasters to test the taste and quality of their products. | شرکت‌های غذای حیوانات خانگی، چشندهٔ غذای حیوانات استخدام می‌کنند تا مزه و کیفیت محصولاتشان را آزمایش کنند.
+Pet food tasters normally taste dog food or cat food. | چشنده‌های غذای حیوانات معمولاً غذای سگ یا گربه را می‌چشند.
+After tasting the food, they usually spit it out. | پس از چشیدن غذا، معمولاً آن را تف می‌کنند.
+They need to know which products sell the best, so they read and write many reports about pet food quality. | باید بدانند کدام محصولات بهتر فروش می‌روند، پس گزارش‌های زیادی دربارهٔ کیفیت غذای حیوانات می‌خوانند و می‌نویسند.
+Another unusual job is a golf ball diver. | شغل غیرمعمول دیگر، غواص توپ گلف است.
+Golf ball divers are responsible for collecting golf balls that people have hit into ponds. | غواص‌های توپ گلف مسئول جمع کردن توپ‌های گلفی هستند که مردم به داخل برکه‌ها زده‌اند.
+This job is not as easy as it sounds. | این کار آن‌قدرها که به نظر می‌رسد آسان نیست.
+The divers wear wetsuits to dive to the bottom of a pond, which is usually very dirty and dark. | غواص‌ها لباس غواصی می‌پوشند تا تا کف برکه شیرجه بزنند که معمولاً خیلی کثیف و تاریک است.
+This job can also be dangerous, because sometimes there are snakes in the ponds. | این شغل ممکن است خطرناک هم باشد، چون گاهی در برکه‌ها مار هست.
+There have also been cases of divers being bitten by alligators. | مواردی هم بوده که تمساح غواص‌ها را گاز گرفته است.
+If you're looking for a job out of the ordinary, figure out what your interest is and consider a strange or unusual job. | اگر دنبال شغلی غیرعادی هستی، علاقه‌ات را پیدا کن و به یک شغل عجیب یا غیرمعمول فکر کن.
+You may have to wait for one, but it will be worth it! | شاید مجبور شوی برایش صبر کنی، اما ارزشش را دارد!
+Strange and Unusual Jobs | شغل‌های عجیب و غیرمعمول
+@ 20
+He accomplished his goal of running ten miles. | او به هدفش، یعنی دویدن ده مایل، رسید.
+Her co-workers approved her new plan. | همکارانش با برنامهٔ تازه‌اش موافقت کردند.
+My approximate height is two meters. | قد تقریبی من دو متر است.
+The Great Wall was a barrier between China and its enemies. | دیوار بزرگ سدی میان چین و دشمنانش بود.
+The boy ran to the kitchen when he detected the smell of cookies. | پسر وقتی بوی کلوچه را حس کرد به آشپزخانه دوید.
+It is parents' duty to take care of their children. | وظیفهٔ پدر و مادر مراقبت از فرزندانشان است.
+Children go to elementary school before high school. | بچه‌ها پیش از دبیرستان به دبستان می‌روند.
+My cooking ended in failure because I burned the food. | آشپزی‌ام با شکست تمام شد، چون غذا را سوزاندم.
+Children learn to read at a gradual pace. They do not learn right away. | بچه‌ها خواندن را به‌تدریج یاد می‌گیرند. یک‌باره یاد نمی‌گیرند.
+My parents were immigrants. They came from Poland. | پدر و مادرم مهاجر بودند. از لهستان آمده بودند.
+He inserted an extra sentence into the story. | یک جملهٔ اضافی در داستان گنجاند.
+A microwave oven cooks food in an instant. | اجاق مایکروویو غذا را در یک لحظه می‌پزد.
+Poverty is a problem in many countries around the world. | فقر در بسیاری از کشورهای جهان یک مشکل است.
+The boy liked to pretend he was a king. | پسر دوست داشت وانمود کند که پادشاه است.
+The man got to the rank of captain in the navy. | مرد در نیروی دریایی به درجهٔ ناخدایی رسید.
+The hero got recognition for his brave deed. | قهرمان به‌خاطر کار شجاعانه‌اش مورد قدردانی قرار گرفت.
+Supermarkets refrigerate fruit to make it last long. | سوپرمارکت‌ها میوه را در یخچال نگه می‌دارند تا مدت بیشتری سالم بماند.
+To live in this house, I have to pay rent at the start of each month. | برای زندگی در این خانه، باید اول هر ماه اجاره بدهم.
+My father is sixty-five years old. He is about to retire from work. | پدرم شصت‌وپنج سال دارد. به‌زودی از کار بازنشسته می‌شود.
+The statistics showed that we did just as well this year as last year. | آمار نشان داد که امسال هم درست به خوبی پارسال عمل کردیم.
+My name is Albert Einstein. | اسم من آلبرت اینشتین است.
+Many people know about the great things I've accomplished. | خیلی‌ها دربارهٔ کارهای بزرگی که انجام داده‌ام می‌دانند.
+But I had many barriers to get through before I became famous. | اما پیش از مشهور شدن، موانع زیادی بود که باید از آن‌ها می‌گذشتم.
+I was born in Germany. | من در آلمان به دنیا آمدم.
+When I was in elementary school, I already knew about math and statistics. | وقتی در دبستان بودم، از ریاضی و آمار سر درمی‌آوردم.
+When I was a boy, I pretended to be a great scientist. | وقتی پسربچه بودم، وانمود می‌کردم دانشمند بزرگی هستم.
+I loved school, but my life at home was hard. | عاشق مدرسه بودم، اما زندگی‌ام در خانه سخت بود.
+My father lost his job, so my family lived in poverty. | پدرم کارش را از دست داد، برای همین خانواده‌ام در فقر زندگی می‌کردند.
+We could not pay the rent in Germany. | نمی‌توانستیم در آلمان اجاره بدهیم.
+We became immigrants and went to Italy. | مهاجر شدیم و به ایتالیا رفتیم.
+I finished high school and went to college in Switzerland. | دبیرستان را تمام کردم و در سوئیس به دانشگاه رفتم.
+After college, I began writing about science. | بعد از دانشگاه، شروع به نوشتن دربارهٔ علم کردم.
+I did not reach success in an instant, though. | با این حال، یک‌شبه به موفقیت نرسیدم.
+At first, other scientists did not approve of my work. | اوایل، دانشمندان دیگر کارم را تأیید نمی‌کردند.
+They thought I was a failure. | فکر می‌کردند آدم ناموفقی هستم.
+Rising to the rank of an admired scientist was a gradual process. | رسیدن به جایگاه یک دانشمند مورد تحسین فرایندی تدریجی بود.
+Soon, people started to notice that I was right. | کم‌کم مردم متوجه شدند که حق با من است.
+At last, I began to get some recognition. | سرانجام شروع به شناخته شدن کردم.
+I showed how to find the approximate size of very big things, like stars. | نشان دادم چطور می‌شود اندازهٔ تقریبی چیزهای خیلی بزرگ، مثل ستاره‌ها، را پیدا کرد.
+I also detected and explained the motion of very small things, like atoms. | حرکت چیزهای خیلی کوچک، مثل اتم‌ها، را هم کشف و توضیح دادم.
+And for fun, I made a machine that could refrigerate food by inserting heat. | و برای سرگرمی، دستگاهی ساختم که می‌توانست با وارد کردن گرما غذا را خنک نگه دارد.
+I never retired. | هرگز بازنشسته نشدم.
+I felt it was my duty to keep working. | احساس می‌کردم وظیفه‌ام این است که به کار ادامه بدهم.
+Albert Einstein | آلبرت اینشتین
+@ 21
+He damaged the car in an accident. | او در یک تصادف به ماشین آسیب زد.
+The astronaut was walking on the moon. | فضانورد روی ماه راه می‌رفت.
+Sometimes, I lay awake in bed because I am not tired. | گاهی بیدار در رختخواب دراز می‌کشم، چون خسته نیستم.
+The man had the courage to touch the lion. | مرد جرئت داشت به شیر دست بزند.
+The boy's toy boat floated in the pool. | قایق اسباب‌بازی پسر در استخر شناور بود.
+The teacher granted us a break after studying hard all day. | معلم بعد از یک روز درس خواندن سخت به ما اجازهٔ استراحت داد.
+There is no gravity in space. | در فضا جاذبه وجود ندارد.
+A diamond is one of the most expensive jewels in the world. | الماس یکی از گران‌ترین جواهرات جهان است.
+The miner was looking for gold. | معدنچی دنبال طلا می‌گشت.
+Rocks are made up of different kinds of minerals. | سنگ‌ها از انواع مختلفی از کانی‌ها تشکیل شده‌اند.
+The students participated in the school play. | دانش‌آموزان در نمایش مدرسه شرکت کردند.
+I have permission to drive my mom's car. | اجازه دارم با ماشین مادرم رانندگی کنم.
+I poured some milk into my sister's cup. | کمی شیر در لیوان خواهرم ریختم.
+The company dumped raw sewage into the river. | آن شرکت فاضلاب خام را در رودخانه تخلیه کرد.
+The satellite was traveling around the Earth. | ماهواره دور زمین می‌چرخید.
+I was surprised by the scale of the buildings in the downtown area. | از اندازهٔ ساختمان‌های مرکز شهر شگفت‌زده شدم.
+He skipped work to get more sleep. | سر کار نرفت تا بیشتر بخوابد.
+She stretched her body before exercising. | پیش از ورزش بدنش را کشش داد.
+With a telescope, you can see the moon and stars easily. | با تلسکوپ می‌توانی ماه و ستاره‌ها را به‌راحتی ببینی.
+Subway trains travel underground. | قطارهای مترو زیر زمین حرکت می‌کنند.
+Jeremy was from a family of miners. | جرمی از خانواده‌ای معدنچی بود.
+Like them, he worked underground during the day. | مثل آن‌ها، روزها زیر زمین کار می‌کرد.
+His job was to find raw minerals and jewels. | کارش پیدا کردن کانی‌های خام و جواهرات بود.
+Each night after work, he lay awake in an open field. | هر شب پس از کار، بیدار در دشتی باز دراز می‌کشید.
+With his telescope, he looked at the stars. | با تلسکوپش ستاره‌ها را تماشا می‌کرد.
+He was amazed by the scale of space. | از عظمت فضا شگفت‌زده بود.
+He wished someday he might travel there. | آرزو داشت روزی بتواند به آنجا سفر کند.
+One day, there was an accident in the mine. | یک روز، در معدن حادثه‌ای رخ داد.
+Water poured into the mine. | آب به داخل معدن سرازیر شد.
+Everything was dark. | همه‌جا تاریک بود.
+Jeremy stretched out and grabbed a piece of wood. | جرمی دستش را دراز کرد و تکه‌چوبی را گرفت.
+It kept him from sinking. | همین نگذاشت غرق شود.
+For a long time, he floated in silence. | مدتی طولانی در سکوت روی آب شناور ماند.
+Then, he heard voices. | بعد صداهایی شنید.
+The other miners were coming to rescue him. | معدنچی‌های دیگر داشتند برای نجاتش می‌آمدند.
+This accident made Jeremy think about his job and his life. | این حادثه جرمی را به فکر کار و زندگی‌اش انداخت.
+The next day, he skipped work and made a very important decision. | روز بعد سر کار نرفت و تصمیم بسیار مهمی گرفت.
+He had the courage to follow his decision. | جرئت داشت به تصمیمش عمل کند.
+He decided to become an astronaut. | تصمیم گرفت فضانورد شود.
+For the next two years, Jeremy studied and trained hard. | در دو سال بعد، جرمی سخت درس خواند و تمرین کرد.
+He completed his training, and one day, he was given permission to participate in a journey to space. | آموزشش را تمام کرد و یک روز به او اجازه دادند در سفری به فضا شرکت کند.
+His wish had been granted. | آرزویش برآورده شده بود.
+His spaceship left the ground. | سفینه‌اش از زمین بلند شد.
+It went higher until there was no more gravity. | آن‌قدر بالا رفت تا دیگر جاذبه‌ای نبود.
+Part of his job was to send out a satellite that would then float away from the spaceship. | بخشی از کارش فرستادن ماهواره‌ای بود که بعد از سفینه دور می‌شد و شناور می‌ماند.
+Now, instead of just looking at the stars, Jeremy could look at the Earth as well. | حالا جرمی به‌جای اینکه فقط ستاره‌ها را تماشا کند، می‌توانست زمین را هم ببیند.
+From the Earth to the Stars | از زمین تا ستاره‌ها
+@ 22
+When the students heard the fire alarm, they left the building. | وقتی دانش‌آموزان صدای آژیر آتش را شنیدند، ساختمان را ترک کردند.
+The man was arrested for breaking the law. | مرد به‌خاطر قانون‌شکنی دستگیر شد.
+He got an award for having the best grades in class. | به‌خاطر داشتن بهترین نمره‌ها در کلاس جایزه گرفت.
+I like small dog breeds, such as terriers. | نژادهای سگ کوچک، مثل تریر، را دوست دارم.
+I filled the bucket with water. | سطل را پر از آب کردم.
+The girls had a contest to see who could jump higher. | دخترها مسابقه دادند تا ببینند چه کسی بلندتر می‌پرد.
+He was convicted of the crime and sent to jail. | او به جرم آن کار محکوم شد و به زندان رفت.
+I heard the song at the music festival in London. | آن آهنگ را در جشنوارهٔ موسیقی لندن شنیدم.
+My car does not get dirty because I keep it in the garage. | ماشینم کثیف نمی‌شود، چون آن را در پارکینگ نگه می‌دارم.
+The journalist took notes for a story he was writing. | روزنامه‌نگار برای مطلبی که می‌نوشت یادداشت برداشت.
+All the girl wanted for her birthday was a pup. | تنها چیزی که دختر برای تولدش می‌خواست یک توله‌سگ بود.
+He qualified to go to the final match by beating the opponent. | با شکست دادن حریف برای رفتن به مسابقهٔ نهایی واجد شرایط شد.
+I repaired the flat tire on my car. | پنچری لاستیک ماشینم را تعمیر کردم.
+I put the newspaper down to eat breakfast. Then, I resumed reading. | روزنامه را کنار گذاشتم تا صبحانه بخورم. بعد دوباره خواندن را از سر گرفتم.
+A thief has robbed me of my passport. | یک دزد گذرنامه‌ام را دزدیده است.
+The man slipped on the wet floor. | مرد روی زمین خیس لیز خورد.
+James was somewhat upset when he had to move heavy boxes. | جیمز وقتی مجبور شد جعبه‌های سنگین را جابه‌جا کند کمی ناراحت شد.
+The chair is stable. Its legs are strong. | صندلی محکم است. پایه‌هایش قوی‌اند.
+There was a box of tissue on the table. | یک جعبه دستمال کاغذی روی میز بود.
+The girls jumped rope in the yard. | دخترها در حیاط طناب‌بازی کردند.
+Once there was a farm. | روزی روزگاری مزرعه‌ای بود.
+Many animals lived there. | حیوانات زیادی آنجا زندگی می‌کردند.
+One day, they had a contest in the yard. | یک روز، در حیاط مسابقه‌ای گذاشتند.
+They were going to race from the barn to the farmer's garage. | قرار بود از طویله تا پارکینگ کشاورز مسابقه بدهند.
+The barn and the garage were far apart. | طویله و پارکینگ از هم دور بودند.
+It would be a long race. | مسابقهٔ طولانی‌ای می‌شد.
+The winner qualified to win a bag full of apples as an award. | برنده سزاوار بردن یک کیسه پر از سیب به‌عنوان جایزه می‌شد.
+But the race did not start well. | اما مسابقه خوب شروع نشد.
+The cart with all the apples was not stable, and the animals had to repair it. | گاری پر از سیب محکم نبود و حیوانات مجبور شدند تعمیرش کنند.
+Then, the pup knocked over the apples. | بعد، توله‌سگ سیب‌ها را واژگون کرد.
+The pig said, "We are going to slip! | خوک گفت: «لیز می‌خوریم!
+We must clean up this mess." | باید این ریخت‌وپاش را تمیز کنیم.»
+The pup felt bad, and she began to cry. | توله‌سگ ناراحت شد و گریه را سر داد.
+The dog gave her a tissue to dry her tears. | سگ به او دستمال کاغذی داد تا اشک‌هایش را پاک کند.
+Then, the race resumed. | بعد، مسابقه از سر گرفته شد.
+But the duck tried to rob them and take all the apples. | اما اردک سعی کرد از آن‌ها دزدی کند و همهٔ سیب‌ها را ببرد.
+The cat said, "I will have you arrested!" | گربه گفت: «دستور می‌دهم دستگیرت کنند!»
+The duck said, "You can't convict me! | اردک گفت: «نمی‌توانی محکومم کنی!
+You can't prove I took them." | نمی‌توانی ثابت کنی که من برداشته‌ام.»
+The race stopped yet again. | مسابقه باز هم متوقف شد.
+The animals tried to race one more time. | حیوانات سعی کردند یک بار دیگر مسابقه بدهند.
+Then, they heard an alarm coming from the barn. | بعد صدای آژیری را از طویله شنیدند.
+There was a fire! | آتش‌سوزی شده بود!
+They got buckets of water to put out the fire. | سطل‌های آب آوردند تا آتش را خاموش کنند.
+A journalist came to write a story about the festival and the race. | روزنامه‌نگاری آمد تا دربارهٔ جشنواره و مسابقه مطلبی بنویسد.
+The horse told her, "I am a special breed of horse. | اسب به او گفت: «من از نژاد خاصی از اسب‌ها هستم.
+I would have won the race easily.” | به‌راحتی مسابقه را می‌بردم.»
+The pig said, "It was somewhat hard to have the race. | خوک گفت: «برگزاری مسابقه تا حدی سخت بود.
+But we had fun. | اما خوش گذشت.
+That is what's important!" | همین مهم است!»
+The Farm Festival | جشنوارهٔ مزرعه
+@ 23
+I got the best score on the math test. | بهترین نمره را در امتحان ریاضی گرفتم.
+Adam used his library card to borrow a book. | آدام با کارت کتابخانه‌اش یک کتاب امانت گرفت.
+The crowd waved to the camera. | جمعیت برای دوربین دست تکان داد.
+There are two more days until the weekend. | دو روز دیگر تا آخر هفته مانده است.
+My favorite dish at the restaurant is chicken curry. | غذای مورد علاقه‌ام در آن رستوران مرغ کاری است.
+Karen is happy because her English homework is easy. | کارن خوشحال است، چون تکلیف انگلیسی‌اش آسان است.
+Going to the concert was the best thing I've ever experienced. | رفتن به آن کنسرت بهترین چیزی بود که تا حالا تجربه کرده‌ام.
+This family is staying at their favorite hotel. | این خانواده در هتل مورد علاقه‌شان اقامت دارند.
+The man waited for the train for over an hour. | مرد بیش از یک ساعت منتظر قطار ماند.
+I will turn on the light so that you can see. | چراغ را روشن می‌کنم تا بتوانی ببینی.
+I go to the market every weekend to buy vegetables. | هر آخر هفته برای خرید سبزیجات به بازار می‌روم.
+It's Sam's turn to plan the company party. | نوبت سم است که مهمانی شرکت را برنامه‌ریزی کند.
+Julie is checking the price of a sweater. | جولی دارد قیمت یک ژاکت را بررسی می‌کند.
+The days are short in the winter. | روزها در زمستان کوتاه‌اند.
+Tom decided to shop for groceries on his way home. | تام تصمیم گرفت سر راه خانه خرید خواربار کند.
+This man is waiting at the train station. | این مرد در ایستگاه قطار منتظر است.
+His parents decided to surprise him with a puppy. | پدر و مادرش تصمیم گرفتند با یک توله‌سگ غافلگیرش کنند.
+This device controls the building's heating system. | این دستگاه سیستم گرمایش ساختمان را کنترل می‌کند.
+Gary drives a taxi, so he knows the roads very well. | گری راننده تاکسی است، برای همین جاده‌ها را خیلی خوب می‌شناسد.
+Two friends study together at the coffee shop. | دو دوست با هم در کافی‌شاپ درس می‌خوانند.
+Forty-eight hours in Hong Kong may sound like a short visit, but it will surprise you how much you can see and do. | چهل‌وهشت ساعت در هنگ‌کنگ شاید بازدیدی کوتاه به نظر برسد، اما از اینکه چقدر چیز می‌توانی ببینی و انجام بدهی غافلگیر می‌شوی.
+The best way to get the most out of your trip is to plan in advance. | بهترین راه برای بیشترین بهره از سفرت این است که از قبل برنامه‌ریزی کنی.
+Hong Kong has a great public transportation system that is easy to use. | هنگ‌کنگ سیستم حمل‌ونقل عمومی عالی‌ای دارد که استفاده از آن آسان است.
+The system is called the MTR, which includes the metro, trains, and buses. | اسم این سیستم MTR است که شامل مترو، قطارها و اتوبوس‌هاست.
+You can get a card called the Octopus Card at a metro station and use it to travel around. | می‌توانی در ایستگاه مترو کارتی به نام کارت اختاپوس بگیری و با آن در شهر رفت‌وآمد کنی.
+Taxis are another way to get around Hong Kong. | تاکسی‌ها راه دیگری برای گشتن در هنگ‌کنگ هستند.
+Not only are there many taxis everywhere, but they are also quite cheap compared to taxis in other large cities. | نه‌تنها همه‌جا تاکسی زیاد است، بلکه در مقایسه با تاکسی‌های شهرهای بزرگ دیگر نسبتاً ارزان هم هستند.
+On the first day of your trip, go up Victoria Peak. | روز اول سفرت، به قلهٔ ویکتوریا برو.
+At the top of the mountain, you will see beautiful city views. | بالای کوه، منظره‌های زیبایی از شهر می‌بینی.
+Then have “dim sum” for lunch. | بعد برای ناهار «دیم‌سام» بخور.
+Dim sum consists of many different dishes. | دیم‌سام از غذاهای گوناگون زیادی تشکیل شده است.
+It is a great way to taste a little bit of everything. | راه خوبی است برای چشیدن کمی از همه‌چیز.
+In the afternoon, take the Star Ferry from Hong Kong Island and cruise across Victoria Harbor to Kowloon. | بعدازظهر، سوار کشتی استار فری از جزیرهٔ هنگ‌کنگ شو و از بندر ویکتوریا به کولون برو.
+There are many markets in this area. | در این منطقه بازارهای زیادی هست.
+Temple Market and Ladies Market are very popular. | بازار تمپل و بازار بانوان خیلی محبوب‌اند.
+At 8:00 pm, join the crowd that is watching the Symphony of Lights, which is a fifteen-minute light show around Hong Kong's tall buildings. | ساعت ۸ شب، به جمعیتی بپیوند که سمفونی نورها را تماشا می‌کنند؛ نمایش نوری پانزده‌دقیقه‌ای روی ساختمان‌های بلند هنگ‌کنگ.
+On the second day of your trip, spend your time shopping at one of Hong Kong's many malls, such as IFC or Times Square. | روز دوم سفرت، وقتت را به خرید در یکی از مراکز خرید فراوان هنگ‌کنگ، مثل IFC یا تایمز اسکوئر، بگذران.
+You can also shop at smaller stores in Soho and Sheung Wan as well. | در مغازه‌های کوچک‌تر سوهو و شونگ‌وان هم می‌توانی خرید کنی.
+Unlike the markets, the prices are set, so you cannot change them. | برخلاف بازارها، قیمت‌ها ثابت است، پس نمی‌توانی چانه بزنی.
+After shopping, try an order of roast goose, which is similar to roast duck. | پس از خرید، یک غاز بریان سفارش بده که شبیه اردک بریان است.
+Roast goose is a special dish in Hong Kong. | غاز بریان غذای ویژهٔ هنگ‌کنگ است.
+If you want to experience Hong Kong's nightlife, head to Lan Kwai Fong. | اگر می‌خواهی زندگی شبانهٔ هنگ‌کنگ را تجربه کنی، به لان‌کوای‌فونگ برو.
+If not, go back to your hotel for a good night's rest. | اگر نه، برای یک شب استراحت خوب به هتلت برگرد.
+With careful planning, you can do a lot in just two days in Hong Kong. | با برنامه‌ریزی دقیق، فقط در دو روز می‌توانی در هنگ‌کنگ کارهای زیادی انجام دهی.
+48 Hours in Hong Kong | ۴۸ ساعت در هنگ‌کنگ
+@ 24
+After playing in the dirt, the boy took a bath. | پسر بعد از بازی در خاک، حمام کرد.
+Lee bent over and picked up the paper on the ground. | لی خم شد و کاغذ روی زمین را برداشت.
+I always chew my food carefully before swallowing it. | همیشه پیش از قورت دادن غذا آن را با دقت می‌جوم.
+The disabled man used a wheelchair to move around. | مرد معلول برای جابه‌جا شدن از ویلچر استفاده می‌کرد.
+The student did a fantastic job on his project and got an award. | دانش‌آموز پروژه‌اش را فوق‌العاده انجام داد و جایزه گرفت.
+I enjoy reading works of fiction because they are very entertaining. | از خواندن آثار داستانی لذت می‌برم، چون خیلی سرگرم‌کننده‌اند.
+Our country has a beautiful flag. | کشور ما پرچم زیبایی دارد.
+The mechanic inspected our car to see if it had any problems. | مکانیک ماشینمان را بازرسی کرد تا ببیند مشکلی دارد یا نه.
+Mi-young was busy working on an article for an art journal. | می‌یونگ سرگرم نوشتن مقاله‌ای برای یک نشریهٔ هنری بود.
+Water is the most important liquid for life. | آب مهم‌ترین مایع برای زندگی است.
+We marveled at her excellent piano playing. | از نواختن عالی پیانوی او شگفت‌زده شدیم.
+She overcame her shyness and spoke in front of the class. | بر خجالتش غلبه کرد و جلوی کلاس صحبت کرد.
+She was trying to recall what she had told her friend. | سعی می‌کرد به یاد بیاورد که به دوستش چه گفته است.
+I regret that I was mean to my sister. | پشیمانم که با خواهرم بدرفتاری کردم.
+Some people believe that the soul lives after the body dies. | بعضی‌ها باور دارند که روح پس از مرگ بدن زنده می‌ماند.
+After eating a sufficient amount of food, I left the table. | بعد از خوردن مقدار کافی غذا، از سر میز بلند شدم.
+I needed surgery to repair my leg after the accident. | بعد از تصادف برای درمان پایم به جراحی نیاز داشتم.
+The man passed his driving test even though it was very tough. | مرد با اینکه امتحان رانندگی خیلی سخت بود، قبول شد.
+The pile of tubes was going to be put in the ground. | قرار بود آن کپهٔ لوله‌ها در زمین کار گذاشته شود.
+Your love for me has greater value than gold. | عشق تو به من از طلا ارزش بیشتری دارد.
+James Fry was a fantastic doctor. | جیمز فرای پزشک فوق‌العاده‌ای بود.
+His surgery helped many disabled people overcome their problems. | جراحی‌هایش به بسیاری از افراد معلول کمک کرد بر مشکلاتشان غلبه کنند.
+He also wrote for a popular doctors' journal. | برای یک نشریهٔ پزشکی محبوب هم می‌نوشت.
+James was very busy. | جیمز خیلی سرش شلوغ بود.
+His son, Steve, rarely saw him. | پسرش، استیو، به‌ندرت او را می‌دید.
+One day, James was walking and inspecting a patient's file. | یک روز، جیمز داشت راه می‌رفت و پروندهٔ یک بیمار را بررسی می‌کرد.
+There was water all over the floor. | همهٔ کف زمین آب بود.
+James slipped on the liquid and fell. | جیمز روی مایع لیز خورد و افتاد.
+He fell on a broken glass tube. | روی یک لولهٔ شیشه‌ای شکسته افتاد.
+He was hurt. | آسیب دید.
+Steve came to visit him in the hospital. | استیو به دیدنش در بیمارستان آمد.
+James said, “It will be tough for me to stay in bed. | جیمز گفت: «ماندن در رختخواب برایم سخت خواهد بود.
+But I can hardly bend my legs." | اما به‌زحمت می‌توانم پاهایم را خم کنم.»
+"Then let's watch a movie," Steve said. | استیو گفت: «پس بیا یک فیلم ببینیم.»
+It made them laugh together. | با هم خندیدند.
+Steve said, “I have to leave, but here's some fiction to read." | استیو گفت: «باید بروم، اما این هم چند داستان برای خواندن.»
+James started to recall fun parts of life. | جیمز شروع کرد به یاد آوردن بخش‌های شاد زندگی.
+He marveled at small things, like food. | از چیزهای کوچک، مثل غذا، شگفت‌زده می‌شد.
+He was too busy to notice them before. | قبلاً سرش شلوغ‌تر از آن بود که متوجهشان شود.
+“Steve” he said, “you get more food value when you chew slowly. | گفت: «استیو، وقتی آهسته بجوی، غذا ارزش غذایی بیشتری به تو می‌دهد.
+But I think it makes food taste better, too!" | اما فکر می‌کنم مزهٔ غذا را هم بهتر می‌کند!»
+Weeks later, James said, "Steve, I haven't spent enough time with you. | هفته‌ها بعد، جیمز گفت: «استیو، به اندازهٔ کافی با تو وقت نگذرانده‌ام.
+I regret this. my soul feels better when you visit. | از این بابت پشیمانم. وقتی به دیدنم می‌آیی روحم آرام‌تر می‌شود.
+But I have spent sufficient time here. | اما به اندازهٔ کافی اینجا مانده‌ام.
+We should go home." | باید به خانه برویم.»
+Outside, there was a warm breeze. | بیرون نسیم گرمی می‌وزید.
+James watched a flag blow. | جیمز اهتزاز یک پرچم را تماشا کرد.
+Finally, James said, "I'm still not ready to work. | سرانجام جیمز گفت: «هنوز برای کار آماده نیستم.
+I'm going to take a long bath. | می‌خواهم یک حمام طولانی بگیرم.
+And then we'll watch a movie together. | و بعد با هم فیلم می‌بینیم.
+I'll start work tomorrow, and this time I will not work too hard." | فردا کار را شروع می‌کنم و این بار زیاد سخت کار نمی‌کنم.»
+The Doctor's Cure | درمان دکتر
+@ 25
+A molecule consists of a combination of two or more atoms. | یک مولکول از ترکیب دو یا چند اتم تشکیل شده است.
+There was a beautiful sunset. | غروب زیبایی بود.
+The breadth of the northern wall of the house is twenty meters. | پهنای دیوار شمالی خانه بیست متر است.
+Comets take many decades to complete an orbit around a star. | دنباله‌دارها چندین دهه طول می‌کشد تا یک دور کامل گرد یک ستاره بچرخند.
+The Earth was covered with clouds. | زمین را ابر پوشانده بود.
+After we lost the big account, our salespeople were filled with despair. | بعد از اینکه آن مشتری بزرگ را از دست دادیم، فروشندگانمان دچار ناامیدی شدند.
+They formed a new government. | آن‌ها دولت تازه‌ای تشکیل دادند.
+After the light broke, there were fragments of glass to clean up. | بعد از شکستن چراغ، تکه‌های شیشه بود که باید جمع می‌شد.
+Our solar system is located in the outer area of our galaxy. | منظومهٔ شمسی ما در ناحیهٔ بیرونی کهکشانمان قرار دارد.
+In the gloom of the morning, it was difficult to see the boat on the lake. | در تاریکی صبح، دیدن قایق روی دریاچه سخت بود.
+I was frightened by a large bird. | از یک پرندهٔ بزرگ ترسیدم.
+The moon looks beautiful tonight. | ماه امشب زیبا به نظر می‌رسد.
+The heat from the fireplace radiated throughout the room. | گرمای شومینه در سراسر اتاق پخش شد.
+All day, the cows roamed around the field eating grass. | گاوها تمام روز در دشت پرسه می‌زدند و علف می‌خوردند.
+The only thing in the room was a solitary chair. | تنها چیزِ اتاق یک صندلی تک بود.
+You can see the entire spectrum in a rainbow. | می‌توانی کل طیف رنگ‌ها را در رنگین‌کمان ببینی.
+The balloons were inflated into a variety of colorful spheres. | بادکنک‌ها باد شدند و به گوی‌های رنگارنگ گوناگونی تبدیل شدند.
+The stars come out at night. | ستاره‌ها شب‌ها بیرون می‌آیند.
+She had achieved the status of being the smartest girl in the class. | او به جایگاه باهوش‌ترین دختر کلاس رسیده بود.
+It was an ugly sight. | منظرهٔ زشتی بود.
+A solitary rock roamed through the cold gloom of space. | سنگی تنها در تاریکی سرد فضا پرسه می‌زد.
+It slowly moved through space with a feeling of sadness. | آهسته و با حسی از غم در فضا حرکت می‌کرد.
+In the large and beautiful galaxy, it was only a tiny rock. | در آن کهکشان بزرگ و زیبا، فقط سنگی ریز بود.
+It felt like as small as an atom. | احساس می‌کرد به کوچکی یک اتم است.
+On its journeys, it encountered many amazing objects. | در سفرهایش با چیزهای شگفت‌انگیز زیادی روبه‌رو شد.
+It flew by beautiful moons that were covered with dust. | از کنار ماه‌های زیبایی که غبار پوشانده بودشان گذشت.
+"Why can't I be as beautiful as them?" it thought. | با خودش فکر کرد: «چرا نمی‌توانم به زیبایی آن‌ها باشم؟»
+The rock passed a large planet. | سنگ از کنار سیارهٔ بزرگی گذشت.
+The sphere was hundreds of times larger than the breadth of the small rock. | آن کره صدها برابر پهنای سنگ کوچک بزرگ‌تر بود.
+"Why can't I be as large as that?" it wondered. | از خودش پرسید: «چرا نمی‌توانم به آن بزرگی باشم؟»
+The rock was filled with despair. | سنگ سرشار از ناامیدی شد.
+It was surrounded by beauty and greatness, yet it was just a small and ugly fragment of rock. | زیبایی و عظمت دورش را گرفته بود، اما او فقط تکه‌سنگی کوچک و زشت بود.
+One day, it approached the area of a bright star. | یک روز، به ناحیهٔ ستاره‌ای درخشان نزدیک شد.
+"What's wrong?" the star asked. | ستاره پرسید: «چه شده؟»
+“Oh, I wish I had a higher status in the galaxy. | سنگ جواب داد: «آه، کاش در کهکشان جایگاه بالاتری داشتم.
+All the other objects are so beautiful and large,” the rock replied. | سنگ جواب داد: «همهٔ چیزهای دیگر خیلی زیبا و بزرگ‌اند.
+“But I'm just an ugly rock." | اما من فقط یک سنگ زشتم.»
+The star considered the problem. | ستاره به مشکل فکر کرد.
+At last, it said, "You don't have to worry anymore. | سرانجام گفت: «دیگر لازم نیست نگران باشی.
+I think I can help." | فکر می‌کنم می‌توانم کمک کنم.»
+The star radiated its light brighter and hotter than it had ever done before. | ستاره نورش را درخشان‌تر و داغ‌تر از همیشه تاباند.
+"Come a little closer," the star said to the rock. | ستاره به سنگ گفت: «کمی نزدیک‌تر بیا.»
+The rock drifted closer to the star. | سنگ آرام‌آرام به ستاره نزدیک‌تر شد.
+Suddenly, the ice that was in the rock's tiny holes melted and became gas. | ناگهان یخی که در سوراخ‌های ریز سنگ بود ذوب شد و به گاز تبدیل شد.
+Then, the gas came out behind the comet to form a brilliant tail. | سپس گاز از پشت دنباله‌دار بیرون آمد و دنباله‌ای درخشان ساخت.
+The tail shone with all the colors of the spectrum. | دنباله با همهٔ رنگ‌های طیف می‌درخشید.
+The little rock had become a beautiful comet. | سنگ کوچک به دنباله‌داری زیبا تبدیل شده بود.
+It looked so amazing. | خیلی شگفت‌انگیز به نظر می‌رسید.
+It realized that the star helped it change its appearance. | فهمید که ستاره کمکش کرده ظاهرش را تغییر دهد.
+“Thank you,” the comet said and then flew away with its new beautiful tail following behind it like a giant cape. | دنباله‌دار گفت «متشکرم» و بعد پرواز کرد و رفت، در حالی که دنبالهٔ زیبای تازه‌اش مثل شنلی غول‌آسا پشت سرش می‌آمد.
+How Comet Got His Tail | دنباله‌دار چطور دُم‌دار شد
+@ 26
+She accused her brother of breaking her computer. | او برادرش را به خراب کردن رایانه‌اش متهم کرد.
+He adjusted the old guitar to make it sound better. | او گیتار قدیمی را کوک کرد تا صدای بهتری بدهد.
+The singer was very good. She amused the crowd. | خواننده خیلی خوب بود. جمعیت را سرگرم کرد.
+The diver admired the beautiful coral under the water. | غواص مرجان‌های زیبای زیر آب را تحسین کرد.
+I like to wear clothes made from cotton in the summer. | دوست دارم تابستان‌ها لباس نخی بپوشم.
+There was a loud noise when the car crashed into the tree. | وقتی ماشین به درخت کوبیده شد صدای بلندی آمد.
+A ship will store many supplies below its deck. | یک کشتی آذوقهٔ زیادی را زیر عرشه‌اش انبار می‌کند.
+Dad was engaged in sawing a piece of wood in half. | پدر مشغول اره کردن یک تکه چوب از وسط بود.
+He sleeps better on a firm bed. | او روی تخت سفت بهتر می‌خوابد.
+Wood is the fuel that burns to make heat in this fire. | چوب سوختی است که در این آتش می‌سوزد تا گرما تولید کند.
+The grand mountain rose high into the sky. | کوه باشکوه سر به آسمان کشیده بود.
+The wind from the hurricane bent the palm tree. | باد توفان درخت نخل را خم کرد.
+I suffered a big loss while I was gambling. | وقتی قمار می‌کردم ضرر بزرگی کردم.
+He bought a pair of plain white shoes over the weekend. | آخر هفته یک جفت کفش سفید ساده خرید.
+He walked along the reef and looked at the water below. | در امتداد آبسنگ قدم زد و به آب پایین نگاه کرد.
+Please shut the door; the air outside is cold. | لطفاً در را ببند؛ هوای بیرون سرد است.
+The teacher is strict. She does not let students talk in class. | معلم سخت‌گیر است. نمی‌گذارد دانش‌آموزان سر کلاس حرف بزنند.
+The students went to the beach to surf during their vacation. | دانش‌آموزان در تعطیلاتشان برای موج‌سواری به ساحل رفتند.
+My task for the weekend was to clean the entire back yard. | کار من برای آخر هفته تمیز کردن کل حیاط پشتی بود.
+Firefighters often work in danger zones. | آتش‌نشان‌ها اغلب در مناطق خطرناک کار می‌کنند.
+Once, there were two ships. | روزی روزگاری دو کشتی بود.
+Both ships carried cotton. | هر دو کشتی پنبه حمل می‌کردند.
+The captains were very different. | ناخداها خیلی با هم فرق داشتند.
+Thomas was strict. | توماس سخت‌گیر بود.
+He made his crew engage in difficult tasks, and he kept firm control of his ship and men. | خدمه‌اش را به انجام کارهای دشوار وامی‌داشت و کشتی و مردانش را محکم زیر کنترل داشت.
+His ship's deck was always clean and working well and he sailed carefully to use less fuel. | عرشهٔ کشتی‌اش همیشه تمیز بود و همه‌چیز خوب کار می‌کرد و با احتیاط می‌راند تا سوخت کمتری مصرف کند.
+His ship was very plain, but he never had a problem with it. | کشتی‌اش خیلی ساده بود، اما هیچ‌وقت با آن مشکلی نداشت.
+The second captain, William, was not so serious. | ناخدای دوم، ویلیام، چندان جدی نبود.
+He had a grand ship, and he loved having fun. | کشتی باشکوهی داشت و عاشق خوش‌گذرانی بود.
+When they stopped at islands, his crew amused themselves by going surfing or diving on the reef. | وقتی در جزیره‌ها توقف می‌کردند، خدمه‌اش با موج‌سواری یا غواصی روی آبسنگ سرگرم می‌شدند.
+They gave more time to these things than to taking care of the ship. | بیشتر از رسیدگی به کشتی، به این کارها وقت می‌دادند.
+One day, Thomas saw a hurricane ahead. | یک روز، توماس توفانی را جلوتر دید.
+He knew that his ship needed to turn around. | می‌دانست که کشتی‌اش باید دور بزند.
+But he was sure William did not see the storm. | اما مطمئن بود که ویلیام توفان را ندیده است.
+He adjusted the dials on the radio and called his friend to tell him how to avoid the danger zone. | پیچ‌های بی‌سیم را تنظیم کرد و دوستش را صدا زد تا به او بگوید چطور از منطقهٔ خطر دوری کند.
+But William's radio was not working, so it was not possible to contact him. | اما بی‌سیم ویلیام کار نمی‌کرد، پس تماس با او ممکن نبود.
+When William's ship got to the hurricane, the wind blew it into the reef. | وقتی کشتی ویلیام به توفان رسید، باد آن را به سمت آبسنگ راند.
+William tried to shut the door, but the ship had already crashed into the coral, and there was a lot of damage. | ویلیام سعی کرد در را ببندد، اما کشتی دیگر به مرجان‌ها کوبیده شده بود و آسیب زیادی دیده بود.
+William's crew then accused him of being a bad captain. | بعد خدمهٔ ویلیام او را متهم کردند که ناخدای بدی است.
+The loss of the ship taught William a lesson, and he then really understood the value of keeping equipment working well. | از دست دادن کشتی درسی به ویلیام داد و آن وقت واقعاً ارزش سالم نگه داشتن وسایل را فهمید.
+The Two Captains | دو ناخدا
+@ 27
+After arguing with her teacher, the girl wrote the teacher an apology. | دختر بعد از جر و بحث با معلمش، برایش عذرخواهی‌نامه‌ای نوشت.
+The bold man climbed the high mountain. | مرد بی‌باک از کوه بلند بالا رفت.
+Birds like eating bugs. | پرنده‌ها خوردن حشره‌ها را دوست دارند.
+James tried to capture the bubbles in his hands. | جیمز سعی کرد حباب‌ها را در دستانش بگیرد.
+The duke ruled over the land. | دوک بر آن سرزمین حکومت می‌کرد.
+He took off his shirt to expose his costume. | پیراهنش را درآورد تا لباس نمایشش را نشان دهد.
+I felt guilty for taking my sister's cookies. | به‌خاطر برداشتن کلوچه‌های خواهرم احساس گناه کردم.
+We hired a man to paint our house. | مردی را استخدام کردیم تا خانه‌مان را رنگ کند.
+The judge said that the woman was innocent of the crime. | قاضی گفت که آن زن از آن جرم بی‌گناه است.
+The reporter spoke a language Sally had never heard before. | خبرنگار به زبانی حرف زد که سالی پیش از آن هرگز نشنیده بود.
+The minister of education controls the country's schools. | وزیر آموزش و پرورش مدارس کشور را اداره می‌کند.
+Today was just an ordinary day. Nothing unusual happened. | امروز فقط یک روز معمولی بود. هیچ اتفاق غیرعادی‌ای نیفتاد.
+We don't know if Aunt Mildred's visit will be a permanent one. | نمی‌دانیم دیدار خاله میلدرد دائمی خواهد بود یا نه.
+Dad sprayed a chemical on the house to help preserve the walls. | پدر مادهٔ شیمیایی‌ای روی خانه پاشید تا به حفظ دیوارها کمک کند.
+Young children often have trouble pronouncing words right. | بچه‌های کوچک اغلب در درست تلفظ کردن واژه‌ها مشکل دارند.
+The baby really resembles his father. | نوزاد واقعاً شبیه پدرش است.
+Sneezing and a high fever are symptoms of the common cold. | عطسه و تب بالا نشانه‌های سرماخوردگی معمولی‌اند.
+The tobacco in cigarettes is bad for you. | تنباکوی سیگار برایت مضر است.
+My sister and I are twins. We look exactly the same. | من و خواهرم دوقلو هستیم. دقیقاً شبیه هم‌ایم.
+People think that witches fly around on broomsticks. | مردم فکر می‌کنند جادوگرها سوار بر دستهٔ جارو پرواز می‌کنند.
+A mean duke grew tobacco. | دوکی بدجنس تنباکو می‌کاشت.
+The duke's top minister was his twin brother. | وزیر اول دوک برادر دوقلویش بود.
+They resembled each other a lot. | خیلی شبیه هم بودند.
+One day, the tobacco plants started to die. | یک روز، بوته‌های تنباکو شروع به خشک شدن کردند.
+The duke hired men to watch the fields so they could see who was damaging the plants. | دوک مردانی را استخدام کرد تا مزارع را زیر نظر بگیرند و ببینند چه کسی به بوته‌ها آسیب می‌زند.
+Soon, the men brought a woman to him and said, "We captured a witch!" | کمی بعد، مردها زنی را پیش او آوردند و گفتند: «یک جادوگر گرفتیم!»
+The duke asked, "How do you know?" | دوک پرسید: «از کجا می‌دانید؟»
+“She sang magic words. | «او کلمات جادویی می‌خواند.
+I can't pronounce them. | نمی‌توانم تلفظشان کنم.
+She has cursed us. | او نفرینمان کرده است.
+The death of the plants is a symptom of her curse,” the men said. | خشک شدن بوته‌ها نشانهٔ نفرین اوست.» مردها این را گفتند.
+"I am just an ordinary woman. | زن گفت: «من فقط یک زن معمولی‌ام.
+I was singing a song in a different language," the woman said. | داشتم آوازی به زبانی دیگر می‌خواندم.»
+The duke didn't listen. | دوک گوش نداد.
+“You are guilty. | «تو گناهکاری.
+You will go to jail," he said. | به زندان می‌روی.» دوک این را گفت.
+The minister thought that she was innocent. | وزیر فکر می‌کرد که زن بی‌گناه است.
+He needed to expose the truth. | باید حقیقت را آشکار می‌کرد.
+The minister went to find out what was happening to the plants. | وزیر رفت تا بفهمد چه بر سر بوته‌ها می‌آید.
+He saw hundreds of small bugs eating them! | صدها حشرهٔ کوچک را دید که داشتند آن‌ها را می‌خوردند!
+Then, the minister went to the jail and did something bold. | سپس وزیر به زندان رفت و کار جسورانه‌ای کرد.
+"Let this woman go," he said. | گفت: «این زن را آزاد کنید.»
+The guards thought he was the duke. | نگهبان‌ها فکر کردند او دوک است.
+They let her go. | زن را آزاد کردند.
+The minister said to the woman, "I owe you an apology." | وزیر به زن گفت: «به تو یک عذرخواهی بدهکارم.»
+"Thank you. | «متشکرم.
+I thought my stay in jail would be permanent,” the woman answered. | فکر می‌کردم ماندنم در زندان همیشگی است.» زن این را جواب داد.
+The minister thought the duke would punish him. | وزیر فکر می‌کرد دوک تنبیهش می‌کند.
+But he didn't. | اما نکرد.
+The duke was too busy trying to preserve his plants. | دوک سرش گرم نجات دادن بوته‌هایش بود.
+The Duke and the Minister | دوک و وزیر
+@ 28
+My brothers accompanied me to the movie. | برادرانم مرا تا سینما همراهی کردند.
+He likes to walk around in his bare feet. | دوست دارد با پای برهنه راه برود.
+The monkey was hanging from a branch on the tree. | میمون از شاخه‌ای روی درخت آویزان بود.
+You can't take a breath under water. | زیر آب نمی‌توانی نفس بکشی.
+The old bridge fell into the river. | پل قدیمی در رودخانه فرو ریخت.
+The fisherman cast his line into the water. | ماهیگیر نخ قلابش را در آب انداخت.
+He dared to jump out of the airplane and skydive. | جرئت کرد از هواپیما بپرد و چتربازی کند.
+I like having electronic devices such as an MP3 player. | دوست دارم دستگاه‌های الکترونیکی مثل پخش‌کنندهٔ ام‌پی‌تری داشته باشم.
+The visitor got a room at the inn. | مسافر در مسافرخانه اتاقی گرفت.
+The boy caught butterflies in his net. | پسر با تورش پروانه گرفت.
+My philosophy is "live and let live." | فلسفهٔ من این است: «زندگی کن و بگذار زندگی کنند.»
+Don't touch the pot on the stove. It's hot. | به قابلمهٔ روی اجاق دست نزن. داغ است.
+I planted the seed in the dirt, hoping that it would grow into a tree. | دانه را در خاک کاشتم، به این امید که به درختی تبدیل شود.
+That knife is very sharp. Be careful not to hurt yourself. | آن چاقو خیلی تیز است. مراقب باش به خودت آسیب نزنی.
+What sort of instrument do you want to learn to play? | می‌خواهی نواختن چه نوع سازی را یاد بگیری؟
+We learned how to subtract numbers in class. | در کلاس یاد گرفتیم چطور عددها را از هم کم کنیم.
+The knots were too tight to untie. | گره‌ها آن‌قدر سفت بودند که باز نمی‌شدند.
+Because he's popular, Joe is the virtual leader of the group. | جو چون محبوب است، عملاً رهبر گروه است.
+The little dog weighed exactly 3 kilograms. | سگ کوچک دقیقاً ۳ کیلوگرم وزن داشت.
+We have to whisper in the library so people can focus on reading. | در کتابخانه باید پچ‌پچ کنیم تا مردم بتوانند روی خواندن تمرکز کنند.
+Every day, a fisherman sat on a bridge. | ماهیگیری هر روز روی پلی می‌نشست.
+He ate apples and spat the seeds into the water. | سیب می‌خورد و دانه‌هایش را در آب تف می‌کرد.
+He had a simple way to catch fish. | روش ساده‌ای برای گرفتن ماهی داشت.
+He cut a branch off a tree and tied a line to it. | شاخه‌ای از یک درخت می‌بُرید و نخی به آن می‌بست.
+He put a sharp hook on the line and made a tight knot. | قلابی تیز به نخ می‌زد و گرهٔ محکمی می‌بست.
+Then, he whispered, “Come here fish." | بعد زیر لب می‌گفت: «بیا اینجا ماهی.»
+Like magic, the fish bit the hook. | مثل جادو، ماهی قلاب را گاز می‌گرفت.
+He put them in a big net and took them home to make big pots of fish soup from them. | ماهی‌ها را در توری بزرگ می‌گذاشت و به خانه می‌برد تا با آن‌ها دیگ‌های بزرگ آش ماهی بپزد.
+One day, another man walked up to him. | یک روز، مرد دیگری به سمتش آمد.
+He said, “My name is George. | گفت: «اسم من جورج است.
+I am staying at the inn. | در مسافرخانه اقامت دارم.
+I bet that I am a better fisherman than you. | شرط می‌بندم که از تو ماهیگیر بهتری هستم.
+I will accompany you today. | امروز همراهت می‌آیم.
+I dare you to prove your skill!" | اگر جرئت داری مهارتت را ثابت کن!»
+The fisherman cast his line. | ماهیگیر نخ قلابش را انداخت.
+George had a lot of electronic tools. | جورج کلی ابزار الکترونیکی داشت.
+One machine gave him the virtual locations of fish. | یکی از دستگاه‌ها مکان تقریبی ماهی‌ها را به او نشان می‌داد.
+Another machine weighed fish. | دستگاه دیگری ماهی‌ها را وزن می‌کرد.
+At the end of the day, George subtracted his fish from the fisherman's. | آخر روز، جورج ماهی‌های خودش را از ماهی‌های ماهیگیر کم کرد.
+The fisherman had beaten him by forty-seven! | ماهیگیر چهل‌وهفت تا از او جلو زده بود!
+George asked, "How do you catch fish with only a branch and a bare line? | جورج پرسید: «چطور فقط با یک شاخه و یک نخ خالی ماهی می‌گیری؟
+I have many different sorts of tools." | من کلی ابزار جورواجور دارم.»
+The fisherman told George, "My philosophy is simple. | ماهیگیر به جورج گفت: «فلسفهٔ من ساده است.
+I am patient, and I believe in myself. | صبورم و به خودم باور دارم.
+Take a deep breath, and try it my way." | نفس عمیقی بکش و به روش من امتحانش کن.»
+The Fisherman | ماهیگیر
+@ 29
+The idea of beauty is abstract and changes over time. | مفهوم زیبایی انتزاعی است و با گذشت زمان تغییر می‌کند.
+The only time I see my aunts and uncles is at our annual family picnic. | تنها زمانی که عمه‌ها و عموهایم را می‌بینم پیک‌نیک سالانهٔ خانوادگی‌مان است.
+She made a bowl out of the clay. | او با خاک رس یک کاسه درست کرد.
+His shirt is made of a very soft type of cloth. | پیراهنش از نوع بسیار نرمی از پارچه است.
+She opened the curtains to let light into the room. | پرده‌ها را کنار زد تا نور به اتاق بیاید.
+The dog deserved a bone for behaving very well. | سگ به‌خاطر رفتار خیلی خوبش سزاوار یک استخوان بود.
+That bird has orange feathers on its chest. | آن پرنده روی سینه‌اش پرهای نارنجی دارد.
+The farmer grew many vegetables in the fertile soil. | کشاورز در خاک حاصلخیز سبزیجات زیادی پرورش داد.
+After three days of rain, there was a flood in the city. | پس از سه روز باران، در شهر سیل آمد.
+His living room only had a few simple pieces of furniture. | اتاق نشیمنش فقط چند تکه اثاث ساده داشت.
+We visit our grandfather's grave each year. | هر سال سر مزار پدربزرگمان می‌رویم.
+This house is an ideal place for my family. It has everything we need. | این خانه جای ایدئالی برای خانوادهٔ من است. هر چه لازم داریم دارد.
+Because of his high intelligence, he finished school early. | به‌خاطر هوش بالایش، مدرسه را زودتر تمام کرد.
+After I passed the test, I obtained my driver's license. | بعد از قبولی در امتحان، گواهی‌نامهٔ رانندگی‌ام را گرفتم.
+The holy man spoke about religious topics. | مرد روحانی دربارهٔ موضوعات دینی صحبت کرد.
+The young couple went to see a romantic movie. | زوج جوان به دیدن یک فیلم عاشقانه رفتند.
+There were many pretty shells on the beach. | روی ساحل صدف‌های قشنگ زیادی بود.
+All of the boats were floating near the shore. | همهٔ قایق‌ها نزدیک ساحل شناور بودند.
+A car has four wheels. | ماشین چهار چرخ دارد.
+My mother gave me a wooden spoon. | مادرم یک قاشق چوبی به من داد.
+Long ago, Osiris was the king of Egypt, and Isis was the queen. | مدت‌ها پیش، اوزیریس پادشاه مصر بود و ایزیس ملکه.
+They controlled the fertile land by the Nile River. | آن‌ها بر زمین حاصلخیز کنار رود نیل فرمان می‌راندند.
+They were not only interested in everyday things. | فقط به چیزهای روزمره علاقه نداشتند.
+Because of their intelligence, they explored abstract ideas as well. | به‌خاطر هوششان، ایده‌های انتزاعی را هم کاوش می‌کردند.
+Osiris taught the Egyptians how to make wheels and furniture. | اوزیریس به مصریان یاد داد چطور چرخ و اثاثیه بسازند.
+Isis taught them how to make things from clay and cloth. | ایزیس به آن‌ها یاد داد چطور با خاک رس و پارچه چیز بسازند.
+The people thought the king and queen deserved a gift. | مردم فکر می‌کردند پادشاه و ملکه سزاوار هدیه‌اند.
+So they built Osiris and Isis a pyramid. | پس برای اوزیریس و ایزیس هرمی ساختند.
+Everyone loved Osiris except his brother, Set. | همه اوزیریس را دوست داشتند جز برادرش، ست.
+Set wanted to be king. | ست می‌خواست پادشاه شود.
+Osiris made his annual trip around Egypt and led religious events. | اوزیریس سفر سالانه‌اش را در سراسر مصر انجام داد و مراسم دینی را رهبری کرد.
+The people gave him beautiful shells and colorful feathers as gifts. | مردم به او صدف‌های زیبا و پرهای رنگارنگ هدیه دادند.
+When Osiris returned, Set brought a beautiful wooden box from behind a curtain. | وقتی اوزیریس برگشت، ست جعبهٔ چوبی زیبایی را از پشت یک پرده بیرون آورد.
+"If someone fits inside this box, I will give it to him or her," Set said. | ست گفت: «هر کس داخل این جعبه جا شود، آن را به او می‌دهم.»
+Osiris got in it. | اوزیریس داخلش رفت.
+It was an ideal fit! | کاملاً اندازه‌اش بود!
+Suddenly, Set closed the box and threw it into the river. | ناگهان ست در جعبه را بست و آن را در رودخانه انداخت.
+"Now, I will be king!" Set said. | ست گفت: «حالا من پادشاه می‌شوم!»
+The box washed up on a foreign shore after a flood. | جعبه پس از یک سیل به ساحلی بیگانه افتاد.
+Isis brought his body home and obtained a grave for him in Egypt. | ایزیس پیکر او را به خانه آورد و برایش در مصر آرامگاهی فراهم کرد.
+The Egyptian gods thought Isis had done something very romantic. | خدایان مصر فکر کردند ایزیس کار بسیار عاشقانه‌ای کرده است.
+Because of this love, the gods made Osiris the god of the underworld, and Osiris returned every spring to help the farmers. | به‌خاطر این عشق، خدایان اوزیریس را خدای جهان زیرین کردند و اوزیریس هر بهار برمی‌گشت تا به کشاورزان کمک کند.
+Even nowadays, people say Osiris keeps their crops alive. | حتی امروز هم مردم می‌گویند اوزیریس محصولاتشان را زنده نگه می‌دارد.
+Osiris and the Nile | اوزیریس و نیل
+@ 30
+Many homes have appliances like ovens, toasters, and refrigerators. | خیلی از خانه‌ها وسایل برقی‌ای مثل اجاق، توستر و یخچال دارند.
+She filled the basin with water and washed her face. | او روشویی را پر از آب کرد و صورتش را شست.
+My father usually uses a broom to sweep away dust in the basement. | پدرم معمولاً با جارو گرد و خاک زیرزمین را جارو می‌کند.
+After eating a lot of leaves, caterpillars change into butterflies. | کرم‌های ابریشم بعد از خوردن برگ‌های زیاد به پروانه تبدیل می‌شوند.
+We put all of our dishes and food in the cupboards. | همهٔ ظرف‌ها و غذاهایمان را در کابینت‌ها می‌گذاریم.
+You should hold the baby carefully because she's very delicate. | باید نوزاد را با احتیاط بغل کنی، چون خیلی ظریف است.
+A groundhog emerged from a snow covered hole. | یک موش‌خرما از سوراخی پوشیده از برف بیرون آمد.
+Joe has a slight handicap, so he uses a walker to get around. | جو معلولیت خفیفی دارد، برای همین برای راه رفتن از واکر استفاده می‌کند.
+They made a big hole in the wall. | آن‌ها سوراخ بزرگی در دیوار درست کردند.
+The fish went after the sharp hook. | ماهی به دنبال قلاب تیز رفت.
+The kangaroo quickly hopped away from danger. | کانگورو به‌سرعت جست‌زنان از خطر دور شد.
+He folded the clean laundry and put the dirty laundry in a basket. | لباس‌های تمیز را تا کرد و لباس‌های کثیف را در سبد گذاشت.
+The mother pursued her young child down the hill. | مادر کودک خردسالش را تا پایین تپه دنبال کرد.
+She was reluctant to say that she saw the robbery. | او بی‌میل بود بگوید که سرقت را دیده است.
+Ryan bought a new shirt with long sleeves to keep his arms warm. | رایان یک پیراهن نو با آستین بلند خرید تا دست‌هایش گرم بماند.
+Our spine helps us to stand up nice and straight. | ستون فقرات کمکمان می‌کند خوب و صاف بایستیم.
+He had a red stain on the collar of his shirt. | روی یقهٔ پیراهنش لکهٔ قرمزی بود.
+He had long strips of film that held images of his trip abroad. | نوارهای بلند فیلمی داشت که تصاویر سفرش به خارج را در خود داشتند.
+I will put my hand on the Bible and swear to do my best for the country. | دستم را روی انجیل می‌گذارم و قسم می‌خورم که تمام تلاشم را برای کشور بکنم.
+He can swing a golf club very powerfully. | او می‌تواند چوب گلف را خیلی پرقدرت تاب بدهد.
+Katie the kitten liked to play. | کیتیِ بچه‌گربه بازی را دوست داشت.
+One day, Cory the caterpillar emerged from a hole in the wall while Katie was playing in the living room. | یک روز، وقتی کیتی در اتاق نشیمن بازی می‌کرد، کوریِ کرم ابریشم از سوراخی در دیوار بیرون آمد.
+"Hey!" Katie said. | کیتی گفت: «سلام!
+"Do you want to play with me?" | می‌خواهی با من بازی کنی؟»
+Cory was reluctant. | کوری بی‌میل بود.
+He said, "I'd rather not play with you. | گفت: «ترجیح می‌دهم با تو بازی نکنم.
+I have several handicaps. | چند تا ناتوانی دارم.
+My body is very delicate. | بدنم خیلی ظریف است.
+Your claws are as sharp as hooks. | چنگال‌هایت مثل قلاب تیزند.
+You might cut me. | ممکن است زخمی‌ام کنی.
+Plus, I have no bones, not even a spine. | به‌علاوه، هیچ استخوانی ندارم، حتی ستون فقرات.
+You could easily hurt me.” | به‌راحتی می‌توانی آسیبم بزنی.»
+"I swear that I won't hurt you," Katie said. | کیتی گفت: «قسم می‌خورم که آسیبت نزنم.»
+"No, I don't want to,” he said again. | دوباره گفت: «نه، نمی‌خواهم.»
+He hopped from the wall, but Katie pursued him. | از دیوار پایین جست، اما کیتی دنبالش کرد.
+Cory ran into the kitchen and into the cupboard, but Katie ran right behind. | کوری به آشپزخانه و داخل کابینت دوید، اما کیتی درست پشت سرش دوید.
+Katie knocked appliances to the floor. | کیتی وسایل برقی را روی زمین انداخت.
+Plates fell into the sink and broke in the basin. | بشقاب‌ها در سینک افتادند و در لگن شکستند.
+Then, Cory ran into a bedroom. | بعد کوری به یک اتاق‌خواب دوید.
+Some laundry was on the floor. | چند تکه لباس شستنی روی زمین بود.
+Cory hid under a shirt, but Katie saw him. | کوری زیر یک پیراهن پنهان شد، اما کیتی او را دید.
+She jumped on the shirt. | روی پیراهن پرید.
+Her paws left stains on it, and her claws tore the sleeves into strips. | پنجه‌هایش رویش لکه انداختند و چنگال‌هایش آستین‌ها را نوار نوار پاره کردند.
+However, Cory escaped. | با این حال، کوری فرار کرد.
+He used a small hole in the floor to hide. | برای پنهان شدن از سوراخ کوچکی در کف اتاق استفاده کرد.
+But Katie saw him. | اما کیتی او را دید.
+"Now you are caught!" said Katie. | کیتی گفت: «حالا گیر افتادی!»
+Cory tried to avoid Katie's claws. | کوری سعی کرد از چنگال‌های کیتی دوری کند.
+He moved his body as far into the hole as possible. | تا جایی که می‌شد بدنش را در سوراخ فرو برد.
+He didn't know how he'd get out of the hole. | نمی‌دانست چطور از سوراخ بیرون بیاید.
+Just then, Katie's owner came home. | درست همان موقع، صاحب کیتی به خانه آمد.
+She saw that the house was a mess. | دید که خانه به‌هم‌ریخته است.
+She took a broom and swung it at Katie. | جارویی برداشت و آن را به سمت کیتی تاب داد.
+She chased Katie out of the house. | کیتی را از خانه بیرون کرد.
+Cory was safe, and Katie was left outside because she didn't listen to the wishes of others. | کوری در امان ماند و کیتی بیرون ماند، چون به خواسته‌های دیگران گوش نداده بود.
+The Kitten and the Caterpillar | بچه‌گربه و کرم ابریشم

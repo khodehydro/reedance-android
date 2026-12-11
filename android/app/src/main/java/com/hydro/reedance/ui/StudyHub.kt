@@ -23,7 +23,7 @@ internal const val ReeTalkName = "ReeTalk"
 /** Sections in the shared study look (StudySectionStyle.kt), each washed in its tile colour; they draw their own header. */
 internal val studyStyledRoutes = setOf("review", "gym")
 internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library", StoriesRoute, DialoguesRoute,
-    Words4000Route, Words4000Book1Route)
+    Words4000Route, Words4000Book1Route, Words4000Book2Route)
 
 @Composable internal fun studySectionTitle(route: String): String = when(route) {
     "review" -> tr("لایتنر", "Leitner") // spaced repetition with Leitner boxes
@@ -33,6 +33,7 @@ internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, Essentia
     Words1100Route -> tr("۱۱۰۰ واژه", "1100 Words")
     Words4000Route -> tr("۴۰۰۰ واژه", "4000 Words")
     Words4000Book1Route -> tr("۴۰۰۰ واژه · کتاب اول", "4000 Words · Book 1")
+    Words4000Book2Route -> tr("۴۰۰۰ واژه · کتاب دوم", "4000 Words · Book 2")
     "game" -> tr("بازی", "Game")
     "library" -> tr("کتابخانه", "Library")
     DialoguesRoute -> ReeTalkName
