@@ -212,7 +212,7 @@ import com.hydro.reedance.domain.VocabBook
             "quiz" -> "song-playback"
             "premium" -> premiumReturnPage
             "profile" -> profileReturnPage
-            Words4000Book1Route, Words4000Book2Route -> Words4000Route // a 4000 book goes back to the six-book shelf
+            Words4000Book1Route, Words4000Book2Route, Words4000Book3Route -> Words4000Route // a 4000 book goes back to the six-book shelf
             in studySectionRoutes -> studyReturnPage
             else -> "home"
         })
@@ -477,6 +477,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Words4000Route -> Words4000Screen(model, navigate)
         Words4000Book1Route -> EssentialWordsScreen(model, VocabBook.E4000B1)
         Words4000Book2Route -> EssentialWordsScreen(model, VocabBook.E4000B2)
+        Words4000Book3Route -> EssentialWordsScreen(model, VocabBook.E4000B3)
         "library" -> LibraryScreen(model, openSong)
         "profile" -> ProfileScreen(model, { navigate("library") }) { setPremiumReturnPage("profile"); navigate("premium") }
     }

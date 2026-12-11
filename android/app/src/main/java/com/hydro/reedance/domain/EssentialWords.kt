@@ -18,10 +18,11 @@ internal const val EssentialSongPrefix = "504-words-lesson-"
 internal enum class VocabBook(val key: String, val songPrefix: String, val wordsPerLesson: Int) {
     E504("504", EssentialSongPrefix, 12),
     E1100("1100", "en-1100-words-", 5),
-    /** 4000 Essential English Words, Books 1 and 2: 30 units of 20 words each (Books 3–6 come later; see
+    /** 4000 Essential English Words, Books 1–3: 30 units of 20 words each (Books 4–6 come later; see
      *  scripts/import_4000_words.py). */
     E4000B1("4000-1", "en-4000-book1-", 20),
-    E4000B2("4000-2", "en-4000-book2-", 20);
+    E4000B2("4000-2", "en-4000-book2-", 20),
+    E4000B3("4000-3", "en-4000-book3-", 20);
     fun owns(songId: String): Boolean = songId.startsWith(songPrefix)
 }
 internal const val Words1100Folder = "vocab1100"
@@ -35,11 +36,15 @@ private val words4000Book1Id = Regex("en-4000-book1-u\\d{2}")
 internal const val Words4000Book2Folder = "vocab4000/book2"
 internal const val Words4000Book2Index = "$Words4000Book2Folder/index.json"
 private val words4000Book2Id = Regex("en-4000-book2-u\\d{2}")
+internal const val Words4000Book3Folder = "vocab4000/book3"
+internal const val Words4000Book3Index = "$Words4000Book3Folder/index.json"
+private val words4000Book3Id = Regex("en-4000-book3-u\\d{2}")
 /** Asset of one lesson of a book stored as one file per lesson (1100, 4000), or null for anything else. */
 internal fun vocabLessonAsset(songId: String): String? = when {
     words1100Id.matches(songId) -> "$Words1100Folder/$songId.json"
     words4000Book1Id.matches(songId) -> "$Words4000Book1Folder/$songId.json"
     words4000Book2Id.matches(songId) -> "$Words4000Book2Folder/$songId.json"
+    words4000Book3Id.matches(songId) -> "$Words4000Book3Folder/$songId.json"
     else -> null
 }
 internal fun vocabBookOf(songId: String): VocabBook? = VocabBook.entries.firstOrNull { it.owns(songId) }
@@ -130,6 +135,7 @@ internal fun vocabLessonLabel(book: VocabBook?, number: Int, week: Int, day: Int
     VocabBook.E1100 -> words1100LessonLabel(week, day)
     VocabBook.E4000B1 -> words4000LessonLabel(1, number)
     VocabBook.E4000B2 -> words4000LessonLabel(2, number)
+    VocabBook.E4000B3 -> words4000LessonLabel(3, number)
     VocabBook.E504, null -> essentialLessonLabel(number)
 }
 

@@ -1295,17 +1295,17 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Words4000Route -> tr("۴۰۰۰ واژه", "4000 Words")', hub)
         ui = (java / 'ui/EssentialWords.kt').read_text()
         self.assertIn('internal val Words4000Color = Color(0xFFDC2626)', ui)  # red
-        self.assertIn('VocabBook.E4000B1, VocabBook.E4000B2 -> tr("واحد ${digits("$number", true)}", "Unit $number")', ui)
+        self.assertIn('VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3 -> tr("واحد ${digits("$number", true)}", "Unit $number")', ui)
         shelf = (java / 'ui/Words4000.kt').read_text()
         self.assertEqual(7, shelf.count('Words4000Book('))  # the data class and its six books
         self.assertIn('Words4000Book(1, "اول", Words4000Book1Route)', shelf)
         self.assertIn('Words4000Book(2, "دوم", Words4000Book2Route, Words4000Book2Color)', shelf)
-        for n, name in [(3, 'سوم'), (4, 'چهارم'), (5, 'پنجم'), (6, 'ششم')]:
+        for n, name in [(4, 'چهارم'), (5, 'پنجم'), (6, 'ششم')]:
             self.assertIn(f'Words4000Book({n}, "{name}", null)', shelf)
         app = (java / 'ui/App.kt').read_text()
         self.assertIn('Words4000Route -> Words4000Screen(model, navigate)', app)
         self.assertIn('Words4000Book1Route -> EssentialWordsScreen(model, VocabBook.E4000B1)', app)
-        self.assertIn('Words4000Book1Route, Words4000Book2Route -> Words4000Route', app)
+        self.assertIn('Words4000Book1Route, Words4000Book2Route, Words4000Book3Route -> Words4000Route', app)
         self.assertTrue((ASSETS / 'main/res/drawable/uicon_book_open_filled.xml').exists())
 
     def test_4000_words_book2_from_the_book_with_a_yellow_tile(self):
@@ -1392,6 +1392,96 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('Words4000Color.copy', shelf)
         self.assertIn('Words4000Book2Route -> tr("۴۰۰۰ واژه · کتاب دوم", "4000 Words · Book 2")', (java / 'ui/StudyHub.kt').read_text())
         self.assertIn('Words4000Book2Route -> EssentialWordsScreen(model, VocabBook.E4000B2)', (java / 'ui/App.kt').read_text())
+
+    def test_4000_words_book3_from_the_book_with_a_turquoise_tile(self):
+        # Book 3 like Book 2: headwords, definitions, examples and stories from the book (reednace-contents-doc
+        # en/data/book3/data.json); Persian meanings, IPA, readings (scripts/data/4000-book3-meanings.txt) and all
+        # translations (scripts/data/4000-book3-fa.txt) are hand-written. Its tile on the 4000 shelf is turquoise.
+        folder = ASSETS / 'main/assets/vocab4000/book3'
+        index = load(folder / 'index.json')
+        self.assertEqual((1, 3), (index['formatVersion'], index['book']))
+        self.assertEqual('en/data/book3', index['source']['path'])
+        lessons = index['lessons']
+        self.assertEqual(list(range(1, 31)), [l['number'] for l in lessons])
+        self.assertEqual(30, len(list(folder.glob('en-4000-book3-u*.json'))))
+        self.assertEqual(600, len({w['lexemeId'] for l in lessons for w in l['words']}))
+        self.assertEqual({'B1'}, {l['level'] for l in lessons})
+        self.assertTrue(index['noticeFa'] and index['noticeEn'])
+        parts = {'noun', 'verb', 'adjective', 'adverb', 'preposition', 'pronoun', 'conjunction'}
+        lines_total = 0
+        for info in lessons:
+            song = info['songId']
+            self.assertEqual(f"en-4000-book3-u{info['number']:02d}", song)
+            lesson = load(folder / f'{song}.json')
+            self.assertEqual(info['storyTitle'], lesson['story']['title'])
+            words = lesson['vocabulary']
+            self.assertEqual([w['lexemeId'] for w in info['words']], [w['lexemeId'] for w in words])
+            self.assertEqual(20, len({w['translationFa'] for w in words}), song)
+            for w in words:
+                self.assertIn(w['partEn'], parts, (song, w['lemma']))
+                self.assertIsNone(re.search('[A-Za-z]', w['translationFa']), w['lemma'])
+                self.assertIsNone(re.search('[A-Za-z]', w['faReading']), w['lemma'])
+                self.assertRegex(w['ipa'], r'^/[^/]+/$')
+                self.assertTrue(w['translationEn'] and w['translationEn'][-1] in '.!?', w['lemma'])
+                self.assertIn(w['lemma'].lower(), w['example']['text'].lower().replace('-', ' ') + ' ' + w['lemma'].lower())
+                self.assertRegex(w['example']['translationFa'], '[\u0600-\u06FF]')
+            self.assertEqual(['choice'] * 10 + ['match', 'match', 'typing', 'typing', 'order'], [q['type'] for q in lesson['questions']])
+            cards = {w['lexemeId']: w for w in words}
+            practised = set()
+            for q in lesson['questions']:
+                practised.update(q.get('relatedLexemeIds', []))
+                if q['type'] == 'choice':
+                    right = [o for o in q['options'] if o['id'] == q['correctId']]
+                    self.assertEqual([cards[q['relatedLexemeIds'][0]]['translationFa']], [o['fa'] for o in right])
+                    self.assertEqual(3, len({o['fa'] for o in q['options']}))
+            self.assertEqual(set(cards), practised, song)
+            # Lines: the book's example sentences with the word marked.
+            self.assertEqual([w['example']['text'] for w in words], [l['text'] for l in lesson['lyrics']])
+            for line, card in zip(lesson['lyrics'], words):
+                self.assertIn(card['lexemeId'], {t.get('lexemeId') for t in line['tokens']}, line['text'])
+            pages = lesson['story']['pages']
+            self.assertTrue(all(4 <= len(page) <= 10 for page in pages[:-1]), song)
+            self.assertRegex(lesson['story']['titleFa'], '[\u0600-\u06FF]')
+            for line in lesson['lyrics'] + [line for page in pages for line in page]:
+                self.assertRegex(line['translationFa'], '[\u0600-\u06FF]', line['text'])
+                self.assertNotIn('*', line['text'])  # footnote marks and footnotes are dropped
+                self.assertEqual(line['text'], ' '.join(t['surface'] for t in line['tokens']))
+                self.assertTrue(all('translationFa' in t for t in line['tokens'] if re.search('[A-Za-z]', t['surface'])), line['text'])
+            story = {t.get('lexemeId') for page in pages for line in page for t in line['tokens']}
+            self.assertTrue(set(cards) <= story, song)
+            lines_total += sum(len(page) for page in pages)
+        self.assertEqual(874, lines_total)
+        stories = {l['number']: load(folder / f"{l['songId']}.json") for l in lessons}
+        self.assertEqual('The distinct history of the famous Great Pyramids has been studied for many years by people who study archaeology.',
+                         stories[1]['story']['pages'][0][0]['text'])
+        self.assertEqual(['The Great Pyramids Of Egypt', 'The Real Saint Nick', 'The Island'],
+                         [stories[n]['story']['title'] for n in (1, 2, 30)])
+        self.assertEqual('سنت نیک واقعی', stories[2]['story']['titleFa'])
+        story_lines = lambda n: [line for page in stories[n]['story']['pages'] for line in page]
+        # Source slips fixed on import: the malformed "occupy" item, a glued "Thunderboomed", missing quotes.
+        self.assertIn('en:occupy', {w['lexemeId'] for w in stories[2]['vocabulary']})
+        thunder = next(line for line in story_lines(18) if line['text'] == 'Thunder boomed.')
+        self.assertEqual(['en:thunder', 'en:boom'], [t.get('lexemeId') for t in thunder['tokens']])
+        self.assertIn('"Just give her a pear," she said.', [line['text'] for line in story_lines(19)])
+        self.assertIn('"That\'s not true!" said my mom.', [line['text'] for line in story_lines(26)])
+        part = lambda n, lemma: next(w['partEn'] for w in stories[n]['vocabulary'] if w['lemma'] == lemma)
+        self.assertEqual(('verb', 'noun'), (part(13, 'inhabit'), part(11, 'host')))  # the book tags them n. and v.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        domain = (java / 'domain/EssentialWords.kt').read_text()
+        for token in ['E4000B3("4000-3", "en-4000-book3-", 20)', 'internal const val Words4000Book3Folder = "vocab4000/book3"',
+                      'words4000Book3Id.matches(songId) -> "$Words4000Book3Folder/$songId.json"',
+                      'VocabBook.E4000B3 -> words4000LessonLabel(3, number)']:
+            self.assertIn(token, domain)
+        self.assertIn('parseWords4000Index(read(context, Words4000Book3Index), book)', (java / 'data/EssentialWordsStore.kt').read_text())
+        ui = (java / 'ui/EssentialWords.kt').read_text()
+        self.assertIn('internal val Words4000Book3Color = Color(0xFF11A7A0)', ui)  # turquoise
+        self.assertNotIn(ui.split('Words4000Book3Color = Color(')[1][:10], {'0xFF0F766E', '0xFF0891B2'})
+        self.assertIn('VocabBook.E4000B3 -> Words4000Book3Color', ui)
+        self.assertIn('VocabBook.E4000B3 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب سوم", "4000 Essential Words · Book 3")', ui)
+        shelf = (java / 'ui/Words4000.kt').read_text()
+        self.assertIn('Words4000Book(3, "سوم", Words4000Book3Route, Words4000Book3Color)', shelf)
+        self.assertIn('Words4000Book3Route -> tr("۴۰۰۰ واژه · کتاب سوم", "4000 Words · Book 3")', (java / 'ui/StudyHub.kt').read_text())
+        self.assertIn('Words4000Book3Route -> EssentialWordsScreen(model, VocabBook.E4000B3)', (java / 'ui/App.kt').read_text())
 
     def test_504_essential_words_in_english_learn_and_spellpad(self):
         # 504 Essential Words (khodehydro/reednace-contents-doc en/504-words): 42 bundled lessons of 12 words with

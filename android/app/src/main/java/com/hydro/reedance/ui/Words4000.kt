@@ -26,7 +26,7 @@ import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.domain.EssentialWordsLanguage
 
 /**
- * One of the six books of 4000 Essential English Words in its own tile colour (Book 1 red, Book 2 yellow);
+ * One of the six books of 4000 Essential English Words in its own tile colour (Book 1 red, Book 2 yellow, Book 3 turquoise);
  * [route] is null while the book is not bundled yet.
  */
 private data class Words4000Book(val number: Int, val ordinalFa: String, val route: String?, val color: Color = Words4000Color,
@@ -35,7 +35,7 @@ private data class Words4000Book(val number: Int, val ordinalFa: String, val rou
 private val words4000Books = listOf(
     Words4000Book(1, "اول", Words4000Book1Route),
     Words4000Book(2, "دوم", Words4000Book2Route, Words4000Book2Color),
-    Words4000Book(3, "سوم", null),
+    Words4000Book(3, "سوم", Words4000Book3Route, Words4000Book3Color),
     Words4000Book(4, "چهارم", null),
     Words4000Book(5, "پنجم", null),
     Words4000Book(6, "ششم", null)

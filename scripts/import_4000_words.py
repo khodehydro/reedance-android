@@ -595,10 +595,16 @@ SOURCE_FIXES = {2: {
          ('"Come a little closer, the star said', '"Come a little closer," the star said')],
     29: [('I will give it to him or her, Set said.', 'I will give it to him or her," Set said.')],
     30: [('"Now you are cought!"', '"Now you are caught!"')],
+}, 3: {
+    2: [(' be there. /div&gt;<div>Kevin', ' be there.</div><div>Kevin'), ('a long discussion.</div></div></li>', 'a long discussion.</div></li>')],
+    18: [('<strong>Thunder </strong></a><a', '<strong>Thunder</strong></a> <a')],
+    19: [('"Just give her a pear, she said.', '"Just give her a pear," she said.')],
+    26: [('I said." That\'s not true!"', 'I said. "That\'s not true!"')],
+    29: [('your grandmother, the grandfather said.', 'your grandmother," the grandfather said.')],
 }}
 
 # Slips in the book data's part of speech ("also" an adjective, "write" a noun — their definitions say otherwise).
-PART_FIXES = {(2, 'also'): 'adv.', (2, 'write'): 'v.'}
+PART_FIXES = {(2, 'also'): 'adv.', (2, 'write'): 'v.', (3, 'inhabit'): 'v.', (3, 'host'): 'n.'}
 BOOK_NOTICE = {
     'noticeFa': 'فهرست سرواژه‌ها، تعریف‌ها، جمله‌های مثال و داستان هر واحد از خود کتاب 4000 واژهٔ ضروری انگلیسی، جلد {n} است؛ '
                 'معنی و تلفظ فارسی، ترجمه‌ها و تمرین‌ها برای ریدنس آماده شده‌اند.',

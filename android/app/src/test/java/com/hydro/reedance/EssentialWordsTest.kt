@@ -154,6 +154,32 @@ class EssentialWordsTest {
         assertEquals("4000 · Book 2 · Unit 07", vocabLessonLabel(VocabBook.E4000B2, 7, 0, 0))
     }
 
+    @Test fun book3Of4000WordsComesFromTheBook() {
+        val folder = listOf("src/main/assets", "app/src/main/assets", "android/app/src/main/assets")
+            .map { File(it, Words4000Book3Folder) }.first { it.exists() }
+        val catalog = parseWords4000Index(File(folder, "index.json").readText(), VocabBook.E4000B3)
+        assertEquals(30, catalog.lessons.size)
+        assertEquals(600, catalog.wordCount)
+        assertEquals("The Great Pyramids Of Egypt", catalog.lessons.first().storyTitle)
+        catalog.lessons.forEach { info ->
+            assertEquals(VocabBook.E4000B3, vocabBookOf(info.songId))
+            assertEquals("${Words4000Book3Folder}/${info.songId}.json", vocabLessonAsset(info.songId))
+            val lesson = parseVocabLesson(File(folder, "${info.songId}.json").readText())
+            assertEquals(20, lesson.words.size)
+            assertEquals(List(10) { "choice" } + listOf("match", "match", "typing", "typing", "order"), lesson.questions.map { it.question.s("type") })
+            lesson.sentences.zip(lesson.words).forEach { (line, word) ->
+                assertEquals(word.obj("example").s("text"), line.s("text"))
+                assertTrue(line.s("text"), line.a("tokens").any { lesson.isCore(it) && it.s("lexemeId") == word.s("lexemeId") })
+            }
+            assertEquals(lesson.coreIds, lesson.storyPages.flatten().flatMap { it.a("tokens") }.filter(lesson::isCore).map { it.s("lexemeId") }.toSet())
+        }
+        assertEquals(null, vocabLessonAsset("en-4000-book3-u1"))
+        val spelling = catalog.spellingWords()
+        assertEquals(600, spelling.size)
+        assertEquals("4000 · Book 3 · Unit 01", spelling.first().songTitle)
+        assertEquals("4000 · Book 3 · Unit 07", vocabLessonLabel(VocabBook.E4000B3, 7, 0, 0))
+    }
+
     @Test fun bestScoreIsKept() {
         val scores = decodeEssentialScores("a=3/15;b=15/15;bad;c=1/0")
         assertEquals(mapOf("a" to (3 to 15), "b" to (15 to 15)), scores)
