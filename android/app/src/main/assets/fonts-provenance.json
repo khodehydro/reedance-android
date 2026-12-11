@@ -25,5 +25,16 @@
       "license": "Estedad-OFL.txt"
     }
   ],
-  "note": "Same family and weights (400/700/900) as the Reedance landing page (public/fonts/estedad*.woff2 are byte-identical to the upstream webfonts of this revision). Persian and English UI text use Estedad; Russian song text uses Manrope (Cyrillic), Korean the system font, and IPA lines the system font because Estedad lacks some IPA symbols."
+  "note": "Same family and weights (400/700/900) as the Reedance landing page (public/fonts/estedad*.woff2 are byte-identical to the upstream webfonts of this revision). Persian and English UI text use Estedad; Russian song text uses Manrope (Cyrillic), Korean the system font, and IPA lines the system font because Estedad lacks some IPA symbols.",
+  "gameLetters": {
+    "family": "Rubik",
+    "weight": 900,
+    "resource": "rubik_black.ttf",
+    "source": "https://github.com/google/fonts/blob/765b99f8e53c5919b24c2dac03ee16c835a9b197/ofl/rubik/Rubik%5Bwght%5D.ttf",
+    "sourceSha256": "1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88",
+    "derived": "fontTools varLib.instancer wght=900, then subset to U+0020-007E, U+00A0-017F, U+0218-021B and a few signs (× − – — ‘ ’ “ ” „ …)",
+    "sha256": "240dcc07f34579d55473022f685904979256f194b331e1b6dca9365ac9e1f834",
+    "license": "Rubik-OFL.txt",
+    "usedFor": "Latin letters on the fruit, the word card's letter boxes and the pop-up numbers of the Letter Slice game"
+  }
 }

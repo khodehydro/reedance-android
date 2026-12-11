@@ -62,6 +62,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +76,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import com.hydro.reedance.R
 import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.domain.BladePoint
 import com.hydro.reedance.domain.BoatWord
@@ -123,6 +126,15 @@ private val SliceGoldSoft = Color(0xFFF4C36D)
 private val SliceInk = Color(0xFF2B1809)
 private val SliceGlass = Color(0xC7180F08)
 private val SliceGoldBrush = Brush.linearGradient(listOf(Color(0xFFF5C56E), Color(0xFFE99B39)))
+
+/**
+ * The letters on the fruit (and in the word card's boxes, and the numbers that pop up): Rubik Black, a solid, round
+ * Latin face (Black instance of the variable Google Font, Latin subset, with all Turkish letters) — Estedad's Latin is
+ * too thin on a moving fruit. Persian text stays in Estedad.
+ */
+private val FruitLetterFamily = FontFamily(Font(R.font.rubik_black, FontWeight.Black))
+/** Cap height of Rubik as a share of the font size (700 / 1000 units): letters are centred on their capitals. */
+private const val FruitLetterCap = .7f
 
 /** The game's own text: Estedad (the app font, also on the board), heavy, with a warm shadow. */
 private val SliceHud = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
@@ -425,7 +437,7 @@ private val SliceHud = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWe
                             .then(if(next) Modifier.border(2.dp, SliceGoldSoft.copy(alpha = pulse), RoundedCornerShape(8.dp)) else Modifier),
                             contentAlignment = Alignment.Center) {
                             if(done) Text(c.toString().uppercase(locale), color = SliceInk,
-                                style = TextStyle(fontFamily = EstedadFamily, fontSize = (box.value * .58f).sp, fontWeight = FontWeight.Black))
+                                style = TextStyle(fontFamily = FruitLetterFamily, fontSize = (box.value * .6f).sp, fontWeight = FontWeight.Black))
                         }
                     }
                 }
@@ -629,8 +641,8 @@ private fun DrawScope.drawSliceWorld(game: SliceGame, measurer: TextMeasurer, lo
     val dy = if(shake > 0f) kotlin.math.cos(clock * 100f) * (shake / .27f) * 3f * k else 0f
     translate(dx, dy) {
         if(game.phase == SlicePhase.READY) drawAmbientFruit(game, k, h, measurer)
-        val letterStyle = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWeight.Black,
-            fontSize = (min(SliceWorldWidth * .103f, 44f) * .58f * k).toSp())
+        val letterStyle = TextStyle(fontFamily = FruitLetterFamily, fontWeight = FontWeight.Black,
+            fontSize = (min(SliceWorldWidth * .103f, 44f) * .74f * k).toSp())
         for(f in game.fruits) drawFruit(f, k, measurer, letterStyle, locale)
         for(b in game.bombs) drawBomb(b, k, clock, measurer)
         for(half in game.halves) drawHalf(half, k)
@@ -672,7 +684,7 @@ private fun DrawScope.drawAmbientFruit(game: SliceGame, k: Float, h: Float, meas
         withTransform({ scale(k, k, pivot = Offset.Zero); translate(c.x, y); rotate(rot * Deg, pivot = Offset.Zero); scale(r, r, pivot = Offset.Zero) }) {
             fruitBody(kind, r, .89f)
         }
-        val style = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWeight.Black, fontSize = (r * .58f * k).toSp())
+        val style = TextStyle(fontFamily = FruitLetterFamily, fontWeight = FontWeight.Black, fontSize = (r * .74f * k).toSp())
         drawLetter(measurer.measure(letters[i].toString(), style), Offset(c.x * k, y * k), rot, r * k, .89f)
     }
 }
@@ -685,13 +697,20 @@ private fun DrawScope.drawFruit(f: SliceFruit, k: Float, measurer: TextMeasurer,
     drawLetter(measurer.measure(f.letter.toString().uppercase(locale), style), Offset(f.x * k, f.y * k), f.rot, f.r * k, 1f)
 }
 
-/** A cream letter with a dark outline, centred on the fruit and turned with it. */
+/**
+ * A solid cream capital with a thick dark outline and a drop shadow, centred on the fruit's middle by its cap height.
+ * It leans only a little with the spinning fruit (a quarter of its turn, at most 20°) so it can be read in flight.
+ */
 private fun DrawScope.drawLetter(layout: TextLayoutResult, center: Offset, rot: Float, radiusPx: Float, alpha: Float) {
-    val topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f + radiusPx * .035f)
-    withTransform({ rotate(rot * Deg, pivot = center) }) {
-        drawText(layout, Color(0x85191408), topLeft, alpha = alpha,
-            drawStyle = Stroke(max(1.4f, radiusPx * .075f), join = StrokeJoin.Round))
-        drawText(layout, Color(0xFFFFF3D7), topLeft, alpha = alpha, shadow = Shadow(Color(0x47140D08), Offset.Zero, radiusPx * .08f))
+    val fontPx = layout.layoutInput.style.fontSize.toPx()
+    val topLeft = Offset(center.x - layout.size.width / 2f, center.y + fontPx * FruitLetterCap / 2f - layout.firstBaseline)
+    val lean = (rot * .25f).coerceIn(-.35f, .35f)
+    val outline = max(2f, radiusPx * .15f)
+    withTransform({ rotate(lean * Deg, pivot = center) }) {
+        drawText(layout, Color(0x66000000), topLeft + Offset(0f, radiusPx * .07f), alpha = alpha,
+            drawStyle = Stroke(outline, join = StrokeJoin.Round))
+        drawText(layout, Color(0xF0241407), topLeft, alpha = alpha, drawStyle = Stroke(outline, join = StrokeJoin.Round))
+        drawText(layout, Color(0xFFFFFAEE), topLeft, alpha = alpha)
     }
 }
 
@@ -781,7 +800,7 @@ private fun DrawScope.drawBomb(b: SliceBomb, k: Float, clock: Float, measurer: T
         drawCircle(Color(0xFFFF8A39), .3f, Offset(.74f, -1.06f), alpha = .35f * pulse)
         drawCircle(Color(0xFFFFDE7A), .09f, Offset(.74f, -1.06f), alpha = pulse)
     }
-    val style = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWeight.Black, fontSize = (b.r * .78f * k).toSp())
+    val style = TextStyle(fontFamily = FruitLetterFamily, fontWeight = FontWeight.Black, fontSize = (b.r * .9f * k).toSp())
     val layout = measurer.measure("!", style)
     val c = Offset(b.x * k, b.y * k)
     withTransform({ rotate(b.rot * Deg, pivot = c) }) {
@@ -801,7 +820,7 @@ private fun DrawScope.drawFloatingTexts(game: SliceGame, k: Float, measurer: Tex
             FloatKind.WRONG -> "✕" to Color(0xFFFF7664)
             FloatKind.WORD -> "+${t.value}" to Color(0xFF8BE39B)
         }
-        val layout = measurer.measure(text, TextStyle(fontFamily = EstedadFamily, fontWeight = FontWeight.Black, fontSize = (t.size * k).toSp()))
+        val layout = measurer.measure(text, TextStyle(fontFamily = FruitLetterFamily, fontWeight = FontWeight.Black, fontSize = (t.size * k).toSp()))
         val topLeft = Offset(t.x * k - layout.size.width / 2f, t.y * k - layout.size.height / 2f)
         drawText(layout, Color(0xB3231109), topLeft, alpha = alpha, drawStyle = Stroke(3f * k, join = StrokeJoin.Round))
         drawText(layout, color, topLeft, alpha = alpha, shadow = Shadow(Color(0x80000000), Offset.Zero, 10f))

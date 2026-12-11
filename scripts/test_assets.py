@@ -875,7 +875,7 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('vazirmatn', sharing)
         fonts = ASSETS / 'main/res/font'
         self.assertEqual(sorted(p.name for p in fonts.iterdir()),
-                         ['estedad.ttf', 'estedad_black.ttf', 'estedad_bold.ttf', 'manrope.ttf', 'manrope_bold.ttf'])
+                         ['estedad.ttf', 'estedad_black.ttf', 'estedad_bold.ttf', 'manrope.ttf', 'manrope_bold.ttf', 'rubik_black.ttf'])
         self.assertTrue((ASSETS / 'main/assets/Estedad-OFL.txt').is_file())
         self.assertFalse((ASSETS / 'main/assets/Vazirmatn-OFL.txt').exists())
         provenance = load(ASSETS / 'main/assets/fonts-provenance.json')
@@ -1121,8 +1121,18 @@ class AssetTests(unittest.TestCase):
                       'GameSheet(dim = .3f, swallowTaps = false)', 'SheetButtons(tr("دوباره بازی کن", "Play again")',
                       'RunWords(learned,', 'game.topReserve = hudBottom * SliceWorldWidth / widthPx']:
             self.assertIn(token, ui)
-        # The game's text is Estedad, never the phone's font.
-        self.assertNotRegex(ui, r'TextStyle\((?!fontFamily = EstedadFamily)')
+        # The game's text is Estedad, never the phone's font; the letters on the fruit are solid Rubik Black.
+        self.assertIn('private val FruitLetterFamily = FontFamily(Font(R.font.rubik_black, FontWeight.Black))', ui)
+        self.assertIn('val letterStyle = TextStyle(fontFamily = FruitLetterFamily', ui)
+        self.assertIn('val lean = (rot * .25f).coerceIn(-.35f, .35f)', ui)
+        fonts = load(ASSETS / 'main/assets/fonts-provenance.json')['gameLetters']
+        font = ASSETS / 'main/res/font/rubik_black.ttf'
+        self.assertEqual(hashlib.sha256(font.read_bytes()).hexdigest(), fonts['sha256'])
+        self.assertTrue((ASSETS / 'main/assets/Rubik-OFL.txt').is_file())
+        from fontTools.ttLib import TTFont
+        cmap = set(TTFont(font).getBestCmap())
+        self.assertEqual('', ''.join(ch for ch in 'ABCDEFGHIJKLMNOPQRSTUVWXYZÇĞİÖŞÜÄÖÜÉÈÊÀÂÑ0123456789+×' if ord(ch) not in cmap))
+        self.assertNotRegex(ui, r'TextStyle\((?!fontFamily = (EstedadFamily|FruitLetterFamily))')
         self.assertNotIn('Arial', ui)
 
     def test_mini_player_matches_switch_and_tabs_width(self):
