@@ -156,15 +156,14 @@ internal object LyricPoster {
     const val Width = 1080f
     const val Height = 1920f
     const val Margin = 92f              // top and bottom edge of the story
-    const val Brand = "REEDANCE"
-    const val BrandSize = 50f
+    const val HeaderLogo = 132f         // the app header's mascot, above the brand name
+    const val Brand = "Reedance"
+    const val BrandSize = 56f
     const val CardLeft = 64f
     const val Card = 952f               // square: Width - 2 × CardLeft
     const val CardRadius = 64f
     const val Seam = Card / 2f          // top half of the card: song cover; bottom half: content and footer
     const val Side = 64f                // text margin inside the card
-    const val Logo = 104f               // app icon, a rounded square on the seam
-    const val LogoRadius = 26f
     const val Avatar = 68f
     const val FooterGap = 44f           // card bottom to the footer row's bottom
     const val LyricSize = 64f           // largest size; single line, shrinks to fit
@@ -183,9 +182,8 @@ internal fun singleLineSize(value: String, paint: TextPaint, width: Float, max: 
 }
 
 /**
- * The lyric story (9:16), in the style of the grammar and word stories: the palette's background, the brand at the
- * top centre, then a rounded square card — song cover on its top half, the app icon (rounded square) on the seam,
- * the lyric and its Persian meaning each on one line (shrinking instead of wrapping), and a footer with the
+ * The lyric story (9:16), in the style of the grammar and word stories: the palette's background, the header mascot
+ * and the brand name at the top centre, then a rounded square card — song cover on its top half, then the lyric and its Persian meaning each on one line (shrinking instead of wrapping), and a footer with the
  * artist's round photo and name beside the song title — and beneath it the tagline and a "get it on Bazaar"
  * capsule with the Bazaar and Reedance marks. Every text is Estedad; the palette recolours everything.
  */
@@ -224,10 +222,15 @@ internal fun drawLyricPoster(context: Context, width: Int, palette: PosterPalett
         canvas.drawText(value, centerX, middle - (textPaint.ascent() + textPaint.descent()) / 2f, textPaint)
     }
 
-    // Brand at the top centre.
-    val brand = style(p.BrandSize, accent, boldFace).apply { letterSpacing = .3f }
-    centered(p.Brand, brand, p.Width / 2f, p.Margin + 40f)
-    val brandBottom = p.Margin + 80f
+    // Top centre: the app header's mascot, and the brand name under it in Estedad Black like the header wordmark.
+    BitmapFactory.decodeResource(context.resources, R.drawable.reedance_header)?.let { mascot ->
+        val logoWidth = p.HeaderLogo * mascot.width / mascot.height
+        canvas.drawBitmap(mascot, null, RectF(p.Width / 2f - logoWidth / 2f, p.Margin, p.Width / 2f + logoWidth / 2f, p.Margin + p.HeaderLogo), paint)
+        mascot.recycle()
+    }
+    val brandFace = ResourcesCompat.getFont(context, R.font.estedad_black) ?: boldFace
+    centered(p.Brand, style(p.BrandSize, accent, brandFace), p.Width / 2f, p.Margin + p.HeaderLogo + 46f)
+    val brandBottom = p.Margin + p.HeaderLogo + 92f
 
     // Call to action pinned to the bottom: the tagline, then the Bazaar capsule.
     val capsuleTop = p.Height - p.Margin - p.CapsuleHeight
@@ -282,20 +285,6 @@ internal fun drawLyricPoster(context: Context, width: Int, palette: PosterPalett
     paint.shader = null
     canvas.restore()
 
-    // App icon on the seam: a rounded square with a rim in the card colour and a soft shadow.
-    val logo = RectF(p.Card / 2f - p.Logo / 2f, p.Seam - p.Logo / 2f, p.Card / 2f + p.Logo / 2f, p.Seam + p.Logo / 2f)
-    paint.color = 0x22000000
-    canvas.drawRoundRect(RectF(logo.left - 8f, logo.top - 4f, logo.right + 8f, logo.bottom + 14f), p.LogoRadius + 8f, p.LogoRadius + 8f, paint)
-    paint.color = palette.card
-    canvas.drawRoundRect(RectF(logo.left - 8f, logo.top - 8f, logo.right + 8f, logo.bottom + 8f), p.LogoRadius + 8f, p.LogoRadius + 8f, paint)
-    BitmapFactory.decodeResource(context.resources, R.drawable.reedance_logo)?.let { icon ->
-        canvas.save()
-        canvas.clipPath(Path().apply { addRoundRect(logo, p.LogoRadius, p.LogoRadius, Path.Direction.CW) })
-        canvas.drawBitmap(icon, null, logo, paint)
-        canvas.restore()
-        icon.recycle()
-    }
-
     // Lyric and Persian meaning: one line each; a long line gets a smaller size instead of wrapping.
     val contentWidth = p.Card - 2 * p.Side
     val lyricStyle = style(p.LyricSize, ink, boldFace)
@@ -308,7 +297,7 @@ internal fun drawLyricPoster(context: Context, width: Int, palette: PosterPalett
     }
     val footerBottom = p.Card - p.FooterGap
     val avatarTop = footerBottom - p.Avatar
-    val bodyTop = logo.bottom + 8f
+    val bodyTop = p.Seam + 24f
     val bodyBottom = avatarTop - 8f
     val between = 18f
     val bodyHeight = lyricLine.height + (meaningLine?.let { it.height + between } ?: 0f)

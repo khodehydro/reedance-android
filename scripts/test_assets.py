@@ -1884,7 +1884,7 @@ class AssetTests(unittest.TestCase):
         # Story-sized output (9:16) with a rounded square card; the palette recolours background, brand, card and accents.
         self.assertIn('Bitmap.createBitmap(width, width * 16 / 9, Bitmap.Config.ARGB_8888)', poster)
         for token in ['const val Width = 1080f', 'const val Height = 1920f', 'const val Card = 952f', 'const val CardRadius = 64f',
-                      'const val Seam = Card / 2f', 'const val Brand = "REEDANCE"', 'const val Tagline = "آموزش زبان با موسیقی"',
+                      'const val Seam = Card / 2f', 'const val Brand = "Reedance"', 'const val Tagline = "آموزش زبان با موسیقی"',
                       'const val Download = "ری‌دنس را از بازار دانلود کنید"']:
             self.assertIn(token, sharing)
         self.assertIn('canvas.drawColor(palette.color)', poster)
@@ -1892,16 +1892,20 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val palette = posterPalettes[index]', sharing)
         self.assertIn('posterPalettes.forEachIndexed { i, choice ->', sharing)
         self.assertIn('internal val posterPalettes = listOf(', (java / 'ui/CardSharing.kt').read_text())
-        # Brand at the top centre outside the card; tagline and the Bazaar capsule (with its icons) beneath the card.
-        self.assertLess(poster.index('centered(p.Brand, brand, p.Width / 2f'), poster.index('canvas.drawRoundRect(card,'))
+        # Header mascot, then the brand name (not upper case) at the top centre outside the card;
+        # tagline and the Bazaar capsule (with its icons) beneath the card.
+        self.assertNotIn('REEDANCE', sharing)
+        self.assertLess(poster.index('R.drawable.reedance_header'), poster.index('centered(p.Brand,'))
+        self.assertIn('centered(p.Brand, style(p.BrandSize, accent, brandFace), p.Width / 2f, p.Margin + p.HeaderLogo + 46f)', poster)
+        self.assertLess(poster.index('centered(p.Brand,'), poster.index('canvas.drawRoundRect(card,'))
         self.assertIn('tinted(R.drawable.bazaar_icon', poster)
         self.assertIn('tinted(R.drawable.reedance_mark_mono', poster)
         self.assertIn('centered(p.Tagline,', poster)
-        # Cover on the card's top half; app icon as a rounded square on the seam.
+        # Cover on the card's top half; no app icon inside the card any more.
         self.assertIn('val half = RectF(0f, 0f, p.Card, p.Seam)', poster)
         self.assertIn('val cropHeight = side / 2', poster)
-        self.assertIn('R.drawable.reedance_logo', poster)
-        self.assertIn('addRoundRect(logo, p.LogoRadius, p.LogoRadius', poster)
+        self.assertNotIn('reedance_logo', sharing)
+        self.assertIn('val bodyTop = p.Seam + 24f', poster)
         # Lyric and meaning stay on one line each and shrink to fit.
         self.assertIn('lyricStyle.textSize = singleLineSize(text.lyric, lyricStyle, contentWidth, p.LyricSize)', poster)
         self.assertIn('meaningStyle.textSize = singleLineSize(text.meaning, meaningStyle, contentWidth, p.MeaningSize)', poster)
