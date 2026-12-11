@@ -500,6 +500,18 @@
       "codepoint": "0xf155",
       "drawable": "uicon_chevron_forward",
       "style": "Regular Rounded"
+    },
+    "Chalkboard": {
+      "glyph": "chalkboard",
+      "codepoint": "0xf398",
+      "drawable": "uicon_chalkboard",
+      "style": "Regular Rounded"
+    },
+    "ChalkboardFilled": {
+      "glyph": "chalkboard",
+      "codepoint": "0xf395",
+      "drawable": "uicon_chalkboard_filled",
+      "style": "Solid Rounded"
     }
   }
 }

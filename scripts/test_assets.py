@@ -781,7 +781,8 @@ class AssetTests(unittest.TestCase):
         lesson_bytes = (ASSETS / 'main/assets/lesson.schema.json').read_bytes()
         # Studio's vendored contracts/lesson.schema.json (19f7705b…) plus the highlights (1.0.26), release (1.0.28) and
         # story-words (1.0.30) fragments, copied in contracts/v1/fragments; the studio should vendor this file next.
-        self.assertEqual('0ae2bb95714d7920d9a58daaa9490715d567ecc517d0620d3c6240a43ad5330f', hashlib.sha256(lesson_bytes).hexdigest())
+        # Song class (Studio 1.0.46, desktop 03026c6): lesson-class.fragment.json merged by scripts/merge_class_fragment.py.
+        self.assertEqual('e6da572b241c75ed6a8be1f4fb0f08d2e041371a58a45f4f588a2422b5aae580', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -807,9 +808,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LocalTargetFont provides targetFontFor(settings.targetLanguage)', (ui / 'Theme.kt').read_text())
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
         # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24);
-        # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26); 0.1.7 adds comments (local test store).
-        self.assertIn('versionName = "0.1.7"', (ASSETS.parent / 'build.gradle.kts').read_text())
-        self.assertIn('versionCode = 8', (ASSETS.parent / 'build.gradle.kts').read_text())
+        # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26); 0.1.7 adds comments (local test store);
+        # 0.1.8 adds the song class (Studio 1.0.46).
+        self.assertIn('versionName = "0.1.8"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        self.assertIn('versionCode = 9', (ASSETS.parent / 'build.gradle.kts').read_text())
 
     def test_comments_config_store_and_ios_sections(self):
         main = ASSETS / 'main'
@@ -875,7 +877,8 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('vazirmatn', sharing)
         fonts = ASSETS / 'main/res/font'
         self.assertEqual(sorted(p.name for p in fonts.iterdir()),
-                         ['estedad.ttf', 'estedad_black.ttf', 'estedad_bold.ttf', 'manrope.ttf', 'manrope_bold.ttf', 'rubik_black.ttf'])
+                         ['estedad.ttf', 'estedad_black.ttf', 'estedad_bold.ttf', 'manrope.ttf', 'manrope_bold.ttf', 'patrick_hand.ttf',
+                          'rubik_black.ttf'])
         self.assertTrue((ASSETS / 'main/assets/Estedad-OFL.txt').is_file())
         self.assertFalse((ASSETS / 'main/assets/Vazirmatn-OFL.txt').exists())
         provenance = load(ASSETS / 'main/assets/fonts-provenance.json')
@@ -949,14 +952,87 @@ class AssetTests(unittest.TestCase):
         self.assertIn('ReedanceApp(model) { StarterDestination(model, ::finish) }', (source / 'StarterActivity.kt').read_text())
         self.assertIn('ReviewWidgets.reviewLanguage(intent)', (source / 'MainActivity.kt').read_text())
 
+    def test_song_class_contract_install_and_screens(self):
+        # docs/interop/SONG_CLASS_FA.md §12: the merged schema, the pack files and the class screens.
+        schema = load(ASSETS / 'main/assets/lesson.schema.json')
+        validator = Draft202012Validator(schema)
+        fixture = load(ROOT / 'contracts/v1/fixtures/class.lesson.json')
+        self.assertEqual([], [e.message for e in validator.iter_errors(fixture)])
+        golden = {k: v for k, v in fixture.items() if k != 'class'}
+        golden['media'] = {k: v for k, v in fixture['media'].items() if k not in ('classTeacher', 'classModel')}
+        self.assertEqual([], [e.message for e in validator.iter_errors(golden)], 'a lesson without class still passes')
+        fragment = load(ROOT / 'contracts/v1/fragments/lesson-class.fragment.json')
+        self.assertEqual(fragment['$defs']['class'], schema['$defs']['class'])
+
+        def broken(change):
+            lesson = json.loads(json.dumps(fixture))
+            change(lesson)
+            return list(validator.iter_errors(lesson))
+        def steps(lesson):
+            return [step for chapter in lesson['class']['chapters'] for step in chapter['steps']]
+        self.assertTrue(broken(lambda l: l['class']['segments'][0].pop('endMs')), 'an untimed segment')
+        # `class` without media.classModel is shape-valid; the fragment leaves cross references to semantics, and L1
+        # (ClassValidation, SongClassValidationTest.l1ClassAndBothAudioFilesComeTogether) rejects it at install.
+        self.assertFalse(broken(lambda l: l['media'].pop('classModel')))
+        # A wrong file name for a class voice is rejected by the schema itself.
+        self.assertTrue(broken(lambda l: l['media']['classModel'].update(path='model.mp3')), 'classModel must be class-model.*')
+        self.assertTrue(broken(lambda l: next(s for s in steps(l) if s['kind'] == 'check').update(
+            cues=[{'say': 't-001'}])), 'a step with both cues and check (oneOf matches two branches)')
+        def word_fields_on_text(l):
+            element = next(e for s in steps(l) for e in s.get('board', []) if e['type'] == 'text')
+            element['meaningFa'] = 'x'
+        self.assertTrue(broken(word_fields_on_text), 'a text element with word fields')
+
+        main = ASSETS / 'main/java/com/hydro/reedance'
+        install = (main / 'install/PackInstaller.kt').read_text()
+        self.assertIn('PackMedia.checkTypeAndMagic(kind, file, item.s("mimeType"))', install)
+        media = (main / 'install/PackMedia.kt').read_text()
+        for token in ['"classTeacher"', '"classModel"', '"audio.${file.extension}"', '"m4a" -> magic.substring(4, 8) == "ftyp"']:
+            self.assertIn(token, media)
+        zip_rules = (main / 'install/StrictPackZip.kt').read_text()
+        self.assertIn('require(teachers == models && teachers <= (if(reeTalk) 0 else 1))', zip_rules)
+        self.assertIn('require(nameLength in 1..17)', zip_rules)
+        validation = (main / 'install/LessonValidation.kt').read_text()
+        self.assertIn('ClassValidation', validation)
+
+        ui = main / 'ui'
+        tabs = (ui / 'LessonTabs.kt').read_text()
+        self.assertIn('tr("کلاس", "Song class"), UiIcons.ChalkboardFilled', tabs)
+        song = (ui / 'Song.kt').read_text()
+        self.assertIn('?.has("class") == true', song)
+        self.assertEqual(2, song.count('onClass = openClass'))
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('"song-class" -> "song-playback"', app)
+        self.assertIn('if(active) SongClassScreen(model, routeSongId', app)
+        screen = (ui / 'ClassScreen.kt').read_text()
+        for token in ['LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl', 'previewChapters = if(preview) 1 else null',
+                      'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true }', 'model.recordClassMisses(songId, step.about.lexemeIds)',
+                      '"مرور این‌ها"', '"کلاس دوباره"', '"برو به آهنگ"', '"نوبت توست 🎤"', 'ANIMATOR_DURATION_SCALE']:
+            self.assertIn(token, screen)
+        board = (ui / 'ClassBoard.kt').read_text()
+        self.assertNotIn('Brush', board)   # flat: no gradients
+        self.assertNotIn('shadow(', board)
+        for token in ['ClassMotion.writeMs(chars)', 'ClassMotion.MORPH_MS', 'ClassMotion.ERASE_MS', 'ClassMotion.FOCUS_DIM_ALPHA',
+                      'contentDescription = description']:
+            self.assertIn(token, board)
+        audio = (ui / 'ClassAudioPlayer.kt').read_text()
+        for token in ['SeekParameters.EXACT', 'Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING', 'ACTION_AUDIO_BECOMING_NOISY', 'requestAudioFocus']:
+            self.assertIn(token, audio)
+        fonts = load(ASSETS / 'main/assets/fonts-provenance.json')['classBoard']
+        self.assertEqual(hashlib.sha256((ASSETS / 'main/res/font' / fonts['resource']).read_bytes()).hexdigest(), fonts['sha256'])
+        self.assertTrue((ASSETS / 'main/assets/PatrickHand-OFL.txt').is_file())
+        icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
+        self.assertEqual('chalkboard', icons['ChalkboardFilled']['glyph'])
+
     def test_reetalk_cover_inside_the_pack_is_optional(self):
         # Studio 1.0.24: a ReeTalk pack may be dialogue.json + audio only; older packs keep their cover.
         install = ASSETS / 'main/java/com/hydro/reedance/install'
         zip_rules = (install / 'StrictPackZip.kt').read_text()
         self.assertIn('require(if(reeTalk) covers <= 1 && stories == 0 else covers <= 1 && stories <= 1)', zip_rules)
         self.assertNotIn('covers == 1', zip_rules)
-        # The entry count must allow the cover-less pair too (dialogue.json + audio = 2 entries).
-        self.assertIn('require((if(reeTalk) count in 2..3 else count in 2..4) && input.u16() == count)', zip_rules)
+        # The entry count must allow the cover-less pair too (dialogue.json + audio = 2 entries); a song pack may also
+        # carry the song class voices (class-teacher.* + class-model.*, Studio 1.0.46) -> up to 6 entries.
+        self.assertIn('require((if(reeTalk) count in 2..3 else count in 2..6) && input.u16() == count)', zip_rules)
         self.assertNotIn('count == 3', zip_rules)
         installer = (install / 'ReeTalkInstaller.kt').read_text()
         for token in ['internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?, val sha256: String? = null)',

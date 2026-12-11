@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 /** Shared tile styling for playback tabs and their sibling actions. */
 @Composable internal fun LessonTabs(tab: Int, onTab: (Int) -> Unit, mode: Int, onMode: (Int) -> Unit,
     single: Boolean, onLayout: () -> Unit, onQuiz: () -> Unit, onStory: (() -> Unit)?, compact: Boolean = false,
-    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null) {
+    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, onClass: (() -> Unit)? = null) {
     val tabs = listOf(
         PillOption(tr("لیریک", "Lyrics"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled),
         PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled),
@@ -44,6 +44,11 @@ import androidx.compose.ui.unit.dp
                 LessonTab(option, !quiz && tab == index, Modifier.weight(1f), action = quiz, compact = compact) {
                     if(quiz) onQuiz() else onTab(index)
                 }
+            }
+            // Song class (SONG_CLASS_FA.md §6.1.1): only for a lesson that carries `class`.
+            if(onClass != null) {
+                LessonTab(PillOption(tr("کلاس", "Song class"), UiIcons.ChalkboardFilled), false, Modifier.weight(1f),
+                    action = true, compact = compact, onClick = onClass)
             }
             if(onStory != null) {
                 LessonTab(PillOption(tr("داستان", "Song story"), UiIcons.HeadphonesFilled), false, Modifier.weight(1f),

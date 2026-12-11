@@ -50,7 +50,7 @@ import com.hydro.reedance.domain.songEntryState
 
 fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, quiz: () -> Unit, story: () -> Unit, premium: () -> Unit) {
+@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, quiz: () -> Unit, story: () -> Unit, songClass: () -> Unit, premium: () -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val loadedLesson by model.lesson.collectAsStateWithLifecycle()
     val lesson = loadedLesson?.takeIf { it.s("songId") == songId } ?: model.cachedLesson(songId)
@@ -82,6 +82,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val motionDuration = if(reducedMotion) 0 else 180
     val hasStory = remember(lesson, songId) { lessonStory(lesson, songId) != null }
     val openStory = if(!access.preview && hasStory) story else null
+    // The class is open in preview too: it then plays only its first chapter (SONG_CLASS_FA.md §1).
+    val hasClass = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.has("class") == true }
+    val openClass = if(hasClass) songClass else null
     val available = lesson?.s("songId") == songId
     val entryState = songEntryState(available, loading, loadError)
     LaunchedEffect(songId, reload) {
@@ -215,7 +218,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     scroll.requestScrollToItem(2) // The first lesson item, after player and tab slots.
                                 }
                             }, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory, compact = true,
-                                autoScroll = autoScroll, onAutoScroll = setAutoScroll)
+                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass)
                         }
                     }
                 }
@@ -248,7 +251,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                 else AccountServices.requireSignIn(commentsContext) { updateTried = true; model.installPackage(songId) }
                             }
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
-                                autoScroll = autoScroll, onAutoScroll = setAutoScroll)
+                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                         }
                     }

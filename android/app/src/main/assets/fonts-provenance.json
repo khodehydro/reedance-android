@@ -36,5 +36,16 @@
     "sha256": "240dcc07f34579d55473022f685904979256f194b331e1b6dca9365ac9e1f834",
     "license": "Rubik-OFL.txt",
     "usedFor": "Latin letters on the fruit, the word card's letter boxes and the pop-up numbers of the Letter Slice game"
+  },
+  "classBoard": {
+    "family": "Patrick Hand",
+    "weight": 400,
+    "resource": "patrick_hand.ttf",
+    "source": "https://github.com/google/fonts/blob/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl/patrickhand/PatrickHand-Regular.ttf",
+    "sourceSha256": "0f173b3e6cb6d1af25babf7f0057c5ac4ee11f9992b0469bb817e967ef4ad0fc",
+    "derived": "fontTools pyftsubset to U+0020-024F, U+02BC, U+02C6, U+02DC, U+2000-206F, U+20AC, U+2122 (all layout features kept)",
+    "sha256": "ee2db9ab3cc2b07441fd755a1fe0ad09f4a9454561bcf71be693ef6d54a64a5f",
+    "license": "PatrickHand-OFL.txt",
+    "usedFor": "Song-language text on the song class whiteboard (a slightly handwritten but legible marker look, SONG_CLASS_FA.md §6.2) for Latin-script song languages; Russian keeps Manrope and Korean the system font"
   }
 }

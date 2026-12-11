@@ -325,22 +325,10 @@ class PackInstaller(private val context: Context) {
             }
             val media = lesson.obj("media")
             val expected = mutableSetOf("lesson.json")
-            for(kind in listOf("audio", "cover", "storyAudio")) if(media.has(kind)) {
+            // Song class (L3): class-teacher.* / class-model.* are checked like storyAudio (mime by `audio.<ext>`, magic, hash, duration).
+            for(kind in listOf("audio", "cover", "storyAudio", "classTeacher", "classModel")) if(media.has(kind)) {
                 val item = media.obj(kind); val file = File(output, item.s("path")); expected += file.name
-                val mimeName = if(kind == "storyAudio") "audio.${file.extension}" else file.name
-                val mime = mapOf("audio.mp3" to "audio/mpeg", "audio.m4a" to "audio/mp4", "audio.wav" to "audio/wav", "cover.jpg" to "image/jpeg", "cover.png" to "image/png", "cover.webp" to "image/webp")
-                require(mime[mimeName] == item.s("mimeType")) { "نوع فایل $mimeName معتبر نیست / Unexpected media type for $mimeName" }
-                val prefix = ByteArray(12)
-                file.inputStream().use { require(it.read(prefix) == 12) }
-                val magic = prefix.toString(Charsets.ISO_8859_1)
-                when(file.extension) {
-                    "wav" -> require(magic.startsWith("RIFF") && magic.substring(8) == "WAVE")
-                    "m4a" -> require(magic.substring(4, 8) == "ftyp")
-                    "mp3" -> require(magic.startsWith("ID3") || ((prefix[0].toInt() and 255) == 255 && (prefix[1].toInt() and 224) == 224))
-                    "jpg" -> require((prefix[0].toInt() and 255) == 255 && (prefix[1].toInt() and 255) == 216)
-                    "png" -> require(prefix.copyOfRange(0, 8).contentEquals(byteArrayOf(137.toByte(),80,78,71,13,10,26,10)))
-                    "webp" -> require(magic.startsWith("RIFF") && magic.substring(8) == "WEBP")
-                }
+                PackMedia.checkTypeAndMagic(kind, file, item.s("mimeType"))
                 require(file.isFile && hash(file) == item.s("sha256")) { "Media hash mismatch" }
                 if(kind == "cover") {
                     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(file.path, options)

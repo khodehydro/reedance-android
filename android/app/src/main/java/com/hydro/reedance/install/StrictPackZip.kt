@@ -19,7 +19,8 @@ object StrictPackZip {
             require(input.u32() == 0x06054b50L) { "ZIP comments/trailing bytes unsupported" }
             require(input.u16() == 0 && input.u16() == 0)
             // ReeTalk: dialogue.json + audio, plus an optional cover (Studio 1.0.24+ may omit it) -> 2 or 3 entries.
-            val count = input.u16(); require((if(reeTalk) count in 2..3 else count in 2..4) && input.u16() == count)
+            // Songs: lesson + audio, optional cover and story, and the song class pair (Studio 1.0.46) -> 2 to 6 entries.
+            val count = input.u16(); require((if(reeTalk) count in 2..3 else count in 2..6) && input.u16() == count)
             val centralSize = input.u32(); val centralOffset = input.u32()
             require(input.u16() == 0 && centralOffset + centralSize == input.length() - 22)
             input.seek(centralOffset)
@@ -30,7 +31,7 @@ object StrictPackZip {
                 require(flags and 0xf7ff == 0 && method in listOf(0, 8))
                 input.skipBytes(4)
                 val crc = input.u32(); val compressed = input.u32(); val size = input.u32()
-                val nameLength = input.u16(); require(nameLength in 1..16)
+                val nameLength = input.u16(); require(nameLength in 1..17) // "class-teacher.mp3" is the longest name
                 require(input.u16() == 0 && input.u16() == 0 && input.u16() == 0)
                 input.skipBytes(2); val external = input.u32(); val offset = input.u32()
                 if(madeBy shr 8 == 3) require(((external ushr 16).toInt() and 0xf000) in listOf(0, 0x8000)) { "Nonregular ZIP file" }
@@ -42,7 +43,9 @@ object StrictPackZip {
                         require(name == if(reeTalk) "dialogue.json" else "lesson.json")
                         4L * 1024 * 1024
                     }
-                    "audio.mp3", "audio.m4a", "audio.wav", "story.mp3", "story.m4a", "story.wav" -> 240L * 1024 * 1024
+                    "audio.mp3", "audio.m4a", "audio.wav", "story.mp3", "story.m4a", "story.wav",
+                    "class-teacher.mp3", "class-teacher.m4a", "class-teacher.wav",
+                    "class-model.mp3", "class-model.m4a", "class-model.wav" -> 240L * 1024 * 1024
                     "cover.jpg", "cover.png", "cover.webp" -> 8L * 1024 * 1024
                     else -> error("Unexpected ZIP path")
                 }
@@ -59,6 +62,10 @@ object StrictPackZip {
             // ReeTalk: the cover is optional since Studio 1.0.24 (the app shows the catalog coverUrl);
             // older packs carry exactly one and stay valid.
             require(if(reeTalk) covers <= 1 && stories == 0 else covers <= 1 && stories <= 1)
+            // Song class: both voices or neither (L1 is checked again against lesson.media by the installer).
+            val teachers = entries.count { it.name.startsWith("class-teacher.") }
+            val models = entries.count { it.name.startsWith("class-model.") }
+            require(teachers == models && teachers <= (if(reeTalk) 0 else 1)) { "Song class pack needs exactly one class-teacher and one class-model file" }
             require(entries.sumOf { it.size } <= 252L * 1024 * 1024)
             var expectedOffset = 0L
             require(destination.mkdirs())

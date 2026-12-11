@@ -198,5 +198,7 @@ class LessonValidation(private val root: JsonObject) {
                 require(refs.all { it in known }) { "Unknown $list highlight" }
             }
         }
+        // Studio 1.0.46 song class (docs/interop/SONG_CLASS_FA.md §10): S1–S16 and L1–L2; a lesson without it is unchanged.
+        ClassValidation.validate(lesson)
     }
 }

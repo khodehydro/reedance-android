@@ -578,6 +578,25 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     }
 
     internal suspend fun storyAudio(lesson: JsonObject): File? = content.storyAudioFile(lesson.s("songId"), lesson)
+    /** Song class: the teacher and model voices plus the song itself (null when the pack has no class). */
+    internal suspend fun classAudio(lesson: JsonObject): Triple<File, File, File>? {
+        val (teacher, model) = content.classAudioFiles(lesson.s("songId"), lesson) ?: return null
+        return Triple(teacher, model, content.audioFile(lesson.s("songId"), lesson))
+    }
+    internal suspend fun installedVersion(songId: String): Long = withContext(Dispatchers.IO) { dao.installed(songId)?.activeVersionCode?.toLong() ?: 0L }
+
+    /**
+     * Song class (SONG_CLASS_FA.md §5.7): every lexeme of a wrong or «نمی‌دونم» class question goes to the review box
+     * exactly like a word missed in the song quiz (box one, due now); a word not in the box yet is added.
+     */
+    fun recordClassMisses(songId: String, lexemeIds: Collection<String>) {
+        if(lexemeIds.isEmpty()) return
+        learningMutation {
+            val now = System.currentTimeMillis()
+            lexemeIds.forEach { id -> val old = dao.review(id, songId); dao.saveReview(ReviewCard(id, 1, now, old?.savedAt ?: now, songId)) }
+            true
+        }
+    }
     internal suspend fun listeningAudio(source: JsonObject): File = content.audioFile(source.s("songId"), source)
 
     internal suspend fun recordGym(entry: GymQuestion, answer: List<String>, grade: Grade) {

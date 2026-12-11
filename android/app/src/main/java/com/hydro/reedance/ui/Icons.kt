@@ -26,6 +26,8 @@ object UiIcons {
     val WordsFilled = R.drawable.uicon_words_filled
     val BookOpen = R.drawable.uicon_book_open
     val BookOpenFilled = R.drawable.uicon_book_open_filled
+    val Chalkboard = R.drawable.uicon_chalkboard // song class (whiteboard lesson)
+    val ChalkboardFilled = R.drawable.uicon_chalkboard_filled
     val Phrases = R.drawable.uicon_phrases
     val PhrasesFilled = R.drawable.uicon_phrases_filled
     val Original = R.drawable.uicon_original

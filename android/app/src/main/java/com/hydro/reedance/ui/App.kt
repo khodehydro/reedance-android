@@ -123,21 +123,21 @@ import com.hydro.reedance.domain.VocabBook
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
     val mainPageTypes = remember { setOf("home", "explore", StudyHubRoute, "profile", "quiz", "premium") + studySectionRoutes }
-    val songPageTypes = remember { setOf("song-download", "song-playback", "song-story") }
+    val songPageTypes = remember { setOf("song-download", "song-playback", "song-story", "song-class") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
     }
     val mountedSongPages = remember {
         mutableStateListOf<Pair<String, String>>().apply {
             if(page in songPageTypes && songId.isNotBlank()) add(page to songId)
-            if((page == "quiz" || page == "song-story" && storyReturnPage == "song-playback") && songId.isNotBlank()) add("song-playback" to songId)
+            if((page == "quiz" || page == "song-class" || page == "song-story" && storyReturnPage == "song-playback") && songId.isNotBlank()) add("song-playback" to songId)
         }
     }
     LaunchedEffect(message) { if(message.isNotEmpty()) { snackbar.showSnackbar(message); model.message.value = "" } }
     fun navigate(to: String) {
-        if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz")) studyReturnPage = page
+        if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz", "song-class")) studyReturnPage = page
         if(to == "song-story" && page != to) storyReturnPage = page
-        if(to == "quiz" || to == "song-story") model.pause()
+        if(to == "quiz" || to == "song-story" || to == "song-class") model.pause()
         if(to in mainPageTypes && to !in mountedPages) mountedPages += to
         if(to in songPageTypes) {
             val route = to to songId
@@ -212,6 +212,7 @@ import com.hydro.reedance.domain.VocabBook
         if(artistDetail) exploreArtistKey = null
         else navigate(when(page) {
             "song-story" -> storyReturnPage
+            "song-class" -> "song-playback" // the class opens only from its song page
             "song-download", "song-playback" -> songReturnPage
             "quiz" -> "song-playback"
             "premium" -> premiumReturnPage
@@ -261,7 +262,7 @@ import com.hydro.reedance.domain.VocabBook
      Box(Modifier.fillMaxSize()) {
       // Leitner and Gym draw their own edge-to-edge header (wash under the status bar, big title, back): StudySectionStyle.kt.
       val ownStudyHeader = page in studyStyledRoutes
-      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "premium" || page == DialoguesRoute || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
+      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || page == "premium" || page == DialoguesRoute || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if(!artistDetail && !songPage && page != "premium" && page != DialoguesRoute && !ownStudyHeader) Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if(page == "quiz" || page == "profile" || studySection) {
@@ -388,6 +389,10 @@ import com.hydro.reedance.domain.VocabBook
                                 Box(Modifier.visiblePageLayout(active)) {
                                     if(route == "song-story") {
                                         if(active) SongStoryScreen(model, routeSongId) { navigateAction(storyReturnPage) }
+                                    } else if(route == "song-class") {
+                                        // Song class (SONG_CLASS_FA.md §6): composed only while open, so it never plays in the background.
+                                        if(active) SongClassScreen(model, routeSongId, back = { navigateAction("song-playback") },
+                                            review = { navigateAction("review") })
                                     } else {
                                         ShellPageContent(
                                             page = route,
@@ -462,7 +467,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             { setPremiumReturnPage("song-download"); navigate("premium") }) { navigate("song-playback") }
         "song-playback" -> SongPlaybackScreen(
             model, songId, songTab, setSongTab, { navigate(songReturnPage) }, { navigate("song-download") },
-            { navigate("quiz") }, { navigate("song-story") }
+            { navigate("quiz") }, { navigate("song-story") }, { navigate("song-class") }
         ) { setPremiumReturnPage("song-playback"); navigate("premium") }
         StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
         StoriesRoute -> StoriesScreen(model, openStory)

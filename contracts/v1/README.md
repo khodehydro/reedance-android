@@ -13,7 +13,7 @@ JSON Schema تنها ساختار را چک می‌کند؛ اتصال صوت م
 
 ### قطعه‌های استودیو (`fragments/`)
 
-`lesson.schema.json` همان شمای استودیو است به‌اضافهٔ سه قطعه‌ای که در [`fragments/`](fragments/) کپی شده‌اند: `highlights` (Studio 1.0.26)، بلوک اختیاری `release` (Studio 1.0.28) و `lexemeId` روی واژه‌های داستان (Studio 1.0.30). هیچ `additionalProperties:false` برداشته نشده است. نمونهٔ کامل خروجی Studio 1.0.31 در `android/app/src/test/resources/android-0.1.7-sample.lesson.json` است.
+`lesson.schema.json` همان شمای استودیو است به‌اضافهٔ سه قطعه‌ای که در [`fragments/`](fragments/) کپی شده‌اند: `highlights` (Studio 1.0.26)، بلوک اختیاری `release` (Studio 1.0.28) و `lexemeId` روی واژه‌های داستان (Studio 1.0.30). کلاس آهنگ (`lesson-class.fragment.json`، Studio 1.0.46) هم با `scripts/merge_class_fragment.py` ادغام شده است؛ نمونه‌ها `fixtures/class.lesson.json` و `fixtures/class-quiet-step.rddraft.json`. هیچ `additionalProperties:false` برداشته نشده است. نمونهٔ کامل خروجی Studio 1.0.31 در `android/app/src/test/resources/android-0.1.7-sample.lesson.json` است.
 
 ### داستان اختیاری درس
 
