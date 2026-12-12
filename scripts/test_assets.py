@@ -810,9 +810,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
         # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24);
         # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26); 0.1.7 adds comments (local test store);
-        # 0.1.8 adds the song class (Studio 1.0.46).
-        self.assertIn('versionName = "0.1.8"', (ASSETS.parent / 'build.gradle.kts').read_text())
-        self.assertIn('versionCode = 9', (ASSETS.parent / 'build.gradle.kts').read_text())
+        # 0.1.8 adds the song class (Studio 1.0.46); 0.1.9 adds the teacher voices (Studio 1.0.48): older builds reject
+        # packs with `voices` (schema additionalProperties, voice-v-N files), so packs with voices need 0.1.9 (code 10).
+        self.assertIn('versionName = "0.1.9"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        self.assertIn('versionCode = 10', (ASSETS.parent / 'build.gradle.kts').read_text())
 
     def test_comments_config_store_and_ios_sections(self):
         main = ASSETS / 'main'

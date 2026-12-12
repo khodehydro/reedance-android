@@ -5,6 +5,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
@@ -55,13 +57,15 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
     }
     val remove: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if(mark.itemType != "song") Text(source, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Voice cards show the song (title and artist) in their body instead.
+            if(mark.itemType != "song" && mark.itemType != "voice") Text(source, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else Spacer(Modifier.weight(1f))
             ItemBookmarkButton(true) { model.removeBookmark(mark) }
         }
     }
     if(mark.itemType == "voice") {
-        // A teacher voice box: title, note and song; «گوش دادن» opens the song's voices tab at this box and plays it.
+        // A teacher voice box (SONG_VOICES_FA.md §6.6): title, note and song name; «گوش دادن» opens the song's voices tab
+        // at this box and plays it.
         Panel {
             when {
                 loading -> Surface(Modifier.fillMaxWidth().height(72.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = InsetControlShape) {}
@@ -70,6 +74,17 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                     PersianText(item.s("titleFa"), style = MaterialTheme.typography.titleMedium)
                     if(item.s("noteFa").isNotBlank()) PersianText(item.s("noteFa"), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // The song's own title (song language, left to right) and its artist.
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr("آهنگ: ", "Song: ") + source }) {
+                        AppIcon(UiIcons.Lyrics, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.weight(1f)) {
+                            Foreign(source)
+                            (catalogSong?.s("artist") ?: data?.lesson?.s("artist"))?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                     PressOutlinedButton({ model.voiceTarget.value = VoiceTarget(mark.songId, mark.itemId, play = true); openSong(mark.songId) },
                         shape = InsetControlShape) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
