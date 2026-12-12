@@ -419,8 +419,9 @@ internal val ReeViewRed = Color(0xFFDC2626)
                 if(installed != null) tr("صحنهٔ اول باز است؛ بقیهٔ صحنه‌ها با اشتراک پریمیوم باز می‌شوند.", "The first scene is open; the rest unlock with Premium.")
                 else tr("این فیلم با اشتراک پریمیوم باز می‌شود.", "This film unlocks with Premium."))
         }
-        val summary = tr(film.summaryFa, film.summaryEn.ifBlank { film.summaryFa }).ifBlank {
-            installed?.film?.let { tr(it.s("summaryFa"), it.s("summaryEn").ifBlank { it.s("summaryFa") }) }.orEmpty()
+        // Plain `fa` here: this is the LazyColumn builder, not a composable, so `tr` can't be called.
+        val summary = (if(fa) film.summaryFa else film.summaryEn.ifBlank { film.summaryFa }).ifBlank {
+            installed?.film?.let { if(fa) it.s("summaryFa") else it.s("summaryEn").ifBlank { it.s("summaryFa") } }.orEmpty()
         }
         if(summary.isNotBlank()) item(key = "summary") {
             Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
