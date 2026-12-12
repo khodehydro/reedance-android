@@ -87,6 +87,13 @@
       "drawable": "uicon_replay10",
       "style": "Regular Rounded"
     },
+    "Replay5": {
+      "glyph": "replay-10",
+      "codepoint": "0xfb41",
+      "drawable": "uicon_replay5",
+      "style": "Regular Rounded",
+      "derived": "replay-10 arrow and clock hand with a stroked 5 (ReeView 5 seconds back)"
+    },
     "Forward10": {
       "glyph": "time-forward-ten",
       "codepoint": "0xfda6",

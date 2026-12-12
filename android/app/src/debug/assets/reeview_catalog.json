@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "films": [
+    {
+      "movieId": "en-the-lighthouse-keeper",
+      "language": "en",
+      "titleFa": "نگهبان فانوس دریایی",
+      "titleEn": "The Lighthouse Keeper",
+      "level": "B1",
+      "kind": "animation",
+      "year": 2024,
+      "summaryFa": "مایا تابستان را پیش پدربزرگش در فانوس دریایی می‌گذراند.",
+      "summaryEn": "Maya spends the summer with her grandfather at the lighthouse.",
+      "coverUrl": "",
+      "access": "free",
+      "cardCount": 5,
+      "durationMs": 70100,
+      "packageUrl": "https://raw.githubusercontent.com/khodehydro/reedance-android/ded2354993d29160d6ef46509f8d975836aa1a3a/android/app/src/test/resources/reeview/v000001-c2fb974678a072ce4b8eb50cd48d344bc47e4d177781b28fc4c2039e7b9314ab.rdpack",
+      "packageVersion": 1,
+      "packageSha256": "c2fb974678a072ce4b8eb50cd48d344bc47e4d177781b28fc4c2039e7b9314ab",
+      "packageSizeBytes": 212360
+    }
+  ]
+}

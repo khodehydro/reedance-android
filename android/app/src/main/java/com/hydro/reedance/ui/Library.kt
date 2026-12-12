@@ -47,9 +47,14 @@ import kotlinx.coroutines.flow.collectLatest
     var query by rememberSaveable(settings.targetLanguage) { mutableStateOf("") }
     var sourceFilter by rememberSaveable(settings.targetLanguage) { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(LibraryOrder.NEWEST) }
-    val sources = remember(bookmarks, catalogById, selectedPage) {
+    val fa = LocalFa.current
+    val sources = remember(bookmarks, catalogById, selectedPage, fa) {
         bookmarks.asSequence().filter { matchesLibraryTab(it, types[selectedPage]) }.map { it.songId }.distinct()
-            .map { id -> id to catalogById[id]?.s("title").orEmpty().ifBlank { id } }
+            .map { id ->
+                // A ReeView film: its title from the ReeView catalog (REEVIEW_ANDROID_FA.md §9.3).
+                val film = if(com.hydro.reedance.domain.isReeViewSongId(id)) model.reeViewFilm(com.hydro.reedance.domain.reeViewMovieId(id)) else null
+                id to (film?.let { if(fa) it.titleFa else it.titleEn } ?: catalogById[id]?.s("title")).orEmpty().ifBlank { id }
+            }
             .sortedBy { it.second.lowercase() }.toList()
     }
 

@@ -812,8 +812,9 @@ class AssetTests(unittest.TestCase):
         # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26); 0.1.7 adds comments (local test store);
         # 0.1.8 adds the song class (Studio 1.0.46); 0.1.9 adds the teacher voices (Studio 1.0.48): older builds reject
         # packs with `voices` (schema additionalProperties, voice-v-N files), so packs with voices need 0.1.9 (code 10).
-        self.assertIn('versionName = "0.1.9"', (ASSETS.parent / 'build.gradle.kts').read_text())
-        self.assertIn('versionCode = 10', (ASSETS.parent / 'build.gradle.kts').read_text())
+        # 0.1.10 (code 11) adds ReeView, language learning with film scenes (Studio 1.0.51, REEVIEW_ANDROID_FA.md).
+        self.assertIn('versionName = "0.1.10"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        self.assertIn('versionCode = 11', (ASSETS.parent / 'build.gradle.kts').read_text())
 
     def test_comments_config_store_and_ios_sections(self):
         main = ASSETS / 'main'
@@ -1876,11 +1877,11 @@ class AssetTests(unittest.TestCase):
         self.assertIn('"review" -> tr("لایتنر", "Leitner")', hub)
         for token in ['fun toggleEssentialLeitner(songId: String, lexemeId: String)', 'fun addEssentialLessonToLeitner(',
                       'prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId)',
-                      'if(isEssentialSongId(songId)) vocabLesson(songId)?.source else content.installedLesson(songId)']:
+                      'isEssentialSongId(songId) -> vocabLesson(songId)?.source', 'else -> content.installedLesson(songId)']:
             self.assertIn(token, model)
         self.assertIn('suspend fun deleteReview(id: String, song: String)', (java / 'data/Database.kt').read_text())
         review = (java / 'ui/ReviewScreen.kt').read_text()
-        self.assertIn('due.filter { it.songId in installed || isEssentialSongId(it.songId) }', review)
+        self.assertIn('due.filter { it.songId in installed || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }', review)
         self.assertIn('EssentialReviewAudio(model, reviewLesson, word)', review)
         self.assertIn('VocabStore.lesson(app, songId)?.source', (java / 'widget/ReviewWidget.kt').read_text())
         for token in ['LeitnerMark(essentialWordKey(lesson.songId, word.s("lexemeId")) in leitner)', 'LessonLeitnerAction(model, lesson, leitner)',
@@ -3577,5 +3578,46 @@ class AssetTests(unittest.TestCase):
         quiz = (ASSETS / 'main/java/com/hydro/reedance/ui/Quiz.kt').read_text()
         self.assertIn('withContext(Dispatchers.Default)', quiz)
         self.assertIn('model.dueReviewCards()', quiz)
+
+class ReeViewAssetTests(unittest.TestCase):
+    # REEVIEW_ANDROID_FA.md §13: the bundled schema is Studio's self-contained copy, unchanged.
+    SCHEMA = ASSETS / 'main/assets/reeview.schema.json'
+
+    def test_schema_matches_contract_copy(self):
+        self.assertEqual(self.SCHEMA.read_bytes(), (ROOT / 'contracts/reeview/reeview.android.schema.json').read_bytes())
+
+    def test_fixture_film_is_valid(self):
+        schema = load(self.SCHEMA)
+        Draft202012Validator.check_schema(schema)
+        errors = list(Draft202012Validator(schema).iter_errors(load(ASSETS / 'test/resources/reeview/reeview.v1.json')))
+        self.assertEqual([], [e.message for e in errors])
+
+    def test_schema_only_local_refs_and_no_format(self):
+        refs, formats = [], []
+        def walk(node):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    if key == '$ref': refs.append(value)
+                    if key == 'format': formats.append(value)
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node: walk(value)
+        walk(load(self.SCHEMA))
+        self.assertTrue(refs)
+        self.assertEqual([], [r for r in refs if not r.startswith('#/$defs/')])
+        self.assertEqual([], formats)
+
+    def test_release_catalog_is_empty_and_debug_catalog_points_at_fixture(self):
+        self.assertEqual({'schemaVersion': 1, 'films': []}, load(ASSETS / 'main/assets/reeview_catalog.json'))
+        debug = load(ASSETS / 'debug/assets/reeview_catalog.json')
+        film, = debug['films']
+        index = load(ASSETS / 'test/resources/reeview/index.json')
+        pack = next(ASSETS / 'test/resources/reeview' / name for name in
+            [p.name for p in (ASSETS / 'test/resources/reeview').glob('v000001-*.rdpack')])
+        self.assertEqual(film['packageSha256'], hashlib.sha256(pack.read_bytes()).hexdigest())
+        self.assertEqual(film['packageSizeBytes'], pack.stat().st_size)
+        self.assertTrue(film['packageUrl'].startswith('https://raw.githubusercontent.com/khodehydro/reedance-android/'))
+        self.assertTrue(film['packageUrl'].endswith('/' + pack.name))
+        self.assertTrue(index)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

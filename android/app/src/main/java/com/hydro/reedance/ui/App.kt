@@ -263,9 +263,9 @@ import com.hydro.reedance.domain.VocabBook
       // Leitner, Gym and the song quiz draw their own edge-to-edge header (wash under the status bar, big title, back):
       // StudySectionStyle.kt.
       val ownStudyHeader = page in studyStyledRoutes || page == "quiz"
-      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || page == "premium" || page == DialoguesRoute || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
+      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || page == "premium" || page == DialoguesRoute || page == ReeViewRoute || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        if(!artistDetail && !songPage && page != "premium" && page != DialoguesRoute && !ownStudyHeader) Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if(!artistDetail && !songPage && page != "premium" && page != ReeViewRoute && page != DialoguesRoute && !ownStudyHeader) Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if(page == "profile" || studySection) {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
@@ -476,6 +476,11 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
                 setPremiumReturnPage(DialoguesRoute)
                 navigate("premium")
             }, pauseSong = model::pause, showDemoEntry = targetLanguage == "tr")
+        }
+        // ReeView (REEVIEW_ANDROID_FA.md §10.1): film list, film page and card page inside one screen with its own header
+        // and back handling, composed only while it is on screen (its players never run in the background).
+        ReeViewRoute -> if(LocalPageActive.current) key(targetLanguage) {
+            ReeViewScreen(model, targetLanguage, closeDialogues) { setPremiumReturnPage(ReeViewRoute); navigate("premium") }
         }
         "game" -> GameScreen(model) { setPremiumReturnPage("game"); navigate("premium") }
         "quiz" -> QuizScreen(model, { navigate("song-playback") }, { navigate("review") })

@@ -125,7 +125,10 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
 
 /** Practice for content outside installed songs (504 Essential Words): same cards, grading and resume. */
 @Composable internal fun LessonPracticeSession(model: AppModel, entries: List<GymQuestion>, progressKey: String,
-    onFinished: (correct: Int, total: Int) -> Unit, finish: @Composable () -> Unit) {
+    onFinished: (correct: Int, total: Int) -> Unit,
+    /** Where answers are recorded: the gym by default; ReeView passes `model::recordReeView` (REEVIEW_ANDROID_FA.md §9.3). */
+    onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit = model::recordGym,
+    finish: @Composable () -> Unit) {
     val context = LocalContext.current
     val store = remember(context) { PracticeProgressStore(context) }
     val prepared by produceState<Pair<List<GymQuestion>, PracticeProgress?>?>(null, entries, progressKey) {
@@ -134,7 +137,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     val session = prepared
     if(session == null) { QuizLoading(); return }
     key(session) {
-        PracticeSession(model, session.first, 0, onGrade = model::recordGym, initial = session.second,
+        PracticeSession(model, session.first, 0, onGrade = onGrade, initial = session.second,
             onProgress = { store.save(progressKey, it) }, onFinished = onFinished, finish = finish)
     }
 }

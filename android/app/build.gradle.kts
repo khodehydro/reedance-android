@@ -18,8 +18,8 @@ android {
         applicationId = "com.hydro.reedance"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.1.9"
+        versionCode = 11
+        versionName = "0.1.10"
         buildConfigField("String", "BUILD_DATE", "\"${LocalDate.now(ZoneOffset.UTC)}\"")
         val instagramAppId = providers.gradleProperty("REEDANCE_INSTAGRAM_APP_ID")
             .orElse(providers.environmentVariable("REEDANCE_INSTAGRAM_APP_ID")).getOrElse("")
@@ -59,6 +59,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
     sourceSets["test"].resources.srcDir("../../contracts/v1/fixtures")
     sourceSets["fastDemo"].res.srcDir("src/debug/res")
+    // The debug ReeView catalog (REEVIEW_ANDROID_FA.md §8.1): the fixture film for testing on a device, never in release.
+    sourceSets["fastDemo"].assets.srcDir("src/debug/assets")
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1,versions/9/OSGI-INF/MANIFEST.MF}" }
 }
 // No test distribution keys or invented endpoints may reach a release APK.

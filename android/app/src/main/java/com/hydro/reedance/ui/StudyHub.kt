@@ -36,11 +36,13 @@ internal const val StudyHubRoute = "study"
 internal const val StoriesRoute = "stories"
 internal const val DialoguesRoute = "dialogues"
 internal const val ReeTalkName = "ReeTalk"
+/** Language learning with film scenes (REEVIEW_ANDROID_FA.md §10.1). */
+internal const val ReeViewRoute = "reeview"
 /** Sections in the shared study look (StudySectionStyle.kt), each washed in its tile colour; they draw their own header. */
 internal val studyStyledRoutes = setOf("review", "gym")
 internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library", StoriesRoute, DialoguesRoute,
     Words4000Route, Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
-    Words4000Book6Route)
+    Words4000Book6Route, ReeViewRoute)
 
 @Composable internal fun studySectionTitle(route: String): String = when(route) {
     "review" -> tr("لایتنر", "Leitner") // spaced repetition with Leitner boxes
@@ -58,6 +60,7 @@ internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, Essentia
     "game" -> tr("بازی", "Game")
     "library" -> tr("کتابخانه", "Library")
     DialoguesRoute -> ReeTalkName
+    ReeViewRoute -> tr("ری‌ویو", "ReeView")
     StoriesRoute -> tr("داستان‌ها", "Stories")
     else -> tr("یادگیری", "Learn")
 }
@@ -76,7 +79,8 @@ private val studyTiles = listOf(
     StudyTile("game", UiIcons.Game, UiIcons.GameFilled, Color(0xFF8B3DF5)),
     StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, Color(0xFFE8590C)),
     StudyTile(StoriesRoute, UiIcons.HeadphonesFilled, UiIcons.HeadphonesFilled, Color(0xFFE83E8C)),
-    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, Color(0xFF0891B2))
+    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, Color(0xFF0891B2)),
+    StudyTile(ReeViewRoute, UiIcons.Play, UiIcons.PlayFilled, Color(0xFFDC2626))
 )
 
 /** The word books (504, 1100, 4000) are wide rows in the App Store "Arcade / Events" style; the rest stay tiles. */
@@ -89,7 +93,9 @@ private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Rou
     val completed by produceState(emptyMap<String, Int>(), active) {
         if(active) value = withContext(Dispatchers.IO) { completedLessonsByBook(context) }
     }
-    val shown = studyTiles.filter { it.language == null || it.language == targetLanguage }
+    // ReeView shows only when the catalog has at least one film in the current language (empty in release for now).
+    val hasFilms by produceState(false, targetLanguage) { value = loadReeViewFilms(context, targetLanguage).isNotEmpty() }
+    val shown = studyTiles.filter { (it.language == null || it.language == targetLanguage) && (it.route != ReeViewRoute || hasFilms) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(24.dp)) {

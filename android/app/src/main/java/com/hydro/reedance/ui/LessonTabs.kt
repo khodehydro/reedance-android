@@ -83,6 +83,19 @@ internal const val VOICES_TAB = 4
     }
 }
 
+/**
+ * The song page's tab row for any list of tabs (ReeView card tabs, REEVIEW_ANDROID_FA.md §10.5): same tile, same
+ * container; [selected] is an index into [tabs].
+ */
+@Composable internal fun LessonTabRow(tabs: List<PillOption>, selected: Int, onTab: (Int) -> Unit, compact: Boolean = false) {
+    Row(Modifier.fillMaxWidth().clip(GroupedCardShape).background(MaterialTheme.colorScheme.surfaceContainer)
+        .padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        tabs.forEachIndexed { index, option ->
+            LessonTab(option, selected == index, Modifier.weight(1f), compact = compact) { onTab(index) }
+        }
+    }
+}
+
 @Composable private fun LyricControl(icon: Int, label: String, description: String, compact: Boolean,
     modifier: Modifier, enabled: Boolean = true, active: Boolean = false) {
     val colors = MaterialTheme.colorScheme

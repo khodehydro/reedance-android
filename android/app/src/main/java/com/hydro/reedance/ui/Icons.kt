@@ -75,6 +75,7 @@ object UiIcons {
     val QuizFilled = R.drawable.uicon_quiz_filled
     val Repeat = R.drawable.uicon_repeat
     val Replay10 = R.drawable.uicon_replay10
+    val Replay5 = R.drawable.uicon_replay5
     val Forward10 = R.drawable.uicon_forward10
     val Volume = R.drawable.uicon_volume
     val Mute = R.drawable.uicon_mute

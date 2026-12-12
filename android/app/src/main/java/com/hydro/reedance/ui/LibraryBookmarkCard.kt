@@ -12,10 +12,16 @@ import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.LessonAccess
 import com.hydro.reedance.domain.PremiumEntitlement
+import com.hydro.reedance.domain.isReeViewSongId
+import com.hydro.reedance.domain.BidiText
 import kotlinx.coroutines.CancellationException
 
-internal fun matchesLibraryTab(row: Bookmark, type: String): Boolean =
-    if(type == "phrases") row.itemType == "idioms" || row.itemType == "sentences" else row.itemType == type
+internal fun matchesLibraryTab(row: Bookmark, type: String): Boolean = when(type) {
+    "phrases" -> row.itemType == "idioms" || row.itemType == "sentences"
+    // ReeView notes (REEVIEW_ANDROID_FA.md §9.3, itemType "reeview-note") sit with the grammar notes.
+    "grammar" -> row.itemType == "grammar" || row.itemType == "reeview-note"
+    else -> row.itemType == type
+}
 
 internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark> =
     rows.filter { matchesLibraryTab(it, type) }.sortedByDescending { it.createdAt }
@@ -37,7 +43,11 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
         } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { value = null } finally { loading = false }
     }
     val item = data?.item
-    val source = catalogSong?.s("title") ?: data?.title ?: mark.songId
+    val reeView = isReeViewSongId(mark.songId)
+    // A ReeView mark: the film title and the card it comes from (in the app language), no audio button (§9.3).
+    val source = if(reeView) listOfNotNull(tr(data?.title.orEmpty(), data?.titleEn ?: data?.title.orEmpty()).ifBlank { null },
+        tr(data?.detailFa.orEmpty(), data?.detailEn.orEmpty()).ifBlank { null }).joinToString(" · ") { BidiText.isolate(it) }.ifBlank { tr("ری‌ویو", "ReeView") }
+        else catalogSong?.s("title") ?: data?.title ?: mark.songId
     val subscribed by PremiumEntitlement.active.collectAsState()
     val access = LessonAccess(catalogSong?.s("access") == "paid" || data?.lesson?.s("access") == "paid", subscribed)
     var subscriptionInfo by remember(mark) { mutableStateOf(false) }
@@ -51,7 +61,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
     }
     val audio: @Composable () -> Unit = {
         val lesson = data?.lesson
-        if(item != null && lesson?.s("songId") == mark.songId) {
+        if(item != null && lesson?.s("songId") == mark.songId && !reeView) {
             SongCardAudio(model, checkNotNull(lesson), item, mark.itemType, access, { subscriptionInfo = true }, audioEnabled, tonal = true)
         }
     }
@@ -122,10 +132,13 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                     Surface(Modifier.fillMaxWidth().height(72.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = InsetControlShape) {}
                 }
             }
+            item == null && reeView -> Text(tr("برای دیدن این مورد، فیلم را دوباره دانلود کن. نشان و پیشرفتت حفظ شده‌اند.",
+                "Download the film again to see this item. Your bookmark and progress are kept."))
             item == null -> {
                 Text(mark.itemId)
                 PersianText("برای دیدن این مورد، بستهٔ آهنگ را نصب کن. نشان و پیشرفتت حفظ شده‌اند.")
             }
+            mark.itemType == "reeview-note" -> ReeViewNoteContent(item)
             mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.preview,
                 onRelatedWord = lesson?.let { source ->
                     { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }

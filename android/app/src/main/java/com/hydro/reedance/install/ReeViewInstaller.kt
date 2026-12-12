@@ -12,6 +12,18 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
+ * The bundled `assets/reeview_catalog.json` (REEVIEW_ANDROID_FA.md §8.1): empty in release; a debug build may ship
+ * `src/debug/assets/reeview_catalog.json` for testing on a device. Read once per process.
+ */
+internal object ReeViewCatalogAsset {
+    @Volatile private var cached: List<ReeViewFilm>? = null
+    fun films(context: Context): List<ReeViewFilm> = cached ?: try {
+        val json = context.applicationContext.assets.open("reeview_catalog.json").bufferedReader().use { com.google.gson.JsonParser.parseReader(it).asJsonObject }
+        if(json.n("schemaVersion") == 1L) json.a("films").mapNotNull { ReeViewCatalog.film(it) } else emptyList()
+    } catch(_: Exception) { emptyList() }.also { cached = it }
+}
+
+/**
  * Film packs under `filesDir/reeview`: active folder `<movieId>-<sha256>`, record `.state/<movieId>.json`
  * (`{version, sha256, highestSeenVersion}`, the ReeTalk record), never a rollback, atomic switch. Removing a film keeps
  * the record (so no older pack can come back) and marks it removed.

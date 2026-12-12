@@ -37,7 +37,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     private val database = LearningDatabase.get(app)
     val dao = database.learning()
     private val content = LocalContentRepository(app, dao)
-    private val libraryContent = LibraryContentLoader(dao, content)
+    /** ReeView films (REEVIEW_ANDROID_FA.md §7): installed packs under filesDir/reeview, never in Room (D1). */
+    internal val reeView = com.hydro.reedance.install.ReeViewInstaller(app)
+    private val appContext: android.content.Context = app
+    /** The bundled ReeView catalog's films (all languages), for access and titles outside the ReeView screen. */
+    internal fun reeViewFilm(movieId: String): com.hydro.reedance.install.ReeViewFilm? =
+        com.hydro.reedance.install.ReeViewCatalogAsset.films(appContext).firstOrNull { it.movieId == movieId }
+    private val libraryContent = LibraryContentLoader(dao, content) { movieId -> reeView.installed(movieId)?.film }
     internal fun cachedLibraryItem(mark: Bookmark) = libraryContent.cached(mark)
     internal suspend fun libraryItem(mark: Bookmark) = libraryContent.load(mark)
 
@@ -103,11 +109,15 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     private val languageSongIds = combine(catalog, settings) { songs, prefs ->
         songs.filter { it.s("language") == prefs.targetLanguage }.map { it.s("id") }.toSet()
     }
-    val bookmarks = combine(dao.bookmarks(), languageSongIds) { rows, ids -> rows.filter { it.songId in ids } }
+    // ReeView marks (`reeview:<movieId>`) belong to the film's language (§9.3).
+    val bookmarks = combine(dao.bookmarks(), languageSongIds, settings) { rows, ids, prefs ->
+        rows.filter { it.songId in ids || isReeViewSongId(it.songId) && reeViewLanguage(it.songId) == prefs.targetLanguage }
+    }
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     // Song cards of the current language, plus the 504 Essential Words cards while English is selected.
     val reviews = combine(dao.reviews(), languageSongIds, settings) { rows, ids, prefs ->
-        rows.filter { it.songId in ids || prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId) }
+        rows.filter { it.songId in ids || prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId) ||
+            isReeViewSongId(it.songId) && reeViewLanguage(it.songId) == prefs.targetLanguage }
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val resultCount = combine(dao.results(), languageSongIds) { rows, ids -> rows.count { it.songId in ids } }
@@ -434,7 +444,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
             dao.deleteBookmark(old)
         } else {
             val subscribed = PremiumEntitlement.active.value
-            val isPremiumSong = catalog.value.any { it.s("id") == song && it.s("access") == "paid" }
+            // A ReeView film's access comes from the ReeView catalog, not the song catalog (§9.3).
+            val isPremiumSong = if(isReeViewSongId(song)) reeViewFilm(reeViewMovieId(song))?.premium ?: true
+                else catalog.value.any { it.s("id") == song && it.s("access") == "paid" }
             val access = LessonAccess(premium = isPremiumSong, subscribed = subscribed)
             if(!access.canBookmarkContent() || !access.canAddBookmark(dao.bookmarkCount(type))) {
                 premiumRequired.tryEmit(Unit)
@@ -465,8 +477,12 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         val ids = catalog.value.filter { it.s("language") == settings.value.targetLanguage }.map { it.s("id") }.toSet()
         return dao.dueReviews(System.currentTimeMillis()).filter { it.songId in ids && it.songId == lesson.value?.s("songId") }
     }
-    suspend fun lessonForReview(songId: String): JsonObject? =
-        if(isEssentialSongId(songId)) vocabLesson(songId)?.source else content.installedLesson(songId)
+    suspend fun lessonForReview(songId: String): JsonObject? = when {
+        isEssentialSongId(songId) -> vocabLesson(songId)?.source
+        // Not installed (removed film): null, the card waits and keeps its progress.
+        isReeViewSongId(songId) -> reeView.installed(reeViewMovieId(songId))?.film?.let(::reeViewReviewLesson)
+        else -> content.installedLesson(songId)
+    }
 
     fun gameWordProgress(targetLanguage: String): Flow<List<GameWordProgress>> = dao.gameWords(targetLanguage)
 
@@ -630,6 +646,23 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         val song = entry.key.songId
         val encoded = withContext(Dispatchers.Default) { Gson().toJson(answer) }
         dao.saveResult(QuizResult(song, entry.key.questionId, dao.installed(song)?.activeVersionCode ?: 1, encoded, grade.correct))
+    }
+
+    /**
+     * A ReeView practice answer (§9.3): the result under the card key, and every missed word goes to the film's Leitner
+     * box, like a song quiz answer.
+     */
+    internal suspend fun recordReeView(entry: GymQuestion, answer: List<String>, grade: Grade) {
+        val cardKey = entry.key.songId
+        val movieId = reeViewMovieId(cardKey)
+        val version = reeView.installed(movieId)?.version?.takeIf { it > 0 } ?: 1
+        val encoded = withContext(Dispatchers.Default) { Gson().toJson(answer) }
+        mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+            dao.saveResult(QuizResult(cardKey, entry.key.questionId, version, encoded, grade.correct))
+            val film = reeViewFilmId(movieId)
+            val now = System.currentTimeMillis()
+            grade.missed.forEach { id -> val old = dao.review(id, film); dao.saveReview(ReviewCard(id, 1, now, old?.savedAt ?: now, film)) }
+        } } }
     }
 
     fun record(q: JsonObject, answer: List<String>, grade: Grade) {

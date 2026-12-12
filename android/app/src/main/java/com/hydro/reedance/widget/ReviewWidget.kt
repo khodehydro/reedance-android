@@ -21,6 +21,9 @@ import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.ReviewGrade
 import com.hydro.reedance.domain.TARGET_LANGUAGES
 import com.hydro.reedance.domain.isEssentialSongId
+import com.hydro.reedance.domain.isReeViewSongId
+import com.hydro.reedance.domain.reeViewMovieId
+import com.hydro.reedance.domain.reeViewReviewLesson
 import com.hydro.reedance.domain.teachingVocabulary
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
@@ -176,7 +179,12 @@ internal object ReviewWidgets {
         val songs = buildMap {
             for(songId in cards.map { it.songId }.distinct()) {
                 // 504 Essential Words cards come from the bundled lessons, not from an installed pack.
-                val lesson = try { if(isEssentialSongId(songId)) VocabStore.lesson(app, songId)?.source else repository.installedLesson(songId) }
+                val lesson = try { when {
+                    isEssentialSongId(songId) -> VocabStore.lesson(app, songId)?.source
+                    // A ReeView film's words come from its installed pack (REEVIEW_ANDROID_FA.md §9.3).
+                    isReeViewSongId(songId) -> com.hydro.reedance.install.ReeViewInstaller(app).installed(reeViewMovieId(songId))?.film?.let(::reeViewReviewLesson)
+                    else -> repository.installedLesson(songId)
+                } }
                 catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null } ?: continue
                 put(songId, WidgetSong(lesson.s("targetLanguage"), lesson.teachingVocabulary().associate { word ->
                     word.s("lexemeId") to WidgetWord(word.s("lemma"),
