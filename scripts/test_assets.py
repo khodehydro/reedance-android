@@ -3607,17 +3607,41 @@ class ReeViewAssetTests(unittest.TestCase):
         self.assertEqual([], [r for r in refs if not r.startswith('#/$defs/')])
         self.assertEqual([], formats)
 
-    def test_release_catalog_is_empty_and_debug_catalog_points_at_fixture(self):
-        self.assertEqual({'schemaVersion': 1, 'films': []}, load(ASSETS / 'main/assets/reeview_catalog.json'))
+    def test_catalog_films_and_debug_catalog(self):
+        # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its
+        # cover beside it, any image extension). The size is optional and approximate; the SHA-256 pins the pack.
+        release = load(ASSETS / 'main/assets/reeview_catalog.json')
+        self.assertEqual(1, release['schemaVersion'])
+        ids = [f['movieId'] for f in release['films']]
+        self.assertEqual(len(ids), len(set(ids)))
+        for film in release['films']:
+            self.assertRegex(film['movieId'], r'^[a-z]{2}-[a-z0-9]+(-[a-z0-9]+)*$')
+            self.assertEqual(film['language'], film['movieId'].split('-')[0])
+            self.assertIn(film['access'], ('free', 'paid'))
+            self.assertRegex(film['packageUrl'], r'^https://dl[.]reedance[.]ir/reeview/[0-9]{2}/[0-9]{2}[.]rdpack$')
+            self.assertRegex(film['coverUrl'], r'^https://dl[.]reedance[.]ir/reeview/[0-9]{2}/[0-9]{2}[.](?i:png|jpe?g|webp)$')
+            self.assertEqual(film['packageUrl'].rsplit('.', 1)[0], film['coverUrl'].rsplit('.', 1)[0])
+            self.assertRegex(film['packageSha256'], r'^[0-9a-f]{64}$')
+            self.assertIsInstance(film['packageVersion'], int)
+            self.assertGreaterEqual(film['packageVersion'], 1)
+            self.assertTrue(film['titleFa'] and film['titleEn'] and film['summaryFa'] and film['cardCount'] > 0)
+        iyanu = next(f for f in release['films'] if f['movieId'] == 'en-iyanu-the-war-of-twin-princes')
+        self.assertEqual(('https://dl.reedance.ir/reeview/01/01.rdpack', 2, 'free', 24),
+            (iyanu['packageUrl'], iyanu['packageVersion'], iyanu['access'], iyanu['cardCount']))
+        self.assertEqual('3113bde72b82800105c83b0d02361f137dd6e14c764b6f4353206a970bd941fc', iyanu['packageSha256'])
+        # The debug catalog replaces the release one in debug builds: every release film plus the fixture film.
         debug = load(ASSETS / 'debug/assets/reeview_catalog.json')
-        film, = debug['films']
-        index = load(ASSETS / 'test/resources/reeview/index.json')
-        pack = next(ASSETS / 'test/resources/reeview' / name for name in
-            [p.name for p in (ASSETS / 'test/resources/reeview').glob('v000001-*.rdpack')])
+        self.assertEqual(release['films'], debug['films'][:len(release['films'])])
+        film, = [f for f in debug['films'] if f['movieId'] == 'en-the-lighthouse-keeper']
+        pack, = (ASSETS / 'test/resources/reeview').glob('v000001-*.rdpack')
         self.assertEqual(film['packageSha256'], hashlib.sha256(pack.read_bytes()).hexdigest())
         self.assertEqual(film['packageSizeBytes'], pack.stat().st_size)
         self.assertTrue(film['packageUrl'].startswith('https://raw.githubusercontent.com/khodehydro/reedance-android/'))
         self.assertTrue(film['packageUrl'].endswith('/' + pack.name))
-        self.assertTrue(index)
+
+    def test_reeview_covers_are_allowed_on_the_cdn(self):
+        source = (ASSETS / 'main/java/com/hydro/reedance/ui/CoverUrls.kt').read_text()
+        self.assertIn('private val reeViewPath = Regex("/reeview/[0-9]{2}/[0-9]{2}$ext")', source)
+        self.assertIn('url.encodedPath.matches(reeViewPath)', source)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

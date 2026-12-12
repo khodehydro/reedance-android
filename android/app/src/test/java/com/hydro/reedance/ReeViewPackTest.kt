@@ -20,7 +20,7 @@ internal object ReeViewFixtures {
     /** The installer's pipeline without the Android media stack: decrypt, ZIP, schema, RV1..RV12, sha256 and magic. */
     fun install(file: String, spec: ReeViewPackSpec, root: File): JsonObject {
         val pack = bytes(file)
-        require(pack.size.toLong() == spec.bytes && V.sha256(pack) == spec.sha256) { "Package hash/length mismatch" }
+        require(V.sha256(pack) == spec.sha256) { "Package hash mismatch" }
         val payload = JsonObject().apply { add("package", JsonObject().apply {
             addProperty("encryptionKeyId", "enc-main"); addProperty("sha256", V.sha256(pack)); addProperty("sizeBytes", pack.size)
         }) }

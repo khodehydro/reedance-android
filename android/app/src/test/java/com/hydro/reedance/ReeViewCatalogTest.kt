@@ -27,9 +27,18 @@ class ReeViewCatalogTest {
         assertNotNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/en/01.rdpack") }))
     }
 
+    @Test fun theSizeIsOptionalAndApproximate() {
+        // Only the hash pins the file: a missing, zero, rounded or out-of-range size is "unknown" (0), never a refusal.
+        assertEquals(0L, ReeViewCatalog.spec(record { remove("packageSizeBytes") })!!.bytes)
+        assertEquals(0L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 0) })!!.bytes)
+        assertEquals(0L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 268435457L) })!!.bytes)
+        assertEquals(0L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", "48.9 MB") })!!.bytes)
+        assertEquals(48900000L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 48.9e6) })!!.bytes)
+        assertEquals(212360L, ReeViewCatalog.spec(record { })!!.bytes)
+    }
+
     @Test fun incompleteOrInconsistentRecordsMakeNoSpec() {
         assertNull(ReeViewCatalog.spec(record { remove("packageSha256") }))
-        assertNull(ReeViewCatalog.spec(record { remove("packageSizeBytes") }))
         assertNull(ReeViewCatalog.spec(record { remove("packageVersion") }))
         assertNull(ReeViewCatalog.spec(record { remove("packageUrl") }))
         assertNull(ReeViewCatalog.spec(record { add("packageUrl", com.google.gson.JsonNull.INSTANCE) }))
@@ -37,8 +46,6 @@ class ReeViewCatalogTest {
         assertNull(ReeViewCatalog.spec(record { addProperty("packageSha256", sha1.uppercase()) }))
         assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 0) }))
         assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 1.5) }))
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 268435457L) }))
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 0) }))
         // A versioned name must repeat the version and the hash.
         assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 2) }))
         assertNull(ReeViewCatalog.spec(record { addProperty("packageSha256", "a".repeat(64)) }))

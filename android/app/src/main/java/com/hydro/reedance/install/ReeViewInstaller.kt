@@ -104,16 +104,19 @@ internal class ReeViewInstaller(context: Context) {
         PackVersions.requireInstallable(spec.version, spec.sha256, installedNow, record?.highestSeen)
         removeReplaced()
         if(active.exists()) check(active.deleteRecursively()) { "Could not repair the incomplete installation" }
-        require(root.usableSpace > spec.bytes * 3 + 32L * 1024 * 1024) { "فضای کافی روی گوشی نیست / Not enough free space" }
+        // The announced size is approximate or unknown (0): an unknown film is reckoned at 64 MiB for the space check.
+        val expected = spec.bytes.takeIf { it > 0 } ?: (64L * 1024 * 1024)
+        require(root.usableSpace > expected * 3 + 32L * 1024 * 1024) { "فضای کافی روی گوشی نیست / Not enough free space" }
         root.listFiles()?.filter { it.name.startsWith(".stage-") }?.forEach { it.deleteRecursively() }
         val stage = File(root, ".stage-${java.util.UUID.randomUUID()}").apply { check(mkdir()) }
         try {
             val pack = File(stage, "download.part")
-            progress("download", 0, spec.bytes)
-            transport.download(spec.url, pack, spec.bytes, setOf("github.com", "raw.githubusercontent.com", "dl.reedance.ir")) { received, _ ->
-                check(allowed()); progress("download", received, spec.bytes)
+            progress("download", 0, expected)
+            // Capped at the contract's 256 MiB; the progress uses the server's length. The SHA-256 pins the file.
+            transport.download(spec.url, pack, ReeViewCatalog.MAX_BYTES, setOf("github.com", "raw.githubusercontent.com", "dl.reedance.ir")) { received, total ->
+                check(allowed()); progress("download", received, if(total in 1 until ReeViewCatalog.MAX_BYTES) total else expected)
             }
-            require(pack.length() == spec.bytes && transport.hash(pack) == spec.sha256) { "Package hash/length mismatch" }
+            require(transport.hash(pack) == spec.sha256) { "فایل دانلودشده با کاتالوگ یکی نیست / Package hash mismatch" }
             val payload = JsonObject().apply { add("package", JsonObject().apply { addProperty("encryptionKeyId", "enc-main") }) }
             val zip = File(stage, "authenticated.zip")
             progress("decrypt", 0, 0)
@@ -151,7 +154,7 @@ internal class ReeViewInstaller(context: Context) {
 
     private fun path(spec: ReeViewPackSpec): File {
         require(ReeViewValidation.validMovieId(spec.movieId) && spec.language == spec.movieId.substringBefore('-'))
-        require(spec.sha256.matches(PackVersions.SHA256) && spec.bytes in 1..268435456L && spec.version > 0)
+        require(spec.sha256.matches(PackVersions.SHA256) && spec.bytes in 0..268435456L && spec.version > 0)
         return File(root, "${spec.movieId}-${spec.sha256}")
     }
 

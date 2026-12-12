@@ -354,7 +354,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
     val steps = listOf("download" to tr("دانلود", "Download"), "decrypt" to tr("باز کردن", "Unpack"), "validate" to tr("بررسی کلیپ‌ها", "Checking clips"))
     val stepIndex = steps.indexOfFirst { it.first == phase }.coerceAtLeast(0)
     val failureText = localizedFailure(failure)
-    val sizeText = spec?.let { formatPackSize(it.bytes, fa) }
+    val sizeText = spec?.bytes?.takeIf { it > 0 }?.let { formatPackSize(it, fa) }
     val cards = installed?.film?.a("cards").orEmpty()
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
         item(key = "hero") {

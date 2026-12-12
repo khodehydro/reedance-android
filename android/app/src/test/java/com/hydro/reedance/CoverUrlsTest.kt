@@ -29,4 +29,13 @@ class CoverUrlsTest {
         assertEquals(listOf(github), coverUrlCandidates(github))
         assertTrue(coverUrlCandidates("https://example.com/05.png").isEmpty())
     }
+
+    @Test fun reeViewFilmCoversSitBesideTheirPack() {
+        val film = "https://dl.reedance.ir/reeview/01/01"
+        for(ext in CoverImageExtensions + listOf("JPG", "Png")) assertNotNull(ext, allowedCoverUrl("$film.$ext"))
+        assertEquals(listOf("$film.jpg", "$film.png", "$film.webp", "$film.jpeg"), coverUrlCandidates("$film.jpg"))
+        assertNull(allowedCoverUrl("$film.rdpack"))
+        assertNull(allowedCoverUrl("https://dl.reedance.ir/reeview/1/01.jpg"))
+        assertNull(allowedCoverUrl("https://dl.reedance.ir/reeview/en/01/01.jpg"))
+    }
 }

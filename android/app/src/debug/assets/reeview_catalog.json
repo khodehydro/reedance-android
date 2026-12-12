@@ -2,6 +2,24 @@
   "schemaVersion": 1,
   "films": [
     {
+      "movieId": "en-iyanu-the-war-of-twin-princes",
+      "language": "en",
+      "titleFa": "ایانو: جنگ شاهزاده‌های دوقلو",
+      "titleEn": "Iyanu: The War of Twin Princes",
+      "level": "B1",
+      "kind": "animation",
+      "summaryFa": "آدورا دفترچهٔ خاطرات بوجو را باز می‌کند و برای ایانو، «برگزیده»، داستان جنگ شاهزاده‌های دوقلو را می‌خواند. صد سال پیش، دو برادر دوقلو در شهر اِلو بر سر جانشینی و میراث مادر تبعیدشده‌شان روبه‌روی هم قرار می‌گیرند. هر صحنه با ترجمه، واژه‌ها، گرامر و تمرین، انگلیسی گفتاری را از دل خود فیلم یاد می‌دهد.",
+      "summaryEn": "Adura opens Boju's diary and reads Iyanu, the Chosen, the story of the War of the Twin Princes. A hundred years earlier, twin brothers in the city of Elu face each other over the throne and their exiled mother's legacy. Every scene teaches spoken English through the film itself, with translation, words, grammar and practice.",
+      "coverUrl": "https://dl.reedance.ir/reeview/01/01.jpg",
+      "access": "free",
+      "cardCount": 24,
+      "durationMs": 427990,
+      "packageUrl": "https://dl.reedance.ir/reeview/01/01.rdpack",
+      "packageVersion": 2,
+      "packageSha256": "3113bde72b82800105c83b0d02361f137dd6e14c764b6f4353206a970bd941fc",
+      "packageSizeBytes": 51275366
+    },
+    {
       "movieId": "en-the-lighthouse-keeper",
       "language": "en",
       "titleFa": "نگهبان فانوس دریایی",

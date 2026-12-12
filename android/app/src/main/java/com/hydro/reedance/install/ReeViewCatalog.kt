@@ -33,9 +33,13 @@ internal object ReeViewCatalog {
     }
 
     /**
-     * §8.2 step 2–3: a spec only when every pinned field is right — an https link, `packageVersion` 1..Int.MAX,
-     * a lowercase 64-hex `packageSha256` and `packageSizeBytes` 1..256 MiB; a versioned file name must repeat that
-     * version and hash. The old ReeTalk names (`downloadUrl`, `downloadBytes`…) are not accepted.
+     * §8.2 step 2–3: a spec only when the pinned fields are right — an https link, `packageVersion` 1..Int.MAX and a
+     * lowercase 64-hex `packageSha256`; a versioned file name must repeat that version and hash. The old ReeTalk names
+     * (`downloadUrl`, `downloadBytes`…) are not accepted.
+     *
+     * `packageSizeBytes` is optional and may be approximate (the owner's decision, 0.1.10): it only shows the size and
+     * sizes the free-space check. The SHA-256 pins the file; the download is capped at 256 MiB. Missing or out of range
+     * means unknown (0).
      */
     fun spec(record: JsonObject): ReeViewPackSpec? {
         val movieId = record.s("movieId")
@@ -48,8 +52,7 @@ internal object ReeViewCatalog {
         val version = announced.version ?: return null
         val sha = announced.sha256 ?: return null
         val bytes = record.get("packageSizeBytes")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
-            ?.let { runCatching { it.asBigDecimal.longValueExact() }.getOrNull() } ?: return null
-        if(bytes !in 1..MAX_BYTES) return null
+            ?.let { runCatching { it.asBigDecimal.toLong() }.getOrNull() }?.takeIf { it in 1..MAX_BYTES } ?: 0L
         if(name.version != null && (name.version != version || name.sha256 != sha)) return null
         return ReeViewPackSpec(movieId, language, url, bytes, sha, version)
     }
