@@ -782,7 +782,8 @@ class AssetTests(unittest.TestCase):
         # Studio's vendored contracts/lesson.schema.json (19f7705b…) plus the highlights (1.0.26), release (1.0.28) and
         # story-words (1.0.30) fragments, copied in contracts/v1/fragments; the studio should vendor this file next.
         # Song class (Studio 1.0.46, desktop 03026c6): lesson-class.fragment.json merged by scripts/merge_class_fragment.py.
-        self.assertEqual('e6da572b241c75ed6a8be1f4fb0f08d2e041371a58a45f4f588a2422b5aae580', hashlib.sha256(lesson_bytes).hexdigest())
+        # Teacher voices (Studio 1.0.48, desktop a1d5403): lesson-voices.fragment.json merged the same way (one-line $defs).
+        self.assertEqual('28d2514c235162861d14e7cae9f33fba435469021cfb4d1ad731011ba179609c', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -1034,7 +1035,7 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('covers == 1', zip_rules)
         # The entry count must allow the cover-less pair too (dialogue.json + audio = 2 entries); a song pack may also
         # carry the song class voices (class-teacher.* + class-model.*, Studio 1.0.46) -> up to 6 entries.
-        self.assertIn('require((if(reeTalk) count in 2..3 else count in 2..6) && input.u16() == count)', zip_rules)
+        self.assertIn('require((if(reeTalk) count in 2..3 else count in 2..12) && input.u16() == count)', zip_rules)
         self.assertNotIn('count == 3', zip_rules)
         installer = (install / 'ReeTalkInstaller.kt').read_text()
         for token in ['internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?, val sha256: String? = null)',

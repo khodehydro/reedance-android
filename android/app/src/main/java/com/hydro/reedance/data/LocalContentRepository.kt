@@ -119,6 +119,12 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         val files = File(row.activePath, teacher) to File(row.activePath, model)
         files.takeIf { it.first.isFile && it.second.isFile }
     }
+    /** Teacher voices: one box file `voice-<boxId>.<ext>` (V11 guarantees the name), or null when not installed. */
+    suspend fun voiceAudioFile(id: String, boxId: String, path: String): File? = withContext(io) {
+        val row = dao.installed(id) ?: return@withContext null
+        if(path !in listOf("mp3", "m4a", "wav").map { "voice-$boxId.$it" }) return@withContext null
+        File(row.activePath, path).takeIf { it.isFile }
+    }
     suspend fun coverPath(id: String, lesson: JsonObject): String? = withContext(io) {
         val row = dao.installed(id) ?: return@withContext null
         val name = lesson.obj("media").obj("cover").s("path")

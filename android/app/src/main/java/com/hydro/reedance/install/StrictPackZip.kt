@@ -10,6 +10,8 @@ import kotlinx.coroutines.ensureActive
 /** Contract-v1 ZIP: root files only, exact central/local agreement, no ZIP64/extras/descriptors. */
 object StrictPackZip {
     private data class Entry(val name: String, val flags: Int, val method: Int, val crc: Long, val compressed: Long, val size: Long, val offset: Long)
+    /** A teacher voice box file (SONG_VOICES_FA.md §4.5): voice-v-1 … voice-v-6. */
+    private val voiceFiles = (1..6).flatMap { box -> listOf("mp3", "m4a", "wav").map { "voice-v-$box.$it" } }.toSet()
     private fun RandomAccessFile.u16(): Int = readUnsignedByte() or (readUnsignedByte() shl 8)
     private fun RandomAccessFile.u32(): Long = u16().toLong() or (u16().toLong() shl 16)
     suspend fun extract(zip: File, destination: File, reeTalk: Boolean = false) {
@@ -19,8 +21,9 @@ object StrictPackZip {
             require(input.u32() == 0x06054b50L) { "ZIP comments/trailing bytes unsupported" }
             require(input.u16() == 0 && input.u16() == 0)
             // ReeTalk: dialogue.json + audio, plus an optional cover (Studio 1.0.24+ may omit it) -> 2 or 3 entries.
-            // Songs: lesson + audio, optional cover and story, and the song class pair (Studio 1.0.46) -> 2 to 6 entries.
-            val count = input.u16(); require((if(reeTalk) count in 2..3 else count in 2..6) && input.u16() == count)
+            // Songs: lesson + audio, optional cover and story, the song class pair (Studio 1.0.46) and up to six teacher
+            // voice boxes (Studio 1.0.48, SONG_VOICES_FA.md §3.3) -> 2 to 12 entries.
+            val count = input.u16(); require((if(reeTalk) count in 2..3 else count in 2..12) && input.u16() == count)
             val centralSize = input.u32(); val centralOffset = input.u32()
             require(input.u16() == 0 && centralOffset + centralSize == input.length() - 22)
             input.seek(centralOffset)
@@ -46,6 +49,7 @@ object StrictPackZip {
                     "audio.mp3", "audio.m4a", "audio.wav", "story.mp3", "story.m4a", "story.wav",
                     "class-teacher.mp3", "class-teacher.m4a", "class-teacher.wav",
                     "class-model.mp3", "class-model.m4a", "class-model.wav" -> 240L * 1024 * 1024
+                    in voiceFiles -> 240L * 1024 * 1024
                     "cover.jpg", "cover.png", "cover.webp" -> 8L * 1024 * 1024
                     else -> error("Unexpected ZIP path")
                 }
@@ -66,6 +70,9 @@ object StrictPackZip {
             val teachers = entries.count { it.name.startsWith("class-teacher.") }
             val models = entries.count { it.name.startsWith("class-model.") }
             require(teachers == models && teachers <= (if(reeTalk) 0 else 1)) { "Song class pack needs exactly one class-teacher and one class-model file" }
+            // Teacher voices: each box file voice-v-N at most once (one extension), never in ReeTalk.
+            val voices = entries.filter { it.name in voiceFiles }.map { it.name.substringBeforeLast('.') }
+            require(voices.toSet().size == voices.size && (!reeTalk || voices.isEmpty())) { "Each voice-v-N file may appear only once in a song pack" }
             require(entries.sumOf { it.size } <= 252L * 1024 * 1024)
             var expectedOffset = 0L
             require(destination.mkdirs())

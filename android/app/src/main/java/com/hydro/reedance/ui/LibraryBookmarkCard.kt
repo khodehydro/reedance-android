@@ -60,6 +60,29 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
             ItemBookmarkButton(true) { model.removeBookmark(mark) }
         }
     }
+    if(mark.itemType == "voice") {
+        // A teacher voice box: title, note and song; «گوش دادن» opens the song's voices tab at this box and plays it.
+        Panel {
+            when {
+                loading -> Surface(Modifier.fillMaxWidth().height(72.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = InsetControlShape) {}
+                item == null -> PersianText("برای شنیدن این ویس، بستهٔ آهنگ را نصب کن. نشانت حفظ شده است.")
+                else -> {
+                    PersianText(item.s("titleFa"), style = MaterialTheme.typography.titleMedium)
+                    if(item.s("noteFa").isNotBlank()) PersianText(item.s("noteFa"), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    PressOutlinedButton({ model.voiceTarget.value = VoiceTarget(mark.songId, mark.itemId, play = true); openSong(mark.songId) },
+                        shape = InsetControlShape) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AppIcon(UiIcons.PlayFilled, null, Modifier.size(18.dp))
+                            Text(tr("گوش دادن", "Listen"))
+                        }
+                    }
+                }
+            }
+            remove()
+        }
+        return
+    }
     if(mark.itemType == "grammar" && item != null) {
         LearningNote(item, fitTablesWhenPossible = true, audio = audio, save = remove)
     } else Panel {

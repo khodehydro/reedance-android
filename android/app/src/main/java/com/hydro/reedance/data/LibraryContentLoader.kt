@@ -38,6 +38,8 @@ internal class LibraryContentLoader(private val dao: LearningDao, private val co
                         else lesson.a(type).filterNot { it.s("lineId") in foreign }
                     cards.forEach { item -> put(type to item.s(if(type == "vocabulary") "lexemeId" else "id"), item) }
                 }
+                // Teacher voices (SONG_VOICES_FA.md §6.6): a bookmarked box, Bookmark(songId, "voice", box.id).
+                lesson.obj("voices").a("boxes").forEach { box -> put("voice" to box.s("id"), box) }
             }
             Indexed(revision, lesson.s("title"), lesson, items)
         }

@@ -4,8 +4,11 @@ import java.io.File
 
 /** Mime mapping and magic bytes of the pack media files (PackInstaller; song class L3, SONG_CLASS_FA.md §10.3). */
 internal object PackMedia {
-    /** Media keys whose mime comes from `audio.<ext>`, whatever the file is called (story, class teacher, class model). */
-    val audioTracks = setOf("storyAudio", "classTeacher", "classModel")
+    /**
+     * Media kinds whose mime comes from `audio.<ext>`, whatever the file is called (story, class teacher, class model,
+     * and a teacher voice box file `voice-v-N.*`, SONG_VOICES_FA.md §3.3).
+     */
+    val audioTracks = setOf("storyAudio", "classTeacher", "classModel", "voice")
     private val mime = mapOf("audio.mp3" to "audio/mpeg", "audio.m4a" to "audio/mp4", "audio.wav" to "audio/wav",
         "cover.jpg" to "image/jpeg", "cover.png" to "image/png", "cover.webp" to "image/webp")
 

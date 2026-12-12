@@ -47,6 +47,7 @@ import com.hydro.reedance.domain.LessonAccess
 import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.SongEntryState
 import com.hydro.reedance.domain.songEntryState
+import com.hydro.reedance.domain.SongVoices
 
 fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -85,6 +86,14 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     // The class is open in preview too: it then plays only its first chapter (SONG_CLASS_FA.md §1).
     val hasClass = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.has("class") == true }
     val openClass = if(hasClass) songClass else null
+    // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab for a lesson that carries `voices`; packs without it are unchanged.
+    val voices = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.let { data ->
+        try { SongVoices.parse(data) } catch(_: RuntimeException) { null }
+    } }
+    val voicesTab = if(voices != null && lesson != null) key(songId) {
+        rememberVoicesTab(model, lesson, voices, access) { subscriptionInfo = true }
+    } else null
+    val voiceTarget by model.voiceTarget.collectAsStateWithLifecycle()
     val available = lesson?.s("songId") == songId
     val entryState = songEntryState(available, loading, loadError)
     LaunchedEffect(songId, reload) {
@@ -93,6 +102,20 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
         finally { loading = false }
     }
     LaunchedEffect(loadedLesson) { if(loadedLesson?.s("songId") == songId) model.preparePlayback() }
+    // A saved tab index of a song with voices on a song without them falls back to the lyrics.
+    LaunchedEffect(tab, voices, lesson) { if(tab == VOICES_TAB && lesson?.s("songId") == songId && voices == null) setTab(0) }
+    // A voice bookmark in the library: the voices tab, scrolled to its box (player and tab slots come first).
+    LaunchedEffect(voiceTarget, voicesTab) {
+        val target = voiceTarget?.takeIf { it.songId == songId } ?: return@LaunchedEffect
+        val tabState = voicesTab ?: return@LaunchedEffect
+        model.voiceTarget.value = null
+        setTab(VOICES_TAB)
+        tabState.open(target.boxId, target.play)
+        val index = tabState.voices.indexOf(target.boxId).takeIf { it >= 0 } ?: return@LaunchedEffect
+        val item = 2 + VOICES_ITEMS_BEFORE_BOXES + index
+        snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > item }
+        scroll.animateScrollToItem(item)
+    }
     val coverResult by produceState<Pair<String, String?>?>(null, songId, lesson) {
         value = songId to lesson?.let { model.songCoverPath(songId, it) }
     }
@@ -218,7 +241,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     scroll.requestScrollToItem(2) // The first lesson item, after player and tab slots.
                                 }
                             }, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory, compact = true,
-                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass)
+                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)
                         }
                     }
                 }
@@ -251,7 +274,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                 else AccountServices.requireSignIn(commentsContext) { updateTried = true; model.installPackage(songId) }
                             }
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
-                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass)
+                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                         }
                     }
@@ -335,6 +358,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             }
                             if(data.teachingVocabulary().size > access.limit("vocabulary") || (access.preview && data.a("vocabularyTables").isNotEmpty())) item(key = "words-preview") { PremiumPreview() }
                         }
+                        VOICES_TAB -> voicesTab?.let { voicesItems(it) }
                         3 -> if(highlightFilter) {
                             if(highlights!!.phrases.isEmpty()) item(key = "phrase-highlights-empty") { HighlightsEmptyNote() }
                             listOf("idioms" to highlights.idioms, "sentences" to highlights.sentences).forEach { (type, picks) ->

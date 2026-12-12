@@ -10,6 +10,7 @@
 | `latest.json`، `manifest-payload.json` | envelope امضاشده و payload اصلی بایت‌به‌بایت. |
 | `keys.test.json` | IDها، کلید متقارن **TEST ONLY**، public key خام Ed25519 (۳۲ بایت) و nonceِ آزمونی؛ هیچ private key تولیدی ندارد. |
 | `bootstrap-catalog.test.json` | URL ساختگی `content.example.invalid`؛ فقط برای تست fake HTTPS server، نه نشانی انتشار. |
+| `voices.lesson.json`، `voices-quiet-step.rddraft.json` | **ویس‌های معلم (Studio 1.0.48، `docs/interop/SONG_VOICES_FA.md`):** درس منتشرشده با کلید ریشهٔ `voices` (معلم، سه باکس `v-1` تا `v-3` با هر شش نوع سؤال و `audio` هر باکس) و همان درس به شکل پیش‌نویس (بدون `audio`، با `scriptFa`). فقط برای تست‌های شما و قاعده‌های V1 تا V12 (`SongVoicesValidationTest`، `SongVoicesTest`)؛ صدای باکس‌ها در این پوشه نیست. شمای ادغام‌شده از `fragments/lesson-voices.fragment.json` آمده است. |
 
 فرمت `.rdpack` در [PACKAGE_V1.md](../../../docs/architecture/PACKAGE_V1.md) آمده؛ header از magic **۸بایتی `RDPACK1\0`** آغاز می‌شود (ASCII هفت‌بایتی `RDPACK1` + NUL). ایجنت ویندوز باید این JSON خام را **بدون صوت وارد** کند، سپس WAV جدا را انتخاب و تک‌تک سطرها را تایم‌لاین کند؛ ایجنت Android هرگز JSON خام را نمی‌بیند. هر دو ایجنت باید از فایل تولیدیِ واقعی ویندوز **با nonce تازه**، نه فقط از این golden vector، آزمون بین‌سکویی بگیرند. `npm test` فقط ابزار نمونه/وب و قرارداد را می‌سنجد، نه رابط تایم‌لاینِ واقعی یا نصب روی Android/Windows.
 

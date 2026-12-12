@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.collectLatest
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val catalog by model.catalog.collectAsStateWithLifecycle()
-    val types = listOf("song", "vocabulary", "grammar", "phrases")
+    val types = listOf("song", "vocabulary", "grammar", "phrases", "voice")
     val pagerState = rememberPagerState(pageCount = { types.size })
     val scope = rememberCoroutineScope()
     val catalogById = remember(catalog) { catalog.associateBy { it.s("id") } }
@@ -75,7 +75,9 @@ import kotlinx.coroutines.flow.collectLatest
                     PillOption(tr("آهنگ‌ها", "Songs"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled),
                     PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled),
                     PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled),
-                    PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled)
+                    PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled),
+                    // Teacher voice boxes saved from a song's voices tab (SONG_VOICES_FA.md §6.6).
+                    PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled)
                 ), selectedPage, compact) { target ->
                     scope.launch {
                         if(kotlin.math.abs(target - pagerState.currentPage) > 1) pagerState.scrollToPage(target)

@@ -20,6 +20,7 @@ data class LessonAccess(val premium: Boolean, val subscribed: Boolean = false) {
     fun limit(section: String): Int = if(!preview) Int.MAX_VALUE else when(section) {
         "vocabulary" -> 5
         "lyrics" -> 3
+        "voices" -> 1 // Teacher voices: the first box is free (SONG_VOICES_FA.md §1).
         else -> 2
     }
 

@@ -56,13 +56,19 @@ private val OptionShape = RoundedCornerShape(14.dp)
 private fun pairColor(index: Int, colors: BoardColors): Color =
     listOf(colors.accent, colors.good, Color(0xFFE8710A), Color(0xFF9334E6), Color(0xFF12A4AF))[index % 5]
 
+/**
+ * The teacher voices tab (SONG_VOICES_FA.md §6.4, §10.6) uses the same card inside its scrolling list: [scrollable]
+ * false, its own [headline] after an answer (a short praise, «بیشتر دقت کن» or «اشکالی نداره»), no right-answer line
+ * when the answer was right, and a [footer] row («دوباره گوش بده», «سؤال بعدی» / «پایان باکس»).
+ */
 @Composable internal fun ClassQuestionCard(question: ClassQuestion, env: BoardEnv, waitingTap: Boolean, submit: (ClassAnswer) -> Unit,
-    listenAgain: (String) -> Unit, proceed: () -> Unit, modifier: Modifier = Modifier) {
+    listenAgain: (String) -> Unit, proceed: () -> Unit, modifier: Modifier = Modifier, scrollable: Boolean = true,
+    headline: ((ClassGrade) -> String)? = null, rightAnswerWhenCorrect: Boolean = true, footer: (@Composable ColumnScope.() -> Unit)? = null) {
     val colors = env.colors
     val check = question.step.check
     val locked = question.answer != null || question.resultOnly
     Column(modifier.fillMaxWidth().clip(QuestionShape).background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, colors.line, QuestionShape).verticalScroll(rememberScrollState()).padding(16.dp),
+        .border(1.dp, colors.line, QuestionShape).then(if(scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PersianText(check.questionFa, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface))
@@ -70,10 +76,11 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
         if(grade == null) {
             QuestionInput(question, env, locked, submit, listenAgain)
         } else {
-            ClassResult(check, question.answer, grade, env)
+            ClassResult(check, question.answer, grade, env, headline?.invoke(grade), rightAnswerWhenCorrect)
             if(question.resultOnly && waitingTap) {
                 PressButton(proceed, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("ادامه") }
             }
+            footer?.invoke(this)
         }
     }
 }
@@ -266,7 +273,8 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
 }
 
 /** The result card (§5.4, §6.3): a small shake for ✗ and a green tick for ✓, 400 ms; no confetti. */
-@Composable private fun ClassResult(check: ClassCheck, answer: ClassAnswer?, grade: ClassGrade, env: BoardEnv) {
+@Composable private fun ClassResult(check: ClassCheck, answer: ClassAnswer?, grade: ClassGrade, env: BoardEnv, headline: String? = null,
+    rightAnswerWhenCorrect: Boolean = true) {
     val colors = env.colors
     val motion = remember { Animatable(0f) }
     LaunchedEffect(grade) {
@@ -277,7 +285,7 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
             -10f at 50; 10f at 120; -8f at 190; 6f at 260; -3f at 330
         })
     }
-    val status = when {
+    val status = headline ?: when {
         grade.correct -> "درسته"
         grade.dontKnow -> CLASS_DONT_KNOW_FA
         else -> "غلطه"
@@ -299,7 +307,7 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
     if(!grade.correct && answer != null && answer != ClassAnswer.DontKnow) {
         AnswerLine("✗ جواب تو", classGivenAnswerText(check, answer), colors.bad, env)
     }
-    AnswerLine("✓ جواب درست", classCorrectAnswerText(check), colors.good, env)
+    if(!grade.correct || rightAnswerWhenCorrect) AnswerLine("✓ جواب درست", classCorrectAnswerText(check), colors.good, env)
     PersianText(check.explainFa, style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
 }
 

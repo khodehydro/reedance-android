@@ -1,0 +1,283 @@
+package com.hydro.reedance.domain
+
+import com.google.gson.JsonObject
+import com.hydro.reedance.data.*
+
+/*
+ * Teacher voices (the «ویس‌ها» tab), docs/interop/SONG_VOICES_FA.md §4 and §6: a few teaching boxes per song, each
+ * one point with its own voice file and one to three questions. Pure Kotlin: the parser (run only after
+ * LessonValidation accepted the lesson), the per-box progress rules and the texts of the tab.
+ *
+ * The question types are the six of the song class and are graded by the same code (gradeClassCheck), but a voice
+ * check never points at class segments: its [ClassCheck] carries an empty `prompt`, and a `listen` check carries the
+ * lyric line it plays (lineId) where a class check names a model segment.
+ */
+
+enum class VoiceFocus(val json: String, val labelFa: String, val labelEn: String) {
+    Colloquial("colloquial", "زبان محاوره", "Colloquial"),
+    Sound("sound", "تلفظ و شنیدن", "Sound"),
+    Meaning("meaning", "معنای پشت خط", "Meaning"),
+    Usage("usage", "کاربرد در مکالمه", "Usage"),
+    Mistake("mistake", "اشتباه رایج", "Common mistake");
+
+    companion object { fun of(json: String): VoiceFocus = entries.first { it.json == json } }
+}
+
+data class VoiceTeacher(val nameFa: String, val gender: String) {
+    /** The avatar letter when the app has no photo for this name (§6.1). */
+    val initial: String get() = nameFa.trim().firstOrNull()?.toString().orEmpty()
+}
+
+data class VoiceExample(val text: String, val meaningFa: String)
+
+data class VoiceLinks(val lexemeIds: List<String> = emptyList(), val grammarIds: List<String> = emptyList(),
+    val idiomIds: List<String> = emptyList(), val sentenceIds: List<String> = emptyList()) {
+    val count: Int get() = lexemeIds.size + grammarIds.size + idiomIds.size + sentenceIds.size
+}
+
+data class VoiceAudio(val path: String, val mimeType: String, val durationMs: Long, val sha256: String)
+
+/** One question of a box. [replayFromMs] is reserved: «دوباره گوش بده» then starts the box voice there. */
+data class VoiceCheck(val boxId: String, val index: Int, val check: ClassCheck, val replayFromMs: Long?) {
+    val id: String get() = "voice:$boxId:$index"
+    /** The lyric line a `listen` check plays from the song. */
+    val lineId: String? get() = (check as? ClassCheck.Listen)?.listen
+    /** The shape the song-class question card takes (ClassQuestionCard): no about, no replays, no feedback segments. */
+    val step: ClassStep.Check get() = ClassStep.Check(id, ClassAbout(), false, check, emptyList(), null, null)
+}
+
+data class VoiceBox(val id: String, val titleFa: String, val focus: VoiceFocus, val lineIds: List<String>, val noteFa: String,
+    val examples: List<VoiceExample>, val links: VoiceLinks, val checks: List<VoiceCheck>, val audio: VoiceAudio)
+
+data class SongVoices(val teacher: VoiceTeacher, val boxes: List<VoiceBox>) {
+    fun box(id: String): VoiceBox? = boxes.firstOrNull { it.id == id }
+    fun indexOf(id: String): Int = boxes.indexOfFirst { it.id == id }
+
+    companion object {
+        /** Null for a lesson without `voices`. Call only on a lesson that passed LessonValidation. */
+        fun parse(lesson: JsonObject): SongVoices? {
+            if(!lesson.has("voices") || !lesson.get("voices").isJsonObject) return null
+            val root = lesson.obj("voices")
+            val teacher = root.obj("teacher")
+            return SongVoices(VoiceTeacher(teacher.s("nameFa"), teacher.s("gender")), root.a("boxes").map(::box))
+        }
+
+        private fun box(json: JsonObject): VoiceBox {
+            val id = json.s("id")
+            val links = json.obj("links")
+            val audio = json.obj("audio")
+            return VoiceBox(id, json.s("titleFa"), VoiceFocus.of(json.s("focus")), json.strings("lineIds"), json.s("noteFa"),
+                json.a("examples").map { VoiceExample(it.s("text"), it.s("meaningFa")) },
+                VoiceLinks(links.strings("lexemeIds"), links.strings("grammarIds"), links.strings("idiomIds"), links.strings("sentenceIds")),
+                json.a("checks").mapIndexed { index, check -> VoiceCheck(id, index, check(check), if(check.has("replayFromMs")) check.n("replayFromMs") else null) },
+                VoiceAudio(audio.s("path"), audio.s("mimeType"), audio.n("durationMs"), audio.s("sha256")))
+        }
+
+        private fun options(json: JsonObject) = json.a("options").map { ClassOption(it.s("id"), it.s("text")) }
+
+        private fun check(json: JsonObject): ClassCheck {
+            val q = json.s("questionFa")
+            val e = json.s("explainFa")
+            return when(json.s("type")) {
+                "choice" -> ClassCheck.Choice(q, "", e, options(json), json.s("correctId"))
+                "listen" -> ClassCheck.Listen(q, "", e, json.s("lineId"), options(json), json.s("correctId"))
+                "truefalse" -> ClassCheck.TrueFalse(q, "", e, json.s("statement"), json.get("answer").asBoolean)
+                "blank" -> ClassCheck.Blank(q, "", e, json.s("text"), json.strings("answers"), if(json.has("options")) json.strings("options") else null)
+                "match" -> ClassCheck.Match(q, "", e, json.a("pairs").map { MatchPair(it.s("id"), it.s("left"), it.s("right"), emptyList()) })
+                "order" -> ClassCheck.Order(q, "", e, json.a("chunks").map { OrderChunk(it.s("id"), it.s("text")) })
+                else -> error("Unknown voice check type ${json.s("type")}")
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- progress (§6.3, §6.4, §6.7) */
+
+/** How one question was answered. «نمی‌دونم» counts as not correct. */
+enum class VoiceResult(val json: String) { Correct("correct"), Wrong("wrong"), DontKnow("dontKnow");
+    companion object { fun of(json: String): VoiceResult? = entries.firstOrNull { it.json == json } }
+}
+
+fun voiceResult(grade: ClassGrade): VoiceResult = when {
+    grade.correct -> VoiceResult.Correct
+    grade.dontKnow -> VoiceResult.DontKnow
+    else -> VoiceResult.Wrong
+}
+
+/**
+ * One box for one song: was the voice heard to the end, are the questions open, every answer (locked as soon as it is
+ * given), and has the box been closed with «پایان باکس». A question that has a result is never asked again.
+ */
+data class VoiceBoxProgress(val results: List<VoiceResult?>, val heard: Boolean = false, val opened: Boolean = false, val finished: Boolean = false) {
+    val checkCount: Int get() = results.size
+    val correct: Int get() = results.count { it == VoiceResult.Correct }
+    val allAnswered: Boolean get() = results.none { it == null }
+    /** The next question to ask, or null when every question has its answer. */
+    val nextQuestion: Int? get() = results.indexOfFirst { it == null }.takeIf { it >= 0 }
+    /** «سؤال‌ها منتظر تو هستند»: the voice played to the end but the questions were not opened yet (§6.2, §6.5). */
+    val waiting: Boolean get() = heard && !opened && !finished
+
+    /** The voice reached its end; it opens the questions unless it played inside «پخش همه». */
+    fun heardToEnd(openQuestions: Boolean): VoiceBoxProgress = copy(heard = true, opened = opened || (openQuestions && !finished))
+    /** «متوجه شدم». */
+    fun reveal(): VoiceBoxProgress = if(finished) this else copy(opened = true)
+    fun answer(index: Int, result: VoiceResult): VoiceBoxProgress {
+        if(finished || index !in results.indices || results[index] != null) return this
+        return copy(results = results.toMutableList().also { it[index] = result }, opened = true)
+    }
+    /** «پایان باکس»: only after the last answer. */
+    fun finish(): VoiceBoxProgress = if(allAnswered) copy(finished = true, opened = true) else this
+
+    companion object {
+        fun fresh(checkCount: Int) = VoiceBoxProgress(List(checkCount) { null })
+    }
+}
+
+/**
+ * Progress for every box of one song, keyed by box id. [reconciled] after a pack update keeps each box whose number
+ * of questions is unchanged, resets only a box whose questions changed, and forgets ids that are gone (§6.7, §13).
+ * A box whose every question has an answer counts as finished (the learner left before «پایان باکس»).
+ */
+data class VoicesProgress(val boxes: Map<String, VoiceBoxProgress> = emptyMap()) {
+    fun of(box: VoiceBox): VoiceBoxProgress = boxes[box.id]?.takeIf { it.checkCount == box.checks.size } ?: VoiceBoxProgress.fresh(box.checks.size)
+    fun with(id: String, progress: VoiceBoxProgress) = copy(boxes = boxes + (id to progress))
+    fun finishedCount(voices: SongVoices): Int = voices.boxes.count { of(it).finished }
+
+    fun reconciled(voices: SongVoices): VoicesProgress = VoicesProgress(voices.boxes.associate { box ->
+        val saved = of(box)
+        box.id to if(saved.allAnswered && saved.checkCount > 0) saved.copy(finished = true, opened = true) else saved
+    })
+}
+
+/* ---------------------------------------------------------------- access, play all, next box (§6.4, §6.5) */
+
+object VoiceTiming {
+    /** «پخش همه»: silence between two box voices. */
+    const val PLAY_ALL_GAP_MS = 600L
+    /** Feedback sounds stay short and under the teacher (§6.8). */
+    const val FEEDBACK_VOLUME = 1f
+    const val FEEDBACK_VOLUME_UNDER_VOICE = .35f
+}
+
+/** Boxes a learner may open: all, or the first only on a preview (LessonAccess.limit("voices")). */
+fun openVoiceBoxes(voices: SongVoices, limit: Int): Int = voices.boxes.size.coerceAtMost(limit.coerceAtLeast(0))
+
+/** «پخش همه»: the open boxes in order (finished ones too, for review). The caller shows the subscription sheet after the last when boxes stay locked. */
+fun playAllQueue(voices: SongVoices, openCount: Int): List<String> = voices.boxes.take(openCount).map { it.id }
+
+sealed class NextVoiceBox {
+    data class Open(val id: String): NextVoiceBox()
+    /** The next box is locked: the subscription sheet. */
+    data object Locked: NextVoiceBox()
+    /** The last box: no next. */
+    data object None: NextVoiceBox()
+}
+
+fun nextVoiceBox(voices: SongVoices, current: String, openCount: Int): NextVoiceBox {
+    val next = voices.indexOf(current) + 1
+    return when {
+        next <= 0 || next >= voices.boxes.size -> NextVoiceBox.None
+        next < openCount -> NextVoiceBox.Open(voices.boxes[next].id)
+        else -> NextVoiceBox.Locked
+    }
+}
+
+/** The thin progress strip above the boxes: one piece per box (§6.1). */
+enum class VoiceSegmentTone { Done, Open, Rest }
+
+fun voiceSegmentTones(voices: SongVoices, progress: VoicesProgress, expanded: String?): List<VoiceSegmentTone> = voices.boxes.map { box ->
+    when {
+        progress.of(box).finished -> VoiceSegmentTone.Done
+        box.id == expanded -> VoiceSegmentTone.Open
+        else -> VoiceSegmentTone.Rest
+    }
+}
+
+/* ---------------------------------------------------------------- texts (§6.1–§6.4, §6.9); the tab is always Persian */
+
+fun faDigits(value: String): String = value.map { if(it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+fun faDigits(value: Int): String = faDigits(value.toString())
+
+val VOICE_PRAISE_FA = listOf("آفرین!", "عالی بود!", "دقیقاً همین!", "درسته، آفرین!", "خیلی خوب بود!")
+const val VOICE_WRONG_FA = "بیشتر دقت کن"
+const val VOICE_DONT_KNOW_FA = "اشکالی نداره"
+const val VOICE_WAITING_FA = "سؤال‌ها منتظر تو هستند"
+const val VOICE_GOT_IT_FA = "متوجه شدم"
+const val VOICE_LISTEN_AGAIN_FA = "دوباره گوش بده"
+const val VOICE_NEXT_QUESTION_FA = "سؤال بعدی"
+const val VOICE_END_BOX_FA = "پایان باکس"
+const val VOICE_NEXT_BOX_FA = "باکس بعدی"
+const val VOICE_PLAY_ALL_FA = "پخش همه"
+const val VOICE_RESTART_FA = "شروع دوباره"
+
+/** The headline after an answer: one of the short praises (stable per question), or the gentle nudge. */
+fun voiceFeedbackHeadline(result: VoiceResult, check: VoiceCheck): String = when(result) {
+    VoiceResult.Correct -> VOICE_PRAISE_FA[Math.floorMod(check.id.hashCode(), VOICE_PRAISE_FA.size)]
+    VoiceResult.Wrong -> VOICE_WRONG_FA
+    VoiceResult.DontKnow -> VOICE_DONT_KNOW_FA
+}
+
+/** «سؤال ۱ از ۲». */
+fun voiceQuestionCounter(index: Int, count: Int): String = "سؤال ${faDigits(index + 1)} از ${faDigits(count)}"
+
+/** «۲ از ۴ باکس». */
+fun voiceBoxesProgressText(finished: Int, total: Int): String = "${faDigits(finished)} از ${faDigits(total)} باکس"
+
+/** Header of a finished box: «۲ از ۳ درست». */
+fun voiceScoreText(progress: VoiceBoxProgress): String = "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} درست"
+
+/** The line in a collapsed finished box. */
+fun voiceResultLine(progress: VoiceBoxProgress): String =
+    if(progress.correct == progress.checkCount) "همه را درست جواب دادی!"
+    else "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} سؤال را درست جواب دادی."
+
+/** «۲:۱۰», Persian digits. */
+fun voiceClock(ms: Long): String {
+    val seconds = (ms.coerceAtLeast(0) + 500) / 1000
+    return faDigits("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}")
+}
+
+/** «۲ دقیقه و ۱۰ ثانیه» for TalkBack. */
+fun voiceSpokenDuration(ms: Long): String {
+    val seconds = (ms.coerceAtLeast(0) + 500) / 1000
+    val minutes = seconds / 60
+    val rest = seconds % 60
+    return when {
+        minutes == 0L -> "${faDigits(rest.toString())} ثانیه"
+        rest == 0L -> "${faDigits(minutes.toString())} دقیقه"
+        else -> "${faDigits(minutes.toString())} دقیقه و ${faDigits(rest.toString())} ثانیه"
+    }
+}
+
+/** What the box header shows on its far side (§6.2). */
+enum class VoiceHeaderState { Locked, Finished, Waiting, Toggle }
+
+fun voiceHeaderState(progress: VoiceBoxProgress, locked: Boolean): VoiceHeaderState = when {
+    locked -> VoiceHeaderState.Locked
+    progress.finished -> VoiceHeaderState.Finished
+    progress.waiting -> VoiceHeaderState.Waiting
+    else -> VoiceHeaderState.Toggle
+}
+
+/** TalkBack: «باکس ۲، عنوان، تلفظ و شنیدن، ۲ دقیقه و ۱۰ ثانیه، سؤال‌ها منتظر تو هستند» (§6.9). */
+fun voiceHeaderDescription(number: Int, box: VoiceBox, progress: VoiceBoxProgress, locked: Boolean, expanded: Boolean): String {
+    val state = when(voiceHeaderState(progress, locked)) {
+        VoiceHeaderState.Locked -> "قفل"
+        VoiceHeaderState.Finished -> voiceScoreText(progress)
+        VoiceHeaderState.Waiting -> VOICE_WAITING_FA
+        VoiceHeaderState.Toggle -> if(expanded) "باز" else "بسته"
+    }
+    return "باکس ${faDigits(number)}، ${box.titleFa}، ${box.focus.labelFa}، ${voiceSpokenDuration(box.audio.durationMs)}، $state"
+}
+
+/** Where «دوباره گوش بده» starts the box voice for this question (reserved `replayFromMs`, else the start). */
+fun voiceReplayStart(check: VoiceCheck?, box: VoiceBox): Long =
+    check?.replayFromMs?.takeIf { it in 0 until box.audio.durationMs } ?: 0L
+
+/** A lyric line's own stretch of the song: from its start to its end, else to the next line's start (null = to the end). */
+fun lyricLineRange(lines: List<ClassLyric>, lineId: String): Pair<Long, Long?>? {
+    val index = lines.indexOfFirst { it.id == lineId }
+    if(index < 0) return null
+    val line = lines[index]
+    return line.startMs to (line.endMs ?: lines.getOrNull(index + 1)?.startMs)
+}

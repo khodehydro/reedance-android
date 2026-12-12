@@ -20,15 +20,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+/** The teacher voices tab's index in the song page (after Phrases). */
+internal const val VOICES_TAB = 4
+
 /** Shared tile styling for playback tabs and their sibling actions. */
 @Composable internal fun LessonTabs(tab: Int, onTab: (Int) -> Unit, mode: Int, onMode: (Int) -> Unit,
     single: Boolean, onLayout: () -> Unit, onQuiz: () -> Unit, onStory: (() -> Unit)?, compact: Boolean = false,
-    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, onClass: (() -> Unit)? = null) {
-    val tabs = listOf(
+    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, onClass: (() -> Unit)? = null, voices: Boolean = false) {
+    // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab (index VOICES_TAB) only for a lesson that carries `voices`.
+    val tabs = listOfNotNull(
         PillOption(tr("لیریک", "Lyrics"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled),
         PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled),
         PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled),
         PillOption(tr("عبارت‌ها", "Phrases"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled),
+        if(voices) PillOption("ویس‌ها", UiIcons.Comment, filledIcon = UiIcons.CommentFilled) else null,
         PillOption(tr("آزمون", "Song quiz"), UiIcons.Quiz)
     )
     val modes = listOf(

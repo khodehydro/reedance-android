@@ -326,8 +326,11 @@ class PackInstaller(private val context: Context) {
             val media = lesson.obj("media")
             val expected = mutableSetOf("lesson.json")
             // Song class (L3): class-teacher.* / class-model.* are checked like storyAudio (mime by `audio.<ext>`, magic, hash, duration).
-            for(kind in listOf("audio", "cover", "storyAudio", "classTeacher", "classModel")) if(media.has(kind)) {
-                val item = media.obj(kind); val file = File(output, item.s("path")); expected += file.name
+            // Teacher voices (SONG_VOICES_FA.md §10.2): every box brings voice-<id>.<ext>, checked the same way; V11 fixed its name.
+            val tracks = listOf("audio", "cover", "storyAudio", "classTeacher", "classModel").filter { media.has(it) }.map { it to media.obj(it) } +
+                lesson.obj("voices").a("boxes").map { "voice" to it.obj("audio") }
+            for((kind, item) in tracks) {
+                val file = File(output, item.s("path")); require(file.name !in expected) { "Repeated pack file ${file.name}" }; expected += file.name
                 PackMedia.checkTypeAndMagic(kind, file, item.s("mimeType"))
                 require(file.isFile && hash(file) == item.s("sha256")) { "Media hash mismatch" }
                 if(kind == "cover") {

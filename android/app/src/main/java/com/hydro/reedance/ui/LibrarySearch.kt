@@ -44,7 +44,7 @@ internal suspend fun prepareLibraryRows(bookmarks: List<Bookmark>, tab: String, 
                     catch(_: Exception) { null }
                     val body = content?.item?.let { item ->
                         listOf("lemma", "text", "title", "titleFa", "titleEn", "translation", "translationFa", "translationEn",
-                            "tagFa", "tagEn", "bodyFa", "bodyEn", "tipFa", "tipEn").joinToString(" ") { item.s(it) }
+                            "tagFa", "tagEn", "bodyFa", "bodyEn", "tipFa", "tipEn", "noteFa").joinToString(" ") { item.s(it) }
                     }.orEmpty()
                     if(matches(base, "${content?.title.orEmpty()} $body")) add(mark)
                 }

@@ -200,5 +200,7 @@ class LessonValidation(private val root: JsonObject) {
         }
         // Studio 1.0.46 song class (docs/interop/SONG_CLASS_FA.md §10): S1–S16 and L1–L2; a lesson without it is unchanged.
         ClassValidation.validate(lesson)
+        // Studio 1.0.48 teacher voices (docs/interop/SONG_VOICES_FA.md §7.2): V1–V12; a lesson without them is unchanged.
+        VoiceValidation.validate(lesson)
     }
 }

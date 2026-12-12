@@ -120,6 +120,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     val premiumRequired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val playing = MutableStateFlow(false)
     val activePlayback = MutableStateFlow<ActivePlayback?>(null)
+    /** A library voice bookmark asks the song page to open its voices tab at this box (SONG_VOICES_FA.md §6.6). */
+    internal val voiceTarget = MutableStateFlow<VoiceTarget?>(null)
     val position = MutableStateFlow(0L)
     val duration = MutableStateFlow(64000L)
     val started = MutableStateFlow(false)
@@ -367,6 +369,28 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
             updateProgress(); checkpoint(force = true)
         }
     }
+    /**
+     * One lyric line on its own (teacher voices tab, SONG_VOICES_FA.md §6.2): plays from [startMs] and pauses at [endMs]
+     * (null = on to the end). Any other play or pause command cancels the stop watch with this command.
+     */
+    fun playLine(songId: String, startMs: Long, endMs: Long?) {
+        playCommand?.cancel()
+        playCommand = operation("پخش خط ناموفق / Could not play this line") {
+            require(lesson.value?.s("songId") == songId)
+            val player = prepareMedia() ?: return@operation
+            require(player.currentMediaItem?.mediaId == songId && lesson.value?.s("songId") == songId)
+            val maximum = player.duration.takeIf { it > 0 } ?: lesson.value!!.obj("media").obj("audio").n("durationMs")
+            player.seekTo(startMs.coerceIn(0, maximum.coerceAtLeast(0)))
+            started.value = true
+            player.play()
+            updateProgress(); checkpoint(force = true)
+            if(endMs == null) return@operation
+            while(player.playWhenReady) {
+                if(player.currentPosition >= endMs) { player.pause(); updateProgress(); checkpoint(force = true); break }
+                delay(40)
+            }
+        }
+    }
     fun pause() { playCommand?.cancel(); controller?.pause(); updateProgress(); checkpoint(force = true) }
     fun seek(ms: Long) { controller?.seekTo(ms.coerceIn(0, duration.value)); position.value = ms.coerceIn(0, duration.value); checkpoint(force = true) }
     fun toggleRepeat() { repeat.value = !repeat.value; controller?.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
@@ -583,12 +607,15 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         val (teacher, model) = content.classAudioFiles(lesson.s("songId"), lesson) ?: return null
         return Triple(teacher, model, content.audioFile(lesson.s("songId"), lesson))
     }
+    /** Teacher voices: the file of one box (null when it is missing from the installed pack). */
+    internal suspend fun voiceAudio(lesson: JsonObject, box: VoiceBox): File? = content.voiceAudioFile(lesson.s("songId"), box.id, box.audio.path)
     internal suspend fun installedVersion(songId: String): Long = withContext(Dispatchers.IO) { dao.installed(songId)?.activeVersionCode?.toLong() ?: 0L }
 
     /**
      * Song class (SONG_CLASS_FA.md §5.7): every lexeme of a wrong or «نمی‌دونم» class question goes to the review box
      * exactly like a word missed in the song quiz (box one, due now); a word not in the box yet is added.
      */
+    /** Also the teacher voices (SONG_VOICES_FA.md §6.7): the `links.lexemeIds` of a box whose question was missed. */
     fun recordClassMisses(songId: String, lexemeIds: Collection<String>) {
         if(lexemeIds.isEmpty()) return
         learningMutation {
