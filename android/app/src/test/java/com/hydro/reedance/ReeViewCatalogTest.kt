@@ -27,6 +27,24 @@ class ReeViewCatalogTest {
         assertNotNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/en/01.rdpack") }))
     }
 
+    @Test fun aFixedNameNeedsNoPinnedHashOrVersion() {
+        val fixed: JsonObject.() -> Unit = { addProperty("packageUrl", "https://dl.reedance.ir/reeview/01/01.rdpack") }
+        val bare = ReeViewCatalog.spec(record { fixed(); remove("packageSha256"); remove("packageVersion"); remove("packageSizeBytes") })!!
+        assertEquals(null to null, bare.version to bare.sha256)
+        assertEquals(0L, bare.bytes)
+        // Not installed: a download. Installed: no update offer without an announced version (UNKNOWN).
+        assertEquals(ReeViewButton.DOWNLOAD, reeViewButton(reeViewUpdate(bare, null)))
+        // Whatever the catalog does announce is kept (and checked by the installer).
+        val pinned = ReeViewCatalog.spec(record { fixed() })!!
+        assertEquals(1 to sha1, pinned.version to pinned.sha256)
+        // Malformed values are errors, never "not pinned".
+        assertNull(ReeViewCatalog.spec(record { fixed(); addProperty("packageSha256", "abc") }))
+        assertNull(ReeViewCatalog.spec(record { fixed(); addProperty("packageVersion", 0) }))
+        // A versioned name still needs both (fixture case reeview-catalog-without-hash).
+        assertNull(ReeViewCatalog.spec(record { remove("packageSha256") }))
+        assertNull(ReeViewCatalog.spec(record { remove("packageVersion") }))
+    }
+
     @Test fun theSizeIsOptionalAndApproximate() {
         // Only the hash pins the file: a missing, zero, rounded or out-of-range size is "unknown" (0), never a refusal.
         assertEquals(0L, ReeViewCatalog.spec(record { remove("packageSizeBytes") })!!.bytes)
@@ -76,8 +94,9 @@ class ReeViewCatalogTest {
         assertEquals(24, film.cardCount)
         val spec = film.pack!!
         assertEquals("https://dl.reedance.ir/reeview/01/01.rdpack", spec.url)
-        assertEquals(2, spec.version)
-        assertEquals("3113bde72b82800105c83b0d02361f137dd6e14c764b6f4353206a970bd941fc", spec.sha256)
+        // A fixed name replaced on every Studio build: nothing pinned, the version comes from inside the pack.
+        assertNull(spec.version)
+        assertNull(spec.sha256)
         assertEquals(ReeViewButton.DOWNLOAD, reeViewButton(reeViewUpdate(spec, null)))
         assertTrue(ReeViewCatalog.films(catalog, "es").isEmpty())
     }
@@ -101,7 +120,7 @@ class ReeViewCatalogTest {
             when(case.s("expect")) {
                 "no-action" -> assertEquals(id, Update.UP_TO_DATE, update)
                 "refuse" -> assertTrue(id, spec == null || button == "none" && runCatching {
-                    PackVersions.requireInstallable(spec.version, spec.sha256, PackVersions.Installed(installed?.version, installed?.sha256), installed?.version)
+                    PackVersions.requireInstallable(spec.version!!, spec.sha256, PackVersions.Installed(installed?.version, installed?.sha256), installed?.version)
                 }.isFailure)
                 "install", "reject" -> {
                     val file = case.s("file")

@@ -3609,7 +3609,9 @@ class ReeViewAssetTests(unittest.TestCase):
 
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its
-        # cover beside it, any image extension). The size is optional and approximate; the SHA-256 pins the pack.
+        # cover beside it, any image extension). A fixed file name is replaced in place on every Studio build (each build
+        # is a new version with a new hash), so like song packs nothing is pinned: the version comes from inside the pack.
+        # A hash or version that is listed must be well formed; the size is optional and approximate.
         release = load(ASSETS / 'main/assets/reeview_catalog.json')
         self.assertEqual(1, release['schemaVersion'])
         ids = [f['movieId'] for f in release['films']]
@@ -3621,14 +3623,16 @@ class ReeViewAssetTests(unittest.TestCase):
             self.assertRegex(film['packageUrl'], r'^https://dl[.]reedance[.]ir/reeview/[0-9]{2}/[0-9]{2}[.]rdpack$')
             self.assertRegex(film['coverUrl'], r'^https://dl[.]reedance[.]ir/reeview/[0-9]{2}/[0-9]{2}[.](?i:png|jpe?g|webp)$')
             self.assertEqual(film['packageUrl'].rsplit('.', 1)[0], film['coverUrl'].rsplit('.', 1)[0])
-            self.assertRegex(film['packageSha256'], r'^[0-9a-f]{64}$')
-            self.assertIsInstance(film['packageVersion'], int)
-            self.assertGreaterEqual(film['packageVersion'], 1)
+            if 'packageSha256' in film: self.assertRegex(film['packageSha256'], r'^[0-9a-f]{64}$')
+            if 'packageVersion' in film:
+                self.assertIsInstance(film['packageVersion'], int)
+                self.assertGreaterEqual(film['packageVersion'], 1)
             self.assertTrue(film['titleFa'] and film['titleEn'] and film['summaryFa'] and film['cardCount'] > 0)
         iyanu = next(f for f in release['films'] if f['movieId'] == 'en-iyanu-the-war-of-twin-princes')
-        self.assertEqual(('https://dl.reedance.ir/reeview/01/01.rdpack', 2, 'free', 24),
-            (iyanu['packageUrl'], iyanu['packageVersion'], iyanu['access'], iyanu['cardCount']))
-        self.assertEqual('3113bde72b82800105c83b0d02361f137dd6e14c764b6f4353206a970bd941fc', iyanu['packageSha256'])
+        self.assertEqual(('https://dl.reedance.ir/reeview/01/01.rdpack', 'free', 24),
+            (iyanu['packageUrl'], iyanu['access'], iyanu['cardCount']))
+        self.assertNotIn('packageSha256', iyanu)
+        self.assertNotIn('packageVersion', iyanu)
         # The debug catalog replaces the release one in debug builds: every release film plus the fixture film.
         debug = load(ASSETS / 'debug/assets/reeview_catalog.json')
         self.assertEqual(release['films'], debug['films'][:len(release['films'])])

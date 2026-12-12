@@ -9,8 +9,13 @@ import java.io.File
  * Direct-link profile for a ReeView film pack (REEVIEW_ANDROID_FA.md §7): the trusted catalog's movie id, language,
  * size, hash and version, checked against the pack's own `reeview.json`.
  */
+/**
+ * What the catalog says about a film's pack. [sha256] and [version] are null for a fixed file name (`01.rdpack`, replaced
+ * in place on every release, like song packs): the version is then the pack's own `contentVersionCode`, read from the
+ * authenticated pack after the download. [bytes] is approximate, 0 when unknown.
+ */
 internal data class ReeViewPackSpec(val movieId: String, val language: String, val url: String, val bytes: Long,
-    val sha256: String, val version: Int)
+    val sha256: String?, val version: Int?)
 
 /**
  * Schema and published-pack rules of `reeview.json` (REEVIEW_ANDROID_FA.md §5). Exactly the rules Studio applies when it
@@ -36,7 +41,9 @@ internal object ReeViewValidation {
     /** RV1..RV11 (§5.3); RV12 needs the folder and is checked by [mediaFiles]. First failure wins. */
     fun semantics(film: JsonObject, spec: ReeViewPackSpec) {
         val lang = film.s("targetLanguage")
-        require(film.n("contentVersionCode") == spec.version.toLong()) { RV1 }
+        // RV1 only when the catalog pins a version; a fixed-name pack brings its own (it must still be 1 or more).
+        val version = film.n("contentVersionCode")
+        require(version in 1..Int.MAX_VALUE.toLong() && (spec.version == null || version == spec.version.toLong())) { RV1 }
         require(film.s("movieId") == spec.movieId && lang == spec.language && film.s("movieId").startsWith("$lang-")) { RV2 }
         val speakers = film.a("speakers").map { it.s("id") }
         require(speakers.toSet().size == speakers.size) { RV3 }

@@ -33,6 +33,14 @@ class ReeViewValidationTest {
         ReeViewValidation.semantics(film.apply { addProperty("contentVersionCode", 2) }, spec.copy(version = 2))
     }
 
+    @Test fun aFixedNamePackBringsItsOwnVersion() {
+        // No pinned version (01.rdpack): any contentVersionCode of 1 or more passes RV1; 0 does not.
+        val unpinned = spec.copy(version = null, sha256 = null)
+        ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 7) }, unpinned)
+        val zero = runCatching { ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 0) }, unpinned) }
+        assertEquals(ReeViewValidation.RV1, zero.exceptionOrNull()?.message)
+    }
+
     /** The 20 mutations of the Studio test (tests/reeview-fixtures.test.ts, `broken`). */
     @Test fun studioBrokenCopiesAreRefused() {
         val mutations: List<Pair<String, (JsonObject) -> Unit>> = listOf(

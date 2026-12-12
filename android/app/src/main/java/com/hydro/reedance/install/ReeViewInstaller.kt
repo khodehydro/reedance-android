@@ -88,22 +88,25 @@ internal class ReeViewInstaller(context: Context) {
     suspend fun install(spec: ReeViewPackSpec, allowed: () -> Boolean,
         progress: suspend (String, Long, Long) -> Unit): InstalledReeView = lock.withLock { withContext(Dispatchers.IO) {
         check(allowed()) { "Premium required" }
-        val active = path(spec)
+        checkSpec(spec)
         check(root.isDirectory || root.mkdirs())
         val current = try { activeLocked(spec.movieId) } catch(_: Exception) { null }
         val record = record(spec.movieId)
-        if(current != null && current.sha256 == spec.sha256 && current.version == spec.version) return@withContext current
-        // Downloading the same pack again is allowed when its folder is gone or the film was removed (repair).
-        val repair = current == null && record != null && record.version == spec.version && record.sha256 == spec.sha256
-        val installedNow = when {
-            current != null -> PackVersions.Installed(current.version, current.sha256)
-            record != null && !repair && !record.removed -> PackVersions.Installed(record.version, record.sha256)
-            else -> PackVersions.Installed(null, null)
+        if(current != null && spec.sha256 != null && current.sha256 == spec.sha256 && current.version == spec.version) return@withContext current
+        // What is on the device for [version]/[sha]. Downloading the same pack again is allowed when its folder is gone
+        // or the film was removed (repair).
+        fun installedNow(version: Int, sha: String?): PackVersions.Installed {
+            val repair = current == null && record != null && record.version == version && record.sha256 == sha
+            return when {
+                current != null -> PackVersions.Installed(current.version, current.sha256)
+                record != null && !repair && !record.removed -> PackVersions.Installed(record.version, record.sha256)
+                else -> PackVersions.Installed(null, null)
+            }
         }
-        // A removed film keeps its highest version: an older pack is still refused (no rollback).
-        PackVersions.requireInstallable(spec.version, spec.sha256, installedNow, record?.highestSeen)
+        // A pinned version is checked before the download too (no wasted download); a removed film keeps its highest
+        // version, so an older pack is still refused (no rollback).
+        spec.version?.let { PackVersions.requireInstallable(it, spec.sha256, installedNow(it, spec.sha256), record?.highestSeen) }
         removeReplaced()
-        if(active.exists()) check(active.deleteRecursively()) { "Could not repair the incomplete installation" }
         // The announced size is approximate or unknown (0): an unknown film is reckoned at 64 MiB for the space check.
         val expected = spec.bytes.takeIf { it > 0 } ?: (64L * 1024 * 1024)
         require(root.usableSpace > expected * 3 + 32L * 1024 * 1024) { "فضای کافی روی گوشی نیست / Not enough free space" }
@@ -116,28 +119,43 @@ internal class ReeViewInstaller(context: Context) {
             transport.download(spec.url, pack, ReeViewCatalog.MAX_BYTES, setOf("github.com", "raw.githubusercontent.com", "dl.reedance.ir")) { received, total ->
                 check(allowed()); progress("download", received, if(total in 1 until ReeViewCatalog.MAX_BYTES) total else expected)
             }
-            require(transport.hash(pack) == spec.sha256) { "فایل دانلودشده با کاتالوگ یکی نیست / Package hash mismatch" }
+            val sha = transport.hash(pack)
+            require(spec.sha256 == null || sha == spec.sha256) {
+                "فایل روی سرور با هش کاتالوگ یکی نیست؛ بسته عوض شده است / The file on the server does not match the catalog hash"
+            }
+            // The same file is already installed: nothing to do.
+            if(current != null && current.sha256 == sha) return@withContext current
             val payload = JsonObject().apply { add("package", JsonObject().apply { addProperty("encryptionKeyId", "enc-main") }) }
             val zip = File(stage, "authenticated.zip")
             progress("decrypt", 0, 0)
-            transport.decrypt(pack, zip, payload)
+            try { transport.decrypt(pack, zip, payload) }
+            catch(cancelled: CancellationException) { throw cancelled }
+            catch(e: Exception) {
+                throw IllegalArgumentException("فایل دانلودشده بستهٔ سالم ری‌دنس نیست؛ فایل روی سرور را بررسی کنید / " +
+                    "The downloaded file is not a valid Reedance pack; check the file on the server", e)
+            }
             pack.delete()
             progress("validate", 0, 0)
             val output = File(stage, "content")
             StrictPackZip.extract(zip, output, reeView = true)
             zip.delete()
             val result = readContent(output, spec)
+            // The pack's own version (RV1 already matched a pinned one): never below what is installed or was seen.
+            val version = result.version
+            PackVersions.requireInstallable(version, sha, installedNow(version, sha), record?.highestSeen)
             verifyMedia(result)
+            val active = File(root, "${spec.movieId}-$sha")
+            if(active.exists()) check(active.deleteRecursively()) { "Could not repair the incomplete installation" }
             currentCoroutineContext().ensureActive()
             check(allowed()) { "Premium required" }
             withContext(NonCancellable) {
                 check(output.renameTo(active)) { "Could not activate the film" }
                 try {
-                    saveRecord(spec.movieId, Record(spec.version, spec.sha256, maxOf(spec.version, record?.highestSeen ?: 0), false))
+                    saveRecord(spec.movieId, Record(version, sha, maxOf(version, record?.highestSeen ?: 0), false))
                 } catch(e: Exception) { active.deleteRecursively(); throw e }
                 removeReplaced()
             }
-            InstalledReeView(result.film, active, result.clips.mapValues { File(active, it.value.name) }, spec.sha256)
+            InstalledReeView(result.film, active, result.clips.mapValues { File(active, it.value.name) }, sha)
                 .also { cache[active.path] = it }
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
@@ -152,10 +170,10 @@ internal class ReeViewInstaller(context: Context) {
         removeReplaced()
     } }
 
-    private fun path(spec: ReeViewPackSpec): File {
+    private fun checkSpec(spec: ReeViewPackSpec) {
         require(ReeViewValidation.validMovieId(spec.movieId) && spec.language == spec.movieId.substringBefore('-'))
-        require(spec.sha256.matches(PackVersions.SHA256) && spec.bytes in 0..268435456L && spec.version > 0)
-        return File(root, "${spec.movieId}-${spec.sha256}")
+        require((spec.sha256 == null || spec.sha256.matches(PackVersions.SHA256)) && spec.bytes in 0..268435456L &&
+            (spec.version == null || spec.version > 0))
     }
 
     /** §5.1: strict JSON, schema, RV1..RV11, then the exact file set (RV12). */

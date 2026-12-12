@@ -33,9 +33,12 @@ internal object ReeViewCatalog {
     }
 
     /**
-     * §8.2 step 2–3: a spec only when the pinned fields are right — an https link, `packageVersion` 1..Int.MAX and a
-     * lowercase 64-hex `packageSha256`; a versioned file name must repeat that version and hash. The old ReeTalk names
-     * (`downloadUrl`, `downloadBytes`…) are not accepted.
+     * §8.2 step 2–3: an https link. A **versioned** file name (`v000002-<sha>.rdpack`) needs `packageVersion` and
+     * `packageSha256`, and must repeat them. A **fixed** name (`01.rdpack`, our host layout, replaced in place on every
+     * Studio build) works like a song pack: nothing has to be pinned — every build has a new version and, with AES-GCM's
+     * random nonce, a new hash, so a pinned hash would go stale. AES-GCM (`enc-main`), the schema, RV1..RV12, every clip
+     * hash and the no-rollback rule on the pack's own `contentVersionCode` protect it. A version or hash the catalog
+     * does announce is still checked. The old ReeTalk names (`downloadUrl`, `downloadBytes`…) are not accepted.
      *
      * `packageSizeBytes` is optional and may be approximate (the owner's decision, 0.1.10): it only shows the size and
      * sizes the free-space check. The SHA-256 pins the file; the download is capped at 256 MiB. Missing or out of range
@@ -49,8 +52,12 @@ internal object ReeViewCatalog {
         if(url.isBlank()) return null
         val name = try { DirectSongPack.parse(url) } catch(_: IllegalArgumentException) { return null }
         val announced = PackVersions.announced(record)
-        val version = announced.version ?: return null
-        val sha = announced.sha256 ?: return null
+        // A value that is there but malformed is an error, never "not pinned".
+        if(record.has("packageVersion") && !record.get("packageVersion").isJsonNull && announced.version == null) return null
+        if(record.has("packageSha256") && !record.get("packageSha256").isJsonNull && announced.sha256 == null) return null
+        if(name.version != null && (announced.version == null || announced.sha256 == null)) return null
+        val version = announced.version
+        val sha = announced.sha256
         val bytes = record.get("packageSizeBytes")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
             ?.let { runCatching { it.asBigDecimal.toLong() }.getOrNull() }?.takeIf { it in 1..MAX_BYTES } ?: 0L
         if(name.version != null && (name.version != version || name.sha256 != sha)) return null

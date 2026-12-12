@@ -138,6 +138,8 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     var menu by remember { mutableStateOf(false) }
     var confirmRemove by remember(movieId) { mutableStateOf(false) }
     var confirmRestart by remember(movieId) { mutableStateOf(false) }
+    // «بررسی نسخهٔ تازه»: a fixed-name pack (01.rdpack) announces no version, so the app can only tell by downloading.
+    var recheck by remember(movieId) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
         HeaderSurface {
@@ -152,6 +154,8 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem({ Text(tr("شروع دوباره", "Start over")) }, { menu = false; confirmRestart = true },
                             leadingIcon = { AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp)) })
+                        if(film.pack != null && film.pack.version == null) DropdownMenuItem({ Text(tr("بررسی نسخهٔ تازه", "Check for a new version")) },
+                            { menu = false; recheck++ }, leadingIcon = { AppIcon(UiIcons.CloudDownload, null, Modifier.size(18.dp)) })
                         DropdownMenuItem({ Text(tr("حذف فیلم", "Remove film")) }, { menu = false; confirmRemove = true },
                             leadingIcon = { AppIcon(UiIcons.Trash, null, Modifier.size(18.dp)) })
                     }
@@ -163,7 +167,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
             film != null -> if(installed == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else key(film.movieId) {
                     val filmProgress = remember(film.movieId, active, revision) { reeViewFilmProgress(progress, active?.film, film.movieId) }
-                    ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium,
+                    ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium, recheck,
                         onInstalled = { installedRevision++ }, openCard = { id -> progress.opened(film.movieId, id); cardId = id })
                 }
             else -> ReeViewFilmGrid(films.orEmpty(), installed.orEmpty(), progress, revision, subscribed, openPremium) { id -> movieId = id }
@@ -311,7 +315,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
  * summary, the update card and — once downloaded — the scene list with ✓ watched and ★ practised (§10.3).
  */
 @Composable private fun ColumnScope.ReeViewFilmPage(model: AppModel, film: ReeViewFilm, installed: InstalledReeView?, subscribed: Boolean,
-    progress: ReeViewFilmProgress, list: LazyListState, openPremium: () -> Unit, onInstalled: () -> Unit, openCard: (String) -> Unit) {
+    progress: ReeViewFilmProgress, list: LazyListState, openPremium: () -> Unit, recheck: Int, onInstalled: () -> Unit, openCard: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fa = LocalFa.current
@@ -321,6 +325,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
     var fraction by remember { mutableStateOf<Float?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var upToDate by remember { mutableStateOf(false) }
     val busy = job != null
     val spec = film.pack
     val update = spec?.let { reeViewUpdate(it, installed) }
@@ -332,14 +337,17 @@ internal val ReeViewRed = Color(0xFFDC2626)
         if(job != null) return
         // Like songs and ReeTalk, films are downloaded with an account: sign in first, then the download starts.
         if(AccountServices.repository(context).session.value == null) { AccountServices.requireSignIn(context) { startInstall() }; return }
-        failed = false; failure = null; fraction = null; phase = "download"
+        failed = false; failure = null; fraction = null; phase = "download"; upToDate = false
         model.pause()
         job = scope.launch {
             try {
-                model.reeView.install(pack, allowed = { !film.premium || PremiumEntitlement.active.value }) { step, bytes, total ->
+                val before = installed?.dir?.path
+                val after = model.reeView.install(pack, allowed = { !film.premium || PremiumEntitlement.active.value }) { step, bytes, total ->
                     phase = step
                     fraction = if(step == "download" && total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else null
                 }
+                // The same file came back: the newest version is already installed.
+                upToDate = before != null && after.dir.path == before
                 onInstalled()
             } catch(cancelled: CancellationException) {
                 throw cancelled
@@ -350,6 +358,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
             }
         }
     }
+    LaunchedEffect(recheck) { if(recheck > 0) startInstall() }
     // The three steps of a download (§10.3): «دانلود» with a percentage, «باز کردن» and «بررسی کلیپ‌ها».
     val steps = listOf("download" to tr("دانلود", "Download"), "decrypt" to tr("باز کردن", "Unpack"), "validate" to tr("بررسی کلیپ‌ها", "Checking clips"))
     val stepIndex = steps.indexOfFirst { it.first == phase }.coerceAtLeast(0)
@@ -399,6 +408,10 @@ internal val ReeViewRed = Color(0xFFDC2626)
             StoreSectionDivider()
             ReeViewFacts(film, installed, subscribed)
             StoreSectionDivider()
+        }
+        if(upToDate && !busy && !failed) item(key = "up-to-date") {
+            Text(tr("آخرین نسخهٔ این فیلم نصب است.", "The newest version of this film is installed."),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         if(failed || spec == null && installed == null) item(key = "availability") {
             Text(when {
