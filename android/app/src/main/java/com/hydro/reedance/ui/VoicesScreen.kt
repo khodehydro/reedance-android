@@ -1,13 +1,11 @@
 package com.hydro.reedance.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -30,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -40,7 +41,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,7 +68,6 @@ import com.hydro.reedance.domain.VOICE_NEXT_BOX_FA
 import com.hydro.reedance.domain.VOICE_NEXT_QUESTION_FA
 import com.hydro.reedance.domain.VOICE_PLAY_ALL_FA
 import com.hydro.reedance.domain.VOICE_RESTART_FA
-import com.hydro.reedance.domain.VOICE_WAITING_FA
 import com.hydro.reedance.domain.VoiceBox
 import com.hydro.reedance.domain.VoiceCheck
 import com.hydro.reedance.domain.VoiceHeaderState
@@ -76,7 +75,8 @@ import com.hydro.reedance.domain.VoiceResult
 import com.hydro.reedance.domain.VoiceSegmentTone
 import com.hydro.reedance.domain.VoiceTiming
 import com.hydro.reedance.domain.VoicesProgress
-import com.hydro.reedance.domain.faDigits
+import com.hydro.reedance.domain.voiceDigits
+import com.hydro.reedance.domain.voiceWaitingText
 import com.hydro.reedance.domain.gradeClassCheck
 import com.hydro.reedance.domain.lyricLineRange
 import com.hydro.reedance.domain.nextVoiceBox
@@ -289,19 +289,22 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
     }
 }
 
-private val VoiceCardShape = RoundedCornerShape(20.dp)
+/*
+ * The tab follows the app language like the other tabs: labels, digits and layout direction (Persian right to left with
+ * Persian digits, English left to right with Latin digits). Pack texts (titles, notes, questions) stay as written,
+ * each in its own direction, and everything is set in Estedad.
+ */
 
-@Composable private fun Rtl(content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
-
-@Composable private fun VoicesHeader(state: VoicesTabState) = Rtl {
+@Composable private fun VoicesHeader(state: VoicesTabState) {
     val colors = MaterialTheme.colorScheme
-    val board = boardColors()
+    val tints = voiceTints()
+    val fa = LocalFa.current
     val finished = state.progress.finishedCount(state.voices)
     val total = state.voices.boxes.size
     var menu by remember { mutableStateOf(false) }
     var confirmRestart by remember { mutableStateOf(false) }
-    Surface(Modifier.fillMaxWidth(), shape = VoiceCardShape, color = colors.surface) {
+    val restartLabel = tr(VOICE_RESTART_FA, "Start over")
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // No teacher photo in the pack yet: the initial in a circle (§6.1).
@@ -309,14 +312,15 @@ private val VoiceCardShape = RoundedCornerShape(20.dp)
                     Text(state.voices.teacher.initial, style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("ویس‌های ${state.voices.teacher.nameFa}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    Text(tr("ویس‌های معلم", "Teacher voices"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier.semantics { heading() })
-                    Text(voiceBoxesProgressText(finished, total), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(state.voices.teacher.nameFa + " · " + voiceBoxesProgressText(finished, total, fa),
+                        style = MaterialTheme.typography.bodySmall, color = tints.secondary)
                 }
                 Box {
-                    PressIconButton({ menu = true }, Modifier.size(44.dp)) { AppIcon(UiIcons.MoreDots, "گزینه‌های ویس‌ها", Modifier.size(18.dp)) }
+                    PressIconButton({ menu = true }, Modifier.size(44.dp)) { AppIcon(UiIcons.MoreDots, tr("گزینه‌های ویس‌ها", "Voice options"), Modifier.size(18.dp)) }
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text(VOICE_RESTART_FA) }, { menu = false; confirmRestart = true })
+                        DropdownMenuItem({ Text(restartLabel) }, { menu = false; confirmRestart = true })
                     }
                 }
             }
@@ -324,73 +328,78 @@ private val VoiceCardShape = RoundedCornerShape(20.dp)
             Row(Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 voiceSegmentTones(state.voices, state.progress, state.expanded).forEach { tone ->
                     Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(when(tone) {
-                        VoiceSegmentTone.Done -> board.good
+                        VoiceSegmentTone.Done -> tints.good
                         VoiceSegmentTone.Open -> colors.primary
                         VoiceSegmentTone.Rest -> colors.surfaceContainerHighest
                     }))
                 }
             }
-            val playAllLabel = if(state.playingAll) "توقف پخش همه" else VOICE_PLAY_ALL_FA
-            PressButton({ if(state.playingAll) state.pauseAll() else state.startPlayAll() }, Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                enabled = state.filesLoaded && state.files.isNotEmpty(), shape = InsetControlShape) {
-                AppIcon(if(state.playingAll) UiIcons.PauseFilled else UiIcons.PlayFilled, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp)); Text(playAllLabel)
-            }
+            VoiceFilledButton(if(state.playingAll) tr("توقف پخش همه", "Stop playing all") else tr(VOICE_PLAY_ALL_FA, "Play all"),
+                { if(state.playingAll) state.pauseAll() else state.startPlayAll() }, Modifier.fillMaxWidth(),
+                enabled = state.filesLoaded && state.files.isNotEmpty(),
+                leading = { AppIcon(if(state.playingAll) UiIcons.PauseFilled else UiIcons.PlayFilled, null, Modifier.size(18.dp)) })
         }
     }
     if(confirmRestart) AlertDialog(
         onDismissRequest = { confirmRestart = false },
-        title = { Text(VOICE_RESTART_FA) },
-        text = { Text("جواب‌های همهٔ باکس‌های این آهنگ پاک می‌شود و سؤال‌ها از نو پرسیده می‌شوند.") },
-        confirmButton = { PressTextButton({ confirmRestart = false; state.restart() }) { Text(VOICE_RESTART_FA) } },
-        dismissButton = { PressTextButton({ confirmRestart = false }) { Text("بی‌خیال") } })
+        title = { Text(restartLabel) },
+        text = { Text(tr("جواب‌های همهٔ باکس‌های این آهنگ پاک می‌شود و سؤال‌ها از نو پرسیده می‌شوند.",
+            "All answers for this song's boxes will be cleared and the questions asked again.")) },
+        confirmButton = { PressTextButton({ confirmRestart = false; state.restart() }) { Text(restartLabel) } },
+        dismissButton = { PressTextButton({ confirmRestart = false }) { Text(tr("بی‌خیال", "Cancel")) } })
 }
 
-@Composable private fun VoiceBoxCard(state: VoicesTabState, box: VoiceBox, index: Int) = Rtl {
+@Composable private fun VoiceBoxCard(state: VoicesTabState, box: VoiceBox, index: Int) {
     val colors = MaterialTheme.colorScheme
-    val board = boardColors()
+    val tints = voiceTints()
+    val fa = LocalFa.current
     val locked = state.locked(index)
     val boxProgress = state.progress.of(box)
     val open = state.expanded == box.id && !locked
     val headerState = voiceHeaderState(boxProgress, locked)
-    Surface(Modifier.fillMaxWidth(), shape = VoiceCardShape, color = colors.surface,
+    // Read here: semantics blocks are not composable.
+    val description = voiceHeaderDescription(index + 1, box, boxProgress, locked, open, fa)
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface,
         border = if(open) androidx.compose.foundation.BorderStroke(1.5.dp, colors.primary.copy(alpha = .5f)) else null) {
         Column {
-            // Header (§6.2): number, title, focus, duration; lock / score / waiting badge / chevron.
+            // Header (§6.2): number, title, focus, duration; lock / score / waiting badge / chevron. The number leads in the
+            // reading direction of the app (right in Persian, left in English).
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
                 .clickable(role = Role.Button) { state.toggle(box, index) }
                 // TalkBack (§6.9): «باکس ۲، عنوان، تلفظ و شنیدن، ۲ دقیقه و ۱۰ ثانیه، سؤال‌ها منتظر تو هستند».
                 .clearAndSetSemantics {
-                    contentDescription = voiceHeaderDescription(index + 1, box, boxProgress, locked, open)
+                    contentDescription = description
                     role = Role.Button
                     onClick { state.toggle(box, index); true }
                 }
                 .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(36.dp).clip(CircleShape).background(if(boxProgress.finished) board.good.copy(alpha = .16f) else colors.surfaceContainerHigh),
+                Box(Modifier.size(36.dp).clip(CircleShape).background(if(boxProgress.finished) tints.good.copy(alpha = .16f) else colors.surfaceContainerHigh),
                     contentAlignment = Alignment.Center) {
-                    Text(faDigits(index + 1), style = MaterialTheme.typography.titleMedium, color = if(boxProgress.finished) board.good else colors.onSurface)
+                    Text(voiceDigits(index + 1, fa), style = MaterialTheme.typography.titleMedium, color = if(boxProgress.finished) tints.good else colors.onSurface)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PersianText(box.titleFa, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                    Text("${box.focus.labelFa} · ${voiceClock(box.audio.durationMs)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    // The title exactly as the pack has it, in its own direction.
+                    VoiceAutoText(box.titleFa, Modifier.fillMaxWidth(), MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                    Text("${if(fa) box.focus.labelFa else box.focus.labelEn} · ${voiceClock(box.audio.durationMs, fa)}",
+                        style = MaterialTheme.typography.bodySmall, color = tints.secondary)
                 }
                 when(headerState) {
-                    VoiceHeaderState.Locked -> AppIcon(UiIcons.Lock, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-                    VoiceHeaderState.Finished -> Text(voiceScoreText(boxProgress), style = MaterialTheme.typography.labelMedium, color = board.good)
-                    VoiceHeaderState.Waiting -> Text(VOICE_WAITING_FA, Modifier.clip(CircleShape).background(colors.tertiaryContainer)
+                    VoiceHeaderState.Locked -> AppIcon(UiIcons.Lock, null, Modifier.size(18.dp), tint = tints.secondary)
+                    VoiceHeaderState.Finished -> Text(voiceScoreText(boxProgress, fa), style = MaterialTheme.typography.labelMedium, color = tints.good)
+                    VoiceHeaderState.Waiting -> Text(voiceWaitingText(fa), Modifier.clip(CircleShape).background(colors.tertiaryContainer)
                         .padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = colors.onTertiaryContainer)
-                    // The chevron is auto-mirrored (points left in RTL): down when closed, up when open.
-                    VoiceHeaderState.Toggle -> AppIcon(UiIcons.ChevronForward, null, Modifier.size(16.dp).rotate(if(open) 90f else -90f),
-                        tint = colors.onSurfaceVariant)
+                    // The chevron is auto-mirrored (points left in RTL, right in LTR): down when closed, up when open.
+                    VoiceHeaderState.Toggle -> AppIcon(UiIcons.ChevronForward, null,
+                        Modifier.size(16.dp).rotate(if(fa) (if(open) 90f else -90f) else (if(open) -90f else 90f)), tint = tints.secondary)
                 }
             }
-            if(open) VoiceBoxBody(state, box, index)
+            if(open) VoiceBoxBody(state, box)
         }
     }
 }
 
-@Composable private fun VoiceBoxBody(state: VoicesTabState, box: VoiceBox, index: Int) {
+@Composable private fun VoiceBoxBody(state: VoicesTabState, box: VoiceBox) {
     val boxProgress = state.progress.of(box)
     val shown = state.shown[box.id]
     Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -401,15 +410,15 @@ private val VoiceCardShape = RoundedCornerShape(20.dp)
 }
 
 @Composable private fun VoiceBoxContent(state: VoicesTabState, box: VoiceBox, boxProgress: com.hydro.reedance.domain.VoiceBoxProgress, shown: ClassQuestion?) {
+    val tints = voiceTints()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         VoiceLines(state, box)
-        if(box.noteFa.isNotBlank()) PersianText(box.noteFa, style = MaterialTheme.typography.bodyMedium)
+        if(box.noteFa.isNotBlank()) VoiceAutoText(box.noteFa, Modifier.fillMaxWidth(), MaterialTheme.typography.bodyMedium)
         box.examples.forEach { example ->
-            Column(Modifier.fillMaxWidth().clip(NestedTileShape).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),
+            Column(Modifier.fillMaxWidth().clip(VoiceGroupShape).background(tints.group).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Foreign(example.text)
-                if(example.meaningFa.isNotBlank()) PersianText(example.meaningFa, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                VoiceAutoText(example.text, Modifier.fillMaxWidth())
+                if(example.meaningFa.isNotBlank()) VoiceAutoText(example.meaningFa, Modifier.fillMaxWidth(), MaterialTheme.typography.bodySmall, tints.secondary)
             }
         }
         TeacherPlayer(state, box)
@@ -418,31 +427,37 @@ private val VoiceCardShape = RoundedCornerShape(20.dp)
             boxProgress.finished -> {}
             boxProgress.opened -> boxProgress.nextQuestion?.let { next -> QuestionArea(state, box, state.question(box.checks[next])) }
             // Visible from the start: the questions open without waiting for the end (§6.3).
-            else -> PressOutlinedButton({ state.gotIt(box) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape) {
-                Text(VOICE_GOT_IT_FA)
-            }
+            else -> VoiceTintedButton(tr(VOICE_GOT_IT_FA, "Got it"), { state.gotIt(box) }, Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable private fun VoiceLines(state: VoicesTabState, box: VoiceBox) {
-    val colors = MaterialTheme.colorScheme
-    box.lineIds.forEach { lineId ->
-        val line = state.lyrics.firstOrNull { it.id == lineId } ?: return@forEach
-        val playing = state.playingLine == lineId
-        Row(Modifier.fillMaxWidth().clip(NestedTileShape).background(colors.surfaceContainerLow).padding(start = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).padding(vertical = 10.dp)) { Foreign(line.text) }
-            PressIconButton({ if(playing) state.pauseLine() else state.playLine(lineId) }, Modifier.size(44.dp)) {
-                AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) "توقف خط" else "پخش این خط از آهنگ",
-                    Modifier.size(18.dp), tint = if(playing) Blue else colors.onSurface)
+    val tints = voiceTints()
+    val stopLabel = tr("توقف خط", "Stop line")
+    val playLabel = tr("پخش این خط از آهنگ", "Play this line of the song")
+    val lines = box.lineIds.mapNotNull { id -> state.lyrics.firstOrNull { it.id == id } }
+    if(lines.isEmpty()) return
+    // An inset grouped list, one row per line of the song.
+    Column(Modifier.fillMaxWidth().clip(VoiceGroupShape).background(tints.group)) {
+        lines.forEachIndexed { index, line ->
+            val playing = state.playingLine == line.id
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                VoiceAutoText(line.text, Modifier.weight(1f).padding(vertical = 10.dp))
+                PressIconButton({ if(playing) state.pauseLine() else state.playLine(line.id) }, Modifier.size(44.dp)) {
+                    AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) stopLabel else playLabel,
+                        Modifier.size(18.dp), tint = tints.tint)
+                }
             }
+            if(index < lines.lastIndex) HorizontalDivider(Modifier.padding(start = 14.dp), thickness = .5.dp, color = tints.separator)
         }
     }
 }
 
 @Composable private fun TeacherPlayer(state: VoicesTabState, box: VoiceBox) {
     val colors = MaterialTheme.colorScheme
+    val tints = voiceTints()
+    val fa = LocalFa.current
     val voice by state.player.state.collectAsStateWithLifecycle()
     val bookmarks by state.model.bookmarks.collectAsStateWithLifecycle()
     val mine = voice.boxId == box.id
@@ -451,52 +466,53 @@ private val VoiceCardShape = RoundedCornerShape(20.dp)
     var dragging by remember(box.id) { mutableStateOf<Float?>(null) }
     val available = state.files.containsKey(box.id)
     val saved = bookmarks.any { it.songId == state.songId && it.itemType == "voice" && it.itemId == box.id }
-    Column(Modifier.fillMaxWidth().clip(NestedTileShape).background(colors.surfaceContainer).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val playing = mine && voice.playWhenReady
+    val playLabel = if(playing) tr("مکث ویس", "Pause voice") else tr("پخش ویس معلم", "Play the teacher's voice")
+    val seekLabel = tr("جای پخش ویس", "Voice position")
+    Column(Modifier.fillMaxWidth().clip(VoiceGroupShape).background(tints.group).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val playing = mine && voice.playWhenReady
             PressIconButton({ state.toggleVoice(box) }, Modifier.size(48.dp).background(colors.primary, CircleShape), enabled = available) {
-                AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) "مکث ویس" else "پخش ویس معلم",
-                    Modifier.size(22.dp), tint = colors.onPrimary)
+                AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, playLabel, Modifier.size(22.dp), tint = colors.onPrimary)
             }
+            // Time runs left to right in both languages, like the song player.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Slider(value = dragging ?: position.toFloat(), onValueChange = { dragging = it },
                     onValueChangeFinished = { dragging?.let { state.seekVoice(box, it.toLong()) }; dragging = null },
                     valueRange = 0f..duration.toFloat().coerceAtLeast(1f), enabled = available,
-                    modifier = Modifier.weight(1f).semantics { contentDescription = "جای پخش ویس" },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = seekLabel },
                     colors = SliderDefaults.colors(thumbColor = colors.primary, activeTrackColor = colors.primary))
             }
             ItemBookmarkButton(saved) { state.model.toggleBookmark("voice", box.id, state.songId) }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(voiceClock(dragging?.toLong() ?: position), fontSize = 11.sp, color = colors.onSurfaceVariant)
-            Text(voiceClock(duration), fontSize = 11.sp, color = colors.onSurfaceVariant)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(voiceClock(dragging?.toLong() ?: position, fa), fontSize = 11.sp, color = tints.secondary)
+                Text(voiceClock(duration, fa), fontSize = 11.sp, color = tints.secondary)
+            }
         }
-        if(state.filesLoaded && !available) PersianText("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ را دوباره دریافت کن.",
+        if(state.filesLoaded && !available) Text(tr("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ را دوباره دریافت کن.",
+            "This voice file is missing from the installed pack. Download the song again."), style = MaterialTheme.typography.bodySmall, color = colors.error)
+        else if(mine && voice.failed) Text(tr("پخش این ویس ناموفق بود.", "Could not play this voice."),
             style = MaterialTheme.typography.bodySmall, color = colors.error)
-        else if(mine && voice.failed) PersianText("پخش این ویس ناموفق بود.", style = MaterialTheme.typography.bodySmall, color = colors.error)
     }
 }
 
 @Composable private fun QuestionArea(state: VoicesTabState, box: VoiceBox, question: ClassQuestion) {
     val check = box.checks.firstOrNull { it.id == question.step.id } ?: return
-    val env = BoardEnv(boardColors(), boardTargetFamily(state.locale), LocalReducedMotion.current, playingLine = state.playingLine,
-        tapEnabled = false, onTap = {})
+    val fa = LocalFa.current
     val last = check.index == box.checks.lastIndex
-    Text(voiceQuestionCounter(check.index, box.checks.size), style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    androidx.compose.runtime.key(check.id) {
-        ClassQuestionCard(question, env, waitingTap = false, submit = { state.answer(box, check, it) },
-            listenAgain = { lineId -> state.playLine(lineId) }, proceed = {}, scrollable = false,
-            headline = { grade -> voiceFeedbackHeadline(voiceResult(grade), check) }, rightAnswerWhenCorrect = false) {
-            val grade = question.grade
+    val grade = question.grade
+    key(check.id) {
+        VoiceQuestionCard(check.id, check.check, question.order, voiceQuestionCounter(check.index, box.checks.size, fa), question.answer, grade,
+            grade?.let { voiceFeedbackHeadline(voiceResult(it), check, fa) }, submit = { state.answer(box, check, it) },
+            listenLine = { lineId -> state.playLine(lineId) }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if(grade != null && !grade.correct) {
-                    PressOutlinedButton({ state.playVoice(box, voiceReplayStart(check, box)) }, Modifier.weight(1f).heightIn(min = 48.dp),
-                        enabled = state.files.containsKey(box.id)) { Text(VOICE_LISTEN_AGAIN_FA) }
+                    VoiceTintedButton(tr(VOICE_LISTEN_AGAIN_FA, "Listen again"), { state.playVoice(box, voiceReplayStart(check, box)) },
+                        Modifier.weight(1f), enabled = state.files.containsKey(box.id))
                 }
-                PressButton({ if(last) state.endBox(box) else state.nextQuestion(box) }, Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(if(last) VOICE_END_BOX_FA else VOICE_NEXT_QUESTION_FA)
-                }
+                VoiceFilledButton(if(last) tr(VOICE_END_BOX_FA, "Finish box") else tr(VOICE_NEXT_QUESTION_FA, "Next question"),
+                    { if(last) state.endBox(box) else state.nextQuestion(box) }, Modifier.weight(1f))
             }
         }
     }
@@ -504,18 +520,22 @@ private val VoiceCardShape = RoundedCornerShape(20.dp)
 
 @Composable private fun BoxEndCard(state: VoicesTabState, box: VoiceBox) {
     val boxProgress = state.progress.of(box)
-    val board = boardColors()
+    val tints = voiceTints()
+    val fa = LocalFa.current
     val next = nextVoiceBox(state.voices, box.id, state.openCount)
-    Column(Modifier.fillMaxWidth().clip(NestedTileShape).border(1.dp, board.good.copy(alpha = .4f), NestedTileShape)
-        .background(board.good.copy(alpha = .08f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PersianText(voiceResultLine(boxProgress), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = board.good)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PressOutlinedButton({ state.ended.remove(box.id); state.playVoice(box, 0) }, Modifier.weight(1f).heightIn(min = 48.dp),
-                enabled = state.files.containsKey(box.id)) { Text(VOICE_LISTEN_AGAIN_FA, textAlign = TextAlign.Center) }
-            if(next != NextVoiceBox.None) PressButton({ state.nextBox(box) }, Modifier.weight(1f).heightIn(min = 48.dp)) {
-                if(next == NextVoiceBox.Locked) { AppIcon(UiIcons.Lock, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)) }
-                Text(VOICE_NEXT_BOX_FA)
+    Column(Modifier.fillMaxWidth().clip(VoiceGroupShape).background(tints.good.copy(alpha = .08f)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(tints.good), contentAlignment = Alignment.Center) {
+                AppIcon(UiIcons.Check, null, Modifier.size(16.dp), tint = Color.White)
             }
+            Text(voiceResultLine(boxProgress, fa), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = tints.good)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            VoiceTintedButton(tr(VOICE_LISTEN_AGAIN_FA, "Listen again"), { state.ended.remove(box.id); state.playVoice(box, 0) },
+                Modifier.weight(1f), enabled = state.files.containsKey(box.id))
+            if(next != NextVoiceBox.None) VoiceFilledButton(tr(VOICE_NEXT_BOX_FA, "Next box"), { state.nextBox(box) }, Modifier.weight(1f),
+                leading = if(next == NextVoiceBox.Locked) ({ AppIcon(UiIcons.Lock, null, Modifier.size(16.dp)) }) else null)
         }
     }
 }

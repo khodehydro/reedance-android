@@ -171,4 +171,30 @@ class SongVoicesTest {
         assertEquals(500L to 1500L, lyricLineRange(listOf(ClassLyric("a", "x", 500, 1500), ClassLyric("b", "y", 2000, null)), "a"))
         assertNull(lyricLineRange(lines, "line-9"))
     }
+
+    /** The tab follows the app language like the other tabs: English labels and Latin digits; pack titles stay as written. */
+    @Test fun textsFollowTheAppLanguage() {
+        val done = VoiceBoxProgress(listOf(VoiceResult.Correct, VoiceResult.Wrong, VoiceResult.Correct), heard = true, opened = true, finished = true)
+        assertEquals("1 of 3 boxes", voiceBoxesProgressText(1, 3, fa = false))
+        assertEquals("1 of 1 box", voiceBoxesProgressText(1, 1, fa = false))
+        assertEquals("2 of 3 right", voiceScoreText(done, fa = false))
+        assertEquals("You got 2 of 3 questions right.", voiceResultLine(done, fa = false))
+        assertEquals("You got every question right!", voiceResultLine(VoiceBoxProgress(listOf(VoiceResult.Correct), finished = true), fa = false))
+        assertEquals("Question 1 of 2", voiceQuestionCounter(0, 2, fa = false))
+        assertEquals("1:36", voiceClock(96_000, fa = false))
+        assertEquals("2 minutes 10 seconds", voiceSpokenDuration(130_000, fa = false))
+        assertEquals("1 minute", voiceSpokenDuration(60_000, fa = false))
+        assertEquals("45 seconds", voiceSpokenDuration(45_000, fa = false))
+        assertEquals("3", voiceDigits(3, fa = false))
+        assertEquals("۳", voiceDigits(3, fa = true))
+        val check = voices.boxes[0].checks[0]
+        assertTrue(voiceFeedbackHeadline(VoiceResult.Correct, check, fa = false) in VOICE_PRAISE_EN)
+        assertEquals("Listen more closely", voiceFeedbackHeadline(VoiceResult.Wrong, check, fa = false))
+        assertEquals("That's okay", voiceFeedbackHeadline(VoiceResult.DontKnow, check, fa = false))
+        val box = voices.boxes[1]
+        val waiting = VoiceBoxProgress.fresh(box.checks.size).heardToEnd(openQuestions = false)
+        assertEquals("Box 2, ${box.titleFa}, ${box.focus.labelEn}, ${voiceSpokenDuration(box.audio.durationMs, false)}, Questions are waiting for you",
+            voiceHeaderDescription(2, box, waiting, locked = false, expanded = false, fa = false))
+        assertTrue(voiceHeaderDescription(2, box, waiting, locked = true, expanded = false, fa = false).endsWith(", Locked"))
+    }
 }

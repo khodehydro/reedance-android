@@ -33,7 +33,7 @@ internal const val VOICES_TAB = 4
         PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled),
         PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled),
         PillOption(tr("عبارت‌ها", "Phrases"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled),
-        if(voices) PillOption("ویس‌ها", UiIcons.Comment, filledIcon = UiIcons.CommentFilled) else null,
+        if(voices) PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled) else null,
         PillOption(tr("آزمون", "Song quiz"), UiIcons.Quiz)
     )
     val modes = listOf(

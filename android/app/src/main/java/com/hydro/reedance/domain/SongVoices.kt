@@ -210,42 +210,62 @@ const val VOICE_NEXT_BOX_FA = "باکس بعدی"
 const val VOICE_PLAY_ALL_FA = "پخش همه"
 const val VOICE_RESTART_FA = "شروع دوباره"
 
-/** The headline after an answer: one of the short praises (stable per question), or the gentle nudge. */
-fun voiceFeedbackHeadline(result: VoiceResult, check: VoiceCheck): String = when(result) {
-    VoiceResult.Correct -> VOICE_PRAISE_FA[Math.floorMod(check.id.hashCode(), VOICE_PRAISE_FA.size)]
-    VoiceResult.Wrong -> VOICE_WRONG_FA
-    VoiceResult.DontKnow -> VOICE_DONT_KNOW_FA
+/** Digits in the app language: Persian digits in Persian, Latin in English (box numbers, counts, clocks). */
+fun voiceDigits(value: Int, fa: Boolean): String = if(fa) faDigits(value) else value.toString()
+private fun voiceDigits(value: Long, fa: Boolean): String = if(fa) faDigits(value.toString()) else value.toString()
+
+val VOICE_PRAISE_EN = listOf("Well done!", "Great job!", "Exactly!", "That's right!", "Very good!")
+
+/** The headline after an answer: one of the short praises (stable per question), or the gentle nudge; in the app language. */
+fun voiceFeedbackHeadline(result: VoiceResult, check: VoiceCheck, fa: Boolean = true): String = when(result) {
+    VoiceResult.Correct -> (if(fa) VOICE_PRAISE_FA else VOICE_PRAISE_EN).let { it[Math.floorMod(check.id.hashCode(), it.size)] }
+    VoiceResult.Wrong -> if(fa) VOICE_WRONG_FA else "Listen more closely"
+    VoiceResult.DontKnow -> if(fa) VOICE_DONT_KNOW_FA else "That's okay"
 }
 
-/** «سؤال ۱ از ۲». */
-fun voiceQuestionCounter(index: Int, count: Int): String = "سؤال ${faDigits(index + 1)} از ${faDigits(count)}"
+/** «سؤال ۱ از ۲» / "Question 1 of 2". */
+fun voiceQuestionCounter(index: Int, count: Int, fa: Boolean = true): String =
+    if(fa) "سؤال ${faDigits(index + 1)} از ${faDigits(count)}" else "Question ${index + 1} of $count"
 
-/** «۲ از ۴ باکس». */
-fun voiceBoxesProgressText(finished: Int, total: Int): String = "${faDigits(finished)} از ${faDigits(total)} باکس"
+/** «۲ از ۴ باکس» / "2 of 4 boxes". */
+fun voiceBoxesProgressText(finished: Int, total: Int, fa: Boolean = true): String =
+    if(fa) "${faDigits(finished)} از ${faDigits(total)} باکس" else "$finished of $total ${if(total == 1) "box" else "boxes"}"
 
-/** Header of a finished box: «۲ از ۳ درست». */
-fun voiceScoreText(progress: VoiceBoxProgress): String = "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} درست"
+/** Header of a finished box: «۲ از ۳ درست» / "2 of 3 right". */
+fun voiceScoreText(progress: VoiceBoxProgress, fa: Boolean = true): String =
+    if(fa) "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} درست" else "${progress.correct} of ${progress.checkCount} right"
 
 /** The line in a collapsed finished box. */
-fun voiceResultLine(progress: VoiceBoxProgress): String =
-    if(progress.correct == progress.checkCount) "همه را درست جواب دادی!"
-    else "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} سؤال را درست جواب دادی."
-
-/** «۲:۱۰», Persian digits. */
-fun voiceClock(ms: Long): String {
-    val seconds = (ms.coerceAtLeast(0) + 500) / 1000
-    return faDigits("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}")
+fun voiceResultLine(progress: VoiceBoxProgress, fa: Boolean = true): String = when {
+    progress.correct == progress.checkCount -> if(fa) "همه را درست جواب دادی!" else "You got every question right!"
+    fa -> "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} سؤال را درست جواب دادی."
+    else -> "You got ${progress.correct} of ${progress.checkCount} questions right."
 }
 
-/** «۲ دقیقه و ۱۰ ثانیه» for TalkBack. */
-fun voiceSpokenDuration(ms: Long): String {
+/** «۲:۱۰» in Persian digits, "2:10" in English. */
+fun voiceClock(ms: Long, fa: Boolean = true): String {
+    val seconds = (ms.coerceAtLeast(0) + 500) / 1000
+    val text = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    return if(fa) faDigits(text) else text
+}
+
+/** «۲ دقیقه و ۱۰ ثانیه» / "2 minutes 10 seconds" for TalkBack. */
+fun voiceSpokenDuration(ms: Long, fa: Boolean = true): String {
     val seconds = (ms.coerceAtLeast(0) + 500) / 1000
     val minutes = seconds / 60
     val rest = seconds % 60
+    if(!fa) {
+        fun unit(n: Long, word: String) = "$n $word${if(n == 1L) "" else "s"}"
+        return when {
+            minutes == 0L -> unit(rest, "second")
+            rest == 0L -> unit(minutes, "minute")
+            else -> "${unit(minutes, "minute")} ${unit(rest, "second")}"
+        }
+    }
     return when {
-        minutes == 0L -> "${faDigits(rest.toString())} ثانیه"
-        rest == 0L -> "${faDigits(minutes.toString())} دقیقه"
-        else -> "${faDigits(minutes.toString())} دقیقه و ${faDigits(rest.toString())} ثانیه"
+        minutes == 0L -> "${voiceDigits(rest, true)} ثانیه"
+        rest == 0L -> "${voiceDigits(minutes, true)} دقیقه"
+        else -> "${voiceDigits(minutes, true)} دقیقه و ${voiceDigits(rest, true)} ثانیه"
     }
 }
 
@@ -259,15 +279,22 @@ fun voiceHeaderState(progress: VoiceBoxProgress, locked: Boolean): VoiceHeaderSt
     else -> VoiceHeaderState.Toggle
 }
 
-/** TalkBack: «باکس ۲، عنوان، تلفظ و شنیدن، ۲ دقیقه و ۱۰ ثانیه، سؤال‌ها منتظر تو هستند» (§6.9). */
-fun voiceHeaderDescription(number: Int, box: VoiceBox, progress: VoiceBoxProgress, locked: Boolean, expanded: Boolean): String {
+/** «سؤال‌ها منتظر تو هستند» / "Questions are waiting for you". */
+fun voiceWaitingText(fa: Boolean = true): String = if(fa) VOICE_WAITING_FA else "Questions are waiting for you"
+
+/**
+ * TalkBack (§6.9): «باکس ۲، عنوان، تلفظ و شنیدن، ۲ دقیقه و ۱۰ ثانیه، سؤال‌ها منتظر تو هستند»; in English
+ * "Box 2, title, Sound, 2 minutes 10 seconds, Questions are waiting for you". The title stays as the pack wrote it.
+ */
+fun voiceHeaderDescription(number: Int, box: VoiceBox, progress: VoiceBoxProgress, locked: Boolean, expanded: Boolean, fa: Boolean = true): String {
     val state = when(voiceHeaderState(progress, locked)) {
-        VoiceHeaderState.Locked -> "قفل"
-        VoiceHeaderState.Finished -> voiceScoreText(progress)
-        VoiceHeaderState.Waiting -> VOICE_WAITING_FA
-        VoiceHeaderState.Toggle -> if(expanded) "باز" else "بسته"
+        VoiceHeaderState.Locked -> if(fa) "قفل" else "Locked"
+        VoiceHeaderState.Finished -> voiceScoreText(progress, fa)
+        VoiceHeaderState.Waiting -> voiceWaitingText(fa)
+        VoiceHeaderState.Toggle -> if(expanded) (if(fa) "باز" else "Expanded") else (if(fa) "بسته" else "Collapsed")
     }
-    return "باکس ${faDigits(number)}، ${box.titleFa}، ${box.focus.labelFa}، ${voiceSpokenDuration(box.audio.durationMs)}، $state"
+    return if(fa) "باکس ${faDigits(number)}، ${box.titleFa}، ${box.focus.labelFa}، ${voiceSpokenDuration(box.audio.durationMs)}، $state"
+    else "Box $number, ${box.titleFa}, ${box.focus.labelEn}, ${voiceSpokenDuration(box.audio.durationMs, false)}, $state"
 }
 
 /** Where «دوباره گوش بده» starts the box voice for this question (reserved `replayFromMs`, else the start). */
