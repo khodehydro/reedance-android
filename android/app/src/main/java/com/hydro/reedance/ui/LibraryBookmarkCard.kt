@@ -74,9 +74,11 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                     PersianText(item.s("titleFa"), style = MaterialTheme.typography.titleMedium)
                     if(item.s("noteFa").isNotBlank()) PersianText(item.s("noteFa"), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    // The song's own title (song language, left to right) and its artist.
+                    // The song's own title (song language, left to right) and its artist. tr() is composable: read it here,
+                    // not inside the semantics block.
+                    val songLabel = tr("آهنگ: ", "Song: ") + source
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = tr("آهنگ: ", "Song: ") + source }) {
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = songLabel }) {
                         AppIcon(UiIcons.Lyrics, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Column(Modifier.weight(1f)) {
                             Foreign(source)

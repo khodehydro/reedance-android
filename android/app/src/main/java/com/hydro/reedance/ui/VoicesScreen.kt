@@ -51,6 +51,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.AppModel
 import com.hydro.reedance.data.VoicesProgressStore
+import com.hydro.reedance.data.a
+import com.hydro.reedance.data.n
+import com.hydro.reedance.data.s
 import com.hydro.reedance.domain.ClassAnswer
 import com.hydro.reedance.domain.ClassCheck
 import com.hydro.reedance.domain.ClassLyric
