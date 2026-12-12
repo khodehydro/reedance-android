@@ -2587,7 +2587,19 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('if(!LocalReeTalkTextAlignment.current) {\n        Text(text, width', text)
         self.assertIn('Text(if(rtl) BidiText.anchorLatin(text) else text', text)
         self.assertIn('if(LocalReeTalkTextAlignment.current || learningCellRtl(text))', (ui / 'Components.kt').read_text())
-        self.assertIn('BidiText.anchorLatin(line.tr("translation", fa))', (ui / 'LyricLine.kt').read_text())
+        # The lyric translation is a plain Text: the app-wide Text (DirectionalText.kt) gives it its direction and anchors.
+        self.assertIn('Text(line.tr("translation", fa), Modifier.fillMaxWidth(), style = LocalTextStyle.current', (ui / 'LyricLine.kt').read_text())
+        for token in ['fun lineRtl(line: CharSequence): Boolean?', 'fun isolate(text: String): String', 'fun display(text: String): String']:
+            self.assertIn(token, bidi)
+        # Every screen uses the direction-aware Text: no file may import material3.Text past it.
+        directional = (ui / 'DirectionalText.kt').read_text()
+        for token in ['fun Text(\n    text: String,', 'fun Text(\n    text: AnnotatedString,', 'planDirections(text, layout)',
+                      'BidiText.display(text)', 'absoluteAlign(textAlign ?: style.textAlign, layout)', 'text.paragraphStyles.isNotEmpty()']:
+            self.assertIn(token, directional)
+        for path in ui.glob('*.kt'):
+            self.assertNotIn('\nimport androidx.compose.material3.Text\n', path.read_text(), path.name)
+        self.assertIn('TextDirectionHeuristics.ANYRTL_LTR', (ASSETS / 'main/java/com/hydro/reedance/widget/WidgetText.kt').read_text())
+        self.assertIn('View.TEXT_DIRECTION_ANY_RTL', (ASSETS / 'main/java/com/hydro/reedance/media/PlaybackLyricsOverlay.kt').read_text())
         self.assertIn('if(BidiText.hasRtl(meaning)) " ← " else " → "', (ui / 'Quiz.kt').read_text())
 
     def test_learning_card_audio_is_the_review_round_speaker(self):

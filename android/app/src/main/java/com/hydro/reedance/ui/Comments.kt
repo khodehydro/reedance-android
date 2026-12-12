@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import com.hydro.reedance.domain.BidiText
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -300,7 +301,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                     AppIcon(UiIcons.MoreDots, tr("گزینه‌های نظر", "Comment options"), Modifier.size(16.dp), colors.onSurfaceVariant)
                 }
             }
-            if(reply && comment.replyToName != null) Text(tr("در پاسخ به ${comment.replyToName}", "Replying to ${comment.replyToName}"),
+            if(reply && comment.replyToName != null) Text(tr("در پاسخ به ${BidiText.isolate(comment.replyToName)}", "Replying to ${BidiText.isolate(comment.replyToName)}"),
                 style = MaterialTheme.typography.labelMedium, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if(hiddenByReport) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(tr("این نظر را گزارش کردی.", "You reported this comment."), Modifier.weight(1f, fill = false),
@@ -360,7 +361,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
         .semantics { contentDescription = "$label: $quote" }) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(colors.primary))
         Text(quote, Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 7.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content), color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = contentDirection(quote)), color = colors.onSurfaceVariant,
             maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -376,7 +377,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = .5f))
             if(replyTo != null) Row(Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("در پاسخ به ${replyTo.authorName}", "Replying to ${replyTo.authorName}"), Modifier.weight(1f),
+                Text(tr("در پاسخ به ${BidiText.isolate(replyTo.authorName)}", "Replying to ${BidiText.isolate(replyTo.authorName)}"), Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 PressTextButton(onCancelReply) { Text(tr("لغو", "Cancel")) }
             }
@@ -399,7 +400,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                         Text("?", style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
                     }
                 }
-                val placeholder = if(replyTo != null) tr("پاسخ به ${replyTo.authorName}…", "Reply to ${replyTo.authorName}…")
+                val placeholder = if(replyTo != null) tr("پاسخ به ${BidiText.isolate(replyTo.authorName)}…", "Reply to ${BidiText.isolate(replyTo.authorName)}…")
                     else if(lineQuote != null) tr("دربارهٔ این خط بنویس…", "Write about this line…")
                     else tr("نظرت را بنویس یا سؤالت را بپرس…", "Add a comment or ask a question…")
                 Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainerHigh)
@@ -407,7 +408,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                     if(draft.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     BasicTextField(draft, onDraft, Modifier.fillMaxWidth().focusRequester(input).semantics { contentDescription = placeholder },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, textDirection = TextDirection.Content),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, textDirection = contentDirection(draft)),
                         cursorBrush = SolidColor(colors.primary), maxLines = 5,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 }

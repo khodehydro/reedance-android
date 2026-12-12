@@ -10,7 +10,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -72,10 +71,10 @@ import kotlin.random.Random
 internal val VoiceGroupShape = RoundedCornerShape(12.dp)
 private val VoiceButtonShape = RoundedCornerShape(12.dp)
 
-/** Content text with its own direction (Studio's `dir="auto"`), in the app font. */
+/** Content text laid out and aligned by its own letters (BidiText.lineRtl: any Persian -> RTL), in the app font. */
 @Composable internal fun VoiceAutoText(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge,
     color: Color = Color.Unspecified) {
-    val rtl = BidiText.autoRtl(text)
+    val rtl = BidiText.lineRtl(text) == true
     CompositionLocalProvider(LocalLayoutDirection provides if(rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Text(if(rtl) text.split('\n').joinToString("\n") { BidiText.anchorLatin(it) } else text, modifier, color = color,
             style = style.copy(textDirection = if(rtl) TextDirection.Rtl else TextDirection.Ltr, textAlign = TextAlign.Start))
@@ -307,7 +306,7 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
     val built = remember(id) { mutableStateListOf<String>() }
     val placed: List<String> = if(locked) (answer as? ClassAnswer.Sequence)?.ids.orEmpty() else built
     val labels = check.chunks.associate { it.id to it.text }
-    val ltr = check.chunks.none { BidiText.autoRtl(it.text) }
+    val ltr = check.chunks.none { BidiText.lineRtl(it.text) == true }
     val edge = when {
         !locked -> tints.separator
         grade!!.correct -> tints.good

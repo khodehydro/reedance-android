@@ -25,6 +25,56 @@ internal object BidiText {
     /** True when the text contains any Persian/Arabic (strong RTL) letter. */
     fun hasRtl(text: CharSequence): Boolean = text.any(::isRtl)
 
+    // Directional isolates (Unicode 6.3): a value placed inside a sentence of the other language keeps its own
+    // order and does not pull the sentence's punctuation or numbers to its side. Invisible.
+    const val LRI = '\u2066'
+    const val RLI = '\u2067'
+    const val FSI = '\u2068'
+    const val PDI = '\u2069'
+
+    /**
+     * Paragraph direction of one line of mixed text, the rule used everywhere in the app:
+     * - any Persian/Arabic letter: RTL. Persian is the language that hosts English words and phrases
+     *   («کلمهٔ hello یعنی سلام», "Can't help it — «کمک» اینجا معنی نمی‌دهد");
+     * - otherwise any Latin (strong LTR) letter: LTR, so an English sentence keeps its "?" and "." at its own end
+     *   even in the Persian interface;
+     * - no letters at all (digits, symbols): null, i.e. the interface direction.
+     * Text inside isolates ([isolate]) is skipped: an English sentence with a Persian name in it stays English.
+     */
+    fun lineRtl(line: CharSequence): Boolean? {
+        var depth = 0
+        var ltr = false
+        for(c in line) {
+            when(c) {
+                LRI, RLI, FSI -> depth++
+                PDI -> if(depth > 0) depth--
+                else -> if(depth == 0) {
+                    if(isRtl(c)) return true
+                    if(!ltr && isLtr(c)) ltr = true
+                }
+            }
+        }
+        return if(ltr) false else null
+    }
+
+    /**
+     * Wraps a value (a name, a title) that is placed into a sentence: the value is laid out in its own direction
+     * and does not decide or disturb the direction of the sentence around it.
+     */
+    fun isolate(text: String): String = when {
+        text.isEmpty() -> text
+        hasRtl(text) -> "$RLI$text$PDI"
+        else -> "$LRI$text$PDI"
+    }
+
+    /**
+     * Ready-to-show form of a single line for [lineRtl] RTL lines: English-owned blanks and end marks are
+     * anchored ([anchorLatin]). Other lines are returned unchanged.
+     */
+    fun display(text: String): String =
+        if(!hasRtl(text) || text.none(::isLtr)) text
+        else text.split('\n').joinToString("\n") { if(lineRtl(it) == true) anchorLatin(it) else it }
+
     /**
      * Direction like HTML `dir="auto"` (what Studio uses): the first strong letter decides; digits, punctuation and
      * «» are neutral; text without any strong letter is LTR. Song class check texts may be Persian or the song's

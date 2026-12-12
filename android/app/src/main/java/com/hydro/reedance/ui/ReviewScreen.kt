@@ -299,7 +299,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(part, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                        Text(part, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(textDirection = contentDirection(part)),
                             color = colors.onSurfaceVariant)
                         Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.Center) { audio() }
                     }
@@ -310,7 +310,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
                     val readings = listOf(word.s("ipa"), word.s("reading"), if(fa) word.s("faReading") else "")
                         .filter { it.isNotBlank() }.distinct()
                     readings.forEach { reading ->
-                        Text(reading, style = MaterialTheme.typography.titleMedium.forIpa(reading).copy(textDirection = TextDirection.Content),
+                        Text(reading, style = MaterialTheme.typography.titleMedium.forIpa(reading).copy(textDirection = contentDirection(reading)),
                             color = colors.onSurfaceVariant)
                     }
                 }
@@ -320,7 +320,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 if(shown) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HorizontalDivider(color = colors.outlineVariant.copy(alpha = .5f))
                     Text(meaning, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold, textDirection = TextDirection.Content))
+                        fontWeight = FontWeight.Bold, textDirection = contentDirection(meaning)))
                 }
                 else Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(UiIcons.Eye, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
@@ -407,8 +407,9 @@ internal val ReviewBlue = Color(0xFF3557F5)
             Text(word.s("lemma"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Black, textDirection = TextDirection.Ltr, textAlign = TextAlign.Left))
         }
-        Text(word.tr("translation", fa), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold,
-            textDirection = TextDirection.Content))
+        val translation = word.tr("translation", fa)
+        Text(translation, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold,
+            textDirection = contentDirection(translation)))
         if(example.s("text").isNotBlank()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(tr("کاربرد واژه", "Word in use"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)

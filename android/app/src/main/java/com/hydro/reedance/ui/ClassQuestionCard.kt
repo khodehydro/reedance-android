@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -97,16 +96,16 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
     MaterialTheme.typography.bodyLarge.copy(fontSize = size.sp, color = MaterialTheme.colorScheme.onSurface,
         textDirection = TextDirection.Rtl, textAlign = TextAlign.Right)
 
-/** Style for a check text in whichever language it is written: direction like `dir="auto"` (BidiText.autoRtl). */
+/** Style for a check text in whichever language it is written: direction by the app-wide line rule (BidiText.lineRtl). */
 @Composable private fun autoStyle(text: String, env: BoardEnv, size: Int = 20): TextStyle =
-    if(BidiText.autoRtl(text)) persianStyle(size - 2) else targetStyle(env, size)
+    if(BidiText.lineRtl(text) == true) persianStyle(size - 2) else targetStyle(env, size)
 
 /**
- * A check text (truefalse statement, blank sentence, answers) laid out like Studio's `dir="auto"`: Persian is right
- * to left in the app font, with English phrases anchored (BidiText.anchorLatin); the song's language is left to right.
+ * A check text (truefalse statement, blank sentence, answers) laid out by its letters (BidiText.lineRtl): any Persian makes it right
+ * to left, also when it starts with an English phrase, in the app font, with English phrases anchored (BidiText.anchorLatin); the song's language is left to right.
  */
 @Composable private fun AutoText(text: String, env: BoardEnv, size: Int, modifier: Modifier = Modifier) {
-    if(BidiText.autoRtl(text)) {
+    if(BidiText.lineRtl(text) == true) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Text(text.split('\n').joinToString("\n") { BidiText.anchorLatin(it) }, modifier.fillMaxWidth(), style = persianStyle(size - 2))
         }
@@ -241,7 +240,7 @@ private fun pairColor(index: Int, colors: BoardColors): Color =
     val text = check.chunks.associate { it.id to it.text }
     val outline = MaterialTheme.colorScheme.outlineVariant
     // The answer line runs in the sentence's own direction (dir="auto" on the chunks in their right order).
-    val rtl = BidiText.autoRtl(check.chunks.joinToString(" ") { it.text })
+    val rtl = BidiText.lineRtl(check.chunks.joinToString(" ") { it.text }) == true
     CompositionLocalProvider(LocalLayoutDirection provides if(rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             FlowRow(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(OptionShape).border(1.dp, outline, OptionShape)

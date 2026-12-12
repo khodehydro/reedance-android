@@ -223,7 +223,8 @@ private class LyricsOverlayWindow(private val context: Context) {
             meaning?.apply {
                 text = second
                 visibility = if(second.isNotBlank()) View.VISIBLE else View.GONE
-                textDirection = if(mode == 2) View.TEXT_DIRECTION_FIRST_STRONG_LTR else View.TEXT_DIRECTION_FIRST_STRONG_RTL
+                // Any Persian letter makes the line RTL, also when it starts with an English word (the app-wide rule).
+                textDirection = View.TEXT_DIRECTION_ANY_RTL
             }
         }
         return true

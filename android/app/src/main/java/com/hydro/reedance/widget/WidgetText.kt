@@ -77,7 +77,8 @@ internal class WidgetText(context: Context) {
         val width = limit ?: max(1, natural)
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
             .setAlignment(if(center) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
-            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            // Any Persian letter: RTL, also when the meaning opens with an English word (the app-wide rule).
+            .setTextDirection(TextDirectionHeuristics.ANYRTL_LTR)
             .setMaxLines(maxLines)
             .setEllipsize(TextUtils.TruncateAt.END)
             .setLineSpacing(0f, lineSpacing)

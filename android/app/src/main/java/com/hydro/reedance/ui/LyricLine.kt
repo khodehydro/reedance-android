@@ -65,12 +65,12 @@ import java.util.Locale
                             val mark = if(!important) Modifier else Modifier.semantics { stateDescription = importantLabel }
                             Column(action.then(mark).padding(horizontal = 3.dp, vertical = 8.dp), horizontalAlignment = if(single) Alignment.CenterHorizontally else Alignment.Start) {
                                 Text(token.s("surface"), style = if(important) keyStyle else baseStyle)
-                                if(mode == 2) Text(token.tr("translation", fa), style = MaterialTheme.typography.labelSmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), color = MaterialTheme.colorScheme.primary)
+                                if(mode == 2) Text(token.tr("translation", fa), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
                     if(mode == 1) CompositionLocalProvider(LocalLayoutDirection provides interfaceDirection) {
-                        Text(com.hydro.reedance.domain.BidiText.anchorLatin(line.tr("translation", fa)), Modifier.fillMaxWidth(), style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Rtl), textAlign = if(single) TextAlign.Center else if(fa) TextAlign.Right else TextAlign.Left)
+                        Text(line.tr("translation", fa), Modifier.fillMaxWidth(), style = LocalTextStyle.current, textAlign = if(single) TextAlign.Center else if(fa) TextAlign.Right else TextAlign.Left)
                     }
                     // List mode: "reply to this line" and "share this line as an image" sit under the line, at its end.
                     if(!single && (onReply != null || onShare != null)) Row(Modifier.align(Alignment.End).offset(x = 6.dp),

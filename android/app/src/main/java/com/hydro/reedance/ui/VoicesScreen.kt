@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +53,7 @@ import com.hydro.reedance.data.VoicesProgressStore
 import com.hydro.reedance.data.a
 import com.hydro.reedance.data.n
 import com.hydro.reedance.data.s
+import com.hydro.reedance.domain.BidiText
 import com.hydro.reedance.domain.ClassAnswer
 import com.hydro.reedance.domain.ClassCheck
 import com.hydro.reedance.domain.ClassLyric
@@ -314,7 +314,7 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
                 Column(Modifier.weight(1f)) {
                     Text(tr("ویس‌های معلم", "Teacher voices"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         modifier = Modifier.semantics { heading() })
-                    Text(state.voices.teacher.nameFa + " · " + voiceBoxesProgressText(finished, total, fa),
+                    Text(BidiText.isolate(state.voices.teacher.nameFa) + " · " + voiceBoxesProgressText(finished, total, fa),
                         style = MaterialTheme.typography.bodySmall, color = tints.secondary)
                 }
                 Box {
@@ -379,8 +379,8 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
                     Text(voiceDigits(index + 1, fa), style = MaterialTheme.typography.titleMedium, color = if(boxProgress.finished) tints.good else colors.onSurface)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    // The title exactly as the pack has it, in its own direction.
-                    VoiceAutoText(box.titleFa, Modifier.fillMaxWidth(), MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                    // The title exactly as the pack has it. Direction from the title's letters (a Persian title may start with an English phrase); aligned like the line below.
+                    Text(box.titleFa, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                     Text("${if(fa) box.focus.labelFa else box.focus.labelEn} · ${voiceClock(box.audio.durationMs, fa)}",
                         style = MaterialTheme.typography.bodySmall, color = tints.secondary)
                 }

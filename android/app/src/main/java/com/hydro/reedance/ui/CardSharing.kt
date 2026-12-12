@@ -233,9 +233,9 @@ internal enum class PosterTextDirection { SOURCE, PERSIAN }
 internal fun posterTextLayout(value: String, paint: TextPaint, width: Int, maxLines: Int,
     direction: PosterTextDirection, centered: Boolean = false): StaticLayout =
     StaticLayout.Builder.obtain(value, 0, value.length, paint, width)
-        // Keep a Persian paragraph RTL even if it opens with a Latin term. Metadata and
-        // source excerpts use their own first strong character, not the device locale.
-        .setTextDirection(if(direction == PosterTextDirection.PERSIAN) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
+        // Keep a Persian paragraph RTL even if it opens with a Latin term. Metadata and source excerpts follow the
+        // app-wide rule (any Persian letter: RTL, otherwise LTR), not the device locale.
+        .setTextDirection(if(direction == PosterTextDirection.PERSIAN) TextDirectionHeuristics.RTL else TextDirectionHeuristics.ANYRTL_LTR)
         .setAlignment(if(centered) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
         .apply { if(maxLines != Int.MAX_VALUE) setEllipsize(TextUtils.TruncateAt.END).setMaxLines(maxLines) }.build()
 

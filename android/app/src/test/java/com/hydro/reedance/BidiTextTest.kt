@@ -44,4 +44,36 @@ class BidiTextTest {
         assertTrue(BidiText.hasRtl("kalp یعنی قلب"))
         assertFalse(BidiText.hasRtl("Choose: The stars ___ burning."))
     }
+
+    /** The app-wide line rule: Persian hosts English phrases; English stays LTR; neutral text follows the interface. */
+    @Test fun lineDirectionForMixedText() {
+        // The voices box titles from the screenshot start with English but are Persian sentences.
+        assertEquals(true, BidiText.lineRtl("Can't help it — «کمک» اینجا معنی نمی‌دهد"))
+        assertEquals(true, BidiText.lineRtl("no matter what — بدونِ that و بدون جابه‌جایی"))
+        assertEquals(true, BidiText.lineRtl("like + اسم یا like + جمله — دو تشبیه، دو ساختار"))
+        assertEquals(true, BidiText.lineRtl("gonna و حذف g — چیزی که در آهنگ می‌شنوی"))
+        assertEquals(false, BidiText.lineRtl("What does it mean?"))
+        assertEquals(false, BidiText.lineRtl("2 of 4 boxes"))
+        assertNull(BidiText.lineRtl("۲:۱۰ · 3/5"))
+        assertNull(BidiText.lineRtl(""))
+    }
+
+    @Test fun isolatedValuesDoNotDecideTheSentence() {
+        val name = BidiText.isolate("سارا")
+        assertEquals("${BidiText.RLI}سارا${BidiText.PDI}", name)
+        assertEquals(false, BidiText.lineRtl("$name · 2 of 4 boxes"))
+        assertEquals(false, BidiText.lineRtl("Replying to $name"))
+        val song = BidiText.isolate("A Year Without Rain")
+        assertEquals("${BidiText.LRI}A Year Without Rain${BidiText.PDI}", song)
+        assertEquals(true, BidiText.lineRtl("از آهنگ «$song»"))
+        assertNull(BidiText.lineRtl(name))
+        assertEquals("", BidiText.isolate(""))
+    }
+
+    @Test fun displayAnchorsEnglishInsidePersianLinesOnly() {
+        assertEquals("What does it mean?", BidiText.display("What does it mean?"))
+        assertEquals("سلام", BidiText.display("سلام"))
+        assertEquals("save me?${BidiText.LRM} یعنی نجاتم بده", BidiText.display("save me? یعنی نجاتم بده"))
+        assertEquals("Who are you?\nتو کی هستی؟", BidiText.display("Who are you?\nتو کی هستی؟"))
+    }
 }
