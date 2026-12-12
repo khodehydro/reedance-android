@@ -21,6 +21,7 @@ data class LessonAccess(val premium: Boolean, val subscribed: Boolean = false) {
         "vocabulary" -> 5
         "lyrics" -> 3
         "voices" -> 1 // Teacher voices: the first box is free (SONG_VOICES_FA.md §1).
+        "reeview" -> 1 // ReeView: a paid film after the subscription ends keeps its first card (REEVIEW_ANDROID_FA.md D5).
         else -> 2
     }
 
