@@ -1,0 +1,99 @@
+package com.hydro.reedance
+
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.hydro.reedance.data.*
+import com.hydro.reedance.install.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+/** Catalog record rules and the 15 index.json cases (REEVIEW_ANDROID_FA.md §8.2, §12.2). */
+class ReeViewCatalogTest {
+    private val sha1 = "c2fb974678a072ce4b8eb50cd48d344bc47e4d177781b28fc4c2039e7b9314ab"
+    private fun record(edit: JsonObject.() -> Unit = {}) = JsonParser.parseString("""{
+        "movieId": "en-the-lighthouse-keeper", "language": "en", "titleFa": "نگهبان فانوس دریایی", "titleEn": "The Lighthouse Keeper",
+        "level": "B1", "kind": "animation", "year": 2024, "summaryFa": "مایا", "coverUrl": "", "access": "free", "cardCount": 5,
+        "durationMs": 70100, "packageVersion": 1, "packageSha256": "$sha1", "packageSizeBytes": 212360,
+        "packageUrl": "https://dl.reedance.ir/reeview/en/en-the-lighthouse-keeper/v000001-$sha1.rdpack" }""").asJsonObject.apply(edit)
+
+    @Test fun completeRecordMakesASpec() {
+        val film = ReeViewCatalog.film(record())!!
+        assertEquals(ReeViewPackSpec("en-the-lighthouse-keeper", "en", record().s("packageUrl"), 212360, sha1, 1), film.pack)
+        assertFalse(film.premium)
+        assertEquals(5, film.cardCount)
+        assertEquals(2024, film.year)
+        // A plain (unversioned) file name is allowed.
+        assertNotNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/en/01.rdpack") }))
+    }
+
+    @Test fun incompleteOrInconsistentRecordsMakeNoSpec() {
+        assertNull(ReeViewCatalog.spec(record { remove("packageSha256") }))
+        assertNull(ReeViewCatalog.spec(record { remove("packageSizeBytes") }))
+        assertNull(ReeViewCatalog.spec(record { remove("packageVersion") }))
+        assertNull(ReeViewCatalog.spec(record { remove("packageUrl") }))
+        assertNull(ReeViewCatalog.spec(record { add("packageUrl", com.google.gson.JsonNull.INSTANCE) }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "http://dl.reedance.ir/reeview/v000001-$sha1.rdpack") }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageSha256", sha1.uppercase()) }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 0) }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 1.5) }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 268435457L) }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 0) }))
+        // A versioned name must repeat the version and the hash.
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 2) }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageSha256", "a".repeat(64)) }))
+        // ReeTalk's old names are not read.
+        assertNull(ReeViewCatalog.spec(record { remove("packageUrl"); addProperty("downloadUrl", "https://dl.reedance.ir/x/v000001-$sha1.rdpack") }))
+    }
+
+    @Test fun recordsWithWrongIdentityAreSkipped() {
+        assertNull(ReeViewCatalog.film(record { addProperty("language", "es") }))
+        assertNull(ReeViewCatalog.film(record { addProperty("movieId", "xx-film") }))
+        assertNull(ReeViewCatalog.film(record { addProperty("movieId", "en-Film") }))
+        val catalog = JsonObject().apply { addProperty("schemaVersion", 1); add("films", com.google.gson.JsonArray().apply {
+            add(record()); add(record { addProperty("movieId", "es-la-casa"); addProperty("language", "es") }); add(record { addProperty("language", "es") })
+        }) }
+        assertEquals(listOf("en-the-lighthouse-keeper"), ReeViewCatalog.films(catalog, "en").map { it.movieId })
+        assertEquals(listOf("es-la-casa"), ReeViewCatalog.films(catalog, "es").map { it.movieId })
+        // Unknown access counts as paid.
+        assertTrue(ReeViewCatalog.film(record { addProperty("access", "vip") })!!.premium)
+        assertTrue(ReeViewCatalog.film(record { addProperty("access", "paid") })!!.premium)
+    }
+
+    @Test fun bundledCatalogIsEmptyInRelease() {
+        val catalog = JsonParser.parseString(File("src/main/assets/reeview_catalog.json").readText()).asJsonObject
+        assertEquals(1L, catalog.n("schemaVersion"))
+        assertEquals(0, catalog.a("films").size)
+    }
+
+    @Test fun indexCasesGiveTheirButtonAndOutcome() {
+        val cases = ReeViewFixtures.index.a("cases")
+        assertEquals(15, cases.size)
+        for(case in cases) {
+            val id = case.s("id")
+            val spec = ReeViewCatalog.spec(case.obj("catalog"))
+            val installed = case.get("installed")?.takeIf { it.isJsonObject }?.asJsonObject?.let {
+                InstalledReeView(JsonObject().apply { addProperty("contentVersionCode", it.n("version")) }, File("x"), emptyMap(), it.s("sha256"))
+            }
+            val update = spec?.let { reeViewUpdate(it, installed) }
+            val button = reeViewButton(update).name.lowercase()
+            if(id == "reeview-wrong-language") {
+                // Android skips the record before downloading (§12.2 note): spec == null || install rejected.
+                assertNull(id, spec); continue
+            }
+            assertEquals(id, case.s("button"), button)
+            when(case.s("expect")) {
+                "no-action" -> assertEquals(id, Update.UP_TO_DATE, update)
+                "refuse" -> assertTrue(id, spec == null || button == "none" && runCatching {
+                    PackVersions.requireInstallable(spec.version, spec.sha256, PackVersions.Installed(installed?.version, installed?.sha256), installed?.version)
+                }.isFailure)
+                "install", "reject" -> {
+                    val file = case.s("file")
+                    val error = ReeViewFixtures.temp { root -> runCatching { ReeViewFixtures.install(file, spec!!, root) }.exceptionOrNull() }
+                    assertEquals("$id: $error", case.s("expect") == "install", error == null)
+                }
+                else -> fail(id)
+            }
+        }
+    }
+}

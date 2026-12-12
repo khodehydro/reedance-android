@@ -13,6 +13,11 @@ class ContentAccessTest {
         assertEquals(3, access.limit("lyrics"))
         listOf("grammar", "idioms", "sentences").forEach { assertEquals(2, access.limit(it)) }
     }
+    @Test fun reeViewPaidFilmKeepsOnlyTheFirstCardAfterTheSubscription() {
+        assertEquals(1, LessonAccess(true, false).limit("reeview"))
+        assertEquals(Int.MAX_VALUE, LessonAccess(true, true).limit("reeview"))
+        assertEquals(Int.MAX_VALUE, LessonAccess(false).limit("reeview"))
+    }
     @Test fun freeAndSubscribedLessonsHaveNoPreviewCap() {
         assertFalse(LessonAccess(false).preview)
         assertFalse(LessonAccess(true, subscribed = true).preview)
