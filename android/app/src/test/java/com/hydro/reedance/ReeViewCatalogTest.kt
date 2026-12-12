@@ -67,10 +67,19 @@ class ReeViewCatalogTest {
         assertTrue(ReeViewCatalog.film(record { addProperty("access", "paid") })!!.premium)
     }
 
-    @Test fun bundledCatalogIsEmptyInRelease() {
+    @Test fun bundledCatalogListsIyanuWithADownload() {
         val catalog = JsonParser.parseString(File("src/main/assets/reeview_catalog.json").readText()).asJsonObject
         assertEquals(1L, catalog.n("schemaVersion"))
-        assertEquals(0, catalog.a("films").size)
+        val film = ReeViewCatalog.films(catalog, "en").single()
+        assertEquals("en-iyanu-the-war-of-twin-princes", film.movieId)
+        assertFalse(film.premium)
+        assertEquals(24, film.cardCount)
+        val spec = film.pack!!
+        assertEquals("https://dl.reedance.ir/reeview/01/01.rdpack", spec.url)
+        assertEquals(2, spec.version)
+        assertEquals("3113bde72b82800105c83b0d02361f137dd6e14c764b6f4353206a970bd941fc", spec.sha256)
+        assertEquals(ReeViewButton.DOWNLOAD, reeViewButton(reeViewUpdate(spec, null)))
+        assertTrue(ReeViewCatalog.films(catalog, "es").isEmpty())
     }
 
     @Test fun indexCasesGiveTheirButtonAndOutcome() {
