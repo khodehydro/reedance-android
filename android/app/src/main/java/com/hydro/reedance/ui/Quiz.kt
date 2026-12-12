@@ -57,7 +57,21 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     val lesson by model.lesson.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val data = lesson?.takeIf { it.s("targetLanguage") == settings.targetLanguage }
-    if(data == null) { Column(Modifier.padding(24.dp)) { Text(tr("ابتدا بستهٔ آهنگ را نصب کن.", "Install a song lesson first.")); PressTextButton(done) { Text(tr("بازگشت", "Back")) } }; return }
+    // The song quiz wears the Gym's study look (header, Leitner-style question card, counter strip, score ring).
+    val look = songQuizLook(data?.s("title").orEmpty())
+    val palette = studyPalette(look.tile)
+    if(data == null) {
+        StudyPage(palette) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                PracticeHeading(palette, look, 0f, done)
+                StudyMessageCard(palette, "🎵", tr("ابتدا بستهٔ آهنگ را نصب کن.", "Install a song lesson first.")) {
+                    Action(tr("بازگشت", "Back"), onClick = done)
+                }
+            }
+        }
+        return
+    }
     val context = LocalContext.current
     val store = remember(context) { PracticeProgressStore(context) }
     val session by produceState<QuizSessionData?>(null, data) {
@@ -71,15 +85,42 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         }
     }
     val prepared = session?.takeIf { it.source === data }
-    if(prepared == null) { QuizLoading(); return }
+    if(prepared == null) {
+        StudyPage(palette) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
+                PracticeHeading(palette, look, 0f, done)
+                QuizLoading()
+            }
+        }
+        return
+    }
     key(prepared) {
-        PracticeSession(model, prepared.questions, prepared.skipped,
+        PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done,
             onGrade = { entry, answer, result -> model.record(entry.question, answer, result) },
             initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }) {
-            Action(tr("بازگشت", "Back"), onClick = done)
-            PressOutlinedButton(openReview) { Text(tr("مرور واژه‌ها در لایتنر", "Review words in Leitner")) }
+            Action(tr("بازگشت", "Back"), Modifier.fillMaxWidth(), onClick = done)
+            PressOutlinedButton(openReview, Modifier.fillMaxWidth()) { Text(tr("مرور واژه‌ها در لایتنر", "Review words in Leitner")) }
         }
     }
+}
+
+/**
+ * A practice in the study-section look (StudySectionStyle.kt): the wash colour, and the header's title, subtitle,
+ * icon and progress wording. Gym and the song quiz use it; word-book practice keeps its own cards.
+ */
+internal class PracticeLook(val tile: Color, val title: String, val subtitle: String, val icon: Int, val progressText: (Int) -> String)
+
+@Composable private fun gymLook(): PracticeLook {
+    val fa = LocalFa.current
+    return PracticeLook(GymGreen, tr("باشگاه", "Gym"), tr("سؤال‌هایی از آهنگ‌های نصب‌شده", "Mixed questions from your installed songs"),
+        UiIcons.DumbbellFilled) { percent -> if(fa) "${JalaliText.digits(percent, true)}٪ از این دور" else "$percent% of this round" }
+}
+
+/** The song quiz: the Gym's look and green, titled «آزمون» with the song's name under it. */
+@Composable private fun songQuizLook(songTitle: String): PracticeLook {
+    val fa = LocalFa.current
+    return PracticeLook(GymGreen, tr("آزمون", "Song quiz"), songTitle.ifBlank { tr("سؤال‌های این آهنگ", "Questions from this song") },
+        UiIcons.QuizFilled) { percent -> if(fa) "${JalaliText.digits(percent, true)}٪ از این آزمون" else "$percent% of this quiz" }
 }
 
 /** Practice for content outside installed songs (504 Essential Words): same cards, grading and resume. */
@@ -117,12 +158,13 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         }
     }
     val current = entries
-    val palette = studyPalette(GymGreen)
+    val look = gymLook()
+    val palette = studyPalette(look.tile)
     when {
         failed || current?.isEmpty() == true -> StudyPage(palette) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                GymPracticeHeading(palette, 0f, onBack)
+                PracticeHeading(palette, look, 0f, onBack)
                 StudyMessageCard(palette, if(failed) "⚠️" else "🏋️", if(failed) tr("بارگیری سؤال‌ها ممکن نبود.", "Could not load questions.") else
                     tr("برای تمرین، یک بستهٔ آهنگِ دارای سؤال برای زبان فعلی نصب کن.", "Install a song lesson with questions for your current language to get started.")) {
                     if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
@@ -132,12 +174,12 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         }
         current == null -> StudyPage(palette) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
-                GymPracticeHeading(palette, 0f, onBack)
+                PracticeHeading(palette, look, 0f, onBack)
                 if(active) QuizLoading()
             }
         }
         else -> key(current) {
-            PracticeSession(model, current, 0, gym = true, onBack = onBack, onGrade = model::recordGym) {
+            PracticeSession(model, current, 0, look = look, onBack = onBack, onGrade = model::recordGym) {
                 Action(tr("دور بعد", "Next round"), Modifier.fillMaxWidth()) { round++ }
             }
         }
@@ -145,7 +187,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
 }
 
 @Composable private fun PracticeSession(
-    model: AppModel, entries: List<GymQuestion>, skipped: Int, gym: Boolean = false, onBack: () -> Unit = {},
+    model: AppModel, entries: List<GymQuestion>, skipped: Int, look: PracticeLook? = null, onBack: () -> Unit = {},
     onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit,
     initial: PracticeProgress? = null,
     onProgress: ((PracticeProgress?) -> Unit)? = null,
@@ -201,8 +243,9 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         if(index >= questionCount && questionCount > 0) finished?.invoke(grades.count { it.second.correct }, questionCount)
     }
     val inset = LocalOverlayBottomInset.current
-    // Gym wears the shared study look (StudySectionStyle.kt) in its tile's green; song and word-book practice keep theirs.
-    val palette = if(gym) studyPalette(GymGreen) else null
+    // Gym and the song quiz wear the shared study look (StudySectionStyle.kt); word-book practice keeps its own.
+    val gym = look != null
+    val palette = look?.let { studyPalette(it.tile) }
     val cardTone = palette?.card ?: MaterialTheme.colorScheme.surface
     val cardModifier = if(palette != null && !palette.dark) Modifier.shadow(8.dp, GroupedCardShape) else Modifier
     val correctCount = grades.count { it.second.correct }
@@ -216,7 +259,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             contentPadding = PaddingValues(start = side, end = side, top = top, bottom = 24.dp + inset),
             verticalArrangement = Arrangement.spacedBy(if(gym) 16.dp else 20.dp)
         ) {
-            if(palette != null) item(key = "gym-heading") { GymPracticeHeading(palette, 1f, onBack) }
+            if(palette != null && look != null) item(key = "gym-heading") { PracticeHeading(palette, look, 1f, onBack) }
             if(skipped > 0) item(key = "skipped") { SkippedPracticeQuestions(skipped) }
             item(key = "summary") {
                 val title = if(questionCount == 0 && skipped > 0) tr("سؤال معتبری در دسترس نیست", "No valid questions available") else if(questionCount == 0) tr("فعلاً مروری نداری", "All caught up") else tr("یک قدم جلوتر!", "One step further!")
@@ -258,7 +301,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         }
     } else {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(edges).padding(start = side, end = side, top = top, bottom = 24.dp + inset), verticalArrangement = Arrangement.spacedBy(if(gym) 16.dp else 20.dp)) {
-            if(palette != null) GymPracticeHeading(palette, index.toFloat() / questionCount.coerceAtLeast(1), onBack)
+            if(palette != null && look != null) PracticeHeading(palette, look, index.toFloat() / questionCount.coerceAtLeast(1), onBack)
             if(skipped > 0) SkippedPracticeQuestions(skipped)
             val questionIndex = index
             val entry = entries[questionIndex]
@@ -477,15 +520,13 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     }
 }
 
-/** The Gym header in the shared study look: back, big title, round progress with the dumbbell. */
-@Composable private fun GymPracticeHeading(palette: StudyPalette, progress: Float, onBack: () -> Unit) {
-    val fa = LocalFa.current
+/** The practice header in the shared study look: back, big title, progress ring with the section icon (Gym, song quiz). */
+@Composable private fun PracticeHeading(palette: StudyPalette, look: PracticeLook, progress: Float, onBack: () -> Unit) {
     val percent = (progress.coerceIn(0f, 1f) * 100).toInt()
-    StudySectionHeader(palette, tr("باشگاه", "Gym"), tr("سؤال‌هایی از آهنگ‌های نصب‌شده", "Mixed questions from your installed songs"),
-        progress, if(fa) "${JalaliText.digits(percent, true)}٪ از این دور" else "$percent% of this round", UiIcons.DumbbellFilled, onBack)
+    StudySectionHeader(palette, look.title, look.subtitle, progress, look.progressText(percent), look.icon, onBack)
 }
 
-/** End of a Gym round: the score in a white card with a ring in the Gym green. */
+/** End of a Gym round or a song quiz: the score in a white card with a ring in the section colour. */
 @Composable private fun GymRoundSummary(palette: StudyPalette, title: String, correct: Int, total: Int) {
     val fa = LocalFa.current
     StudyCard(palette) {

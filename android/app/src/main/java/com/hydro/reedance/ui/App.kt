@@ -260,14 +260,14 @@ import com.hydro.reedance.domain.VocabBook
     }
     SearchDismissHost {
      Box(Modifier.fillMaxSize()) {
-      // Leitner and Gym draw their own edge-to-edge header (wash under the status bar, big title, back): StudySectionStyle.kt.
-      val ownStudyHeader = page in studyStyledRoutes
+      // Leitner, Gym and the song quiz draw their own edge-to-edge header (wash under the status bar, big title, back):
+      // StudySectionStyle.kt.
+      val ownStudyHeader = page in studyStyledRoutes || page == "quiz"
       val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || page == "premium" || page == DialoguesRoute || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if(!artistDetail && !songPage && page != "premium" && page != DialoguesRoute && !ownStudyHeader) Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if(page == "quiz" || page == "profile" || studySection) {
+            if(page == "profile" || studySection) {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                if(page == "quiz") Text(tr("آزمون", "Practice"), style = MaterialTheme.typography.titleLarge)
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
             } else {
                 MainHeader(settings.targetLanguage, model::targetLanguage, {

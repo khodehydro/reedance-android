@@ -2639,19 +2639,23 @@ class AssetTests(unittest.TestCase):
                       'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)']:
             self.assertIn(token, review)
         quiz = (ui / 'Quiz.kt').read_text()
-        for token in ['val palette = if(gym) studyPalette(GymGreen) else null', 'GymPracticeHeading(palette, index.toFloat() / questionCount.coerceAtLeast(1), onBack)',
-                      'StudySectionHeader(palette, tr("باشگاه", "Gym")', 'Panel(cardModifier, tone = cardTone)',
+        # The song quiz wears the same look as Gym (PracticeLook): its header, question stack, counter strip and score ring.
+        for token in ['val palette = look?.let { studyPalette(it.tile) }', 'PracticeHeading(palette, look, index.toFloat() / questionCount.coerceAtLeast(1), onBack)',
+                      'PracticeLook(GymGreen, tr("باشگاه", "Gym")', 'PracticeLook(GymGreen, tr("آزمون", "Song quiz")',
+                      'StudySectionHeader(palette, look.title, look.subtitle, progress, look.progressText(percent), look.icon, onBack)',
+                      'PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done,', 'Panel(cardModifier, tone = cardTone)',
                       'Deck(questionIndex, sheetColor = if(palette != null) Color.Transparent else MaterialTheme.colorScheme.primary)',
                       'StudyCounterBar(palette, JalaliText.digits(', 'GymQuestionStack(palette, skill, q.questionText("prompt", wording),',
                       'SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)',
                       'if(hasContext) StudyTuckedSheet(palette, contextLabel, tuck, content = context)', 'val answerArea: @Composable () -> Unit = {',
-                      'GymRoundSummary(palette, title, correctCount, questionCount)', 'PracticeSession(model, current, 0, gym = true, onBack = onBack']:
+                      'GymRoundSummary(palette, title, correctCount, questionCount)', 'PracticeSession(model, current, 0, look = look, onBack = onBack']:
             self.assertIn(token, quiz)
         buttons = (ui / 'ReviewAnswerButtons.kt').read_text()
         for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
             self.assertIn(token, buttons)
         app = (ui / 'App.kt').read_text()
         self.assertIn('page != DialoguesRoute && !ownStudyHeader) Surface(', app)
+        self.assertIn('val ownStudyHeader = page in studyStyledRoutes || page == "quiz"', app)
         self.assertIn('"review" -> ReviewScreen(model, onBack = closeDialogues)', app)
         self.assertIn('"gym" -> GymScreen(model, onBack = closeDialogues)', app)
         hub = (ui / 'StudyHub.kt').read_text()
