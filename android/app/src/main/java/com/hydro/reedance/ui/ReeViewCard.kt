@@ -517,8 +517,10 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
                 val line = sheetWordLine
-                val hear: (@Composable () -> Unit)? = line?.let { from -> { HearSentenceButton(sentence?.lineId == from.s("id")) { toggle(from) } } }
-                CardFooter(audio = hear) {
+                val hearLine: @Composable () -> Unit = {
+                    if(line != null) HearSentenceButton(sentence?.lineId == line.s("id")) { toggle(line) }
+                }
+                CardFooter(audio = hearLine.takeIf { line != null }) {
                     if(word.s("lexemeId").isNotBlank()) ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
                 }
             }
@@ -782,9 +784,12 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
     val slowLabel = tr("پخش آهسته", "Play slowly")
     val wordLabel = tr("معنی واژه", "Word meaning")
     val keyLabel = tr("واژهٔ مهم", "Key word")
+    // tr() and reeViewNumber() are composable: resolved here, outside the semantics block.
+    val learnLabel = tr("یادگیری این جمله", "Learn this sentence")
+    val cardLabel = tr("جملهٔ ${reeViewNumber(number)} از ${reeViewNumber(total)}، $name", "Sentence $number of $total, $name")
     Surface(Modifier.fillMaxWidth().clip(GroupedCardShape)
-        .clickable(onClickLabel = tr("یادگیری این جمله", "Learn this sentence"), onClick = onLine)
-        .semantics { contentDescription = tr("جملهٔ ${reeViewNumber(number)} از ${reeViewNumber(total)}، $name", "Sentence $number of $total, $name") },
+        .clickable(onClickLabel = learnLabel, onClick = onLine)
+        .semantics { contentDescription = cardLabel },
         shape = GroupedCardShape,
         color = if(highlighted) androidx.compose.ui.graphics.lerp(colors.surface, ReeViewRed, .08f) else colors.surface,
         border = if(highlighted) BorderStroke(1.5.dp, ReeViewRed.copy(alpha = .55f)) else null) {
