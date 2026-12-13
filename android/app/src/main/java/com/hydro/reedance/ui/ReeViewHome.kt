@@ -148,7 +148,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
             // (the films never run under the header's text).
             Box(Modifier.fillMaxWidth().height(topInset).drawBehind {
                 val scrolled = if(list.firstVisibleItemIndex > 0) 1f else (list.firstVisibleItemScrollOffset / (120.dp.toPx())).coerceIn(0f, 1f)
-                drawRect(Brush.verticalGradient(listOf(background.copy(alpha = .78f + .22f * scrolled), background.copy(alpha = .25f + .75f * scrolled))))
+                drawRect(Brush.verticalGradient(listOf(background.copy(alpha = .55f + .45f * scrolled), background.copy(alpha = scrolled))))
             })
         }
     }

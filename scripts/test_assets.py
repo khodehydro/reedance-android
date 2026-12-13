@@ -1056,7 +1056,7 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         app = (ui / 'App.kt').read_text()
         for token in ['val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }',
-                      'HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail,',
+                      'HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail && !reeViewPage,',
                       'snapshotFlow { mainPager.settledPage }', 'if(slide) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)',
                       'FloatingNavigation(if(onMainTab) mainTabRoutes[mainPager.targetPage] else page,',
                       'mountedPages.filter { it !in mainTabRoutes }.forEach { mountedPage ->']:
@@ -3636,6 +3636,29 @@ class ReeViewAssetTests(unittest.TestCase):
         # The scene list shows a picture of every scene, read small from its clip.
         self.assertIn('ReeViewSceneThumb(clip, frameMs,', catalog)
         self.assertIn('getScaledFrameAtTime(', visuals)
+
+    def test_reeview_is_a_main_tab_with_its_own_home(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        swipe = (ui / 'MainTabSwipe.kt').read_text(encoding='utf-8')
+        nav = (ui / 'FloatingNavigation.kt').read_text(encoding='utf-8')
+        study = (ui / 'StudyHub.kt').read_text(encoding='utf-8')
+        app = (ui / 'App.kt').read_text(encoding='utf-8')
+        home = (ui / 'ReeViewHome.kt').read_text(encoding='utf-8')
+        catalog = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
+        # Between Explore and Learn, out of Learn.
+        self.assertIn('listOf("home", "explore", ReeViewRoute, StudyHubRoute)', swipe)
+        self.assertIn('Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)', nav)
+        self.assertNotIn('ReeViewRoute,', study.split('studySectionRoutes =')[1].split('\n\n')[0])
+        self.assertNotIn('loadReeViewFilms', study)
+        for name in ('uicon_film.xml', 'uicon_film_filled.xml'):
+            self.assertTrue((ASSETS / 'main/res/drawable' / name).exists(), name)
+        # The home runs under the app header; deeper pages hide the bar and stop tab swiping.
+        self.assertIn('ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth)', app)
+        self.assertIn('val reeViewPage = page == ReeViewRoute && reeViewDeep', app)
+        self.assertIn('BackHandler(deep && LocalPageActive.current)', catalog)
+        for token in ('PosterCarousel(', 'FeaturedInfo(', 'PagerDots(', 'ContinueCard(', 'PosterCard(', 'openAll',
+                      'ReeViewBackdrop(', 'تماشا', 'مشاهدهٔ همه'):
+            self.assertIn(token, home)
 
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its

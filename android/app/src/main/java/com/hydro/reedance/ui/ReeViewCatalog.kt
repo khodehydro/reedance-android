@@ -165,7 +165,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     var recheck by remember(movieId) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     if(!deep) {
-        if(films == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        if(films == null || installed == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         else ReeViewHome(films.orEmpty(), installed.orEmpty(), progress, revision, subscribed, topInset, openPremium,
             openFilm = { id -> movieId = id }, openAll = { allFilms = true },
             openCard = { id, card -> movieId = id; progress.opened(id, card); cardId = card })
