@@ -831,10 +831,12 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
                         val meaning = learningFa(token, "translation")
                         Column(Modifier.clip(InsetControlShape).clickable(onClickLabel = wordLabel) { onToken(token) }
                             .then(if(key) Modifier.semantics { stateDescription = keyLabel } else Modifier)
-                            .padding(horizontal = 3.dp, vertical = 6.dp), horizontalAlignment = Alignment.Start) {
+                            .padding(horizontal = 3.dp, vertical = 6.dp),
+                            // Word by word: each meaning centred under its own word (the column is as wide as the wider of the two).
+                            horizontalAlignment = if(mode == LinesWordByWord) Alignment.CenterHorizontally else Alignment.Start) {
                             Text(token.s("surface"), style = if(key) keyStyle else baseStyle)
                             if(mode == LinesWordByWord && meaning.isNotBlank()) Text(meaning, style = MaterialTheme.typography.labelSmall,
-                                color = colors.primary)
+                                color = colors.primary, textAlign = TextAlign.Center)
                         }
                     }
                 }
