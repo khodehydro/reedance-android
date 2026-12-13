@@ -793,57 +793,60 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
         shape = GroupedCardShape,
         color = if(highlighted) androidx.compose.ui.graphics.lerp(colors.surface, ReeViewRed, .08f) else colors.surface,
         border = if(highlighted) BorderStroke(1.5.dp, ReeViewRed.copy(alpha = .55f)) else null) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // «پخش جمله»: the sentence's own sound from the clip, red while it plays.
-                    Box(Modifier.padding(top = 4.dp).size(44.dp).clip(CircleShape)
-                        .background(if(playing) ReeViewRed else colors.surfaceContainerHigh)
-                        .clickable(role = Role.Button, onClick = onPlay).semantics { contentDescription = playLabel },
-                        contentAlignment = Alignment.Center) {
-                        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, null, Modifier.size(18.dp),
-                            if(playing) Color.White else colors.onSurface)
-                    }
-                    Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onSlow)
-                        .semantics { contentDescription = slowLabel }, contentAlignment = Alignment.Center) {
-                        Text(tr("آهسته", "Slow"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The card's header: the speaker at the start, «آهسته» and «پخش» together at the end (one toolbar, like the
+            // actions under a song's lyric line), so the film line keeps the card's full width.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(reeViewNumber(number), Modifier.background(colors.surfaceContainerHigh, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
+                    if(name.isNotBlank()) Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                        color = if(highlighted) ReeViewRed else colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Surface(onClick = onSlow, shape = CircleShape, color = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant,
+                    modifier = Modifier.heightIn(min = 36.dp).semantics { contentDescription = slowLabel }) {
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Text(tr("آهسته", "Slow"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
-                Column(Modifier.weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if(name.isNotBlank()) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                color = if(highlighted) ReeViewRed else colors.primary)
-                            if(playing) AppIcon(UiIcons.VolumeFilled, null, Modifier.size(14.dp), ReeViewRed)
+                // «پخش جمله»: the sentence's own sound from the clip, filled red while it plays.
+                Surface(onClick = onPlay, shape = CircleShape, color = if(playing) ReeViewRed else ReeViewRed.copy(alpha = .12f),
+                    contentColor = if(playing) Color.White else ReeViewRed,
+                    modifier = Modifier.heightIn(min = 36.dp).semantics { contentDescription = playLabel }) {
+                    Row(Modifier.padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, null, Modifier.size(15.dp))
+                        Text(if(playing) tr("توقف", "Stop") else tr("پخش", "Play"), style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                if(tokens.isEmpty()) Foreign(text)
+                else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val baseStyle = MaterialTheme.typography.titleMedium.target().copy(fontWeight = FontWeight.Normal, textDirection = TextDirection.Ltr)
+                    val keyStyle = baseStyle.copy(fontWeight = FontWeight.Bold, color = colors.primary)
+                    tokens.forEach { token ->
+                        val key = token.s("lexemeId").let { it.isNotBlank() && it in words }
+                        val meaning = learningFa(token, "translation")
+                        Column(Modifier.clip(InsetControlShape).clickable(onClickLabel = wordLabel) { onToken(token) }
+                            .then(if(key) Modifier.semantics { stateDescription = keyLabel } else Modifier)
+                            .padding(horizontal = 3.dp, vertical = 6.dp), horizontalAlignment = Alignment.Start) {
+                            Text(token.s("surface"), style = if(key) keyStyle else baseStyle)
+                            if(mode == LinesWordByWord && meaning.isNotBlank()) Text(meaning, style = MaterialTheme.typography.labelSmall,
+                                color = colors.primary)
                         }
                     }
-                    if(tokens.isEmpty()) Foreign(text)
-                    else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val baseStyle = MaterialTheme.typography.titleMedium.target().copy(fontWeight = FontWeight.Normal, textDirection = TextDirection.Ltr)
-                        val keyStyle = baseStyle.copy(fontWeight = FontWeight.Bold, color = colors.primary)
-                        tokens.forEach { token ->
-                            val key = token.s("lexemeId").let { it.isNotBlank() && it in words }
-                            val meaning = learningFa(token, "translation")
-                            Column(Modifier.clip(InsetControlShape).clickable(onClickLabel = wordLabel) { onToken(token) }
-                                .then(if(key) Modifier.semantics { stateDescription = keyLabel } else Modifier)
-                                .padding(horizontal = 3.dp, vertical = 6.dp), horizontalAlignment = Alignment.Start) {
-                                Text(token.s("surface"), style = if(key) keyStyle else baseStyle)
-                                if(mode == LinesWordByWord && meaning.isNotBlank()) Text(meaning, style = MaterialTheme.typography.labelSmall,
-                                    color = colors.primary)
-                            }
-                        }
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if(mode == LinesTranslation && translation.isNotBlank()) PersianText(translation,
-                                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                            if(mode != LinesOriginal && line.s("noteFa").isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.Top) {
-                                AppIcon(UiIcons.Bulb, null, Modifier.size(16.dp).padding(top = 2.dp), PremiumGold)
-                                PersianText(line.s("noteFa"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                            }
-                        }
+                }
+            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if(mode == LinesTranslation && translation.isNotBlank()) PersianText(translation,
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    if(mode != LinesOriginal && line.s("noteFa").isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.Top) {
+                        AppIcon(UiIcons.Bulb, null, Modifier.size(16.dp).padding(top = 2.dp), PremiumGold)
+                        PersianText(line.s("noteFa"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
             }
