@@ -272,7 +272,9 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
             if(key != TabPractice && compact) scroll.requestScrollToItem(firstContentItem)
         }
     }
-    val cardTitle = tr(card.s("titleFa"), card.s("titleEn").ifBlank { card.s("titleFa") })
+    // Learning content is Persian whatever the app language (as in songs, LearningLanguage.persian): only the buttons
+    // follow the app. English is a fallback for a missing Persian field only.
+    val cardTitle = learningFa(card, "title")
     val sceneLabel = tr("صحنهٔ ${reeViewNumber(number)} از ${reeViewNumber(cards.size)}", "Scene $number of ${cards.size}")
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
@@ -325,7 +327,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                     cardTitle, "${tr(film.titleFa, film.titleEn)} · $sceneLabel", playVideo)
             }
             item(key = "context") {
-                val contextText = tr(card.s("contextFa"), card.s("contextEn").ifBlank { card.s("contextFa") })
+                val contextText = learningFa(card, "context")
                 if(contextText.isNotBlank()) PersianText(contextText, style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -513,7 +515,7 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
                         style = MaterialTheme.typography.bodyMedium.target().copy(textDirection = TextDirection.Ltr, fontWeight = FontWeight.SemiBold))
                 }
                 if(translation) {
-                    val text = tr(line.s("translationFa"), line.s("translationEn").ifBlank { line.s("translationFa") })
+                    val text = learningFa(line, "translation")
                     if(text.isNotBlank()) Text(text, color = Color.White.copy(alpha = .92f), textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall)
                 }
@@ -585,9 +587,9 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
 @Composable private fun ReeViewLineCard(number: Int, total: Int, line: JsonObject, speaker: Pair<String, String>, showTranslation: Boolean,
     highlighted: Boolean, playing: Boolean, onTap: () -> Unit, onRepeat: () -> Unit, onSlow: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val name = tr(speaker.first, speaker.second)
+    val name = speaker.first
     val text = line.s("text")
-    val translation = tr(line.s("translationFa"), line.s("translationEn").ifBlank { line.s("translationFa") })
+    val translation = learningFa(line, "translation")
     val description = tr("جملهٔ ${reeViewNumber(number)} از ${reeViewNumber(total)}، $name: $text", "Sentence $number of $total, $name: $text") +
         if(showTranslation && translation.isNotBlank()) "، $translation" else ""
     val listen = tr("شنیدن", "Listen")
@@ -631,13 +633,12 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
 @Composable private fun ReeViewTokenLine(number: Int, line: JsonObject, speaker: Pair<String, String>, words: Map<String, JsonObject>,
     highlighted: Boolean, playing: Boolean, onPlay: () -> Unit, onWord: (JsonObject) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val fa = LocalFa.current
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape,
         color = if(highlighted) androidx.compose.ui.graphics.lerp(colors.surface, ReeViewRed, .08f) else colors.surface,
         border = if(highlighted) BorderStroke(1.5.dp, ReeViewRed.copy(alpha = .55f)) else null) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${reeViewNumber(number)} · ${tr(speaker.first, speaker.second)}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                Text("${reeViewNumber(number)} · ${speaker.first}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold, color = colors.primary)
                 HearSentenceButton(playing, onPlay)
             }
@@ -645,7 +646,7 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     line.a("tokens").forEach { token ->
                         val word = token.s("lexemeId").takeIf { it.isNotBlank() }?.let { words[it] }
-                        val meaning = if(fa) token.s("translationFa") else token.s("translationEn").ifBlank { token.s("translationFa") }
+                        val meaning = learningFa(token, "translation")
                         Surface(shape = InsetControlShape,
                             color = if(word != null) colors.secondaryContainer else colors.surfaceContainerLow,
                             contentColor = if(word != null) colors.onSecondaryContainer else colors.onSurface,
@@ -701,21 +702,27 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
     }
 }
 
-/** A card note (§4.2): its kind label (the Studio's labels), title and body (English body for an English interface when it has one). */
+/** A card note (§4.2): its kind label (the Studio's labels), title and body — learning content, so always Persian. */
 @Composable internal fun ReeViewNoteContent(note: JsonObject) {
-    val fa = LearningLanguage.persian
     val kind = when(note.s("kind")) {
-        "colloquial" -> tr("محاوره و شکسته", "Colloquial")
-        "pronunciation" -> tr("تلفظ", "Pronunciation")
-        "listening" -> tr("شنیدن (وصل‌گویی، حذف)", "Listening")
-        "culture" -> tr("نکتهٔ فرهنگی", "Culture")
-        "humor" -> tr("شوخی و طعنه", "Humor")
-        "usage" -> tr("کاربرد واقعی", "Usage")
-        "mistake" -> tr("اشتباه رایج فارسی‌زبان‌ها", "Common mistake")
+        "colloquial" -> "محاوره و شکسته"
+        "pronunciation" -> "تلفظ"
+        "listening" -> "شنیدن (وصل‌گویی، حذف)"
+        "culture" -> "نکتهٔ فرهنگی"
+        "humor" -> "شوخی و طعنه"
+        "usage" -> "کاربرد واقعی"
+        "mistake" -> "اشتباه رایج فارسی‌زبان‌ها"
         else -> ""
     }
     if(kind.isNotBlank()) PersianText(kind, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-    PersianText(note.s("titleFa"), style = MaterialTheme.typography.titleLarge)
-    val body = if(fa) note.s("bodyFa") else note.s("bodyEn").ifBlank { note.s("bodyFa") }
+    PersianText(learningFa(note, "title"), style = MaterialTheme.typography.titleLarge)
+    val body = learningFa(note, "body")
     if(body.isNotBlank()) PersianText(body)
 }
+
+/**
+ * A learning field of the film (`<key>Fa`, e.g. translationFa, contextFa, bodyFa): always the Persian one, whatever the app
+ * language — Reedance teaches in Persian (LearningLanguage.persian). The English field only fills a missing Persian one.
+ */
+internal fun learningFa(item: JsonObject, key: String): String =
+    if(LearningLanguage.persian) item.s("${key}Fa").ifBlank { item.s("${key}En") } else item.s("${key}En").ifBlank { item.s("${key}Fa") }

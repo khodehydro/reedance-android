@@ -432,10 +432,8 @@ internal val ReeViewRed = Color(0xFFDC2626)
                 if(installed != null) tr("صحنهٔ اول باز است؛ بقیهٔ صحنه‌ها با اشتراک پریمیوم باز می‌شوند.", "The first scene is open; the rest unlock with Premium.")
                 else tr("این فیلم با اشتراک پریمیوم باز می‌شود.", "This film unlocks with Premium."))
         }
-        // Plain `fa` here: this is the LazyColumn builder, not a composable, so `tr` can't be called.
-        val summary = (if(fa) film.summaryFa else film.summaryEn.ifBlank { film.summaryFa }).ifBlank {
-            installed?.film?.let { if(fa) it.s("summaryFa") else it.s("summaryEn").ifBlank { it.s("summaryFa") } }.orEmpty()
-        }
+        // The film's story is learning content: Persian whatever the app language (English only fills a missing one).
+        val summary = film.summaryFa.ifBlank { installed?.film?.let { learningFa(it, "summary") }.orEmpty() }.ifBlank { film.summaryEn }
         if(summary.isNotBlank()) item(key = "summary") {
             Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StoreSectionTitle(tr("داستان فیلم", "About the film"))
@@ -527,7 +525,7 @@ private fun formatPackSize(bytes: Long, fa: Boolean): String {
     last: Boolean, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val seconds = ((card.obj("clip").n("durationMs") + 500) / 1000).toInt()
-    val title = tr(card.s("titleFa"), card.s("titleEn").ifBlank { card.s("titleFa") })
+    val title = learningFa(card, "title")
     val length = tr("${reeViewNumber(seconds)} ثانیه", "$seconds s")
     val state = listOfNotNull(if(watched) tr("دیده‌شده", "watched") else null, if(practiced) tr("تمرین‌شده", "practised") else null,
         if(locked) tr("قفل", "locked") else null).joinToString("، ")

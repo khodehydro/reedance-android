@@ -44,9 +44,10 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
     }
     val item = data?.item
     val reeView = isReeViewSongId(mark.songId)
-    // A ReeView mark: the film title and the card it comes from (in the app language), no audio button (§9.3).
+    // A ReeView mark: the film title (in the app language, like the film list) and the scene it comes from (learning
+    // content, so Persian), no audio button (§9.3).
     val source = if(reeView) listOfNotNull(tr(data?.title.orEmpty(), data?.titleEn ?: data?.title.orEmpty()).ifBlank { null },
-        tr(data?.detailFa.orEmpty(), data?.detailEn.orEmpty()).ifBlank { null }).joinToString(" · ") { BidiText.isolate(it) }.ifBlank { tr("ری‌ویو", "ReeView") }
+        data?.detailFa.orEmpty().ifBlank { data?.detailEn.orEmpty() }.ifBlank { null }).joinToString(" · ") { BidiText.isolate(it) }.ifBlank { tr("ری‌ویو", "ReeView") }
         else catalogSong?.s("title") ?: data?.title ?: mark.songId
     val subscribed by PremiumEntitlement.active.collectAsState()
     val access = LessonAccess(catalogSong?.s("access") == "paid" || data?.lesson?.s("access") == "paid", subscribed)
