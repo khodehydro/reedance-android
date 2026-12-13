@@ -3691,6 +3691,11 @@ class ReeViewAssetTests(unittest.TestCase):
                       'onPlay = { toggle(line) }', 'onToken = { openToken(line, it) }', 'fun ReeViewLineSheet(',
                       'addProperty("lemma", token.s("surface"))', 'یادگیری این جمله'):
             self.assertIn(token, card)
+        # Listen-and-fill and every question tied to a sentence: the sentence from the clip (no song audio for films).
+        quiz = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/Quiz.kt').read_text(encoding='utf-8')
+        self.assertEqual(3, quiz.count('if(questionAudio != null) questionAudio(entry)'))
+        self.assertIn('questionAudio = { entry ->', card)
+        self.assertIn('ReeViewQuestionAudio(sentence?.lineId == line.s("id"), { toggle(line) }) { hear(line, .75f) }', card)
 
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its
