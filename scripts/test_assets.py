@@ -599,7 +599,7 @@ class AssetTests(unittest.TestCase):
         self.assertEqual((1003, 898), struct.unpack('>II', art[16:24]))
         self.assertIn(b'tRNS', art[:200])
         app = (ui / 'App.kt').read_text()
-        self.assertIn('{ setPremiumReturnPage("home"); navigate("premium") }) { navigate("explore") }', app)
+        self.assertIn('{ setPremiumReturnPage("home"); navigate("premium") }, openReeView) { navigate("explore") }', app)
 
     def test_lyrics_follow_the_media_clock_at_line_boundaries(self):
         src = ASSETS / 'main/java/com/hydro/reedance'
@@ -1057,7 +1057,7 @@ class AssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text()
         for token in ['val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }',
                       'HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail && !reeViewPage,',
-                      'snapshotFlow { mainPager.settledPage }', 'if(slide) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)',
+                      'snapshotFlow { mainPager.settledPage }', 'if(slide && !jump) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)',
                       'FloatingNavigation(if(onMainTab) mainTabRoutes[mainPager.targetPage] else page,',
                       'mountedPages.filter { it !in mainTabRoutes }.forEach { mountedPage ->']:
             self.assertIn(token, app)
@@ -3653,12 +3653,32 @@ class ReeViewAssetTests(unittest.TestCase):
         for name in ('uicon_film.xml', 'uicon_film_filled.xml'):
             self.assertTrue((ASSETS / 'main/res/drawable' / name).exists(), name)
         # The home runs under the app header; deeper pages hide the bar and stop tab swiping.
-        self.assertIn('ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth)', app)
+        self.assertIn('ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth, reeViewRequest, closeReeView)', app)
         self.assertIn('val reeViewPage = page == ReeViewRoute && reeViewDeep', app)
         self.assertIn('BackHandler(deep && LocalPageActive.current)', catalog)
         for token in ('PosterCarousel(', 'FeaturedInfo(', 'PagerDots(', 'ContinueCard(', 'PosterCard(', 'openAll',
                       'ReeViewBackdrop(', 'تماشا', 'مشاهدهٔ همه'):
             self.assertIn(token, home)
+
+    def test_home_has_a_films_section(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        catalog = (ui / 'Catalog.kt').read_text(encoding='utf-8')
+        films = (ui / 'HomeFilms.kt').read_text(encoding='utf-8')
+        app = (ui / 'App.kt').read_text(encoding='utf-8')
+        screen = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
+        feed = catalog.split('@Composable private fun CatalogFeed(')[1].split('internal data class ExploreArtist')[0]
+        # After the banners and ReeTalk, before the songs (which get their own section title).
+        self.assertLess(feed.index('item(key = "dialogue-categories"'), feed.index('item(key = "home-films"'))
+        self.assertLess(feed.index('item(key = "home-films"'), feed.index('item(key = "home-songs-heading"'))
+        self.assertLess(feed.index('item(key = "home-songs-heading"'), feed.index('songItems(filtered'))
+        for token in ('fun rememberHomeFilms(', 'fun HomeFilmsSection(', 'fun HomeFilmCards(', 'fun HomeFilmCard(',
+                      'ReeViewContinueCard(', 'یادگیری با فیلم', 'delay(6_000)'):
+            self.assertIn(token, films)
+        # A film opened from Home is a ReeView page; back returns to Home without sliding through the tabs.
+        self.assertIn('var reeViewRequest by rememberSaveable', app)
+        self.assertIn('if(slide && !jump) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)', app)
+        self.assertIn('cardId != null && fromHome == 2 -> leaveToHome()', screen)
+        self.assertIn('movieId != null && fromHome != 0 -> leaveToHome()', screen)
 
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its

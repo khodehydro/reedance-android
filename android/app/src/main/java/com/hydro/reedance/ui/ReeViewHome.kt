@@ -59,8 +59,8 @@ import kotlin.math.abs
  * page, darkened and fading into the background, and changes with the carousel.
  */
 
-/** One film as the home shows it: its catalog record, the installed pack (if any) and the viewer's progress. */
-private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, val watched: Int, val cards: Int, val durationMs: Long,
+/** One film as ReeView's home and the app's Home show it: its catalog record, the installed pack (if any) and the viewer's progress. */
+internal class ReeViewEntry(val film: ReeViewFilm, val installed: InstalledReeView?, val watched: Int, val cards: Int, val durationMs: Long,
     val last: JsonObject?, val locked: Boolean) {
     val id get() = film.movieId
     val watchedFraction get() = if(cards > 0) (watched.toFloat() / cards).coerceIn(0f, 1f) else 0f
@@ -68,19 +68,20 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
     val inProgress get() = installed != null && last != null && watched < cards
 }
 
+internal fun reeViewEntries(films: List<ReeViewFilm>, installed: Map<String, InstalledReeView>, progress: ReeViewProgress,
+    subscribed: Boolean): List<ReeViewEntry> = films.map { film ->
+    val local = installed[film.movieId]
+    val cards = local?.film?.a("cards")
+    val last = progress.last(film.movieId)?.let { id -> cards?.firstOrNull { it.s("id") == id } }
+    ReeViewEntry(film, local, progress.watched(film.movieId).size, cards?.size ?: film.cardCount,
+        cards?.sumOf { it.obj("clip").n("durationMs") } ?: film.durationMs, last,
+        locked = film.premium && !subscribed && local == null)
+}
+
 @Composable internal fun ReeViewHome(films: List<ReeViewFilm>, installed: Map<String, InstalledReeView>, progress: ReeViewProgress,
     revision: Int, subscribed: Boolean, topInset: Dp, openPremium: () -> Unit, openFilm: (String) -> Unit, openAll: () -> Unit,
     openCard: (movieId: String, cardId: String) -> Unit) {
-    val entries = remember(films, installed, revision, subscribed) {
-        films.map { film ->
-            val local = installed[film.movieId]
-            val cards = local?.film?.a("cards")
-            val last = progress.last(film.movieId)?.let { id -> cards?.firstOrNull { it.s("id") == id } }
-            HomeFilm(film, local, progress.watched(film.movieId).size, cards?.size ?: film.cardCount,
-                cards?.sumOf { it.obj("clip").n("durationMs") } ?: film.durationMs, last,
-                locked = film.premium && !subscribed && local == null)
-        }
-    }
+    val entries = remember(films, installed, revision, subscribed) { reeViewEntries(films, installed, progress, subscribed) }
     // «همه» and one tab per kind present (انیمیشن، فیلم، سریال), like the reference's Trending / Movies / Series.
     val kinds = remember(entries) { entries.map { it.film.kind }.filter { it.isNotBlank() }.distinct() }
     var kind by rememberSaveable { mutableStateOf("") }
@@ -88,7 +89,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
     val shown = remember(entries, selectedKind) { entries.filter { selectedKind.isBlank() || it.film.kind == selectedKind } }
     val list = rememberLazyListState()
     val background = MaterialTheme.colorScheme.background
-    fun open(entry: HomeFilm) { if(entry.locked) openPremium() else openFilm(entry.id) }
+    fun open(entry: ReeViewEntry) { if(entry.locked) openPremium() else openFilm(entry.id) }
 
     if(entries.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(top = topInset + 48.dp, start = 32.dp, end = 32.dp),
@@ -129,7 +130,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
                 val watching = entries.filter { it.inProgress }
                 if(watching.isNotEmpty()) item(key = "continue") {
                     HomeRow(tr("ادامهٔ تماشا", "Continue watching")) {
-                        items(watching, key = { it.id }) { entry -> ContinueCard(entry) { openCard(entry.id, entry.last!!.s("id")) } }
+                        items(watching, key = { it.id }) { entry -> ReeViewContinueCard(entry) { openCard(entry.id, entry.last!!.s("id")) } }
                     }
                 }
                 item(key = "all") {
@@ -169,7 +170,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
     }
 }
 
-@Composable private fun filmKindName(kind: String): String = when(kind) {
+@Composable internal fun filmKindName(kind: String): String = when(kind) {
     "movie" -> tr("فیلم", "Movies")
     "animation" -> tr("انیمیشن", "Animation")
     "series" -> tr("سریال", "Series")
@@ -180,7 +181,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
  * The poster carousel: the current film big in the middle, its neighbours smaller, dimmer and tucked behind it on
  * both sides; it follows the finger. Tapping the middle poster opens the film, a side one brings it to the middle.
  */
-@Composable private fun PosterCarousel(pager: PagerState, films: List<HomeFilm>, onTap: (Int, HomeFilm) -> Unit) {
+@Composable private fun PosterCarousel(pager: PagerState, films: List<ReeViewEntry>, onTap: (Int, ReeViewEntry) -> Unit) {
     val scope = rememberCoroutineScope()
     val direction = if(LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -216,7 +217,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
 }
 
 /** Over a poster: the CEFR level (top start, green like the reference's score) and a crown or lock (top end). */
-@Composable private fun PosterBadges(entry: HomeFilm, modifier: Modifier) {
+@Composable internal fun PosterBadges(entry: ReeViewEntry, modifier: Modifier) {
     Box(modifier) {
         if(entry.film.level.isNotBlank()) Surface(Modifier.align(Alignment.TopStart), shape = RoundedCornerShape(8.dp),
             color = FreeGreen, contentColor = Color.White) {
@@ -236,7 +237,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
 }
 
 /** Under the carousel: year · kind, the title, chips (level, length, access), the main button, details and the dots. */
-@Composable private fun FeaturedInfo(entry: HomeFilm, pager: PagerState, count: Int, onPrimary: () -> Unit, onDetails: () -> Unit) {
+@Composable private fun FeaturedInfo(entry: ReeViewEntry, pager: PagerState, count: Int, onPrimary: () -> Unit, onDetails: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val film = entry.film
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -313,7 +314,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
 }
 
 /** A wide card for a film being watched: its last scene's picture, the film and scene, a play mark and the progress. */
-@Composable private fun ContinueCard(entry: HomeFilm, open: () -> Unit) {
+@Composable internal fun ReeViewContinueCard(entry: ReeViewEntry, open: () -> Unit) {
     val card = entry.last ?: return
     val title = tr(entry.film.titleFa, entry.film.titleEn)
     val scene = learningFa(card, "title")
@@ -339,7 +340,7 @@ private class HomeFilm(val film: ReeViewFilm, val installed: InstalledReeView?, 
 }
 
 /** A poster in a row: the cover with its badges, then the title and «B1 · ۲۴ صحنه». */
-@Composable private fun PosterCard(entry: HomeFilm, open: () -> Unit) {
+@Composable private fun PosterCard(entry: ReeViewEntry, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val title = tr(entry.film.titleFa, entry.film.titleEn)
     Column(Modifier.width(150.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClick = open)

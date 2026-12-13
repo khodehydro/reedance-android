@@ -211,6 +211,10 @@ import com.hydro.reedance.domain.VocabBook
     // ReeView is a main tab: its film list sits under the app header and above the bar; a film page, a scene or the
     // full film list is a page of its own (own header and back, no bar, no tab swiping).
     var reeViewDeep by rememberSaveable { mutableStateOf(false) }
+    // A film (`movieId`) or scene (`movieId#cardId`) asked for from Home: ReeView opens it and back returns to Home.
+    var reeViewRequest by rememberSaveable { mutableStateOf<String?>(null) }
+    // The next main-tab change jumps instead of sliding (Home ⇄ a film page: no slide through Explore).
+    val mainJump = remember { booleanArrayOf(false) }
     val reeViewPage = page == ReeViewRoute && reeViewDeep
     val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "premium", "profile")
     fun goBack() {
@@ -246,7 +250,9 @@ import com.hydro.reedance.domain.VocabBook
         lastShellPage = page
         if(index >= 0 && (mainPager.currentPage != index || mainPager.currentPageOffsetFraction != 0f)) {
             // Coming back from a song or a section: jump; between main tabs: slide.
-            if(slide) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)
+            val jump = mainJump[0]
+            mainJump[0] = false
+            if(slide && !jump) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)
         }
     }
     LaunchedEffect(mainPager) {
@@ -354,7 +360,17 @@ import com.hydro.reedance.domain.VocabBook
                                         targetLanguage = settings.targetLanguage,
                                         closeDialogues = { navigateAction(studyReturnPage) },
                                         reeViewTopInset = topPadding,
-                                        onReeViewDepth = { reeViewDeep = it }
+                                        onReeViewDepth = { reeViewDeep = it },
+                                        reeViewRequest = reeViewRequest,
+                                        openReeView = { request ->
+                                            reeViewRequest = request
+                                            if(request != null) { reeViewDeep = true; mainJump[0] = true }
+                                            navigateAction(ReeViewRoute)
+                                        },
+                                        closeReeView = { consumed ->
+                                            if(consumed) reeViewRequest = null
+                                            else { mainJump[0] = true; navigateAction("home") }
+                                        }
                                     )
                                 }
                             }
@@ -477,11 +493,15 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     targetLanguage: String,
     closeDialogues: () -> Unit,
     reeViewTopInset: androidx.compose.ui.unit.Dp = 0.dp,
-    onReeViewDepth: (Boolean) -> Unit = {}
+    onReeViewDepth: (Boolean) -> Unit = {},
+    reeViewRequest: String? = null,
+    openReeView: (String?) -> Unit = {},
+    // true: the request was taken; false: back left a film opened from Home (return there).
+    closeReeView: (Boolean) -> Unit = {}
 ) {
     when(page) {
         "home", "explore" -> CatalogScreen(model, page == "home", openSong, starter, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
-            { setPremiumReturnPage("home"); navigate("premium") }) { navigate("explore") }
+            { setPremiumReturnPage("home"); navigate("premium") }, openReeView) { navigate("explore") }
         "song-download" -> SongDownloadScreen(model, songId, { navigate(songReturnPage) }, openSong,
             { setPremiumReturnPage("song-download"); navigate("premium") }) { navigate("song-playback") }
         "song-playback" -> SongPlaybackScreen(
@@ -499,7 +519,9 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         // ReeView (REEVIEW_ANDROID_FA.md §10.1), a main tab: its home (films), the full list, a film's page and a scene in
         // one screen with its own back handling. A scene's player pauses whenever the tab is not on screen.
         ReeViewRoute -> key(targetLanguage) {
-            ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth) { setPremiumReturnPage(ReeViewRoute); navigate("premium") }
+            ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth, reeViewRequest, closeReeView) {
+                setPremiumReturnPage(ReeViewRoute); navigate("premium")
+            }
         }
         "game" -> GameScreen(model) { setPremiumReturnPage("game"); navigate("premium") }
         "quiz" -> QuizScreen(model, { navigate("song-playback") }, { navigate("review") })

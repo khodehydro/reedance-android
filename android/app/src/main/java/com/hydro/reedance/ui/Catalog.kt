@@ -96,10 +96,11 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 }
 @Composable internal fun CatalogScreen(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit,
     artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>,
-    openPremium: () -> Unit, explore: () -> Unit) {
+    openPremium: () -> Unit, openReeView: (String?) -> Unit = {}, explore: () -> Unit) {
     // The song list is the Explore "Songs" tab, without an artist selected.
     val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }
-    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics, openSongs, openPremium) { key ->
+    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics, openSongs, openPremium,
+        openReeView = openReeView) { key ->
         onArtist(key)
         explore()
     }
@@ -110,7 +111,7 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 private const val HomeSongsBeforePremium = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openArtist: (String) -> Unit) {
+@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openReeView: (String?) -> Unit = {}, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
@@ -134,6 +135,8 @@ private const val HomeSongsBeforePremium = 4
             1 -> s.s("access") == "free"; 2 -> s.s("access") == "paid"; 3 -> s.s("id") in installedIds; else -> true
         }
     }.let { if(home) latestSongs(it) else it } }
+    // Home: the ReeView films of this language (an empty list hides the section).
+    val homeFilms = if(home) rememberHomeFilms(model, targetLanguage) else emptyList()
     // Home: pull down to refresh (new songs, artists and ReeTalk topics once the content server is connected).
     val refreshing by model.refreshing.collectAsStateWithLifecycle()
     val refreshState = rememberPullToRefreshState()
@@ -159,6 +162,15 @@ private const val HomeSongsBeforePremium = 4
                 item(key = "dialogue-categories", span = { GridItemSpan(maxLineSpan) }) {
                     HomeDialogueCategories(reeTalkTopics, openDialogues)
                 }
+            }
+            if(home && homeFilms.isNotEmpty()) item(key = "home-films", span = { GridItemSpan(maxLineSpan) }) {
+                HomeFilmsSection(homeFilms, openFilm = { openReeView(it) }, openReeView = { openReeView(null) },
+                    openPremium = { openPremium?.invoke() })
+            }
+            // Home: the songs get a section title like the films («آهنگ‌های تازه», «همه ›» opens the song list).
+            if(home && filtered.isNotEmpty()) item(key = "home-songs-heading", span = { GridItemSpan(maxLineSpan) }) {
+                HomeSectionHeader(tr("آهنگ‌های تازه", "New songs"), tr("بشنو، بخوان و کلمه‌ها را یاد بگیر", "Listen, sing along and learn the words"),
+                    UiIcons.LyricsFilled, MaterialTheme.colorScheme.primary, tr("همه", "All"), openSongs)
             }
             if(!home) item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
                 Heading(if(home) tr("آخرین آهنگ‌ها", "Latest songs") else tr("کشف موسیقی", "Discover music"), tr("موسیقی را بشنو، کلمه‌ها را کشف کن.", "Good music. Words that stay with you."))

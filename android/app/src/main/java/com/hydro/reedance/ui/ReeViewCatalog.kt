@@ -91,7 +91,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
  * shell when one of those is open (no bar, no tab swiping). The selection survives rotation and process death.
  */
 @Composable internal fun ReeViewScreen(model: AppModel, targetLanguage: String, topInset: androidx.compose.ui.unit.Dp,
-    onDepth: (Boolean) -> Unit, openPremium: () -> Unit) {
+    onDepth: (Boolean) -> Unit, request: String? = null, close: (consumed: Boolean) -> Unit = {}, openPremium: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val films by produceState<List<ReeViewFilm>?>(null, targetLanguage) { value = loadReeViewFilms(context, targetLanguage) }
     var movieId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -99,6 +99,9 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     // «مشاهدهٔ همه» on the home: every film in a two-column grid.
     var allFilms by rememberSaveable { mutableStateOf(false) }
     val deep = movieId != null || allFilms
+    // 1: the film was opened from Home, 2: a scene was; back from that page returns to Home.
+    var fromHome by rememberSaveable { mutableIntStateOf(0) }
+    val currentClose by rememberUpdatedState(close)
     val currentDepth by rememberUpdatedState(onDepth)
     LaunchedEffect(deep) { currentDepth(deep) }
     DisposableEffect(Unit) { onDispose { currentDepth(false) } }
@@ -121,10 +124,30 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     val thread = remember(movieId) { movieId?.let { CommentThread(CommentThreadKind.REEVIEW, it) } }
     var discussion by rememberSaveable(movieId) { mutableStateOf(false) }
     var writeComment by rememberSaveable(movieId) { mutableStateOf(false) }
+    LaunchedEffect(request, films) {
+        val asked = request ?: return@LaunchedEffect
+        val list = films ?: return@LaunchedEffect
+        val id = asked.substringBefore('#')
+        val scene = asked.substringAfter('#', "").ifBlank { null }
+        if(list.any { it.movieId == id }) {
+            allFilms = false
+            discussion = false
+            movieId = id
+            scene?.let { progress.opened(id, it) }
+            cardId = scene
+            fromHome = if(scene != null) 2 else 1
+        }
+        // The shell hid the bar ahead of time; a film that is not in the catalog leaves ReeView's home showing.
+        currentDepth(movieId != null || allFilms)
+        currentClose(true)
+    }
+    fun leaveToHome() { fromHome = 0; cardId = null; movieId = null; currentClose(false) }
     fun goBack() {
         when {
+            cardId != null && fromHome == 2 -> leaveToHome()
             cardId != null -> cardId = null
             discussion -> discussion = false
+            movieId != null && fromHome != 0 -> leaveToHome()
             movieId != null -> movieId = null
             allFilms -> allFilms = false
         }
@@ -147,7 +170,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
         val nextId = active.film.a("cards").getOrNull(index + 1)?.s("id")?.takeIf { index + 1 < access.limit("reeview") }
         val next: (() -> Unit)? = nextId?.let { id -> { progress.opened(film.movieId, id); cardId = id } }
         key(film.movieId, card.s("id"), active.dir.path) {
-            ReeViewCardScreen(model, film, active, card, progress, { cardId = null }, next, openPremium, thread.takeIf { commentsOn }) { revision++ }
+            ReeViewCardScreen(model, film, active, card, progress, { goBack() }, next, openPremium, thread.takeIf { commentsOn }) { revision++ }
         }
         return
     }
