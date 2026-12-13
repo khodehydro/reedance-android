@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -82,9 +86,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
-// The card tabs (REEVIEW_ANDROID_FA.md §10.5), in this order; an empty one is hidden, except sentences and word by word.
+// The card tabs (REEVIEW_ANDROID_FA.md §10.5), in this order; an empty one is hidden, except sentences. Word by word is
+// not a tab of its own: it is the third view of the sentences, like a song's lyrics.
 private const val TabLines = "lines"
-private const val TabTokens = "tokens"
 private const val TabVocabulary = "vocabulary"
 private const val TabNotes = "notes"
 private const val TabPractice = "practice"
@@ -99,7 +103,16 @@ private class ReeViewSettings(context: Context) {
     var subtitles: Int
         get() = prefs.getInt("subtitles", SubtitleBoth).coerceIn(SubtitleBoth, SubtitleOff)
         set(value) { prefs.edit().putInt("subtitles", value).apply() }
+    /** The sentences' view, like a song's lyrics: [LinesOriginal], [LinesTranslation] or [LinesWordByWord]. */
+    var lines: Int
+        get() = prefs.getInt("lines", LinesTranslation).coerceIn(LinesOriginal, LinesWordByWord)
+        set(value) { prefs.edit().putInt("lines", value).apply() }
 }
+
+/** «متن اصلی» / «ترجمهٔ خطی» / «کلمه‌به‌کلمه»: the three views of the sentences (the song lyrics' modes). */
+private const val LinesOriginal = 0
+private const val LinesTranslation = 1
+private const val LinesWordByWord = 2
 
 /** The card's video player and what the page reads of it (sampled every 100 ms while the page is shown). */
 @Stable
@@ -241,12 +254,39 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     var focusLine by remember(cardId) { mutableStateOf<String?>(null) }
     val videoLine = if(video.playing) reeViewLineAt(lines, video.position)?.s("id") else null
     val highlighted = sentence?.lineId ?: videoLine ?: focusLine
-    var showTranslation by rememberSaveable(cardId) { mutableStateOf(true) }
+    var linesMode by remember { mutableIntStateOf(settings.lines) }
+    // A word's sheet (tapped in a sentence or a related word) with the sentence it came from, and a sentence's sheet.
     var sheetWord by remember { mutableStateOf<JsonObject?>(null) }
+    var sheetWordLine by remember { mutableStateOf<JsonObject?>(null) }
+    var sheetLineId by remember(cardId) { mutableStateOf<String?>(null) }
+    // What a sentence teaches (grammar, idioms and notes that name it; its vocabulary words): its sheet's three tabs.
+    val lineLearning = remember(card) {
+        lines.associate { line ->
+            val id = line.s("id")
+            id to ReeViewLineLearning(
+                grammar.filter { id in it.strings("lineIds") },
+                idioms.filter { it.s("lineId") == id } + notes.filter { id in it.strings("lineIds") },
+                line.a("tokens").mapNotNull { token -> token.s("lexemeId").takeIf { it.isNotBlank() }?.let { wordsById[it] } }.distinct())
+        }
+    }
+    fun openToken(line: JsonObject, token: JsonObject) {
+        sheetWordLine = line
+        sheetWord = token.s("lexemeId").takeIf { it.isNotBlank() }?.let { wordsById[it] } ?: JsonObject().apply {
+            // A word outside the card's vocabulary: its own meaning, and the sentence as the example (like a song's lyric).
+            addProperty("lemma", token.s("surface"))
+            addProperty("translationFa", token.s("translationFa"))
+            addProperty("translationEn", token.s("translationEn"))
+            add("example", JsonObject().apply {
+                addProperty("text", line.s("text"))
+                addProperty("translationFa", line.s("translationFa"))
+                addProperty("translationEn", line.s("translationEn"))
+            })
+        }
+    }
 
     val tabs = remember(card, questions) {
         buildList {
-            add(TabLines); add(TabTokens)
+            add(TabLines)
             if(vocabulary.isNotEmpty()) add(TabVocabulary)
             if(grammar.isNotEmpty() || idioms.isNotEmpty() || notes.isNotEmpty()) add(TabNotes)
             if(questions.isNotEmpty()) add(TabPractice)
@@ -258,7 +298,6 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     val tabOptions = tabs.map { key ->
         when(key) {
             TabLines -> PillOption(tr("جمله‌ها", "Sentences"), UiIcons.Lines, filledIcon = UiIcons.LinesFilled)
-            TabTokens -> PillOption(tr("کلمه‌به‌کلمه", "Word by word"), UiIcons.WordMode, filledIcon = UiIcons.WordModeFilled)
             TabVocabulary -> PillOption(tr("واژگان", "Vocabulary"), UiIcons.Words, filledIcon = UiIcons.WordsFilled)
             TabNotes -> PillOption(tr("گرامر و نکته‌ها", "Grammar & notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled)
             else -> PillOption(tr("تمرین", "Practice"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled)
@@ -388,30 +427,21 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                     when(shownTab) {
                         TabLines -> {
                             item(key = "lines-tools") {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(tr("روی هر جمله بزن تا صدایش را بشنوی.", "Tap a sentence to hear it."), Modifier.weight(1f),
-                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        PressTextButton({ showTranslation = !showTranslation }) {
-                                            AppIcon(if(showTranslation) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(18.dp))
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(if(showTranslation) tr("پنهان کردن ترجمه", "Hide translation") else tr("نمایش ترجمه", "Show translation"))
-                                        }
-                                    }
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ReeViewLinesModes(linesMode) { linesMode = it; settings.lines = it }
+                                    Text(tr("روی هر کلمه برای معنی، روی کارت برای نکته‌های جمله و روی دکمهٔ پخش برای شنیدن جمله بزن.",
+                                        "Tap a word for its meaning, the card for the sentence's notes, or play to hear it."),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if(audioFailed) ClipPlaybackError()
                                 }
                             }
                             itemsIndexed(lines, key = { _, line -> "line:" + line.s("id") }) { index, line ->
-                                ReeViewLineCard(index + 1, lines.size, line, speakerName(speakers[line.s("speakerId")]), showTranslation,
-                                    highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
-                                    onTap = { toggle(line) }, onRepeat = { hear(line) }, onSlow = { hear(line, .75f) })
-                            }
-                        }
-                        TabTokens -> {
-                            itemsIndexed(lines, key = { _, line -> "tokens:" + line.s("id") }) { index, line ->
-                                ReeViewTokenLine(index + 1, line, speakerName(speakers[line.s("speakerId")]), wordsById,
-                                    highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
-                                    onPlay = { toggle(line) }, onWord = { sheetWord = it })
+                                val lineId = line.s("id")
+                                val teaches = lineLearning[lineId]?.isEmpty == false
+                                ReeViewLineCard(index + 1, lines.size, line, speakerName(speakers[line.s("speakerId")]), linesMode, wordsById,
+                                    highlighted = highlighted == lineId, playing = sentence?.lineId == lineId,
+                                    onPlay = { toggle(line) }, onSlow = { hear(line, .75f) }, onToken = { openToken(line, it) },
+                                    onLine = if(teaches) ({ sheetLineId = lineId }) else ({ toggle(line) }))
                             }
                         }
                         TabVocabulary -> {
@@ -472,11 +502,25 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
             } else scenePage(Modifier.weight(1f))
         }
     }
+    // A sentence's sheet, like a song line's «یادگیری این خط»: the sentence, its play button and three tabs.
+    sheetLineId?.let { id ->
+        val line = lines.firstOrNull { it.s("id") == id }
+        val learning = lineLearning[id]
+        if(line != null && learning != null) ReeViewLineSheet(line, learning, playing = sentence?.lineId == id, play = { toggle(line) },
+            dismiss = { sheetLineId = null },
+            save = { type, item -> ReeViewSave(model, bookmarks, filmId, type, item) },
+            itemKey = { item -> reeViewBookmarkItem(cardId, item) })
+    }
     sheetWord?.let { word ->
-        ReedanceBottomSheet({ sheetWord = null }) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ReedanceBottomSheet({ sheetWord = null; sheetWordLine = null }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
-                ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
+                val line = sheetWordLine
+                val hear: (@Composable () -> Unit)? = line?.let { from -> { HearSentenceButton(sentence?.lineId == from.s("id")) { toggle(from) } } }
+                CardFooter(audio = hear) {
+                    if(word.s("lexemeId").isNotBlank()) ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
+                }
             }
         }
     }
@@ -699,45 +743,103 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
     }
 }
 
+/** The sentence ids a grammar item, idiom or note names, and the vocabulary in the sentence: its sheet's tabs. */
+private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List<JsonObject>, val words: List<JsonObject>) {
+    val isEmpty get() = grammar.isEmpty() && notes.isEmpty() && words.isEmpty()
+}
+
+/** The three views of the sentences as the song page's lyric controls: the chosen one lit, each a tap away. */
+@Composable private fun ReeViewLinesModes(mode: Int, select: (Int) -> Unit) {
+    val modes = listOf(
+        Triple(tr("متن اصلی", "Original"), UiIcons.Original, UiIcons.OriginalFilled),
+        Triple(tr("ترجمهٔ خطی", "Line by line"), UiIcons.Lines, UiIcons.LinesFilled),
+        Triple(tr("کلمه‌به‌کلمه", "Word by word"), UiIcons.WordMode, UiIcons.WordModeFilled))
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        modes.forEachIndexed { index, (label, icon, filled) ->
+            val selected = mode == index
+            LyricControl(if(selected) filled else icon, label, tr("نمایش جمله‌ها: ", "Sentences: ") + label, compact = false,
+                modifier = Modifier.weight(1f).selectable(selected, role = Role.Tab) { select(index) }, active = selected)
+        }
+    }
+}
+
 /**
- * One sentence (§10.5 tab 1): speaker, the film line, its translation and note. Tapping it plays that sentence only;
- * «تکرار» plays it again and «آهسته» at 0.75. TalkBack: «جملهٔ ۲ از ۴، پدربزرگ: …».
+ * One sentence (§10.5 tab 1), like a song's lyric line: the play button at the start, the speaker, the film line as
+ * words (a word opens its sheet; a card word is bold and blue), and — by the view — the translation or each word's
+ * meaning under it. Tapping the card opens the sentence's sheet; «آهسته» plays it at 0.75.
  */
-@Composable private fun ReeViewLineCard(number: Int, total: Int, line: JsonObject, speaker: Pair<String, String>, showTranslation: Boolean,
-    highlighted: Boolean, playing: Boolean, onTap: () -> Unit, onRepeat: () -> Unit, onSlow: () -> Unit) {
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun ReeViewLineCard(number: Int, total: Int, line: JsonObject, speaker: Pair<String, String>, mode: Int,
+    words: Map<String, JsonObject>, highlighted: Boolean, playing: Boolean, onPlay: () -> Unit, onSlow: () -> Unit,
+    onToken: (JsonObject) -> Unit, onLine: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val name = speaker.first
     val text = line.s("text")
     val translation = learningFa(line, "translation")
-    val description = tr("جملهٔ ${reeViewNumber(number)} از ${reeViewNumber(total)}، $name: $text", "Sentence $number of $total, $name: $text") +
-        if(showTranslation && translation.isNotBlank()) "، $translation" else ""
-    val listen = tr("شنیدن", "Listen")
+    val tokens = remember(line) { line.a("tokens").filter { it.s("surface").isNotBlank() } }
+    val playLabel = if(playing) tr("توقف جملهٔ ${reeViewNumber(number)}: $text", "Stop sentence $number: $text")
+        else tr("پخش جملهٔ ${reeViewNumber(number)}: $text", "Play sentence $number: $text")
     val slowLabel = tr("پخش آهسته", "Play slowly")
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape,
+    val wordLabel = tr("معنی واژه", "Word meaning")
+    val keyLabel = tr("واژهٔ مهم", "Key word")
+    Surface(Modifier.fillMaxWidth().clip(GroupedCardShape)
+        .clickable(onClickLabel = tr("یادگیری این جمله", "Learn this sentence"), onClick = onLine)
+        .semantics { contentDescription = tr("جملهٔ ${reeViewNumber(number)} از ${reeViewNumber(total)}، $name", "Sentence $number of $total, $name") },
+        shape = GroupedCardShape,
         color = if(highlighted) androidx.compose.ui.graphics.lerp(colors.surface, ReeViewRed, .08f) else colors.surface,
         border = if(highlighted) BorderStroke(1.5.dp, ReeViewRed.copy(alpha = .55f)) else null) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).clip(InsetControlShape)
-                .clearAndSetSemantics { contentDescription = description; role = Role.Button; onClick(listen) { onTap(); true } }
-                .clickable(onClick = onTap).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if(playing) AppIcon(UiIcons.VolumeFilled, null, Modifier.size(14.dp), ReeViewRed)
-                    if(name.isNotBlank()) Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                        color = if(highlighted) ReeViewRed else colors.primary)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // «پخش جمله»: the sentence's own sound from the clip, red while it plays.
+                    Box(Modifier.padding(top = 4.dp).size(44.dp).clip(CircleShape)
+                        .background(if(playing) ReeViewRed else colors.surfaceContainerHigh)
+                        .clickable(role = Role.Button, onClick = onPlay).semantics { contentDescription = playLabel },
+                        contentAlignment = Alignment.Center) {
+                        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, null, Modifier.size(18.dp),
+                            if(playing) Color.White else colors.onSurface)
+                    }
+                    Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onSlow)
+                        .semantics { contentDescription = slowLabel }, contentAlignment = Alignment.Center) {
+                        Text(tr("آهسته", "Slow"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
+                    }
                 }
-                Foreign(text)
-                if(showTranslation && translation.isNotBlank()) PersianText(translation, style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant)
-                if(line.s("noteFa").isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                    AppIcon(UiIcons.Bulb, null, Modifier.size(16.dp).padding(top = 2.dp), PremiumGold)
-                    PersianText(line.s("noteFa"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                PressIconButton(onRepeat) { AppIcon(UiIcons.Repeat, tr("تکرار جمله", "Repeat sentence"), Modifier.size(18.dp)) }
-                Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onSlow)
-                    .semantics { contentDescription = slowLabel }, contentAlignment = Alignment.Center) {
-                    Text(tr("آهسته", "Slow"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
+                Column(Modifier.weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if(name.isNotBlank()) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                                color = if(highlighted) ReeViewRed else colors.primary)
+                            if(playing) AppIcon(UiIcons.VolumeFilled, null, Modifier.size(14.dp), ReeViewRed)
+                        }
+                    }
+                    if(tokens.isEmpty()) Foreign(text)
+                    else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val baseStyle = MaterialTheme.typography.titleMedium.target().copy(fontWeight = FontWeight.Normal, textDirection = TextDirection.Ltr)
+                        val keyStyle = baseStyle.copy(fontWeight = FontWeight.Bold, color = colors.primary)
+                        tokens.forEach { token ->
+                            val key = token.s("lexemeId").let { it.isNotBlank() && it in words }
+                            val meaning = learningFa(token, "translation")
+                            Column(Modifier.clip(InsetControlShape).clickable(onClickLabel = wordLabel) { onToken(token) }
+                                .then(if(key) Modifier.semantics { stateDescription = keyLabel } else Modifier)
+                                .padding(horizontal = 3.dp, vertical = 6.dp), horizontalAlignment = Alignment.Start) {
+                                Text(token.s("surface"), style = if(key) keyStyle else baseStyle)
+                                if(mode == LinesWordByWord && meaning.isNotBlank()) Text(meaning, style = MaterialTheme.typography.labelSmall,
+                                    color = colors.primary)
+                            }
+                        }
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if(mode == LinesTranslation && translation.isNotBlank()) PersianText(translation,
+                                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            if(mode != LinesOriginal && line.s("noteFa").isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.Top) {
+                                AppIcon(UiIcons.Bulb, null, Modifier.size(16.dp).padding(top = 2.dp), PremiumGold)
+                                PersianText(line.s("noteFa"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -745,38 +847,62 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
 }
 
 /**
- * Word by word (§10.5 tab 2): the line's tokens as left-to-right chips with their meaning under them. A token whose
- * word is in this card's vocabulary opens its learning sheet.
+ * A sentence's sheet, like a song line's «یادگیری این خط»: the film line, its translation and play button, then
+ * «گرامر» / «نکته‌ها» / «لغت‌ها» that swipe (starting at the first that has something).
  */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ReeViewTokenLine(number: Int, line: JsonObject, speaker: Pair<String, String>, words: Map<String, JsonObject>,
-    highlighted: Boolean, playing: Boolean, onPlay: () -> Unit, onWord: (JsonObject) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape,
-        color = if(highlighted) androidx.compose.ui.graphics.lerp(colors.surface, ReeViewRed, .08f) else colors.surface,
-        border = if(highlighted) BorderStroke(1.5.dp, ReeViewRed.copy(alpha = .55f)) else null) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${reeViewNumber(number)} · ${speaker.first}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold, color = colors.primary)
-                HearSentenceButton(playing, onPlay)
+@Composable private fun ReeViewLineSheet(line: JsonObject, learning: ReeViewLineLearning, playing: Boolean, play: () -> Unit,
+    dismiss: () -> Unit, save: @Composable (type: String, item: String) -> Unit, itemKey: (String) -> String) {
+    val labels = listOf(tr("گرامر", "Grammar"), tr("نکته‌ها", "Notes"), tr("لغت‌ها", "Words"))
+    val first = when {
+        learning.grammar.isNotEmpty() -> 0
+        learning.notes.isNotEmpty() -> 1
+        else -> 2
+    }
+    val pager = rememberPagerState(initialPage = first) { labels.size }
+    val scope = rememberCoroutineScope()
+    ReedanceBottomSheet(dismiss) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.8f).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("یادگیری این جمله", "Learn this sentence"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                HearSentenceButton(playing, play)
             }
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    line.a("tokens").forEach { token ->
-                        val word = token.s("lexemeId").takeIf { it.isNotBlank() }?.let { words[it] }
-                        val meaning = learningFa(token, "translation")
-                        Surface(shape = InsetControlShape,
-                            color = if(word != null) colors.secondaryContainer else colors.surfaceContainerLow,
-                            contentColor = if(word != null) colors.onSecondaryContainer else colors.onSurface,
-                            modifier = if(word != null) Modifier.clip(InsetControlShape).clickable(role = Role.Button) { onWord(word) } else Modifier) {
-                            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(token.s("surface"), style = MaterialTheme.typography.bodyLarge.target().copy(textDirection = TextDirection.Ltr),
-                                    fontWeight = if(word != null) FontWeight.Bold else FontWeight.Normal)
-                                if(meaning.isNotBlank()) Text(meaning, style = MaterialTheme.typography.labelSmall,
-                                    color = (if(word != null) colors.onSecondaryContainer else colors.onSurfaceVariant), textAlign = TextAlign.Center)
+            Foreign(line.s("text"), large = true)
+            PersianText(learningFa(line, "translation"), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ExpandedPillTabs(labels.map { PillOption(it) }, pager.currentPage) { target -> scope.launch { pager.animateScrollToPage(target) } }
+            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    when(page) {
+                        0 -> items(learning.grammar, key = { "grammar:" + it.s("id") }) { item ->
+                            LearningNote(item, fitTablesWhenPossible = true, save = { save("grammar", itemKey(item.s("id"))) })
+                        }
+                        1 -> items(learning.notes, key = { "note:" + it.s("id") }) { item ->
+                            Panel {
+                                // An idiom has its phrase; a note its title and body.
+                                if(item.has("lineId")) {
+                                    PhraseLearningContent(item)
+                                    CardFooter(audio = null) { save("idioms", itemKey(item.s("id"))) }
+                                } else {
+                                    ReeViewNoteContent(item)
+                                    CardFooter(audio = null) { save("reeview-note", itemKey(item.s("id"))) }
+                                }
                             }
                         }
+                        else -> items(learning.words, key = { "word:" + it.s("lexemeId") }) { word ->
+                            Panel {
+                                WordLearningContent(word, onRelatedWord = null)
+                                CardFooter(audio = null) { save("vocabulary", word.s("lexemeId")) }
+                            }
+                        }
+                    }
+                    val empty = when(page) {
+                        0 -> learning.grammar.isEmpty()
+                        1 -> learning.notes.isEmpty()
+                        else -> learning.words.isEmpty()
+                    }
+                    if(empty) item(key = "empty") {
+                        Text(tr("برای این جمله در این بخش چیزی نیست.", "Nothing for this sentence in this section."),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

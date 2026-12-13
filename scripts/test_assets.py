@@ -3680,6 +3680,18 @@ class ReeViewAssetTests(unittest.TestCase):
         self.assertIn('cardId != null && fromHome == 2 -> leaveToHome()', screen)
         self.assertIn('movieId != null && fromHome != 0 -> leaveToHome()', screen)
 
+    def test_scene_sentences_have_three_views_play_and_sheets(self):
+        card = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/ReeViewCard.kt').read_text(encoding='utf-8')
+        # Word by word is the third view of the sentences (like a song's lyrics), not a tab.
+        self.assertNotIn('TabTokens', card)
+        self.assertNotIn('ReeViewTokenLine', card)
+        for token in ('private const val LinesOriginal = 0', 'private const val LinesTranslation = 1', 'private const val LinesWordByWord = 2',
+                      'ReeViewLinesModes(linesMode) { linesMode = it; settings.lines = it }',
+                      # The sentence's own play button, a sheet for every word and one for the sentence.
+                      'onPlay = { toggle(line) }', 'onToken = { openToken(line, it) }', 'fun ReeViewLineSheet(',
+                      'addProperty("lemma", token.s("surface"))', 'یادگیری این جمله'):
+            self.assertIn(token, card)
+
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its
         # cover beside it, any image extension). A fixed file name is replaced in place on every Studio build (each build

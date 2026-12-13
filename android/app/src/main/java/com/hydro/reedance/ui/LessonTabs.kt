@@ -96,7 +96,7 @@ internal const val VOICES_TAB = 4
     }
 }
 
-@Composable private fun LyricControl(icon: Int, label: String, description: String, compact: Boolean,
+@Composable internal fun LyricControl(icon: Int, label: String, description: String, compact: Boolean,
     modifier: Modifier, enabled: Boolean = true, active: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     Surface(modifier.clip(InsetControlShape).semantics { contentDescription = description }, shape = InsetControlShape,
