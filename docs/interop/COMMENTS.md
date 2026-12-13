@@ -31,7 +31,7 @@
 | کلید | پیش‌فرض | اثر |
 |---|---|---|
 | `enabled` | `true` | خاموش‌کردن کامل؛ در این حالت کنترل سگمنتی دیده نمی‌شود |
-| `sections.songs` / `sections.reetalk` | `true` | روشن یا خاموش برای هر بخش |
+| `sections.songs` / `sections.reetalk` / `sections.reeview` | `true` | روشن یا خاموش برای هر بخش (ری‌ویو: یک بحث برای هر فیلم، `reeview:<movieId>`) |
 | `showDates` | `true` | نمایش تاریخ نظرها |
 | `dateStyle` | `relative` | `relative` یا `date` (۱۰ آذر ۱۴۰۵) یا `datetime` (همراه ساعت) |
 | `allowLikes` / `showLikeCounts` | `true` | پسندیدن / نمایش شمار پسند |
@@ -56,7 +56,7 @@
 ```kotlin
 interface CommentRepository {
     val isLocal: Boolean
-    fun observe(thread: CommentThread): Flow<List<Comment>>          // song:<songId> | reetalk:<scenarioId>
+    fun observe(thread: CommentThread): Flow<List<Comment>>          // song:<songId> | reetalk:<scenarioId> | reeview:<movieId>
     suspend fun post(thread, author, text, replyTo: Comment?): Comment // replyTo یک پاسخ است ⇒ parentId = والدِ آن
     suspend fun setLiked(thread, commentId, liked: Boolean)          // idempotent
     suspend fun report(thread, commentId, reason)                    // spam | abuse | inappropriate | misleading | other

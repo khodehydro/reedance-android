@@ -61,6 +61,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.gson.JsonObject
+import com.hydro.reedance.comments.CommentThread
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.preparePracticeQuestions
 import com.hydro.reedance.domain.reeViewBookmarkItem
@@ -103,6 +104,8 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     var failed by mutableStateOf(false)
     var speed by mutableFloatStateOf(1f)
     var repeat by mutableStateOf(false)
+    /** The clip played to its end (not while repeating): the picture offers «دوباره» and «صحنهٔ بعد». */
+    var ended by mutableStateOf(false)
     /** The [ClipPlaybackOwner] stop: a sentence or a song clip that starts pauses the video. */
     val pause: () -> Unit = { player.pause() }
 
@@ -140,6 +143,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     DisposableEffect(video) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { video.playing = isPlaying }
+            override fun onPlaybackStateChanged(playbackState: Int) { video.ended = playbackState == Player.STATE_ENDED }
             override fun onPlayerError(error: PlaybackException) { video.failed = true }
         }
         video.player.addListener(listener)
@@ -163,7 +167,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
  * compact controller and the tabs pinned under the header once it scrolls away, and the tab content under it.
  */
 @Composable internal fun ReeViewCardScreen(model: AppModel, film: ReeViewFilm, installed: InstalledReeView, card: JsonObject,
-    progress: ReeViewProgress, back: () -> Unit, next: (() -> Unit)?, openPremium: () -> Unit, onProgress: () -> Unit) {
+    progress: ReeViewProgress, back: () -> Unit, next: (() -> Unit)?, openPremium: () -> Unit, thread: CommentThread?, onProgress: () -> Unit) {
     // No screenshots or recordings of the film while a card is open (release builds); the flag goes with the page.
     SecureWindow(ScreenshotLockEnabled)
     val context = LocalContext.current
@@ -256,6 +260,13 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     }
     val practising = shownTab == TabPractice
     LaunchedEffect(practising) { if(practising) { video.player.pause(); sentence = null } }
+    // Scene ⇄ the film's discussion (one thread per film, the same as on the film page), like a song's page.
+    var section by rememberSaveable(cardId) { mutableIntStateOf(0) }
+    val discussion = thread != null && section == 1
+    LaunchedEffect(discussion) { if(discussion) { video.player.pause(); sentence = null } }
+    // The scene after this one, when it is open to this user: offered under the picture, on it when the clip ends,
+    // in the pinned controller and at the end of the page.
+    val nextCard = if(next != null) cards.getOrNull(number) else null
 
     val scroll = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -277,142 +288,147 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     val cardTitle = learningFa(card, "title")
     val sceneLabel = tr("صحنهٔ ${reeViewNumber(number)} از ${reeViewNumber(cards.size)}", "Scene $number of ${cards.size}")
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
-        HeaderSurface {
-            Column {
-                Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                    .padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        ReeViewCover(film, installed, Modifier.size(40.dp).clip(CircleShape), label = false)
+    // The film's cover across the top of the scene, under a clear header, while the scene's own page is shown.
+    val overCover = !compact && !practising && !discussion
+    Box(Modifier.fillMaxSize()) {
+        if(!practising && !discussion) ReeViewBackdrop(film, installed, height = 500.dp) {
+            if(scroll.firstVisibleItemIndex > 0) Float.MAX_VALUE else scroll.firstVisibleItemScrollOffset.toFloat()
+        }
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+            ReeViewHeaderSurface(solid = !overCover) {
+                Column {
+                    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                        .padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ReeViewHeaderButton(overCover) { PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) } }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            ReeViewCover(film, installed, Modifier.size(40.dp).clip(CircleShape), label = false)
+                        }
+                        // Likes of the film (the same as on its page), like the song and ReeTalk playback pages.
+                        if(thread != null) LikePill(rememberContentLikes(thread, null)) else Spacer(Modifier.width(48.dp))
                     }
-                    if(next != null) PressIconButton(next) {
-                        AppIcon(UiIcons.Skip, tr("صحنهٔ بعد", "Next scene"), Modifier.size(20.dp))
-                    } else Spacer(Modifier.width(48.dp))
-                }
-                AnimatedVisibility(compact || practising,
-                    enter = fadeIn(tween(motion)) + expandVertically(tween(motion)),
-                    exit = fadeOut(tween(motion)) + shrinkVertically(tween(motion))) {
-                    Column {
-                        if(!practising) CompactVideoController(video, cardTitle, playVideo) { scope.launch { scroll.animateScrollToItem(0) } }
-                        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp)) {
-                            LessonTabRow(tabOptions, tabs.indexOf(shownTab), selectTab, compact = true)
+                    if(thread != null) LessonSectionSwitch(section, rememberCommentCount(thread), { section = it }, tr("صحنه", "Scene"),
+                        Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
+                    AnimatedVisibility((compact || practising) && !discussion,
+                        enter = fadeIn(tween(motion)) + expandVertically(tween(motion)),
+                        exit = fadeOut(tween(motion)) + shrinkVertically(tween(motion))) {
+                        Column {
+                            if(!practising) CompactVideoController(video, cardTitle, playVideo, next) { scope.launch { scroll.animateScrollToItem(0) } }
+                            Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp)) {
+                                LessonTabRow(tabOptions, tabs.indexOf(shownTab), selectTab, compact = true)
+                            }
                         }
                     }
                 }
             }
-        }
-        if(practising) Box(Modifier.weight(1f).fillMaxWidth()) {
-            var round by remember(cardId) { mutableIntStateOf(0) }
-            var lastScore by remember(cardId) { mutableStateOf<Pair<Int, Int>?>(null) }
-            key(round) {
-                LessonPracticeSession(model, questions, reeViewCardKey(movieId, cardId),
-                    onFinished = { correct, total ->
-                        lastScore = correct to total
-                        progress.practiced(movieId, cardId, correct, total, card.a("questions").size)
-                        onProgress()
-                    }, onGrade = model::recordReeView) {
-                    lastScore?.let { (correct, total) ->
-                        Text(tr("نتیجهٔ این صحنه: ${reeViewNumber(correct)} از ${reeViewNumber(total)}", "This scene: $correct of $total"),
-                            style = MaterialTheme.typography.labelLarge)
+            if(discussion && thread != null) CommentsPane(thread, Modifier.weight(1f))
+            else if(practising) Box(Modifier.weight(1f).fillMaxWidth()) {
+                var round by remember(cardId) { mutableIntStateOf(0) }
+                var lastScore by remember(cardId) { mutableStateOf<Pair<Int, Int>?>(null) }
+                key(round) {
+                    LessonPracticeSession(model, questions, reeViewCardKey(movieId, cardId),
+                        onFinished = { correct, total ->
+                            lastScore = correct to total
+                            progress.practiced(movieId, cardId, correct, total, card.a("questions").size)
+                            onProgress()
+                        }, onGrade = model::recordReeView) {
+                        lastScore?.let { (correct, total) ->
+                            Text(tr("نتیجهٔ این صحنه: ${reeViewNumber(correct)} از ${reeViewNumber(total)}", "This scene: $correct of $total"),
+                                style = MaterialTheme.typography.labelLarge)
+                        }
+                        PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
+                        if(next != null) Action(tr("صحنهٔ بعد", "Next scene"), onClick = next)
+                        PressTextButton({ tab = TabLines }) { Text(tr("برگشت به جمله‌ها", "Back to sentences")) }
                     }
-                    PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
-                    if(next != null) Action(tr("صحنهٔ بعد", "Next scene"), onClick = next)
-                    PressTextButton({ tab = TabLines }) { Text(tr("برگشت به جمله‌ها", "Back to sentences")) }
                 }
-            }
-        } else LazyColumn(Modifier.weight(1f), state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item(key = "player", contentType = "player") {
-                ReeViewVideoCard(video, clipInfo, lines, speakers, subtitles, { subtitles = it; settings.subtitles = it },
-                    cardTitle, "${tr(film.titleFa, film.titleEn)} · $sceneLabel", playVideo)
-            }
-            item(key = "context") {
-                val contextText = learningFa(card, "context")
-                if(contextText.isNotBlank()) PersianText(contextText, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            item(key = "tabs") { if(!compact) LessonTabRow(tabOptions, tabs.indexOf(shownTab), selectTab) }
-            when(shownTab) {
-                TabLines -> {
-                    item(key = "lines-tools") {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(tr("روی هر جمله بزن تا صدایش را بشنوی.", "Tap a sentence to hear it."), Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                PressTextButton({ showTranslation = !showTranslation }) {
-                                    AppIcon(if(showTranslation) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(if(showTranslation) tr("پنهان کردن ترجمه", "Hide translation") else tr("نمایش ترجمه", "Show translation"))
+            } else LazyColumn(Modifier.weight(1f), state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                item(key = "player", contentType = "player") {
+                    ReeViewVideoCard(video, clipInfo, lines, speakers, subtitles, { subtitles = it; settings.subtitles = it },
+                        cardTitle, "${tr(film.titleFa, film.titleEn)} · $sceneLabel", playVideo, next)
+                }
+                item(key = "context") {
+                    val contextText = learningFa(card, "context")
+                    if(contextText.isNotBlank()) PersianText(contextText, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                item(key = "tabs") { if(!compact) LessonTabRow(tabOptions, tabs.indexOf(shownTab), selectTab) }
+                when(shownTab) {
+                    TabLines -> {
+                        item(key = "lines-tools") {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(tr("روی هر جمله بزن تا صدایش را بشنوی.", "Tap a sentence to hear it."), Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    PressTextButton({ showTranslation = !showTranslation }) {
+                                        AppIcon(if(showTranslation) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(if(showTranslation) tr("پنهان کردن ترجمه", "Hide translation") else tr("نمایش ترجمه", "Show translation"))
+                                    }
+                                }
+                                if(audioFailed) ClipPlaybackError()
+                            }
+                        }
+                        itemsIndexed(lines, key = { _, line -> "line:" + line.s("id") }) { index, line ->
+                            ReeViewLineCard(index + 1, lines.size, line, speakerName(speakers[line.s("speakerId")]), showTranslation,
+                                highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
+                                onTap = { toggle(line) }, onRepeat = { hear(line) }, onSlow = { hear(line, .75f) })
+                        }
+                    }
+                    TabTokens -> {
+                        itemsIndexed(lines, key = { _, line -> "tokens:" + line.s("id") }) { index, line ->
+                            ReeViewTokenLine(index + 1, line, speakerName(speakers[line.s("speakerId")]), wordsById,
+                                highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
+                                onPlay = { toggle(line) }, onWord = { sheetWord = it })
+                        }
+                    }
+                    TabVocabulary -> {
+                        itemsIndexed(vocabulary, key = { index, word -> "word:$index:" + word.s("lexemeId") }) { _, word ->
+                            val line: JsonObject? = remember(card, word) { reeViewLineForLexeme(card, word.s("lexemeId")) }
+                            Panel {
+                                WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
+                                val hearLine: @Composable () -> Unit = {
+                                    if(line != null) HearSentenceButton(sentence?.lineId == line.s("id")) { toggle(line) }
+                                }
+                                val hearSentence = hearLine.takeIf { line != null }
+                                CardFooter(audio = hearSentence) {
+                                    ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
                                 }
                             }
-                            if(audioFailed) ClipPlaybackError()
                         }
                     }
-                    itemsIndexed(lines, key = { _, line -> "line:" + line.s("id") }) { index, line ->
-                        ReeViewLineCard(index + 1, lines.size, line, speakerName(speakers[line.s("speakerId")]), showTranslation,
-                            highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
-                            onTap = { toggle(line) }, onRepeat = { hear(line) }, onSlow = { hear(line, .75f) })
-                    }
-                }
-                TabTokens -> {
-                    itemsIndexed(lines, key = { _, line -> "tokens:" + line.s("id") }) { index, line ->
-                        ReeViewTokenLine(index + 1, line, speakerName(speakers[line.s("speakerId")]), wordsById,
-                            highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
-                            onPlay = { toggle(line) }, onWord = { sheetWord = it })
-                    }
-                }
-                TabVocabulary -> {
-                    itemsIndexed(vocabulary, key = { index, word -> "word:$index:" + word.s("lexemeId") }) { _, word ->
-                        val line: JsonObject? = remember(card, word) { reeViewLineForLexeme(card, word.s("lexemeId")) }
-                        Panel {
-                            WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
-                            val hearLine: @Composable () -> Unit = {
-                                if(line != null) HearSentenceButton(sentence?.lineId == line.s("id")) { toggle(line) }
-                            }
-                            val hearSentence = hearLine.takeIf { line != null }
-                            CardFooter(audio = hearSentence) {
-                                ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
+                    TabNotes -> {
+                        val chips: (List<String>) -> (@Composable () -> Unit)? = { ids ->
+                            val linked = ids.mapNotNull { id -> lines.indexOfFirst { it.s("id") == id }.takeIf { it >= 0 } }
+                            if(linked.isEmpty()) null else {
+                                val content: @Composable () -> Unit = {
+                                    ReeViewLineChips(linked, lines, sentence?.lineId) { line -> focusLine = line.s("id"); hear(line) }
+                                }
+                                content
                             }
                         }
-                    }
-                }
-                TabNotes -> {
-                    val chips: (List<String>) -> (@Composable () -> Unit)? = { ids ->
-                        val linked = ids.mapNotNull { id -> lines.indexOfFirst { it.s("id") == id }.takeIf { it >= 0 } }
-                        if(linked.isEmpty()) null else {
-                            val content: @Composable () -> Unit = {
-                                ReeViewLineChips(linked, lines, sentence?.lineId) { line -> focusLine = line.s("id"); hear(line) }
-                            }
-                            content
+                        items(grammar, key = { "grammar:" + it.s("id") }) { item ->
+                            LearningNote(item, fitTablesWhenPossible = true, audio = chips(item.strings("lineIds")),
+                                save = { ReeViewSave(model, bookmarks, filmId, "grammar", reeViewBookmarkItem(cardId, item.s("id"))) })
                         }
-                    }
-                    items(grammar, key = { "grammar:" + it.s("id") }) { item ->
-                        LearningNote(item, fitTablesWhenPossible = true, audio = chips(item.strings("lineIds")),
-                            save = { ReeViewSave(model, bookmarks, filmId, "grammar", reeViewBookmarkItem(cardId, item.s("id"))) })
-                    }
-                    items(idioms, key = { "idiom:" + it.s("id") }) { item ->
-                        Panel {
-                            PhraseLearningContent(item)
-                            CardFooter(audio = chips(listOf(item.s("lineId")).filter(String::isNotBlank))) {
-                                ReeViewSave(model, bookmarks, filmId, "idioms", reeViewBookmarkItem(cardId, item.s("id")))
+                        items(idioms, key = { "idiom:" + it.s("id") }) { item ->
+                            Panel {
+                                PhraseLearningContent(item)
+                                CardFooter(audio = chips(listOf(item.s("lineId")).filter(String::isNotBlank))) {
+                                    ReeViewSave(model, bookmarks, filmId, "idioms", reeViewBookmarkItem(cardId, item.s("id")))
+                                }
                             }
                         }
-                    }
-                    items(notes, key = { "note:" + it.s("id") }) { item ->
-                        Panel {
-                            ReeViewNoteContent(item)
-                            CardFooter(audio = chips(item.strings("lineIds"))) {
-                                ReeViewSave(model, bookmarks, filmId, "reeview-note", reeViewBookmarkItem(cardId, item.s("id")))
+                        items(notes, key = { "note:" + it.s("id") }) { item ->
+                            Panel {
+                                ReeViewNoteContent(item)
+                                CardFooter(audio = chips(item.strings("lineIds"))) {
+                                    ReeViewSave(model, bookmarks, filmId, "reeview-note", reeViewBookmarkItem(cardId, item.s("id")))
+                                }
                             }
                         }
                     }
                 }
-            }
-            if(next != null) item(key = "next") {
-                PressOutlinedButton(next, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape) {
-                    Text(tr("صحنهٔ بعد", "Next scene"))
-                    Spacer(Modifier.width(8.dp))
-                    AppIcon(UiIcons.ChevronForward, null, Modifier.size(18.dp))
+                if(next != null && nextCard != null) item(key = "next") {
+                    ReeViewUpNext(nextCard, installed.clips[nextCard.s("id")], number + 1, next)
                 }
             }
         }
@@ -434,7 +450,7 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
 
 /** The video card in place of the song controller: the scene, its subtitles, a seek bar with sentence marks and the controls. */
 @Composable private fun ReeViewVideoCard(video: ReeViewVideo, clip: JsonObject, lines: List<JsonObject>, speakers: Map<String, JsonObject>,
-    subtitles: Int, setSubtitles: (Int) -> Unit, title: String, subtitle: String, play: () -> Unit) {
+    subtitles: Int, setSubtitles: (Int) -> Unit, title: String, subtitle: String, play: () -> Unit, next: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val ratio = (clip.n("width").toFloat() / clip.n("height").toFloat()).takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
     val playPause = tr("پخش یا مکث", "Play or pause")
@@ -451,17 +467,22 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
                     "This phone can't play this scene's video. Hear the sentences in the Sentences tab."),
                     Modifier.align(Alignment.Center).padding(16.dp), color = Color.White, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium)
+                else if(video.ended && !video.playing) ReeViewEndOverlay(play, next, Modifier.matchParentSize())
                 else if(!video.playing) Surface(Modifier.align(Alignment.Center).size(56.dp), shape = CircleShape,
                     color = Color.Black.copy(alpha = .5f), contentColor = Color.White) {
                     Box(contentAlignment = Alignment.Center) { AppIcon(UiIcons.PlayFilled, null, Modifier.size(26.dp)) }
                 }
-                if(subtitles != SubtitleOff && !video.failed) reeViewLineAt(lines, video.position)?.let { line ->
+                if(subtitles != SubtitleOff && !video.failed && !video.ended) reeViewLineAt(lines, video.position)?.let { line ->
                     SubtitleOverlay(line, subtitles == SubtitleBoth, Modifier.align(Alignment.BottomCenter))
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // The scene's title, and «صحنهٔ بعد» beside it: always in reach under the picture, without scrolling.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if(next != null) NextScenePill(next)
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column {
@@ -560,8 +581,66 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
     }
 }
 
+/** «صحنهٔ بعد ›»: a small red pill beside the scene title. */
+@Composable private fun NextScenePill(next: () -> Unit) {
+    Surface(onClick = next, shape = CircleShape, color = ReeViewRed.copy(alpha = .12f), contentColor = ReeViewRed,
+        modifier = Modifier.heightIn(min = 40.dp)) {
+        Row(Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(tr("صحنهٔ بعد", "Next scene"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            AppIcon(UiIcons.ChevronForward, null, Modifier.size(16.dp))
+        }
+    }
+}
+
+/** Over the picture when the clip has ended: watch it again, or go on to the next scene (when there is one). */
+@Composable private fun ReeViewEndOverlay(again: () -> Unit, next: (() -> Unit)?, modifier: Modifier) {
+    Box(modifier.background(Color.Black.copy(alpha = .55f)), contentAlignment = Alignment.Center) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(onClick = again, shape = CircleShape, color = Color.White.copy(alpha = .18f), contentColor = Color.White) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp))
+                    Text(tr("دوباره", "Again"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+            if(next != null) Surface(onClick = next, shape = CircleShape, color = ReeViewRed, contentColor = Color.White) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(tr("صحنهٔ بعد", "Next scene"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    AppIcon(UiIcons.Skip, null, Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+/** At the end of the page: the next scene with its picture and title («بعدی»), instead of a bare button. */
+@Composable private fun ReeViewUpNext(card: JsonObject, clip: File?, number: Int, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val title = learningFa(card, "title")
+    val label = tr("صحنهٔ بعد", "Next scene")
+    val frameMs = remember(card) { reeViewSceneFrameMs(card) }
+    Surface(onClick = open, modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "$label، $title" },
+        shape = GroupedCardShape, color = colors.surface, contentColor = colors.onSurface) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.width(120.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp))) {
+                ReeViewSceneThumb(clip, frameMs, Modifier.matchParentSize())
+                Surface(Modifier.align(Alignment.Center).size(34.dp), shape = CircleShape, color = Color.Black.copy(alpha = .55f), contentColor = Color.White) {
+                    Box(contentAlignment = Alignment.Center) { AppIcon(UiIcons.PlayFilled, null, Modifier.size(16.dp)) }
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("$label · ${reeViewNumber(number)}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ReeViewRed)
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            AppIcon(UiIcons.ChevronForward, null, Modifier.size(18.dp), colors.onSurfaceVariant)
+        }
+    }
+}
+
 /** Pinned under the header once the video card scrolls away (like the song's compact controller). */
-@Composable private fun CompactVideoController(video: ReeViewVideo, title: String, play: () -> Unit, expand: () -> Unit) {
+@Composable private fun CompactVideoController(video: ReeViewVideo, title: String, play: () -> Unit, next: (() -> Unit)?, expand: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), shape = InsetControlShape,
         color = colors.surfaceContainerLowest, contentColor = colors.onSurface) {
@@ -576,6 +655,7 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
             PressIconButton({ if(video.playing) video.player.pause() else play() }) {
                 AppIcon(if(video.playing) UiIcons.PauseFilled else UiIcons.PlayFilled, tr("پخش یا مکث", "Play or pause"), Modifier.size(20.dp))
             }
+            if(next != null) PressIconButton(next) { AppIcon(UiIcons.Skip, tr("صحنهٔ بعد", "Next scene"), Modifier.size(20.dp)) }
         }
     }
 }

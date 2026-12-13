@@ -828,7 +828,7 @@ class AssetTests(unittest.TestCase):
                     'showLocalNotice', 'demoSamples']:
             self.assertIn(key, config)
             self.assertIn('"%s"' % key, source)
-        self.assertEqual({'songs': True, 'reetalk': True}, config['sections'])
+        self.assertEqual({'songs': True, 'reetalk': True, 'reeview': True}, config['sections'])
         self.assertIn(config['dateStyle'], ['relative', 'date', 'datetime'])
         self.assertIn('fun fromGregorian', (comments / 'JalaliDate.kt').read_text())
         repo = (comments / 'LocalCommentRepository.kt').read_text()

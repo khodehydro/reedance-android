@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -42,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.gson.JsonObject
 import com.hydro.reedance.account.AccountServices
+import com.hydro.reedance.comments.CommentServices
+import com.hydro.reedance.comments.CommentThread
+import com.hydro.reedance.comments.CommentThreadKind
 import com.hydro.reedance.comments.JalaliText
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.LessonAccess
@@ -102,9 +106,16 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     val film = films?.firstOrNull { it.movieId == movieId }
     val active = film?.let { installed?.get(it.movieId) }
     val card = cardId?.let { id -> active?.film?.a("cards")?.firstOrNull { it.s("id") == id } }
+    // One discussion per film (`reeview:<movieId>`), shared by its page and its scenes; it opens over the film page
+    // like a song's or a ReeTalk lesson's.
+    val commentsOn = remember(context) { CommentServices.config(context).enabledFor(CommentThreadKind.REEVIEW) }
+    val thread = remember(movieId) { movieId?.let { CommentThread(CommentThreadKind.REEVIEW, it) } }
+    var discussion by rememberSaveable(movieId) { mutableStateOf(false) }
+    var writeComment by rememberSaveable(movieId) { mutableStateOf(false) }
     fun goBack() {
         when {
             cardId != null -> cardId = null
+            discussion -> discussion = false
             movieId != null -> movieId = null
             else -> back()
         }
@@ -126,13 +137,15 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
         val nextId = active.film.a("cards").getOrNull(index + 1)?.s("id")?.takeIf { index + 1 < access.limit("reeview") }
         val next: (() -> Unit)? = nextId?.let { id -> { progress.opened(film.movieId, id); cardId = id } }
         key(film.movieId, card.s("id"), active.dir.path) {
-            ReeViewCardScreen(model, film, active, card, progress, { cardId = null }, next, openPremium) { revision++ }
+            ReeViewCardScreen(model, film, active, card, progress, { cardId = null }, next, openPremium, thread.takeIf { commentsOn }) { revision++ }
         }
         return
     }
     val list = remember(movieId) { LazyListState() }
-    val storePage = film != null
+    val storePage = film != null && !discussion
     val titleInBar by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 320 } }
+    // The film page: its cover across the top, under a clear header that turns solid once the page scrolls.
+    val overCover = storePage && !titleInBar
     val titleAlpha by animateFloatAsState(if(!storePage || titleInBar) 1f else 0f,
         tween(if(LocalReducedMotion.current) 0 else 180), label = "reeview-bar-title")
     var menu by remember { mutableStateOf(false) }
@@ -141,36 +154,51 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     // «بررسی نسخهٔ تازه»: a fixed-name pack (01.rdpack) announces no version, so the app can only tell by downloading.
     var recheck by remember(movieId) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
-        HeaderSurface {
-            Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                Text(if(film != null) tr(film.titleFa, film.titleEn) else tr("ری‌ویو", "ReeView"), Modifier.weight(1f).alpha(titleAlpha),
-                    style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // The film page's menu (§11): start over, and remove the downloaded film.
-                if(film != null && active != null) Box {
-                    PressIconButton({ menu = true }) { AppIcon(UiIcons.MoreDots, tr("گزینه‌های بیشتر", "More options")) }
-                    DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text(tr("شروع دوباره", "Start over")) }, { menu = false; confirmRestart = true },
-                            leadingIcon = { AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp)) })
-                        if(film.pack != null && film.pack.version == null) DropdownMenuItem({ Text(tr("بررسی نسخهٔ تازه", "Check for a new version")) },
-                            { menu = false; recheck++ }, leadingIcon = { AppIcon(UiIcons.CloudDownload, null, Modifier.size(18.dp)) })
-                        DropdownMenuItem({ Text(tr("حذف فیلم", "Remove film")) }, { menu = false; confirmRemove = true },
-                            leadingIcon = { AppIcon(UiIcons.Trash, null, Modifier.size(18.dp)) })
+    Box(Modifier.fillMaxSize()) {
+        if(storePage && film != null && installed != null) ReeViewBackdrop(film, active) {
+            if(list.firstVisibleItemIndex > 0) Float.MAX_VALUE else list.firstVisibleItemScrollOffset.toFloat()
+        }
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+            ReeViewHeaderSurface(solid = !overCover) {
+                Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ReeViewHeaderButton(overCover) { PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) } }
+                    Text(when {
+                        film == null -> tr("ری‌ویو", "ReeView")
+                        discussion -> tr("نظرها و بحث", "Comments")
+                        else -> tr(film.titleFa, film.titleEn)
+                    }, Modifier.weight(1f).padding(horizontal = 4.dp).alpha(titleAlpha),
+                        style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // The film page's menu (§11): start over, and remove the downloaded film.
+                    if(film != null && active != null && !discussion) Box {
+                        ReeViewHeaderButton(overCover) {
+                            PressIconButton({ menu = true }) { AppIcon(UiIcons.MoreDots, tr("گزینه‌های بیشتر", "More options")) }
+                        }
+                        DropdownMenu(menu, { menu = false }) {
+                            DropdownMenuItem({ Text(tr("شروع دوباره", "Start over")) }, { menu = false; confirmRestart = true },
+                                leadingIcon = { AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp)) })
+                            if(film.pack != null && film.pack.version == null) DropdownMenuItem({ Text(tr("بررسی نسخهٔ تازه", "Check for a new version")) },
+                                { menu = false; recheck++ }, leadingIcon = { AppIcon(UiIcons.CloudDownload, null, Modifier.size(18.dp)) })
+                            DropdownMenuItem({ Text(tr("حذف فیلم", "Remove film")) }, { menu = false; confirmRemove = true },
+                                leadingIcon = { AppIcon(UiIcons.Trash, null, Modifier.size(18.dp)) })
+                        }
                     }
                 }
             }
-        }
-        when {
-            films == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            film != null -> if(installed == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                else key(film.movieId) {
-                    val filmProgress = remember(film.movieId, active, revision) { reeViewFilmProgress(progress, active?.film, film.movieId) }
-                    ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium, recheck,
-                        onInstalled = { installedRevision++ }, openCard = { id -> progress.opened(film.movieId, id); cardId = id })
+            when {
+                films == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                film != null && discussion && thread != null -> key(film.movieId) {
+                    CommentsPane(thread, Modifier.weight(1f), focusComposer = writeComment)
                 }
-            else -> ReeViewFilmGrid(films.orEmpty(), installed.orEmpty(), progress, revision, subscribed, openPremium) { id -> movieId = id }
+                film != null -> if(installed == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    else key(film.movieId) {
+                        val filmProgress = remember(film.movieId, active, revision) { reeViewFilmProgress(progress, active?.film, film.movieId) }
+                        ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium, recheck, thread, commentsOn,
+                            seeAll = { writeComment = false; discussion = true }, write = { writeComment = true; discussion = true },
+                            onInstalled = { installedRevision++ }, openCard = { id -> progress.opened(film.movieId, id); cardId = id })
+                    }
+                else -> ReeViewFilmGrid(films.orEmpty(), installed.orEmpty(), progress, revision, subscribed, openPremium) { id -> movieId = id }
+            }
         }
     }
     if(confirmRemove && film != null) AlertDialog(onDismissRequest = { confirmRemove = false },
@@ -315,8 +343,11 @@ internal val ReeViewRed = Color(0xFFDC2626)
  * summary, the update card and — once downloaded — the scene list with ✓ watched and ★ practised (§10.3).
  */
 @Composable private fun ColumnScope.ReeViewFilmPage(model: AppModel, film: ReeViewFilm, installed: InstalledReeView?, subscribed: Boolean,
-    progress: ReeViewFilmProgress, list: LazyListState, openPremium: () -> Unit, recheck: Int, onInstalled: () -> Unit, openCard: (String) -> Unit) {
+    progress: ReeViewFilmProgress, list: LazyListState, openPremium: () -> Unit, recheck: Int, thread: CommentThread?, commentsOn: Boolean,
+    seeAll: () -> Unit, write: () -> Unit, onInstalled: () -> Unit, openCard: (String) -> Unit) {
     val context = LocalContext.current
+    val commentsConfig = remember(context) { CommentServices.config(context) }
+    val social = rememberStoreSocial(thread ?: CommentThread(CommentThreadKind.REEVIEW, film.movieId), null, commentsOn && thread != null)
     val scope = rememberCoroutineScope()
     val fa = LocalFa.current
     val colors = MaterialTheme.colorScheme
@@ -440,6 +471,12 @@ internal val ReeViewRed = Color(0xFFDC2626)
                 PersianText(summary, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
+        // Likes and comments, like a song's and a ReeTalk lesson's page; «مشاهدهٔ همه» and «نوشتن نظر» open the discussion.
+        item(key = "likes") {
+            if(summary.isNotBlank()) StoreSectionDivider()
+            LikesAndComments(social.likes, social.comments, commentsOn && thread != null, commentsConfig, social.toggleLike,
+                seeAll = seeAll, write = write, subjectFa = "این فیلم", subjectEn = "this film")
+        }
         // Scene titles exist only in the pack: the list shows once the film is downloaded (§10.3).
         if(installed != null && cards.isNotEmpty()) {
             item(key = "cards-title") {
@@ -449,7 +486,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
             itemsIndexed(cards, key = { _, card -> card.s("id") }) { index, card ->
                 val id = card.s("id")
                 val locked = index >= access.limit("reeview")
-                ReeViewCardRow(index + 1, cards.size, card, id in progress.watched, id in progress.practiced, locked, progress.last == id) {
+                ReeViewCardRow(index + 1, cards.size, card, installed.clips[id], id in progress.watched, id in progress.practiced, locked, progress.last == id) {
                     if(locked) openPremium() else openCard(id)
                 }
             }
@@ -520,28 +557,53 @@ private fun formatPackSize(bytes: Long, fa: Boolean): String {
     }
 }
 
-/** One scene: number, title, clip length («۱۸ ثانیه») and ✓ watched / ★ practised (§10.3, §11). */
-@Composable private fun ReeViewCardRow(number: Int, total: Int, card: JsonObject, watched: Boolean, practiced: Boolean, locked: Boolean,
-    last: Boolean, open: () -> Unit) {
+/**
+ * One scene as a video row (§10.3, §11): its picture with the scene number and length on it, a red bar under a
+ * watched one and a lock over a closed one, then the title, «صحنهٔ ۳ · ادامه از اینجا» and ★ once practised.
+ */
+@Composable private fun ReeViewCardRow(number: Int, total: Int, card: JsonObject, clip: java.io.File?, watched: Boolean, practiced: Boolean,
+    locked: Boolean, last: Boolean, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val seconds = ((card.obj("clip").n("durationMs") + 500) / 1000).toInt()
+    val durationMs = card.obj("clip").n("durationMs")
+    val seconds = ((durationMs + 500) / 1000).toInt()
     val title = learningFa(card, "title")
     val length = tr("${reeViewNumber(seconds)} ثانیه", "$seconds s")
     val state = listOfNotNull(if(watched) tr("دیده‌شده", "watched") else null, if(practiced) tr("تمرین‌شده", "practised") else null,
         if(locked) tr("قفل", "locked") else null).joinToString("، ")
     val description = tr("صحنهٔ ${reeViewNumber(number)} از ${reeViewNumber(total)}، $title، $length", "Scene $number of $total, $title, $length") +
         if(state.isNotBlank()) "، $state" else ""
+    val frameMs = remember(card) { reeViewSceneFrameMs(card) }
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).semantics(mergeDescendants = true) { contentDescription = description }
-        .padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(if(last) ReeViewRed.copy(alpha = .14f) else colors.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-            if(locked) AppIcon(UiIcons.Lock, null, Modifier.size(18.dp), colors.onSurfaceVariant)
-            else Text(reeViewNumber(number), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if(last) ReeViewRed else colors.onSurface)
+        .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        val shape = RoundedCornerShape(12.dp)
+        Box(Modifier.width(136.dp).aspectRatio(16f / 9f).clip(shape)
+            .then(if(last) Modifier.border(2.dp, ReeViewRed, shape) else Modifier)) {
+            ReeViewSceneThumb(clip, frameMs, Modifier.matchParentSize())
+            if(locked) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .5f)), contentAlignment = Alignment.Center) {
+                AppIcon(UiIcons.Lock, null, Modifier.size(20.dp), Color.White)
+            }
+            // The scene number (top) and its length (bottom), on small dark chips like a video player's.
+            Surface(Modifier.align(Alignment.TopStart).padding(6.dp), shape = RoundedCornerShape(6.dp), color = Color.Black.copy(alpha = .62f),
+                contentColor = Color.White) {
+                Text(reeViewNumber(number), Modifier.padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold)
+            }
+            if(durationMs > 0) Surface(Modifier.align(Alignment.BottomEnd).padding(6.dp), shape = RoundedCornerShape(6.dp),
+                color = Color.Black.copy(alpha = .62f), contentColor = Color.White) {
+                Text(JalaliText.digits(clock(durationMs), LocalFa.current), Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            }
+            if(watched) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(ReeViewRed))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(length, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(listOfNotNull(tr("صحنهٔ ${reeViewNumber(number)}", "Scene $number"), if(last) tr("ادامه از اینجا", "Continue here") else null)
+                    .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = if(last) ReeViewRed else colors.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if(watched) AppIcon(UiIcons.CheckFilled, null, Modifier.size(16.dp), FreeGreen)
+                if(practiced) AppIcon(UiIcons.Star, null, Modifier.size(16.dp), PremiumGold)
+            }
         }
-        if(watched) AppIcon(UiIcons.CheckFilled, null, Modifier.size(20.dp), FreeGreen)
-        if(practiced) AppIcon(UiIcons.Star, null, Modifier.size(20.dp), PremiumGold)
     }
 }

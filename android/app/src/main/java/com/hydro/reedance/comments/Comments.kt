@@ -2,9 +2,9 @@ package com.hydro.reedance.comments
 
 import kotlinx.coroutines.flow.Flow
 
-internal enum class CommentThreadKind(val key: String) { SONG("song"), REETALK("reetalk") }
+internal enum class CommentThreadKind(val key: String) { SONG("song"), REETALK("reetalk"), REEVIEW("reeview") }
 
-/** One discussion: a song (`song:<songId>`) or a ReeTalk lesson (`reetalk:<scenarioId>`). */
+/** One discussion: a song (`song:<songId>`), a ReeTalk lesson (`reetalk:<scenarioId>`) or a ReeView film (`reeview:<movieId>`). */
 internal data class CommentThread(val kind: CommentThreadKind, val id: String) {
     val key: String get() = "${kind.key}:$id"
 }

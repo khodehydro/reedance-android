@@ -54,6 +54,9 @@ class CommentsTest {
         assertEquals(0, hidden.visibleReplies)
         assertTrue(hidden.enabledFor(CommentThreadKind.SONG))
         assertFalse(hidden.enabledFor(CommentThreadKind.REETALK))
+        assertTrue(hidden.enabledFor(CommentThreadKind.REEVIEW))
+        assertFalse(CommentsConfig.parse("""{ "sections": { "reeview": false } }""").enabledFor(CommentThreadKind.REEVIEW))
+        assertEquals("reeview:en-iyanu-the-war-of-twin-princes", CommentThread(CommentThreadKind.REEVIEW, "en-iyanu-the-war-of-twin-princes").key)
         assertFalse(CommentsConfig.parse("""{ "enabled": false }""").enabledFor(CommentThreadKind.SONG))
         assertEquals(CommentDateStyle.RELATIVE, CommentsConfig.parse("""{ "dateStyle": "weird" }""").dateStyle)
     }
