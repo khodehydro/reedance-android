@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -137,6 +138,8 @@ internal suspend fun reeViewSceneFrame(clip: File, atMs: Long, width: Int): Bitm
         if(!reduced) translationY = -distance.coerceAtMost(span) * .35f
     }) {
         Image(picture.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alignment = Alignment.Center)
+        // A see-through dark layer over the picture, so the page's content stands apart from the cover behind it.
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = if(background.luminance() < .5f) .42f else .32f)))
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(
             0f to background.copy(alpha = 0f), .30f to background.copy(alpha = .12f), .62f to background.copy(alpha = .62f),
             .85f to background.copy(alpha = .92f), 1f to background)))

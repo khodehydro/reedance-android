@@ -3617,6 +3617,7 @@ class ReeViewAssetTests(unittest.TestCase):
             self.assertIn('ReeViewBackdrop(film,', source)
             self.assertIn('ReeViewHeaderSurface(solid = !overCover)', source)
         self.assertIn('Brush.verticalGradient(', visuals)
+        self.assertIn('background(Color.Black.copy(alpha =', visuals)  # the dark see-through layer over the cover
         # One discussion per film, on the film page and in its scenes; it can be switched off from the config.
         self.assertIn('CommentThread(CommentThreadKind.REEVIEW, it)', catalog)
         self.assertIn('LikesAndComments(social.likes', catalog)
