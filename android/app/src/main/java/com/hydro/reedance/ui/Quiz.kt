@@ -128,6 +128,11 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     onFinished: (correct: Int, total: Int) -> Unit,
     /** Where answers are recorded: the gym by default; ReeView passes `model::recordReeView` (REEVIEW_ANDROID_FA.md §9.3). */
     onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit = model::recordGym,
+    /**
+     * The question's «شنیدن» button when its sound is not a song's (ReeView: the sentence from the scene's clip,
+     * REEVIEW_ANDROID_FA.md §10.6). Null: the song clip of the question's line, as before.
+     */
+    questionAudio: (@Composable (GymQuestion) -> Unit)? = null,
     finish: @Composable () -> Unit) {
     val context = LocalContext.current
     val store = remember(context) { PracticeProgressStore(context) }
@@ -138,7 +143,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     if(session == null) { QuizLoading(); return }
     key(session) {
         PracticeSession(model, session.first, 0, onGrade = onGrade, initial = session.second,
-            onProgress = { store.save(progressKey, it) }, onFinished = onFinished, finish = finish)
+            onProgress = { store.save(progressKey, it) }, onFinished = onFinished, questionAudio = questionAudio, finish = finish)
     }
 }
 
@@ -195,6 +200,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     initial: PracticeProgress? = null,
     onProgress: ((PracticeProgress?) -> Unit)? = null,
     onFinished: ((correct: Int, total: Int) -> Unit)? = null,
+    questionAudio: (@Composable (GymQuestion) -> Unit)? = null,
     finish: @Composable () -> Unit
 ) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
@@ -296,7 +302,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     else Foreign(formattedAnswer(q, correctAnswer(q), fa))
                     q.questionText("explanation", if(q.s("type") == "match") fa else wording).takeIf { it.isNotBlank() }?.let { PersianText(it) }
                     if(entry.listening == null) {
-                        SongCardAudio(model, entry.source, q, "questions", audioAccess(entry), { subscriptionInfo = true })
+                        if(questionAudio != null) questionAudio(entry)
+                        else SongCardAudio(model, entry.source, q, "questions", audioAccess(entry), { subscriptionInfo = true })
                     }
                 }
             }
@@ -395,7 +402,12 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     // context on a sheet tucked beneath, then the answers on their own card.
                     GymQuestionStack(palette, skill, q.questionText("prompt", wording),
                         bilingual = bilingualQuestion(q), wording = wording, onLanguage = { languageOverride = it },
-                        speaker = { if(clip == null && index == questionIndex) SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true) },
+                        speaker = {
+                            if(clip == null && index == questionIndex) {
+                                if(questionAudio != null) questionAudio(entry)
+                                else SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)
+                            }
+                        },
                         listening = {
                             if (clip != null && index == questionIndex && checked == null && !busy) {
                                 key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
@@ -430,7 +442,10 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     if (clip != null && index == questionIndex && checked == null && !busy) {
                         key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
                     }
-                    if(clip == null && index == questionIndex) SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true })
+                    if(clip == null && index == questionIndex) {
+                        if(questionAudio != null) questionAudio(entry)
+                        else SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true })
+                    }
                     if(q.s("context").isNotEmpty()) Foreign(q.s("context"))
                     entry.orderMeaningFa?.let { meaning ->
                         Text(tr("معنی فارسی جمله", "Persian sentence meaning"), style = MaterialTheme.typography.labelMedium)

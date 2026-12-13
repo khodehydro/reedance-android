@@ -403,7 +403,12 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                                 lastScore = correct to total
                                 progress.practiced(movieId, cardId, correct, total, card.a("questions").size)
                                 onProgress()
-                            }, onGrade = model::recordReeView) {
+                            }, onGrade = model::recordReeView,
+                            // «بشنو و پر کن» and every question tied to a sentence: that sentence from the scene's clip.
+                            questionAudio = { entry ->
+                                val line = lines.firstOrNull { it.s("id") == entry.question.s("lineId") }
+                                if(line != null) ReeViewQuestionAudio(sentence?.lineId == line.s("id"), { toggle(line) }) { hear(line, .75f) }
+                            }) {
                             lastScore?.let { (correct, total) ->
                                 Text(tr("نتیجهٔ این صحنه: ${reeViewNumber(correct)} از ${reeViewNumber(total)}", "This scene: $correct of $total"),
                                     style = MaterialTheme.typography.labelLarge)
@@ -915,6 +920,29 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** A practice question's sound: «شنیدن جمله» (red while it plays) and «آهسته» beside it. */
+@Composable private fun ReeViewQuestionAudio(playing: Boolean, play: () -> Unit, slow: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val slowLabel = tr("پخش آهسته", "Play slowly")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Surface(onClick = play, shape = CircleShape, color = if(playing) ReeViewRed else ReeViewRed.copy(alpha = .12f),
+            contentColor = if(playing) Color.White else ReeViewRed, modifier = Modifier.heightIn(min = 44.dp)) {
+            Row(Modifier.padding(start = 14.dp, end = 18.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.VolumeFilled, null, Modifier.size(18.dp))
+                Text(if(playing) tr("توقف", "Stop") else tr("شنیدن جمله", "Hear the sentence"), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+        Surface(onClick = slow, shape = CircleShape, color = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant,
+            modifier = Modifier.heightIn(min = 44.dp).semantics { contentDescription = slowLabel }) {
+            Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Text(tr("آهسته", "Slow"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
