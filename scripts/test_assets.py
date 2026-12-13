@@ -3622,8 +3622,12 @@ class ReeViewAssetTests(unittest.TestCase):
         self.assertIn('CommentThread(CommentThreadKind.REEVIEW, it)', catalog)
         self.assertIn('LikesAndComments(social.likes', catalog)
         self.assertIn('CommentsPane(thread, Modifier.weight(1f), focusComposer = writeComment)', catalog)
-        self.assertIn('LessonSectionSwitch(section, rememberCommentCount(thread)', card)
-        self.assertIn('CommentsPane(thread, Modifier.weight(1f))', card)
+        # Scene ⇄ discussion is swipeable (HorizontalPager) like the song page, kept in sync with the switch.
+        for token in ['LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(thread)', 'if(thread != null) HorizontalPager(sectionPager,',
+                      'pageNestedScrollConnection = rememberPagerHandoff(sectionPager)', 'snapshotFlow { sectionPager.settledPage }',
+                      'sectionPager.animateScrollToPage(target)', 'CommentsPane(thread, Modifier.fillMaxSize())', '} else scenePage(Modifier.weight(1f))',
+                      'BackHandler(discussion && LocalPageActive.current) { section = 0 }']:
+            self.assertIn(token, card)
         # Next scene: beside the title, on the picture when the clip ends, in the pinned controller, and an up-next card.
         for token in ['NextScenePill(next)', 'ReeViewEndOverlay(play, next,', 'CompactVideoController(video, cardTitle, playVideo, next)',
                       'ReeViewUpNext(nextCard,']:

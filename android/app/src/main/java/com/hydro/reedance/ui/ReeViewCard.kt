@@ -3,6 +3,7 @@ package com.hydro.reedance.ui
 import android.content.Context
 import android.net.Uri
 import android.view.SurfaceView
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -27,10 +30,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -264,6 +270,25 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     var section by rememberSaveable(cardId) { mutableIntStateOf(0) }
     val discussion = thread != null && section == 1
     LaunchedEffect(discussion) { if(discussion) { video.player.pause(); sentence = null } }
+    val reducedMotion = LocalReducedMotion.current
+    val sectionFocus = LocalFocusManager.current
+    val sectionKeyboard = LocalSoftwareKeyboardController.current
+    val sectionPager = rememberPagerState(initialPage = if(thread != null) section else 0) { if(thread != null) 2 else 1 }
+    // Tapping the switch scrolls the pager; a swipe that settles updates the section.
+    LaunchedEffect(section, thread) {
+        val target = if(thread != null) section else 0
+        if(sectionPager.currentPage != target || sectionPager.currentPageOffsetFraction != 0f) {
+            if(reducedMotion) sectionPager.scrollToPage(target) else sectionPager.animateScrollToPage(target)
+        }
+    }
+    LaunchedEffect(sectionPager) {
+        snapshotFlow { sectionPager.settledPage }.collect { page ->
+            if(thread != null) section = page
+            // Back on the scene: the comment composer's keyboard goes away.
+            if(page == 0) { sectionFocus.clearFocus(); sectionKeyboard?.hide() }
+        }
+    }
+    BackHandler(discussion && LocalPageActive.current) { section = 0 }
     // The scene after this one, when it is open to this user: offered under the picture, on it when the clip ends,
     // in the pinned controller and at the end of the page.
     val nextCard = if(next != null) cards.getOrNull(number) else null
@@ -291,8 +316,13 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     // The film's cover across the top of the scene, under a clear header, while the scene's own page is shown.
     val overCover = !compact && !practising && !discussion
     Box(Modifier.fillMaxSize()) {
-        if(!practising && !discussion) ReeViewBackdrop(film, installed, height = 500.dp) {
-            if(scroll.firstVisibleItemIndex > 0) Float.MAX_VALUE else scroll.firstVisibleItemScrollOffset.toFloat()
+        // The cover fades out as the discussion slides in (and back), following the finger.
+        if(!practising) Box(Modifier.graphicsLayer {
+            alpha = if(thread == null) 1f else (1f - (sectionPager.currentPage + sectionPager.currentPageOffsetFraction)).coerceIn(0f, 1f)
+        }) {
+            ReeViewBackdrop(film, installed, height = 500.dp) {
+                if(scroll.firstVisibleItemIndex > 0) Float.MAX_VALUE else scroll.firstVisibleItemScrollOffset.toFloat()
+            }
         }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
             ReeViewHeaderSurface(solid = !overCover) {
@@ -306,7 +336,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                         // Likes of the film (the same as on its page), like the song and ReeTalk playback pages.
                         if(thread != null) LikePill(rememberContentLikes(thread, null)) else Spacer(Modifier.width(48.dp))
                     }
-                    if(thread != null) LessonSectionSwitch(section, rememberCommentCount(thread), { section = it }, tr("صحنه", "Scene"),
+                    if(thread != null) LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(thread), { section = it }, tr("صحنه", "Scene"),
                         Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
                     AnimatedVisibility((compact || practising) && !discussion,
                         enter = fadeIn(tween(motion)) + expandVertically(tween(motion)),
@@ -320,117 +350,123 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                     }
                 }
             }
-            if(discussion && thread != null) CommentsPane(thread, Modifier.weight(1f))
-            else if(practising) Box(Modifier.weight(1f).fillMaxWidth()) {
-                var round by remember(cardId) { mutableIntStateOf(0) }
-                var lastScore by remember(cardId) { mutableStateOf<Pair<Int, Int>?>(null) }
-                key(round) {
-                    LessonPracticeSession(model, questions, reeViewCardKey(movieId, cardId),
-                        onFinished = { correct, total ->
-                            lastScore = correct to total
-                            progress.practiced(movieId, cardId, correct, total, card.a("questions").size)
-                            onProgress()
-                        }, onGrade = model::recordReeView) {
-                        lastScore?.let { (correct, total) ->
-                            Text(tr("نتیجهٔ این صحنه: ${reeViewNumber(correct)} از ${reeViewNumber(total)}", "This scene: $correct of $total"),
-                                style = MaterialTheme.typography.labelLarge)
+            // Scene ⇄ the film's discussion: swipe between them like a song's playback page, or tap the switch (kept in sync).
+            val scenePage: @Composable (Modifier) -> Unit = { modifier ->
+                if(practising) Box(modifier.fillMaxWidth()) {
+                    var round by remember(cardId) { mutableIntStateOf(0) }
+                    var lastScore by remember(cardId) { mutableStateOf<Pair<Int, Int>?>(null) }
+                    key(round) {
+                        LessonPracticeSession(model, questions, reeViewCardKey(movieId, cardId),
+                            onFinished = { correct, total ->
+                                lastScore = correct to total
+                                progress.practiced(movieId, cardId, correct, total, card.a("questions").size)
+                                onProgress()
+                            }, onGrade = model::recordReeView) {
+                            lastScore?.let { (correct, total) ->
+                                Text(tr("نتیجهٔ این صحنه: ${reeViewNumber(correct)} از ${reeViewNumber(total)}", "This scene: $correct of $total"),
+                                    style = MaterialTheme.typography.labelLarge)
+                            }
+                            PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
+                            if(next != null) Action(tr("صحنهٔ بعد", "Next scene"), onClick = next)
+                            PressTextButton({ tab = TabLines }) { Text(tr("برگشت به جمله‌ها", "Back to sentences")) }
                         }
-                        PressOutlinedButton({ round++ }) { Text(tr("تمرین دوباره", "Practise again")) }
-                        if(next != null) Action(tr("صحنهٔ بعد", "Next scene"), onClick = next)
-                        PressTextButton({ tab = TabLines }) { Text(tr("برگشت به جمله‌ها", "Back to sentences")) }
                     }
-                }
-            } else LazyColumn(Modifier.weight(1f), state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                item(key = "player", contentType = "player") {
-                    ReeViewVideoCard(video, clipInfo, lines, speakers, subtitles, { subtitles = it; settings.subtitles = it },
-                        cardTitle, "${tr(film.titleFa, film.titleEn)} · $sceneLabel", playVideo, next)
-                }
-                item(key = "context") {
-                    val contextText = learningFa(card, "context")
-                    if(contextText.isNotBlank()) PersianText(contextText, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                item(key = "tabs") { if(!compact) LessonTabRow(tabOptions, tabs.indexOf(shownTab), selectTab) }
-                when(shownTab) {
-                    TabLines -> {
-                        item(key = "lines-tools") {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(tr("روی هر جمله بزن تا صدایش را بشنوی.", "Tap a sentence to hear it."), Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    PressTextButton({ showTranslation = !showTranslation }) {
-                                        AppIcon(if(showTranslation) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(if(showTranslation) tr("پنهان کردن ترجمه", "Hide translation") else tr("نمایش ترجمه", "Show translation"))
+                } else LazyColumn(modifier, state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    item(key = "player", contentType = "player") {
+                        ReeViewVideoCard(video, clipInfo, lines, speakers, subtitles, { subtitles = it; settings.subtitles = it },
+                            cardTitle, "${tr(film.titleFa, film.titleEn)} · $sceneLabel", playVideo, next)
+                    }
+                    item(key = "context") {
+                        val contextText = learningFa(card, "context")
+                        if(contextText.isNotBlank()) PersianText(contextText, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    item(key = "tabs") { if(!compact) LessonTabRow(tabOptions, tabs.indexOf(shownTab), selectTab) }
+                    when(shownTab) {
+                        TabLines -> {
+                            item(key = "lines-tools") {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(tr("روی هر جمله بزن تا صدایش را بشنوی.", "Tap a sentence to hear it."), Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        PressTextButton({ showTranslation = !showTranslation }) {
+                                            AppIcon(if(showTranslation) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(if(showTranslation) tr("پنهان کردن ترجمه", "Hide translation") else tr("نمایش ترجمه", "Show translation"))
+                                        }
+                                    }
+                                    if(audioFailed) ClipPlaybackError()
+                                }
+                            }
+                            itemsIndexed(lines, key = { _, line -> "line:" + line.s("id") }) { index, line ->
+                                ReeViewLineCard(index + 1, lines.size, line, speakerName(speakers[line.s("speakerId")]), showTranslation,
+                                    highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
+                                    onTap = { toggle(line) }, onRepeat = { hear(line) }, onSlow = { hear(line, .75f) })
+                            }
+                        }
+                        TabTokens -> {
+                            itemsIndexed(lines, key = { _, line -> "tokens:" + line.s("id") }) { index, line ->
+                                ReeViewTokenLine(index + 1, line, speakerName(speakers[line.s("speakerId")]), wordsById,
+                                    highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
+                                    onPlay = { toggle(line) }, onWord = { sheetWord = it })
+                            }
+                        }
+                        TabVocabulary -> {
+                            itemsIndexed(vocabulary, key = { index, word -> "word:$index:" + word.s("lexemeId") }) { _, word ->
+                                val line: JsonObject? = remember(card, word) { reeViewLineForLexeme(card, word.s("lexemeId")) }
+                                Panel {
+                                    WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
+                                    val hearLine: @Composable () -> Unit = {
+                                        if(line != null) HearSentenceButton(sentence?.lineId == line.s("id")) { toggle(line) }
+                                    }
+                                    val hearSentence = hearLine.takeIf { line != null }
+                                    CardFooter(audio = hearSentence) {
+                                        ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
                                     }
                                 }
-                                if(audioFailed) ClipPlaybackError()
                             }
                         }
-                        itemsIndexed(lines, key = { _, line -> "line:" + line.s("id") }) { index, line ->
-                            ReeViewLineCard(index + 1, lines.size, line, speakerName(speakers[line.s("speakerId")]), showTranslation,
-                                highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
-                                onTap = { toggle(line) }, onRepeat = { hear(line) }, onSlow = { hear(line, .75f) })
-                        }
-                    }
-                    TabTokens -> {
-                        itemsIndexed(lines, key = { _, line -> "tokens:" + line.s("id") }) { index, line ->
-                            ReeViewTokenLine(index + 1, line, speakerName(speakers[line.s("speakerId")]), wordsById,
-                                highlighted = highlighted == line.s("id"), playing = sentence?.lineId == line.s("id"),
-                                onPlay = { toggle(line) }, onWord = { sheetWord = it })
-                        }
-                    }
-                    TabVocabulary -> {
-                        itemsIndexed(vocabulary, key = { index, word -> "word:$index:" + word.s("lexemeId") }) { _, word ->
-                            val line: JsonObject? = remember(card, word) { reeViewLineForLexeme(card, word.s("lexemeId")) }
-                            Panel {
-                                WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
-                                val hearLine: @Composable () -> Unit = {
-                                    if(line != null) HearSentenceButton(sentence?.lineId == line.s("id")) { toggle(line) }
-                                }
-                                val hearSentence = hearLine.takeIf { line != null }
-                                CardFooter(audio = hearSentence) {
-                                    ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
+                        TabNotes -> {
+                            val chips: (List<String>) -> (@Composable () -> Unit)? = { ids ->
+                                val linked = ids.mapNotNull { id -> lines.indexOfFirst { it.s("id") == id }.takeIf { it >= 0 } }
+                                if(linked.isEmpty()) null else {
+                                    val content: @Composable () -> Unit = {
+                                        ReeViewLineChips(linked, lines, sentence?.lineId) { line -> focusLine = line.s("id"); hear(line) }
+                                    }
+                                    content
                                 }
                             }
-                        }
-                    }
-                    TabNotes -> {
-                        val chips: (List<String>) -> (@Composable () -> Unit)? = { ids ->
-                            val linked = ids.mapNotNull { id -> lines.indexOfFirst { it.s("id") == id }.takeIf { it >= 0 } }
-                            if(linked.isEmpty()) null else {
-                                val content: @Composable () -> Unit = {
-                                    ReeViewLineChips(linked, lines, sentence?.lineId) { line -> focusLine = line.s("id"); hear(line) }
-                                }
-                                content
+                            items(grammar, key = { "grammar:" + it.s("id") }) { item ->
+                                LearningNote(item, fitTablesWhenPossible = true, audio = chips(item.strings("lineIds")),
+                                    save = { ReeViewSave(model, bookmarks, filmId, "grammar", reeViewBookmarkItem(cardId, item.s("id"))) })
                             }
-                        }
-                        items(grammar, key = { "grammar:" + it.s("id") }) { item ->
-                            LearningNote(item, fitTablesWhenPossible = true, audio = chips(item.strings("lineIds")),
-                                save = { ReeViewSave(model, bookmarks, filmId, "grammar", reeViewBookmarkItem(cardId, item.s("id"))) })
-                        }
-                        items(idioms, key = { "idiom:" + it.s("id") }) { item ->
-                            Panel {
-                                PhraseLearningContent(item)
-                                CardFooter(audio = chips(listOf(item.s("lineId")).filter(String::isNotBlank))) {
-                                    ReeViewSave(model, bookmarks, filmId, "idioms", reeViewBookmarkItem(cardId, item.s("id")))
+                            items(idioms, key = { "idiom:" + it.s("id") }) { item ->
+                                Panel {
+                                    PhraseLearningContent(item)
+                                    CardFooter(audio = chips(listOf(item.s("lineId")).filter(String::isNotBlank))) {
+                                        ReeViewSave(model, bookmarks, filmId, "idioms", reeViewBookmarkItem(cardId, item.s("id")))
+                                    }
                                 }
                             }
-                        }
-                        items(notes, key = { "note:" + it.s("id") }) { item ->
-                            Panel {
-                                ReeViewNoteContent(item)
-                                CardFooter(audio = chips(item.strings("lineIds"))) {
-                                    ReeViewSave(model, bookmarks, filmId, "reeview-note", reeViewBookmarkItem(cardId, item.s("id")))
+                            items(notes, key = { "note:" + it.s("id") }) { item ->
+                                Panel {
+                                    ReeViewNoteContent(item)
+                                    CardFooter(audio = chips(item.strings("lineIds"))) {
+                                        ReeViewSave(model, bookmarks, filmId, "reeview-note", reeViewBookmarkItem(cardId, item.s("id")))
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                if(next != null && nextCard != null) item(key = "next") {
-                    ReeViewUpNext(nextCard, installed.clips[nextCard.s("id")], number + 1, next)
+                    if(next != null && nextCard != null) item(key = "next") {
+                        ReeViewUpNext(nextCard, installed.clips[nextCard.s("id")], number + 1, next)
+                    }
                 }
             }
+            if(thread != null) HorizontalPager(sectionPager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1,
+                key = { it }, pageNestedScrollConnection = rememberPagerHandoff(sectionPager)) { page ->
+                if(page == 0) scenePage(Modifier.fillMaxSize()) else CommentsPane(thread, Modifier.fillMaxSize())
+            } else scenePage(Modifier.weight(1f))
         }
     }
     sheetWord?.let { word ->
