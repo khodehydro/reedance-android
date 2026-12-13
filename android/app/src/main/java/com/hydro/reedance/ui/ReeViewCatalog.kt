@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -187,15 +188,22 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
             }
             when {
                 films == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                film != null && discussion && thread != null -> key(film.movieId) {
-                    CommentsPane(thread, Modifier.weight(1f), focusComposer = writeComment)
-                }
                 film != null -> if(installed == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     else key(film.movieId) {
-                        val filmProgress = remember(film.movieId, active, revision) { reeViewFilmProgress(progress, active?.film, film.movieId) }
-                        ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium, recheck, thread, commentsOn,
-                            seeAll = { writeComment = false; discussion = true }, write = { writeComment = true; discussion = true },
-                            onInstalled = { installedRevision++ }, openCard = { id -> progress.opened(film.movieId, id); cardId = id })
+                        val showDiscussion = discussion && thread != null
+                        // The discussion opens over the film page, which stays composed underneath: a download that is
+                        // running goes on while comments are read or written.
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            Column(Modifier.fillMaxSize().then(if(showDiscussion) Modifier.clearAndSetSemantics {} else Modifier)) {
+                                val filmProgress = remember(film.movieId, active, revision) { reeViewFilmProgress(progress, active?.film, film.movieId) }
+                                ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium, recheck, thread, commentsOn,
+                                    seeAll = { writeComment = false; discussion = true }, write = { writeComment = true; discussion = true },
+                                    onInstalled = { installedRevision++ }, openCard = { id -> progress.opened(film.movieId, id); cardId = id })
+                            }
+                            if(showDiscussion && thread != null) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                                Column(Modifier.fillMaxSize()) { CommentsPane(thread, Modifier.weight(1f), focusComposer = writeComment) }
+                            }
+                        }
                     }
                 else -> ReeViewFilmGrid(films.orEmpty(), installed.orEmpty(), progress, revision, subscribed, openPremium) { id -> movieId = id }
             }

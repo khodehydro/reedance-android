@@ -3607,6 +3607,31 @@ class ReeViewAssetTests(unittest.TestCase):
         self.assertEqual([], [r for r in refs if not r.startswith('#/$defs/')])
         self.assertEqual([], formats)
 
+    def test_film_pages_cover_backdrop_comments_and_scene_pictures(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        catalog = (ui / 'ReeViewCatalog.kt').read_text()
+        card = (ui / 'ReeViewCard.kt').read_text()
+        visuals = (ui / 'ReeViewVisuals.kt').read_text()
+        # The film's cover across the top of the film page and the scene page, fading into the background.
+        for source in (catalog, card):
+            self.assertIn('ReeViewBackdrop(film,', source)
+            self.assertIn('ReeViewHeaderSurface(solid = !overCover)', source)
+        self.assertIn('Brush.verticalGradient(', visuals)
+        # One discussion per film, on the film page and in its scenes; it can be switched off from the config.
+        self.assertIn('CommentThread(CommentThreadKind.REEVIEW, it)', catalog)
+        self.assertIn('LikesAndComments(social.likes', catalog)
+        self.assertIn('CommentsPane(thread, Modifier.weight(1f), focusComposer = writeComment)', catalog)
+        self.assertIn('LessonSectionSwitch(section, rememberCommentCount(thread)', card)
+        self.assertIn('CommentsPane(thread, Modifier.weight(1f))', card)
+        # Next scene: beside the title, on the picture when the clip ends, in the pinned controller, and an up-next card.
+        for token in ['NextScenePill(next)', 'ReeViewEndOverlay(play, next,', 'CompactVideoController(video, cardTitle, playVideo, next)',
+                      'ReeViewUpNext(nextCard,']:
+            self.assertIn(token, card)
+        self.assertNotIn('AppIcon(UiIcons.Skip, tr("صحنهٔ بعد", "Next scene"), Modifier.size(20.dp))\n                    } else Spacer', card)
+        # The scene list shows a picture of every scene, read small from its clip.
+        self.assertIn('ReeViewSceneThumb(clip, frameMs,', catalog)
+        self.assertIn('getScaledFrameAtTime(', visuals)
+
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its
         # cover beside it, any image extension). A fixed file name is replaced in place on every Studio build (each build
