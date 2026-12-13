@@ -86,14 +86,22 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
 }
 
 /**
- * ReeView (§10): the film grid, a film's store page and a card's page in one screen with its own header and back
- * handling, like ReeTalk. The selected film and card survive rotation and process death ([rememberSaveable]).
+ * ReeView (§10), a main tab of its own: its home (ReeViewHome.kt) under the app header, and — as pages of their own,
+ * with their own header and back — the full film list, a film's store page and a card's page. [onDepth] tells the
+ * shell when one of those is open (no bar, no tab swiping). The selection survives rotation and process death.
  */
-@Composable internal fun ReeViewScreen(model: AppModel, targetLanguage: String, back: () -> Unit, openPremium: () -> Unit) {
+@Composable internal fun ReeViewScreen(model: AppModel, targetLanguage: String, topInset: androidx.compose.ui.unit.Dp,
+    onDepth: (Boolean) -> Unit, openPremium: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val films by produceState<List<ReeViewFilm>?>(null, targetLanguage) { value = loadReeViewFilms(context, targetLanguage) }
     var movieId by rememberSaveable { mutableStateOf<String?>(null) }
     var cardId by rememberSaveable { mutableStateOf<String?>(null) }
+    // «مشاهدهٔ همه» on the home: every film in a two-column grid.
+    var allFilms by rememberSaveable { mutableStateOf(false) }
+    val deep = movieId != null || allFilms
+    val currentDepth by rememberUpdatedState(onDepth)
+    LaunchedEffect(deep) { currentDepth(deep) }
+    DisposableEffect(Unit) { onDispose { currentDepth(false) } }
     val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     val progress = remember(context) { ReeViewProgress(ReeViewProgressStore(context)) }
     var revision by remember { mutableIntStateOf(0) }
@@ -118,10 +126,11 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
             cardId != null -> cardId = null
             discussion -> discussion = false
             movieId != null -> movieId = null
-            else -> back()
+            allFilms -> allFilms = false
         }
     }
-    BackHandler { goBack() }
+    // On the home, back belongs to the shell (to Home, like Explore).
+    BackHandler(deep && LocalPageActive.current) { goBack() }
     // A card that no longer exists (an update removed it) or a removed film: back to the film page.
     LaunchedEffect(cardId, active, installed) {
         if(cardId != null && installed != null && card == null) cardId = null
@@ -155,6 +164,13 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     // «بررسی نسخهٔ تازه»: a fixed-name pack (01.rdpack) announces no version, so the app can only tell by downloading.
     var recheck by remember(movieId) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    if(!deep) {
+        if(films == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        else ReeViewHome(films.orEmpty(), installed.orEmpty(), progress, revision, subscribed, topInset, openPremium,
+            openFilm = { id -> movieId = id }, openAll = { allFilms = true },
+            openCard = { id, card -> movieId = id; progress.opened(id, card); cardId = card })
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         if(storePage && film != null && installed != null) ReeViewBackdrop(film, active) {
             if(list.firstVisibleItemIndex > 0) Float.MAX_VALUE else list.firstVisibleItemScrollOffset.toFloat()
@@ -165,7 +181,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
                     .padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     ReeViewHeaderButton(overCover) { PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) } }
                     Text(when {
-                        film == null -> tr("ری‌ویو", "ReeView")
+                        film == null -> tr("همهٔ فیلم‌ها", "All films")
                         discussion -> tr("نظرها و بحث", "Comments")
                         else -> tr(film.titleFa, film.titleEn)
                     }, Modifier.weight(1f).padding(horizontal = 4.dp).alpha(titleAlpha),

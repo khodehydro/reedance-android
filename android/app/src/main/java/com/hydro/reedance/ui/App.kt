@@ -9,6 +9,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.layout
 import androidx.compose.material3.*
@@ -122,7 +123,7 @@ import com.hydro.reedance.domain.VocabBook
     val explorePager = rememberPagerState { 2 }
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
-    val mainPageTypes = remember { setOf("home", "explore", StudyHubRoute, "profile", "quiz", "premium") + studySectionRoutes }
+    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, "profile", "quiz", "premium") + studySectionRoutes }
     val songPageTypes = remember { setOf("song-download", "song-playback", "song-story", "song-class") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
@@ -207,7 +208,11 @@ import com.hydro.reedance.domain.VocabBook
     val songPage = page in songPageTypes
     val artistDetail = page == "explore" && exploreArtistKey != null
     val studySection = page in studySectionRoutes
-    val independent = artistDetail || songPage || studySection || page in listOf("quiz", "premium", "profile")
+    // ReeView is a main tab: its film list sits under the app header and above the bar; a film page, a scene or the
+    // full film list is a page of its own (own header and back, no bar, no tab swiping).
+    var reeViewDeep by rememberSaveable { mutableStateOf(false) }
+    val reeViewPage = page == ReeViewRoute && reeViewDeep
+    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "premium", "profile")
     fun goBack() {
         if(artistDetail) exploreArtistKey = null
         else navigate(when(page) {
@@ -254,7 +259,7 @@ import com.hydro.reedance.domain.VocabBook
     // Set only once a neighbour has settled: during a drag Explore is on screen and must not jump.
     LaunchedEffect(mainPager) {
         snapshotFlow { mainPager.settledPage }.collect { index ->
-            val segment = when(mainTabRoutes[index]) { "home" -> 0; StudyHubRoute -> 1; else -> null }
+            val segment = when(mainTabRoutes[index]) { "home" -> 0; ReeViewRoute, StudyHubRoute -> 1; else -> null }
             if(segment != null && explorePager.currentPage != segment) explorePager.requestScrollToPage(segment)
         }
     }
@@ -263,9 +268,17 @@ import com.hydro.reedance.domain.VocabBook
       // Leitner, Gym and the song quiz draw their own edge-to-edge header (wash under the status bar, big title, back):
       // StudySectionStyle.kt.
       val ownStudyHeader = page in studyStyledRoutes || page == "quiz"
-      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || page == "premium" || page == DialoguesRoute || page == ReeViewRoute || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
+      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || page == "premium" || page == DialoguesRoute || reeViewPage || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
+      // ReeView's film list runs under the app header (the current film's cover behind both): the header's
+      // background fades out as the ReeView tab slides in, following the finger.
+      val headerBackground = MaterialTheme.colorScheme.background
+      val reeViewIndex = mainTabRoutes.indexOf(ReeViewRoute)
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        if(!artistDetail && !songPage && page != "premium" && page != ReeViewRoute && page != DialoguesRoute && !ownStudyHeader) Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onSurface) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if(!artistDetail && !songPage && page != "premium" && !reeViewPage && page != DialoguesRoute && !ownStudyHeader) Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.drawBehind {
+                val shown = if(!onMainTab) 0f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f)
+                drawRect(headerBackground.copy(alpha = headerBackground.alpha * (1f - shown)))
+            }) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if(page == "profile" || studySection) {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
@@ -298,25 +311,27 @@ import com.hydro.reedance.domain.VocabBook
     }) { padding ->
         // Keep visited tabs composed for return-state, but do not measure or place hidden pages.
         // The bottom bar floats over the scroll viewport; its height is trailing content space.
+        // The header's height is padded per page (not around them all), so ReeView's film list can run under it.
+        val topPadding = padding.calculateTopPadding()
         Box(
             Modifier
                 .padding(
                     start = padding.calculateStartPadding(LocalLayoutDirection.current),
                     end = padding.calculateEndPadding(LocalLayoutDirection.current),
-                    top = padding.calculateTopPadding(),
+                    top = 0.dp,
                     bottom = 0.dp
                 )
                 .clipToBounds()
         ) {
             CompositionLocalProvider(LocalOverlayBottomInset provides padding.calculateBottomPadding()) {
                 if(mountedPages.any { it in mainTabRoutes }) Box(Modifier.visiblePageLayout(onMainTab)) {
-                    HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail,
+                    HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail && !reeViewPage,
                         beyondViewportPageCount = mainBeyond, key = { mainTabRoutes[it] },
                         pageNestedScrollConnection = mainHandoff) { index ->
                         val route = mainTabRoutes[index]
                         pageStates.SaveableStateProvider(route) {
                             CompositionLocalProvider(LocalPageActive provides (page == route)) {
-                                Box(Modifier.fillMaxSize()) {
+                                Box(Modifier.fillMaxSize().padding(top = if(route == ReeViewRoute) 0.dp else topPadding)) {
                                     ShellPageContent(
                                         page = route,
                                         model = model,
@@ -337,7 +352,9 @@ import com.hydro.reedance.domain.VocabBook
                                         reeTalkTopics = reeTalkTopics,
                                         dialogueVisit = dialogueVisit,
                                         targetLanguage = settings.targetLanguage,
-                                        closeDialogues = { navigateAction(studyReturnPage) }
+                                        closeDialogues = { navigateAction(studyReturnPage) },
+                                        reeViewTopInset = topPadding,
+                                        onReeViewDepth = { reeViewDeep = it }
                                     )
                                 }
                             }
@@ -349,7 +366,7 @@ import com.hydro.reedance.domain.VocabBook
                     key(mountedPage) {
                         pageStates.SaveableStateProvider(mountedPage) {
                             CompositionLocalProvider(LocalPageActive provides active) {
-                                Box(Modifier.visiblePageLayout(active)) {
+                                Box(Modifier.visiblePageLayout(active).padding(top = topPadding)) {
                                     if(mountedPage == "premium") {
                                         if(active) PremiumScreen { navigateAction(premiumReturnPage) }
                                     } else {
@@ -386,7 +403,7 @@ import com.hydro.reedance.domain.VocabBook
                     key(route, routeSongId) {
                         pageStates.SaveableStateProvider(route) {
                             CompositionLocalProvider(LocalPageActive provides active) {
-                                Box(Modifier.visiblePageLayout(active)) {
+                                Box(Modifier.visiblePageLayout(active).padding(top = topPadding)) {
                                     if(route == "song-story") {
                                         if(active) SongStoryScreen(model, routeSongId) { navigateAction(storyReturnPage) }
                                     } else if(route == "song-class") {
@@ -458,7 +475,9 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     reeTalkTopics: List<ReeTalkTopic>?,
     dialogueVisit: Int,
     targetLanguage: String,
-    closeDialogues: () -> Unit
+    closeDialogues: () -> Unit,
+    reeViewTopInset: androidx.compose.ui.unit.Dp = 0.dp,
+    onReeViewDepth: (Boolean) -> Unit = {}
 ) {
     when(page) {
         "home", "explore" -> CatalogScreen(model, page == "home", openSong, starter, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
@@ -477,10 +496,10 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
                 navigate("premium")
             }, pauseSong = model::pause, showDemoEntry = targetLanguage == "tr")
         }
-        // ReeView (REEVIEW_ANDROID_FA.md §10.1): film list, film page and card page inside one screen with its own header
-        // and back handling, composed only while it is on screen (its players never run in the background).
-        ReeViewRoute -> if(LocalPageActive.current) key(targetLanguage) {
-            ReeViewScreen(model, targetLanguage, closeDialogues) { setPremiumReturnPage(ReeViewRoute); navigate("premium") }
+        // ReeView (REEVIEW_ANDROID_FA.md §10.1), a main tab: its home (films), the full list, a film's page and a scene in
+        // one screen with its own back handling. A scene's player pauses whenever the tab is not on screen.
+        ReeViewRoute -> key(targetLanguage) {
+            ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth) { setPremiumReturnPage(ReeViewRoute); navigate("premium") }
         }
         "game" -> GameScreen(model) { setPremiumReturnPage("game"); navigate("premium") }
         "quiz" -> QuizScreen(model, { navigate("song-playback") }, { navigate("review") })

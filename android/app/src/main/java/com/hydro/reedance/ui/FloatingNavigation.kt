@@ -32,7 +32,8 @@ import kotlinx.coroutines.launch
 private data class Destination(val id: String, val label: String, val outline: Int, val filled: Int)
 
 internal val navigationMenuHorizontalInset = 12.dp
-internal fun navigationMenuWidth(compact: Boolean) = if(compact) 146.dp else 216.dp
+// Four tabs (Home, Explore, ReeView, Learn): the open tab shows its name, the others their icon.
+internal fun navigationMenuWidth(compact: Boolean) = if(compact) 186.dp else 256.dp
 
 // Clamp the requested floating bar width to the available space.
 internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { measurable, constraints ->
@@ -51,6 +52,7 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
     val destinations = listOf(
         Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled),
         Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled),
+        Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled),
         Destination(StudyHubRoute, studySectionTitle(StudyHubRoute), UiIcons.Library, UiIcons.LibraryFilled)
     )
 

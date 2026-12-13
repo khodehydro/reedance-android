@@ -2,8 +2,8 @@ package com.hydro.reedance.ui
 
 import androidx.compose.ui.unit.LayoutDirection
 
-/** The bottom-bar tabs, in pager order (App.kt: one HorizontalPager that follows the finger). */
-internal val mainTabRoutes = listOf("home", "explore", StudyHubRoute)
+/** The bottom-bar tabs, in pager order (App.kt: one HorizontalPager that follows the finger). ReeView sits between Explore and Learn. */
+internal val mainTabRoutes = listOf("home", "explore", ReeViewRoute, StudyHubRoute)
 
 internal fun mainTabAfterSwipe(page: String, dragLeft: Boolean, direction: LayoutDirection): String? {
     val index = mainTabRoutes.indexOf(page)
@@ -14,9 +14,9 @@ internal fun mainTabAfterSwipe(page: String, dragLeft: Boolean, direction: Layou
 
 /** An Explore swipe either stops on its other segment or exits at the appropriate edge. */
 internal fun explorePageForMainSwipe(from: String, to: String, currentExplorePage: Int): Int? = when {
-    from == "explore" && to == StudyHubRoute && currentExplorePage == 0 -> 1
+    from == "explore" && to == ReeViewRoute && currentExplorePage == 0 -> 1
     from == "explore" && to == "home" && currentExplorePage == 1 -> 0
     from == "home" && to == "explore" -> 0
-    from == StudyHubRoute && to == "explore" -> 1
+    from == ReeViewRoute && to == "explore" -> 1
     else -> null
 }

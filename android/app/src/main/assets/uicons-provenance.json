@@ -519,6 +519,18 @@
       "codepoint": "0xf395",
       "drawable": "uicon_chalkboard_filled",
       "style": "Solid Rounded"
+    },
+    "Film": {
+      "glyph": "clapperboard-play",
+      "codepoint": "0xf430",
+      "drawable": "uicon_film",
+      "style": "Regular Rounded"
+    },
+    "FilmFilled": {
+      "glyph": "clapperboard-play",
+      "codepoint": "0xf429",
+      "drawable": "uicon_film_filled",
+      "style": "Solid Rounded"
     }
   }
 }

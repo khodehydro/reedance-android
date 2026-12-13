@@ -66,6 +66,8 @@ object UiIcons {
     val ShareFilled = R.drawable.uicon_share_filled
     val CoffeeFilled = R.drawable.uicon_coffee_filled
     val Play = R.drawable.uicon_play
+    val Film = R.drawable.uicon_film
+    val FilmFilled = R.drawable.uicon_film_filled
     val Pause = R.drawable.uicon_pause
     val Lock = R.drawable.uicon_lock
     val LockOpen = R.drawable.uicon_lock_open

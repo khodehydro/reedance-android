@@ -175,7 +175,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
 @Composable internal fun ReeViewCardScreen(model: AppModel, film: ReeViewFilm, installed: InstalledReeView, card: JsonObject,
     progress: ReeViewProgress, back: () -> Unit, next: (() -> Unit)?, openPremium: () -> Unit, thread: CommentThread?, onProgress: () -> Unit) {
     // No screenshots or recordings of the film while a card is open (release builds); the flag goes with the page.
-    SecureWindow(ScreenshotLockEnabled)
+    SecureWindow(ScreenshotLockEnabled && LocalPageActive.current)
     val context = LocalContext.current
     val movieId = film.movieId
     val cardId = card.s("id")
@@ -270,6 +270,9 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     var section by rememberSaveable(cardId) { mutableIntStateOf(0) }
     val discussion = thread != null && section == 1
     LaunchedEffect(discussion) { if(discussion) { video.player.pause(); sentence = null } }
+    // ReeView is a main tab that stays composed: the film never plays while another page is on screen.
+    val pageActive = LocalPageActive.current
+    LaunchedEffect(pageActive) { if(!pageActive) { video.player.pause(); sentence = null } }
     val reducedMotion = LocalReducedMotion.current
     val sectionFocus = LocalFocusManager.current
     val sectionKeyboard = LocalSoftwareKeyboardController.current
