@@ -131,7 +131,4 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         if(name.isBlank()) return@withContext null
         File(row.activePath, name).takeIf { it.isFile }?.path
     }
-    suspend fun starters(): JsonObject = StarterPreload.courses ?: StarterPreload.loadMutex.withLock {
-        StarterPreload.courses ?: parseObject(assetText("starter.json")).also { StarterPreload.courses = it }
-    }
 }

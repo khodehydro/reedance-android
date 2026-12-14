@@ -42,10 +42,8 @@ import com.hydro.reedance.data.*
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
-@Composable fun Heading(title: String, subtitle: String = "") { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    Text(title, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
-    if(subtitle.isNotEmpty()) Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-} }
+/** A page's title and its line, the same everywhere (GroupedUi.kt's [PageTitle]). */
+@Composable fun Heading(title: String, subtitle: String = "") = PageTitle(title, subtitle)
 @Composable fun Foreign(text: String, modifier: Modifier = Modifier, large: Boolean = false) {
     // Song-language text is LTR; a line that also carries Persian is laid out by its own text instead.
     if(LocalReeTalkTextAlignment.current || learningCellRtl(text)) {

@@ -22,7 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.data.*
 
-@Composable fun ProfileScreen(model: AppModel, library: () -> Unit, premium: () -> Unit) {
+/**
+ * Settings, in the account tab's grouped look (GroupedUi.kt): appearance, the app's language and text size, playback,
+ * the team and support. The account and Premium live in the account tab; the library is on Home.
+ */
+@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf("") }
@@ -32,31 +36,21 @@ import com.hydro.reedance.data.*
     val sizeIndex = settings.textSize.coerceIn(sizes.indices)
     val unavailable = tr("لینک تلگرام باز نشد.", "Could not open the Telegram link.")
     val scheme = MaterialTheme.colorScheme
-    val background = scheme.background
-    Column(Modifier.fillMaxSize().background(background).verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 28.dp + LocalOverlayBottomInset.current),
-        verticalArrangement = Arrangement.spacedBy(28.dp)) {
-        Text(tr("تنظیمات", "Settings"), style = MaterialTheme.typography.headlineLarge,
-            color = scheme.onBackground)
-        // The account (sign in / out, invite code) lives in its own tab now (AccountTab.kt).
+    GroupedPage(Modifier.background(scheme.background), top = 28.dp) {
+        PageTitle(tr("تنظیمات", "Settings"), tr("ظاهر، زبان و پخش ری‌دنس را این‌جا تنظیم کن.", "Set Reedance's look, language and playback here."))
+        // The account, the invite code and Premium live in their own tab now (AccountTab.kt).
         SettingsSection(tr("ظاهر", "Appearance")) {
             AppearancePicker(settings.theme, model::theme)
         }
         SettingsSection(tr("تنظیمات برنامه", "App settings")) {
-            SettingsAction(UiIcons.Globe, tr("زبان رابط", "App language"), languages[languageIndex]) { picker = "language" }
-            SettingsDivider()
-            SettingsAction(UiIcons.WordMode, tr("اندازهٔ نوشته", "Text size"), sizes[sizeIndex]) { picker = "size" }
+            SettingsAction(UiIcons.GlobeFilled, tr("زبان رابط", "App language"), languages[languageIndex], UiTint.Blue) { picker = "language" }
+            GroupedDivider()
+            SettingsAction(UiIcons.WordModeFilled, tr("اندازهٔ نوشته", "Text size"), sizes[sizeIndex], UiTint.Purple) { picker = "size" }
         }
         SettingsSection(tr("پخش", "Playback")) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { LyricsOverlayControls(model, premium) }
-        }
-        SettingsSection(tr("فضای من", "My space")) {
-            SettingsAction(UiIcons.Library, tr("کتابخانه", "Library"), onClick = library)
-            SettingsDivider()
-            SettingsAction(UiIcons.Crown, tr("عضویت پریمیوم", "Premium membership"), onClick = premium)
-            SettingsDivider()
-            SettingsAction(UiIcons.Explore, tr("ورود به استارتر", "Open Starter")) {
-                context.startActivity(Intent(context, com.hydro.reedance.StarterActivity::class.java))
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconBadge(UiIcons.LyricsFilled, UiTint.Pink)
+                Column(Modifier.weight(1f)) { LyricsOverlayControls(model, premium) }
             }
         }
         SettingsSection(tr("اعضای ری‌دنس", "Reedance team")) {
@@ -65,34 +59,38 @@ import com.hydro.reedance.data.*
                     try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/8.25.4.18.15/"))) }
                     catch(_: ActivityNotFoundException) { Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show() }
                 })
-            SettingsDivider()
+            GroupedDivider(84.dp)
             ReedanceMember("سجاد علی وزیری", "Sajjad Alivaziri", "SA",
                 tr("مدیر بخش محتوا", "Content lead"))
         }
         SettingsSection(tr("پشتیبانی و دربارهٔ برنامه", "Support & about")) {
-            SettingsAction(UiIcons.Share, tr("اشتراک‌گذاری برنامه", "Share Reedance")) {
+            SettingsAction(UiIcons.ShareFilled, tr("اشتراک‌گذاری برنامه", "Share Reedance"), color = UiTint.Green) {
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, "Reedance — learn languages through music. https://github.com/khodehydro/reedance-android"), "Reedance"))
             }
-            SettingsDivider()
-            SettingsAction(UiIcons.Headphones, tr("پشتیبانی در تلگرام", "Telegram support")) {
+            GroupedDivider()
+            SettingsAction(UiIcons.SendFilled, tr("پشتیبانی در تلگرام", "Telegram support"), color = UiTint.Sky) {
                 try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/reedance"))) }
                 catch(_: ActivityNotFoundException) { Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show() }
             }
-            SettingsDivider()
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(tr("به تجربه‌ات امتیاز بده", "How does it feel?"), style = MaterialTheme.typography.titleMedium)
-                Row { (1..5).forEach { rating -> PressIconButton({ model.rating(rating) }, Modifier.weight(1f)) {
-                    AppIcon(UiIcons.Star, "$rating", tint = if(settings.rating >= rating) scheme.primary else scheme.outlineVariant)
+            GroupedDivider()
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IconBadge(UiIcons.Star, UiTint.Amber)
+                    Text(tr("به تجربه‌ات امتیاز بده", "How does it feel?"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                }
+                Row(Modifier.padding(start = GroupedRowInset - 16.dp)) { (1..5).forEach { rating -> PressIconButton({ model.rating(rating) }, Modifier.weight(1f)) {
+                    AppIcon(UiIcons.Star, "$rating", tint = if(settings.rating >= rating) UiTint.Amber else scheme.outlineVariant)
                 } } }
-                Text(tr("این امتیاز فقط محلی است و به فروشگاه ارسال نمی‌شود.", "This rating is local only. It is not sent to a store."), style = MaterialTheme.typography.bodySmall)
+                Text(tr("این امتیاز فقط محلی است و به فروشگاه ارسال نمی‌شود.", "This rating is local only. It is not sent to a store."),
+                    Modifier.padding(start = GroupedRowInset - 16.dp), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
-            SettingsDivider()
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(tr("نسخه: ${BuildConfig.VERSION_NAME}", "Version: ${BuildConfig.VERSION_NAME}"))
-                Text(tr("تاریخ ساخت: ${BuildConfig.BUILD_DATE}", "Build date: ${BuildConfig.BUILD_DATE}"))
-                DeveloperCredit()
-            }
+            GroupedDivider()
+            GroupedRow(UiIcons.SystemFilled, UiTint.Gray, tr("نسخه", "Version"), value = BuildConfig.VERSION_NAME)
+            GroupedDivider()
+            GroupedRow(UiIcons.Pencil, UiTint.Gray, tr("تاریخ ساخت", "Build date"), value = BuildConfig.BUILD_DATE)
+            GroupedDivider()
+            Box(Modifier.padding(start = GroupedRowInset, end = 16.dp, top = 8.dp, bottom = 14.dp)) { DeveloperCredit() }
         }
     }
     if(picker.isNotEmpty()) {

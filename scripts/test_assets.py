@@ -196,7 +196,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('AnimatedContent(saved', bookmark)
         self.assertIn('PressIconButton(onClick', bookmark)
         self.assertIn('selected = saved; stateDescription = state', bookmark)
-        for name in ['App.kt', 'Song.kt', 'Components.kt', 'Catalog.kt', 'StarterDestination.kt']:
+        for name in ['App.kt', 'Song.kt', 'Components.kt', 'Catalog.kt']:
             code = (ui / name).read_text()
             self.assertNotIn('PageEntrance(', code)
             self.assertNotIn('.itemEntrance()', code)
@@ -949,10 +949,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('<string name="widget_review_label">مرور لغت‌ها</string>', (main / 'res/values-fa/strings.xml').read_text())
         app = (source / 'ui/App.kt').read_text()
         self.assertIn('if(language != settings.targetLanguage) model.targetLanguage(language)', app)
-        # StarterActivity passes the destination as a trailing lambda, so it must stay ReedanceApp's last parameter.
+        # GameActivity passes the destination as a trailing lambda, so it must stay ReedanceApp's last parameter.
         signature = re.search(r'@Composable fun ReedanceApp\((.*?)\) \{', app, re.S).group(1)
         self.assertTrue(signature.rstrip().endswith('destination: (@Composable () -> Unit)? = null'), signature)
-        self.assertIn('ReedanceApp(model) { StarterDestination(model, ::finish) }', (source / 'StarterActivity.kt').read_text())
+        self.assertIn('ReedanceApp(model) {', (source / 'GameActivity.kt').read_text())
         self.assertIn('ReviewWidgets.reviewLanguage(intent)', (source / 'MainActivity.kt').read_text())
 
     def test_song_class_contract_install_and_screens(self):
@@ -1146,7 +1146,7 @@ class AssetTests(unittest.TestCase):
         manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
         self.assertIn('<activity android:name=".WordGameActivity" android:exported="false"', manifest)
         self.assertIn('<activity android:name=".BoatGameActivity" android:exported="false"', manifest)
-        self.assertIn('} else if(gamesOnly) {', (java / 'data/AppModel.kt').read_text())
+        self.assertIn('if(gamesOnly) {', (java / 'data/AppModel.kt').read_text())
         boat = (java / 'ui/BoatGame.kt').read_text()
         self.assertIn('x < size.width / 2f) -1 else 1', boat)
         self.assertIn('getSharedPreferences("boat_game"', boat)
@@ -1234,7 +1234,7 @@ class AssetTests(unittest.TestCase):
 
     def test_screenshots_blocked_only_on_release_song_playback(self):
         java = ASSETS / 'main/java/com/hydro/reedance'
-        for name in ['MainActivity.kt', 'StarterActivity.kt', 'GameActivity.kt']:
+        for name in ['MainActivity.kt', 'GameActivity.kt']:
             self.assertNotIn('FLAG_SECURE', (java / name).read_text(), name)
         lock = (java / 'ui/ScreenshotLock.kt').read_text()
         self.assertIn('internal val ScreenshotLockEnabled: Boolean = !BuildConfig.DEMO_BUILD', lock)
@@ -2748,28 +2748,6 @@ class AssetTests(unittest.TestCase):
         for text in ['Offline storage', 'فضای آفلاین', 'No package installed.', 'model.lesson']:
             self.assertNotIn(text, profile)
 
-    def test_profile_membership_starter_light_default_and_compact_player(self):
-        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        profile = (ui / 'Profile.kt').read_text()
-        for text in ['Hello, guest', 'Reduce motion', 'Source code', 'Kotlin & Jetpack Compose', 'tr("دستگاه", "System")']:
-            self.assertNotIn(text, profile)
-        self.assertLess(profile.index('ProfileMembershipCard'), profile.index('ProfileStarterCard'))
-        self.assertLess(profile.index('ProfileStarterCard'), profile.index('ReminderControls(model)'))
-        self.assertIn('BuildConfig.VERSION_NAME', profile)
-        self.assertIn('BuildConfig.BUILD_DATE', profile)
-        cards = (ui / 'ProfileCards.kt').read_text()
-        self.assertIn('UiIcons.CrownFilled', cards)
-        self.assertIn('Color(0xFFFFDF80)', cards)
-        self.assertIn('checkout is not available yet', cards)
-        settings = (ASSETS / 'main/java/com/hydro/reedance/data/Settings.kt').read_text()
-        self.assertIn('val theme: String = "light"', settings)
-        self.assertIn('if(it[theme] == "dark") "dark" else "light"', settings)
-        self.assertIn('val dark = settings.theme == "dark"', (ui / 'Theme.kt').read_text())
-        self.assertIn('LocalReducedMotion provides false', (ui / 'App.kt').read_text())
-        self.assertIn('compact = compactNavigation', (ui / 'App.kt').read_text())
-        for file in ['MiniPlayer.kt', 'FloatingNavigation.kt']:
-            self.assertIn('if(compact) 52.dp else 20.dp', (ui / file).read_text())
-
     def test_library_tabs_filter_sort_and_remove_bookmarks_idempotently(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         library = (ui / 'Library.kt').read_text().split('@Composable fun LibraryScreen')[1]
@@ -2924,21 +2902,6 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(sorted(set(marks)), marks)
         self.assertTrue(all(0 <= m < 64000 for m in marks))
 
-    def test_starter_paths_and_tables(self):
-        paths = load(ASSETS / 'main/assets/starter.json')
-        self.assertEqual({'en', 'es', 'ko'}, set(paths))
-        def tables(x):
-            if isinstance(x, dict):
-                if 'columns' in x and 'rows' in x:
-                    self.assertTrue(x['columns'] and x['rows'])
-                    self.assertTrue(all(len(r) == len(x['columns']) for r in x['rows']))
-                for v in x.values(): tables(v)
-            elif isinstance(x, list):
-                for v in x: tables(v)
-        tables(paths)
-        for course in paths.values():
-            for key in ['alphabetGroups', 'sounds', 'grammar', 'words', 'practice']: self.assertTrue(course[key])
-
     def test_quiz_references_and_four_formats(self):
         lesson = load(ROOT / 'tests/fixtures/legacy-demo/demo_lesson.json')
         words = {w['lexemeId'] for w in lesson['vocabulary']}
@@ -3032,6 +2995,61 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(['950', '1K', '1.2K', '12K', '999K', '1.2M'], [compact(n, False) for n in [950, 1000, 1250, 12400, 999_999, 1_250_000]])
         self.assertEqual('۱٫۲ هزار', compact(1250, True))
         self.assertIn('val number = if(tenths >= 100 || tenths % 10 == 0) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"', likes)
+
+    def test_starter_is_removed_everywhere(self):
+        # The Starter course is gone: no activity, screens, artwork, course file or entry points (Home, Settings).
+        main = ASSETS / 'main'
+        java = main / 'java/com/hydro/reedance'
+        for path in ['StarterActivity.kt', 'ui/Starter.kt', 'ui/StarterArtwork.kt', 'ui/StarterDestination.kt', 'data/StarterPreload.kt']:
+            self.assertFalse((java / path).exists(), path)
+        self.assertFalse((main / 'assets/starter.json').exists())
+        self.assertFalse((main / 'res/drawable-nodpi/reedance_starter.png').exists())
+        self.assertNotIn('ico_starter', load(main / 'assets/brand-icons-provenance.json'))
+        self.assertNotIn('Starter', (main / 'AndroidManifest.xml').read_text())
+        for path in ['ui/App.kt', 'ui/Catalog.kt', 'ui/Profile.kt', 'ui/ProfileCards.kt', 'data/AppModel.kt', 'data/LocalContentRepository.kt']:
+            source = (java / path).read_text()
+            self.assertNotIn('StarterActivity', source, path)
+            self.assertNotIn('StarterPreload', source, path)
+            self.assertNotIn('starter: () -> Unit', source, path)
+        self.assertIn('class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly: Boolean = false)',
+                      (java / 'data/AppModel.kt').read_text())
+        # Room keeps the old table, so existing databases open without a migration.
+        self.assertIn('StarterProgress::class', (java / 'data/Database.kt').read_text())
+
+    def test_grouped_look_is_shared_by_settings_account_and_learn(self):
+        # The account tab's look (flat colour badges, grouped cards, bold values, chevrons) lives in GroupedUi.kt and
+        # every list-like page uses it: Settings, the account tab, Learn, Games and the settings rows elsewhere.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        kit = (ui / 'GroupedUi.kt').read_text()
+        for token in ['internal object UiTint', '@Composable internal fun appNumber(', '@Composable internal fun GroupedPage(',
+                      '@Composable internal fun PageTitle(', '@Composable internal fun GroupedSectionTitle(', '@Composable internal fun GroupedSection(',
+                      '@Composable internal fun GroupedCard(', '@Composable internal fun IconBadge(', '@Composable internal fun GroupedDivider(',
+                      '@Composable internal fun GroupedRow(', '@Composable internal fun StatTile(', 'UiIcons.ChevronForward']:
+            self.assertIn(token, kit)
+        self.assertNotIn('Brush.', kit)
+        components = (ui / 'ProfileSettingsComponents.kt').read_text()
+        self.assertIn('GroupedSection(title, subtitle, content)', components)
+        self.assertIn('GroupedRow(icon, color, title, subtitle = subtitle, value = value, onClick = onClick)', components)
+        self.assertIn('@Composable fun Heading(title: String, subtitle: String = "") = PageTitle(title, subtitle)', (ui / 'Components.kt').read_text())
+        profile = (ui / 'Profile.kt').read_text()
+        self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit)', profile)
+        for gone in ['tr("فضای من", "My space")', 'UiIcons.Library', 'tr("عضویت پریمیوم"', 'StarterActivity', 'library: () -> Unit']:
+            self.assertNotIn(gone, profile)
+        for token in ['GroupedPage(', 'PageTitle(tr("تنظیمات", "Settings")', 'UiTint.Purple', 'UiTint.Sky', 'IconBadge(UiIcons.LyricsFilled, UiTint.Pink)', 'GroupedDivider()']:
+            self.assertIn(token, profile)
+        tab = (ui / 'AccountTab.kt').read_text()
+        for token in ['GroupedPage {', 'PremiumCard(openPremium)', '@Composable private fun PremiumCard(openPremium: () -> Unit)',
+                      'PremiumEntitlement.active.collectAsStateWithLifecycle()', 'tr("مدیریت اشتراک", "Manage subscription")', 'tr("تهیهٔ پریمیوم", "Get Premium")',
+                      'GroupedRow(UiIcons.LockOpen, UiTint.Red, tr("خروج از حساب", "Sign out"), destructive = true)', 'StatTile(icon, label',
+                      'CollectionKind.Words -> UiTint.Blue']:
+            self.assertIn(token, tab)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('AccountTabScreen(model, targetLanguage, openCollection) { setPremiumReturnPage(AccountRoute); navigate("premium") }', app)
+        self.assertIn('"profile" -> ProfileScreen(model) {', app)
+        hub = (ui / 'StudyHub.kt').read_text()
+        for token in ['GroupedPage(top = 24.dp)', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
+            self.assertIn(token, hub)
+        self.assertIn('GroupedPage(top = 24.dp)', (ui / 'Game.kt').read_text())
 
     def test_account_tab_with_learning_chart_invites_and_settings_gear(self):
         java = ASSETS / 'main/java/com/hydro/reedance'
@@ -3243,7 +3261,7 @@ class AssetTests(unittest.TestCase):
 
     def test_long_learning_screens_are_lazy_and_nav_slot_is_stable(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        for name in ['Song.kt', 'Starter.kt']:
+        for name in ['Song.kt']:
             source = (ui / name).read_text()
             self.assertIn('LazyColumn(', source)
             # Word-detail sheets have their own bounded scroll; the main lesson stays lazy.
@@ -3281,18 +3299,6 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val targetLanguage: String = "en"', settings)
         self.assertIn('stringPreferencesKey("target_language")', settings)
         self.assertIn('ChoiceRow(listOf("English", "فارسی")', (ui / 'Profile.kt').read_text())
-
-    def test_home_keeps_original_banner_and_starter_moves_to_profile(self):
-        source = (ASSETS / 'main/java/com/hydro/reedance/ui/Catalog.kt').read_text()
-        home = source[source.index('        if(home) {'):source.index('        item(key = "heading"')]
-        self.assertIn('item(key = "hero"', home)
-        self.assertNotIn('item(key = "starter"', home)
-        self.assertIn('HomePager(model, explore)', home)
-        self.assertIn('PressButton(explore,', (ASSETS / 'main/java/com/hydro/reedance/ui/BannerMessages.kt').read_text())
-        self.assertIn('PressButton(starter,', (ASSETS / 'main/java/com/hydro/reedance/ui/ProfileCards.kt').read_text())
-        self.assertNotIn('PillTabs', home)
-        self.assertIn('if(!home) item(key = "filters"', source)
-        self.assertIn('if(home) latestSongs(it)', source)
 
     def test_premium_crown_is_filled_inline_without_background(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -3417,7 +3423,7 @@ class AssetTests(unittest.TestCase):
         # The app never rotates, even with the phone's auto-rotate on: every activity is fixed to portrait.
         manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
         activities = re.findall(r'<activity\b[^>]*>', manifest)
-        self.assertEqual(5, len(activities))
+        self.assertEqual(4, len(activities))
         for activity in activities:
             self.assertIn('android:screenOrientation="portrait"', activity)
         self.assertNotIn('requestedOrientation', ''.join(f.read_text() for f in (ASSETS / 'main/java').rglob('*.kt')))
@@ -3506,84 +3512,12 @@ class AssetTests(unittest.TestCase):
         self.assertLess(messages.index('PressButton(explore,'), messages.index('LinearProgressIndicator('))
         self.assertIn('YOUR RHYTHM. YOUR WORDS.', messages)
 
-    def test_supplied_starter_artwork_in_home_and_course(self):
-        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        self.assertIn('StarterArtwork(Modifier.size(88.dp))', (ui / 'ProfileCards.kt').read_text())
-        self.assertIn('StarterArtwork(Modifier.size(96.dp))', (ui / 'Starter.kt').read_text())
-        artwork = (ui / 'StarterArtwork.kt').read_text()
-        self.assertIn('R.drawable.reedance_starter', artwork)
-        self.assertIn('ContentScale.Fit', artwork)
-        self.assertIn('val fa = LocalFa.current', artwork)
-        self.assertIn('scaleX = if(fa) -1f else 1f', artwork)
-        self.assertNotIn('ContentScale.Crop', artwork)
-        png = (ASSETS / 'main/res/drawable-nodpi/reedance_starter.png').read_bytes()
-        self.assertEqual((384,384), struct.unpack('>II', png[16:24]))
-        self.assertEqual(6, png[25])
-        provenance = load(ASSETS / 'main/assets/brand-icons-provenance.json')
-        self.assertTrue(provenance['ico_starter']['source'].endswith('/ico_starter.png'))
-
-    def test_starter_float_and_banner_explore_action(self):
-        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        artwork = (ui / 'StarterArtwork.kt').read_text()
-        for token in ['visible && !reduced', 'repeatOnLifecycle(Lifecycle.State.STARTED)', 'shift.animateTo(-4f', 'shift.animateTo(4f', 'translationY = shift.value.dp.toPx()', 'boundsInWindow()']:
-            self.assertIn(token, artwork)
-        messages = (ui / 'BannerMessages.kt').read_text()
-        self.assertIn('PressButton(explore,', messages)
-        self.assertNotIn('UiIcons.Play', messages)
-        self.assertNotIn('midnight-avenue', messages)
-        app = (ui / 'App.kt').read_text()
-        self.assertIn('com.hydro.reedance.StarterActivity::class.java', app)
-        self.assertIn('{ navigate("explore") })', app)
-        catalog = (ui / 'ProfileCards.kt').read_text()
-        self.assertIn('PressButton(starter, Modifier.fillMaxWidth().heightIn(min = 52.dp)', catalog)
-        self.assertNotIn('PressTextButton(starter)', catalog)
-
-    def test_starter_is_separate_activity_with_own_header_and_language_picker(self):
-        source = ASSETS / 'main/java/com/hydro/reedance'
-        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
-        self.assertIn('android:name=".StarterActivity" android:exported="false" android:theme="@style/Theme.Reedance"', manifest)
-        activity = (source / 'StarterActivity.kt').read_text()
-        self.assertIn('class StarterActivity: ComponentActivity()', activity)
-        self.assertIn('StarterDestination(model, ::finish)', activity)
-        self.assertNotIn('installSplashScreen()', activity)
-        self.assertIn('model.foregroundActivity(true)', activity)
-        self.assertIn('model.foregroundActivity(false)', activity)
-        app = (source / 'ui/App.kt').read_text()
-        self.assertNotIn('"starter" -> StarterScreen', app)
-        self.assertIn('context.startActivity(android.content.Intent(context, com.hydro.reedance.StarterActivity::class.java))', app)
-        destination = (source / 'ui/StarterDestination.kt').read_text()
-        for token in ['PressIconButton(back', 'tr("استارتر", "Starter")', 'ReedanceBottomSheet', 'Modifier.size(32.dp).clip(CircleShape)', 'LocalOverlayBottomInset provides padding.calculateBottomPadding()', 'StarterScreen(model, selected.first)']:
-            self.assertIn(token, destination)
-        self.assertNotIn('FloatingNavigation', destination)
-        self.assertNotIn('MainHeader(', destination)
-        starter = (source / 'ui/Starter.kt').read_text()
-        self.assertIn('rememberSaveable(code)', starter)
-        self.assertNotIn('ChoiceRow(listOf("English"', starter)
-
-    def test_starter_preload_and_transparent_system_navigation(self):
-        source = ASSETS / 'main/java/com/hydro/reedance'
-        activity = (source / 'StarterActivity.kt').read_text()
-        self.assertIn('window.isNavigationBarContrastEnforced = false', activity)
-        self.assertIn('starterOnly = true', activity)
-        model = (source / 'data/AppModel.kt').read_text()
-        for token in ['@JvmOverloads constructor', 'StarterPreload.snapshot()', 'MutableStateFlow(preload != null)', 'preload?.courses ?: JsonObject()', 'preload?.settings ?: Settings()', 'preload?.steps ?: emptyList()', 'if(starterOnly)']:
-            self.assertIn(token, model)
-        repo = (source / 'data/LocalContentRepository.kt').read_text()
-        self.assertIn('StarterPreload.loadMutex.withLock', repo)
-        self.assertIn('StarterPreload.courses = it', repo)
-        cache = (source / 'data/StarterPreload.kt').read_text()
-        self.assertNotIn('Activity:', cache)
-        self.assertIn('@Volatile var courses', cache)
-        destination = (source / 'ui/StarterDestination.kt').read_text()
-        self.assertNotIn('.padding(padding)', destination)
-        self.assertIn('LocalOverlayBottomInset provides padding.calculateBottomPadding()', destination)
-
     def test_all_sheets_follow_active_theme_palette(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         sheet = (ui / 'ReedanceBottomSheet.kt').read_text()
         for token in ['val colors = MaterialTheme.colorScheme', 'containerColor = colors.surfaceContainerLow', 'contentColor = colors.onSurface', 'color = colors.onSurfaceVariant', 'tonalElevation = 0.dp']:
             self.assertIn(token, sheet)
-        for name in ['MainHeader.kt', 'StarterDestination.kt', 'LearningCards.kt']:
+        for name in ['MainHeader.kt', 'LearningCards.kt']:
             source = (ui / name).read_text()
             self.assertIn('ReedanceBottomSheet(', source)
             self.assertNotIn('ModalBottomSheet(', source)
@@ -3596,8 +3530,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, sheet)
         self.assertLess(sheet.index('sheetState.hide()'), sheet.index('afterHidden()'))
         self.assertIn('dismissSheet { onLanguage(language.code) }', (ui / 'MainHeader.kt').read_text())
-        self.assertIn('dismissSheet { language = code }', (ui / 'StarterDestination.kt').read_text())
-        for name in ['BannerGradient.kt', 'BannerMessages.kt', 'StarterArtwork.kt', 'MainHeader.kt']:
+        for name in ['BannerGradient.kt', 'BannerMessages.kt', 'MainHeader.kt']:
             source = (ui / name).read_text()
             self.assertIn('LocalBackgroundMotion.current.paused', source)
             self.assertIn('!paused', source)
@@ -3619,7 +3552,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val catalogTask = async {', source)
         self.assertIn('PackInstaller(app).recover()', source)
         self.assertIn('content.catalog()', source)
-        self.assertIn('async { content.starters() }', source)
+        self.assertIn('val artistsTask = async { content.artists() }', source)
         self.assertIn('combine(playing, position.subscriptionCount)', source)
         self.assertIn('delay(5_000); checkpoint', source)
         self.assertIn('Channel.CONFLATED', source)

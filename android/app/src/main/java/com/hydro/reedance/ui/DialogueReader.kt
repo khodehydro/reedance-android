@@ -347,9 +347,9 @@ import kotlinx.coroutines.launch
     }
     if(appearance) AlertDialog(onDismissRequest = { appearance = false }, title = { Text(tr("ظاهر چت", "Chat appearance")) }, text = {
         Column {
-            SettingsAction(UiIcons.WordMode, tr("اندازهٔ نوشته", "Text size"), listOf(tr("کوچک", "Small"), tr("متوسط", "Medium"), tr("بزرگ", "Large"))[fontIndex]) { fontIndex = (fontIndex + 1) % 3 }
-            SettingsAction(UiIcons.Light, tr("نور", "Brightness"), if(dim) tr("کم", "Dim") else tr("عادی", "Normal"), onDimChange)
-            SettingsAction(UiIcons.System, tr("پس‌زمینه", "Background"), DialoguePaper.entries[paperIndex].label(), onPaperChange)
+            SettingsAction(UiIcons.WordMode, tr("اندازهٔ نوشته", "Text size"), listOf(tr("کوچک", "Small"), tr("متوسط", "Medium"), tr("بزرگ", "Large"))[fontIndex], UiTint.Purple) { fontIndex = (fontIndex + 1) % 3 }
+            SettingsAction(UiIcons.Light, tr("نور", "Brightness"), if(dim) tr("کم", "Dim") else tr("عادی", "Normal"), UiTint.Amber, onClick = onDimChange)
+            SettingsAction(UiIcons.System, tr("پس‌زمینه", "Background"), DialoguePaper.entries[paperIndex].label(), UiTint.Teal, onClick = onPaperChange)
         }
     }, confirmButton = { PressTextButton({ appearance = false }) { Text(tr("بستن", "Close")) } })
 }

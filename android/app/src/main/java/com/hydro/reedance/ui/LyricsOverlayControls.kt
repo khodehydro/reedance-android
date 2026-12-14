@@ -33,7 +33,7 @@ import com.hydro.reedance.domain.backgroundPlaybackAllowed
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("متن شناور آهنگ", "Floating lyrics"), Modifier.weight(1f))
+            Text(tr("متن شناور آهنگ", "Floating lyrics"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             PressSwitch(settings.lyricsOverlay && granted && available, { enabled ->
                 if(!enabled) model.lyricsOverlay(false)
                 else if(granted) model.lyricsOverlay(true)
@@ -46,14 +46,14 @@ import com.hydro.reedance.domain.backgroundPlaybackAllowed
         }
         Text(tr("متن آهنگ در زمان پخش، روی برنامه‌های دیگر نمایش داده می‌شود. این قابلیت به مجوز نمایش روی برنامه‌ها نیاز دارد.",
             "Show the current lyric over other apps while music plays. This feature requires Android’s display-over-other-apps permission."),
-            style = MaterialTheme.typography.bodySmall)
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if(!available) {
             PressTextButton(premium) { Text(tr("مشاهدهٔ پریمیوم", "Explore Premium")) }
         } else {
             if(!granted) Text(tr("در تنظیمات اندروید، ری‌دنس را انتخاب کن و مجوز را بده.",
-                "In Android settings, select Reedance and allow display over other apps."), style = MaterialTheme.typography.bodySmall)
+                "In Android settings, select Reedance and allow display over other apps."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if(settingsUnavailable) Text(tr("این تنظیم در دستگاه در دسترس نیست.", "This setting is unavailable on this device."),
-                style = MaterialTheme.typography.bodySmall)
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         }
     }

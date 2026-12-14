@@ -43,7 +43,7 @@ class MainNavigationTest {
             compose.onNodeWithContentDescription("Library").performClick()
             compose.onNodeWithText("Your little collection").assertIsDisplayed()
             compose.onNodeWithContentDescription("My space and settings").performClick()
-            compose.onNodeWithText("My space").assertIsDisplayed()
+            compose.onNodeWithText("App settings").assertIsDisplayed()
             compose.onNodeWithContentDescription("Home").performClick()
             compose.onNodeWithText("Every song.\nOne step further.").assertExists()
             compose.onNodeWithText("Your little collection").assertDoesNotExist()

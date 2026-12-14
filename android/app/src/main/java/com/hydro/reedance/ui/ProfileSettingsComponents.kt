@@ -16,37 +16,22 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
-@Composable internal fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
-        Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, tonalElevation = 0.dp) {
-            Column(Modifier.fillMaxWidth(), content = content)
-        }
-    }
-}
+/** A settings group in the app's grouped look (GroupedUi.kt): its title above one flat rounded card. */
+@Composable internal fun SettingsSection(title: String, subtitle: String = "", content: @Composable ColumnScope.() -> Unit) =
+    GroupedSection(title, subtitle, content)
 
 @Composable internal fun SettingsDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .45f))
 }
 
-@Composable internal fun SettingsAction(icon: Int, title: String, value: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp)
-        .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        AppIcon(icon, null, Modifier.size(21.dp))
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        if(value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(if(LocalLayoutDirection.current == LayoutDirection.Rtl) "‹" else "›", fontSize = 22.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.sizeIn(minWidth = 10.dp))
-    }
-}
+/** A settings row: a flat colour badge with the glyph, the title, its current value and a chevron (GroupedRow). */
+@Composable internal fun SettingsAction(icon: Int, title: String, value: String? = null, color: Color = UiTint.Blue,
+    subtitle: String? = null, onClick: () -> Unit) =
+    GroupedRow(icon, color, title, subtitle = subtitle, value = value, onClick = onClick)
 
 @Composable internal fun SettingsChoiceDialog(title: String, choices: List<String>, selected: Int, dismiss: () -> Unit, change: (Int) -> Unit) {
     AlertDialog(onDismissRequest = dismiss, title = { Text(title) }, text = {

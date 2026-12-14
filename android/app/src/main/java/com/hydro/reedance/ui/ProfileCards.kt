@@ -27,16 +27,3 @@ import androidx.compose.ui.unit.dp
         }
     }
 }
-
-@Composable internal fun ProfileStarterCard(starter: () -> Unit) {
-    Panel(tone = MaterialTheme.colorScheme.secondaryContainer) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("اولین قدمت را بردار", "A little start. A whole new language."), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            StarterArtwork(Modifier.size(88.dp))
-        }
-        Text(tr("از حروف و صداها تا اولین سطر؛ انگلیسی، اسپانیایی و کره‌ای.", "Letters, sounds and your very first line. English, Spanish and Korean."))
-        PressButton(starter, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = InsetControlShape) {
-            Text(tr("ورود به استارتر", "Open Starter"))
-        }
-    }
-}

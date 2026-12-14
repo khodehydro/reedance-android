@@ -92,15 +92,16 @@ private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Rou
         if(active) value = withContext(Dispatchers.IO) { completedLessonsByBook(context) }
     }
     val shown = studyTiles.filter { it.language == null || it.language == targetLanguage }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
-        verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Heading(tr("یادگیری", "Learn"), tr("مرور کن، تمرین کن و به ذخیره‌هایت برگرد.", "Review, practise, and revisit what you’ve saved."))
+    // The account tab's grouped look (GroupedUi.kt): the page title, then titled sections.
+    GroupedPage(top = 24.dp) {
+        PageTitle(tr("یادگیری", "Learn"), tr("مرور کن، تمرین کن و به ذخیره‌هایت برگرد.", "Review, practise, and revisit what you’ve saved."))
         val books = shown.filter { it.route in bookRoutes }
         if(books.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"))
             books.forEach { tile -> StudyBookRow(tile, bookSubtitle(tile.route, completed)) { open(tile.route) } }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))
             shown.filter { it.route !in bookRoutes }.chunked(2).forEach { tiles ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     tiles.forEach { tile ->
@@ -113,9 +114,7 @@ private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Rou
     }
 }
 
-private const val HubDigits = "۰۱۲۳۴۵۶۷۸۹"
-@Composable private fun hubNumber(value: Int): String =
-    if(LocalFa.current) "$value".map { HubDigits[it - '0'] }.joinToString("") else "%,d".format(value)
+@Composable private fun hubNumber(value: Int): String = appNumber(value)
 
 /** "42 lessons · 504 words", or how many lessons are passed once there are some ("1,984 Completed"). */
 @Composable private fun bookSubtitle(route: String, completed: Map<String, Int>): String {

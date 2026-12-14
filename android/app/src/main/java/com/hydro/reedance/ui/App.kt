@@ -27,7 +27,7 @@ import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.VocabBook
 
-// [destination] must stay the last parameter: StarterActivity passes it as a trailing lambda.
+// [destination] must stay the last parameter: GameActivity passes it as a trailing lambda.
 @Composable fun ReedanceApp(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {},
     reviewRequest: String? = null, onReviewHandled: (String) -> Unit = {}, destination: (@Composable () -> Unit)? = null) {
     val settings by model.settings.collectAsStateWithLifecycle()
@@ -212,7 +212,6 @@ import com.hydro.reedance.domain.VocabBook
     val setSongTabAction = remember { { tab: Int -> setSongTabLatest.value(tab) } }
     val setPremiumReturnLatest = rememberUpdatedState<(String) -> Unit>({ premiumReturnPage = it })
     val setPremiumReturnAction = remember { { destination: String -> setPremiumReturnLatest.value(destination) } }
-    val starterAction = remember(context) { { context.startActivity(android.content.Intent(context, com.hydro.reedance.StarterActivity::class.java)) } }
     val songPage = page in songPageTypes
     val artistDetail = page == "explore" && exploreArtistKey != null
     val studySection = page in studySectionRoutes
@@ -357,7 +356,6 @@ import com.hydro.reedance.domain.VocabBook
                                         navigate = navigateAction,
                                         openSong = openSongAction,
                                         openStory = openStoryAction,
-                                        starter = starterAction,
                                         setPremiumReturnPage = setPremiumReturnAction,
                                         songReturnPage = songReturnPage,
                                         explorePager = explorePager,
@@ -406,7 +404,6 @@ import com.hydro.reedance.domain.VocabBook
                                             navigate = navigateAction,
                                             openSong = openSongAction,
                                             openStory = openStoryAction,
-                                            starter = starterAction,
                                             setPremiumReturnPage = setPremiumReturnAction,
                                             songReturnPage = songReturnPage,
                                             explorePager = explorePager,
@@ -449,7 +446,6 @@ import com.hydro.reedance.domain.VocabBook
                                             navigate = navigateAction,
                                             openSong = openSongAction,
                                             openStory = openStoryAction,
-                                            starter = starterAction,
                                             setPremiumReturnPage = setPremiumReturnAction,
                                             songReturnPage = songReturnPage,
                                             explorePager = explorePager,
@@ -495,7 +491,6 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     navigate: (String) -> Unit,
     openSong: (String) -> Unit,
     openStory: (String) -> Unit,
-    starter: () -> Unit,
     setPremiumReturnPage: (String) -> Unit,
     songReturnPage: String,
     explorePager: PagerState,
@@ -518,7 +513,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     collectionVisit: Int = 0
 ) {
     when(page) {
-        "home", "explore" -> CatalogScreen(model, page == "home", openSong, starter, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
+        "home", "explore" -> CatalogScreen(model, page == "home", openSong, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
             { setPremiumReturnPage("home"); navigate("premium") }, openReeView) { navigate("explore") }
         "song-download" -> SongDownloadScreen(model, songId, { navigate(songReturnPage) }, openSong,
             { setPremiumReturnPage("song-download"); navigate("premium") }) { navigate("song-playback") }
@@ -556,9 +551,9 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Words4000Book5Route -> EssentialWordsScreen(model, VocabBook.E4000B5)
         Words4000Book6Route -> EssentialWordsScreen(model, VocabBook.E4000B6)
         "library" -> LibraryScreen(model, openSong)
-        "profile" -> ProfileScreen(model, { navigate("library") }) { setPremiumReturnPage("profile"); navigate("premium") }
+        "profile" -> ProfileScreen(model) { setPremiumReturnPage("profile"); navigate("premium") }
         // The account tab (after Learn) and one kind's list from its chart.
-        AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection)
+        AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection) { setPremiumReturnPage(AccountRoute); navigate("premium") }
         CollectionRoute -> key(collectionVisit) {
             CollectionScreen(model, targetLanguage, com.hydro.reedance.domain.CollectionKind.of(collectionKind)
                 ?: com.hydro.reedance.domain.CollectionKind.Words, openSong)

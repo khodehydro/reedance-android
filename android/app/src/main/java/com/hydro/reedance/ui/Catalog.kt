@@ -94,12 +94,12 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
         (online?.takeIf { it.first == coverUrl }?.second ?: bitmap)?.let { Image(it.asImageBitmap(), description, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
     }
 }
-@Composable internal fun CatalogScreen(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit,
+@Composable internal fun CatalogScreen(model: AppModel, home: Boolean, openSong: (String) -> Unit, openLibrary: () -> Unit,
     artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>,
     openPremium: () -> Unit, openReeView: (String?) -> Unit = {}, explore: () -> Unit) {
     // The song list is the Explore "Songs" tab, without an artist selected.
     val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }
-    if(home) CatalogFeed(model, true, openSong, starter, openLibrary, explore, openDialogues, reeTalkTopics, openSongs, openPremium,
+    if(home) CatalogFeed(model, true, openSong, openLibrary, explore, openDialogues, reeTalkTopics, openSongs, openPremium,
         openReeView = openReeView) { key ->
         onArtist(key)
         explore()
@@ -111,7 +111,7 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 private const val HomeSongsBeforePremium = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, starter: () -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openReeView: (String?) -> Unit = {}, openArtist: (String) -> Unit) {
+@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openReeView: (String?) -> Unit = {}, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage

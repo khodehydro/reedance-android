@@ -90,12 +90,12 @@ internal const val CollectionRoute = "collection"
 
 /** Each kind's colour on the chart, its label pill, its legend row and its cards. */
 internal val CollectionKind.color: Color get() = when(this) {
-    CollectionKind.Words -> Color(0xFF2E70DF)
-    CollectionKind.Voices -> Color(0xFFFF6A2B)
-    CollectionKind.Grammar -> Color(0xFF6246D8)
-    CollectionKind.Questions -> Color(0xFFEE5F99)
-    CollectionKind.Sentences -> Color(0xFF1E9A50)
-    CollectionKind.Phrases -> Color(0xFFF2A516)
+    CollectionKind.Words -> UiTint.Blue
+    CollectionKind.Voices -> UiTint.Orange
+    CollectionKind.Grammar -> UiTint.Purple
+    CollectionKind.Questions -> UiTint.Pink
+    CollectionKind.Sentences -> UiTint.Green
+    CollectionKind.Phrases -> UiTint.Amber
 }
 
 internal val CollectionKind.icon: Int get() = when(this) {
@@ -109,9 +109,7 @@ internal val CollectionKind.icon: Int get() = when(this) {
 
 @Composable internal fun collectionLabel(kind: CollectionKind) = tr(kind.labelFa, kind.labelEn)
 
-private const val AccountDigits = "۰۱۲۳۴۵۶۷۸۹"
-@Composable private fun accountNumber(value: Int): String =
-    if(LocalFa.current) "$value".map { if(it in '0'..'9') AccountDigits[it - '0'] else it }.joinToString("") else "%,d".format(value)
+@Composable private fun accountNumber(value: Int): String = appNumber(value)
 
 /** The downloaded songs' collection in the song language; read again when songs, Premium or the catalog change. */
 @Composable internal fun rememberLearningCollection(model: AppModel, targetLanguage: String): State<LearningCollection?> {
@@ -125,17 +123,17 @@ private const val AccountDigits = "۰۱۲۳۴۵۶۷۸۹"
     }
 }
 
-@Composable internal fun AccountTabScreen(model: AppModel, targetLanguage: String, openCollection: (CollectionKind) -> Unit) {
+@Composable internal fun AccountTabScreen(model: AppModel, targetLanguage: String, openCollection: (CollectionKind) -> Unit,
+    openPremium: () -> Unit) {
     val collection by rememberLearningCollection(model, targetLanguage)
     val context = LocalContext.current
     val repository = remember(context) { AccountServices.repository(context) }
     val session by repository.session.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp + LocalOverlayBottomInset.current),
-        verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        Text(accountTabTitle(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
+    GroupedPage {
+        PageTitle(accountTabTitle())
         LearningChartCard(collection, openCollection)
         AccountCard(session, repository)
+        PremiumCard(openPremium)
         InviteCard(session, repository)
     }
 }
@@ -158,9 +156,9 @@ private const val AccountDigits = "۰۱۲۳۴۵۶۷۸۹"
                     "Download a song and its words, voices, tips and questions gather here."),
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-            Column(Modifier.padding(horizontal = 8.dp)) {
+            Column {
                 CollectionKind.entries.forEachIndexed { index, kind ->
-                    if(index > 0) HorizontalDivider(Modifier.padding(start = 60.dp, end = 12.dp), color = colors.outlineVariant.copy(alpha = .45f))
+                    if(index > 0) GroupedDivider()
                     CollectionLegendRow(kind, collection?.count(kind)) { open(kind) }
                 }
             }
@@ -169,24 +167,11 @@ private const val AccountDigits = "۰۱۲۳۴۵۶۷۸۹"
 }
 
 /** A flat colour squircle with the kind's glyph in white (like the Learn books' icons). */
-@Composable private fun KindBadge(kind: CollectionKind, size: Int = 36) {
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * .3f).dp)).background(kind.color), contentAlignment = Alignment.Center) {
-        AppIcon(kind.icon, null, Modifier.size((size * .5f).dp), tint = Color.White)
-    }
-}
+@Composable private fun KindBadge(kind: CollectionKind, size: Int = 36) = IconBadge(kind.icon, kind.color, size.dp)
 
-@Composable private fun CollectionLegendRow(kind: CollectionKind, count: Int?, open: () -> Unit) {
-    val label = collectionLabel(kind)
-    Row(Modifier.fillMaxWidth().clip(InsetControlShape).clickable(role = Role.Button, onClickLabel = label, onClick = open)
-        .padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        KindBadge(kind)
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(count?.let { accountNumber(it) } ?: "…", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = if((count ?: 0) > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-        AppIcon(UiIcons.ChevronForward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+@Composable private fun CollectionLegendRow(kind: CollectionKind, count: Int?, open: () -> Unit) =
+    GroupedRow(kind.icon, kind.color, collectionLabel(kind), Modifier.clip(InsetControlShape),
+        value = count?.let { accountNumber(it) } ?: "…", boldValue = (count ?: 0) > 0, onClick = open)
 
 private const val SliceStaggerMs = 110
 private const val SliceGrowMs = 650
@@ -318,7 +303,7 @@ private const val SliceGrowMs = 650
     val fa = LocalFa.current
     var confirm by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("حساب کاربری", "Account"), style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
+        GroupedSectionTitle(tr("حساب کاربری", "Account"))
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
@@ -351,16 +336,11 @@ private const val SliceGrowMs = 650
                         }
                     }
                 }
-                SettingsDivider()
+                GroupedDivider()
                 if(session == null) {
-                    SettingsAction(UiIcons.User, tr("ورود یا ساخت حساب", "Sign in or create account")) { AccountServices.requestSignIn() }
+                    GroupedRow(UiIcons.UserAdd, UiTint.Blue, tr("ورود یا ساخت حساب", "Sign in or create account")) { AccountServices.requestSignIn() }
                 } else {
-                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { confirm = true }.heightIn(min = 56.dp)
-                        .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppIcon(UiIcons.LockOpen, null, Modifier.size(21.dp), tint = colors.error)
-                        Text(tr("خروج از حساب", "Sign out"), style = MaterialTheme.typography.bodyLarge, color = colors.error)
-                    }
+                    GroupedRow(UiIcons.LockOpen, UiTint.Red, tr("خروج از حساب", "Sign out"), destructive = true) { confirm = true }
                 }
             }
         }
@@ -389,13 +369,11 @@ private const val SliceGrowMs = 650
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("دعوت از دوستان", "Invite friends"), style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
+        GroupedSectionTitle(tr("دعوت از دوستان", "Invite friends"))
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFF6A2B)), contentAlignment = Alignment.Center) {
-                        AppIcon(UiIcons.Gift, null, Modifier.size(20.dp), tint = Color.White)
-                    }
+                    IconBadge(UiIcons.Gift, UiTint.Orange, 40.dp)
                     Text(tr("کد دعوت مخصوص توست؛ هر دوستی که با آن وارد ری‌دنس شود این‌جا شمرده می‌شود.",
                         "This invite code is yours. Every friend who joins Reedance with it is counted here."),
                         Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
@@ -438,8 +416,8 @@ private const val SliceGrowMs = 650
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    InviteStat(UiIcons.Users, tr("دعوت‌شده", "Invited"), stats?.invited, Blue, Modifier.weight(1f))
-                    InviteStat(UiIcons.CheckFilled, tr("تأییدشده", "Confirmed"), stats?.confirmed, Color(0xFF1E9A50), Modifier.weight(1f))
+                    InviteStat(UiIcons.Users, tr("دعوت‌شده", "Invited"), stats?.invited, UiTint.Blue, Modifier.weight(1f))
+                    InviteStat(UiIcons.CheckFilled, tr("تأییدشده", "Confirmed"), stats?.confirmed, UiTint.Green, Modifier.weight(1f))
                 }
                 if(repository.isTest) Text(tr("آزمایشی: تا وصل شدن سرور، شمار دعوت‌ها صفر می‌ماند.",
                     "Test mode: invite counts stay at zero until the server is connected."),
@@ -449,15 +427,66 @@ private const val SliceGrowMs = 650
     }
 }
 
-@Composable private fun InviteStat(icon: Int, label: String, value: Int?, tint: Color, modifier: Modifier) {
+@Composable private fun InviteStat(icon: Int, label: String, value: Int?, tint: Color, modifier: Modifier) =
+    StatTile(icon, label, value?.let { accountNumber(it) } ?: "…", tint, modifier)
+
+// ——— Premium ———
+
+/**
+ * Premium, managed here (it left Settings): the state (active or not) as a badge and a pill, what it opens, and the way
+ * to the plans. Local builds have no verified store: the state comes from [PremiumEntitlement] and nothing here implies
+ * that a purchase succeeded.
+ */
+@Composable private fun PremiumCard(openPremium: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier.clip(InsetControlShape).background(tint.copy(alpha = .1f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AppIcon(icon, null, Modifier.size(16.dp), tint = tint)
-            Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+    val active by PremiumEntitlement.active.collectAsStateWithLifecycle()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GroupedSectionTitle(tr("اشتراک پریمیوم", "Premium"))
+        GroupedCard {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconBadge(UiIcons.CrownFilled, if(active) UiTint.Amber else colors.outline, 52.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(tr("ری‌دنس پریمیوم", "Reedance Premium"), style = MaterialTheme.typography.titleMedium)
+                        Text(if(active) tr("فعال", "Active") else tr("غیرفعال", "Inactive"), Modifier.clip(CircleShape)
+                            .background((if(active) UiTint.Green else UiTint.Gray).copy(alpha = .16f)).padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall, color = if(active) UiTint.Green else colors.onSurfaceVariant)
+                    }
+                    Text(if(active) tr("همهٔ آهنگ‌ها، درس‌ها و فیلم‌های پریمیوم برایت باز است.", "Every Premium song, lesson and film is open to you.")
+                        else tr("با پریمیوم، فراتر یاد بگیر.", "Take your learning further with Premium."),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+            GroupedDivider()
+            GroupedRow(UiIcons.HeadphonesFilled, UiTint.Blue, tr("دسترسی به همهٔ آهنگ‌های پریمیوم", "Access all Premium songs"), chevron = false,
+                trailing = { PremiumCheck(active) })
+            GroupedDivider()
+            GroupedRow(UiIcons.ChalkboardFilled, UiTint.Purple, tr("آموزش کامل همهٔ آهنگ‌ها", "Full lessons for every song"), chevron = false,
+                trailing = { PremiumCheck(active) })
+            GroupedDivider()
+            GroupedRow(UiIcons.BookmarkFilled, UiTint.Pink, tr("نشان‌گذاری نامحدود", "Unlimited saved items"), chevron = false,
+                trailing = { PremiumCheck(active) })
+            GroupedDivider()
+            GroupedRow(UiIcons.VolumeFilled, UiTint.Teal, tr("پخش در پس‌زمینه", "Background playback"), chevron = false,
+                trailing = { PremiumCheck(active) })
+            Box(Modifier.padding(16.dp)) {
+                PressButton(openPremium, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape,
+                    colors = if(active) ButtonDefaults.buttonColors(containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer)
+                        else ButtonDefaults.buttonColors(containerColor = UiTint.Amber, contentColor = Color.Black)) {
+                    AppIcon(UiIcons.CrownFilled, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if(active) tr("مدیریت اشتراک", "Manage subscription") else tr("تهیهٔ پریمیوم", "Get Premium"))
+                }
+            }
         }
-        Text(value?.let { accountNumber(it) } ?: "…", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black))
     }
+}
+
+/** A benefit's mark: green when Premium is active, a muted lock otherwise. */
+@Composable private fun PremiumCheck(active: Boolean) {
+    AppIcon(if(active) UiIcons.CheckFilled else UiIcons.Lock, if(active) tr("فعال", "Active") else tr("قفل", "Locked"), Modifier.size(18.dp),
+        tint = if(active) UiTint.Green else MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 // ——— A kind's list ———

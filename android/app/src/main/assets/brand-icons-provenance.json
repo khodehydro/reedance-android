@@ -2,11 +2,5 @@
   "ico_header": {
     "source": "https://github.com/khodehydro/reedance/blob/main/ico_header.png",
     "source_sha256": "4dddffd633e232fec342611019ece1cc8bb91461edcda1c14949b649de8db06b"
-  },
-  "ico_starter": {
-    "source": "https://github.com/khodehydro/reedance/blob/main/ico_starter.png",
-    "source_sha256": "81da8745c5529188255282617646751325001e14bded0a341467a1f4caf15c60",
-    "drawable": "reedance_starter",
-    "transform": "Proportional downsample to at most 384px; preserve source alpha"
   }
 }
