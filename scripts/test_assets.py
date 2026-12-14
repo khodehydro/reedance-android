@@ -3183,6 +3183,23 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal fun personalInviteCode(userId: String): String', account)
         self.assertIn('val invite = given?.takeIf { it != personalInviteCode(userId) }', (java / 'account/LocalTestAccountRepository.kt').read_text())
 
+    def test_launcher_icon_is_an_adaptive_logo3_or_logo2(self):
+        # The app-list icon (not the in-app logo) is an adaptive icon picked by reedance.launcherIcon: logo3 by default.
+        android = ASSETS.parent
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        self.assertIn('android:icon="${appIcon}" android:roundIcon="${appIcon}"', manifest)
+        gradle = (android / 'build.gradle.kts').read_text()
+        self.assertIn('manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_$launcherIcon"', gradle)
+        self.assertIn('reedance.launcherIcon=logo3', (android.parent / 'gradle.properties').read_text())
+        res = ASSETS / 'main/res'
+        for name in ['logo3', 'logo2']:
+            icon = (res / f'mipmap-anydpi-v26/ic_launcher_{name}.xml').read_text()
+            self.assertIn('<background android:drawable="@color/ic_launcher_background" />', icon)
+            self.assertIn(f'<foreground android:drawable="@drawable/ic_launcher_{name}_foreground" />', icon)
+            png = (res / f'drawable-nodpi/ic_launcher_{name}_foreground.png').read_bytes()
+            self.assertEqual((int.from_bytes(png[16:20], 'big'), int.from_bytes(png[20:24], 'big')), (432, 432))  # 108dp at xxxhdpi
+        self.assertIn('#0090FF', (res / 'values/ic_launcher.xml').read_text())
+
     def test_setup_requires_a_phone_account_before_the_app(self):
         # The app is entered only with an account: Setup is the welcome, then the mobile number (required) and an optional
         # invite code, then the one-time code (shown on the page in the test phase). Downloads no longer ask to sign in,

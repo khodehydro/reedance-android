@@ -25,6 +25,11 @@ android {
             .orElse(providers.environmentVariable("REEDANCE_INSTAGRAM_APP_ID")).getOrElse("")
         buildConfigField("String", "INSTAGRAM_APP_ID", buildConfigString(instagramAppId))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The icon in the phone's app list (not the in-app logo): `reedance.launcherIcon` in gradle.properties picks
+        // logo3 (the 3D mascot) or logo2 (the drawn one) to try them on a device.
+        val launcherIcon = providers.gradleProperty("reedance.launcherIcon").getOrElse("logo3")
+        require(launcherIcon in setOf("logo3", "logo2")) { "reedance.launcherIcon must be logo3 or logo2, not $launcherIcon" }
+        manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_$launcherIcon"
     }
     buildTypes {
         debug {
