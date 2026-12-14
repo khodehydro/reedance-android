@@ -3422,6 +3422,23 @@ class AssetTests(unittest.TestCase):
         items31 = {x.attrib['name']: x.text for x in v31.findall(".//style[@name='Theme.Reedance.Starting']/item")}
         self.assertEqual('@drawable/reedance_splash_blank', items31['windowSplashScreenAnimatedIcon'])
         self.assertNotIn('android:windowSplashScreenBrandingImage', items31)
+        # After signing in the splash shows the mascot (logo3_splash, khodehydro/Drop), inside the icon mask circle.
+        logo = {x.attrib['name']: x.text for x in styles.findall(".//style[@name='Theme.Reedance.Starting.Logo']/item")}
+        self.assertEqual('@drawable/reedance_splash_mascot', logo['windowSplashScreenAnimatedIcon'])
+        logo31 = {x.attrib['name']: x.text for x in v31.findall(".//style[@name='Theme.Reedance.Starting.Logo']/item")}
+        self.assertEqual('@drawable/reedance_splash_mascot', logo31['android:windowSplashScreenAnimatedIcon'])
+        self.assertEqual('@color/reedance_splash_background', logo31['android:windowSplashScreenBackground'])
+        from PIL import Image
+        with Image.open(ASSETS / 'main/res/drawable-nodpi/reedance_splash_mascot.png') as mascot:
+            self.assertEqual((1152, 1152), mascot.size)
+            alpha = mascot.getchannel('A')
+            for x, y in [(0, 0), (1151, 0), (0, 1151), (1151, 1151), (576, 150), (150, 576)]:
+                self.assertEqual(0, alpha.getpixel((x, y)))
+            self.assertEqual(255, alpha.getpixel((576, 640)))
+        activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
+        self.assertIn('if(Build.VERSION.SDK_INT < 31 && account.session.value != null) setTheme(R.style.Theme_Reedance_Starting_Logo)', activity)
+        self.assertLess(activity.index('setTheme(R.style.Theme_Reedance_Starting_Logo)'), activity.index('val splash = installSplashScreen()'))
+        self.assertIn('splashScreen.setSplashScreenTheme(if(signedIn) R.style.Theme_Reedance_Starting_Logo else Resources.ID_NULL)', activity)
 
     def test_long_learning_screens_are_lazy_and_nav_slot_is_stable(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

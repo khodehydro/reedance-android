@@ -1,6 +1,13 @@
 package com.hydro.reedance
 
+import android.content.res.Resources
+import android.os.Build
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import com.hydro.reedance.account.AccountServices
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import android.content.Intent
 import androidx.compose.runtime.mutableStateOf
 import androidx.activity.ComponentActivity
@@ -19,8 +26,19 @@ class MainActivity: ComponentActivity() {
     /** Song language whose Review the home-screen widget asked to open. */
     private val pendingReview = mutableStateOf<String?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The splash is plain blue before the first sign-in (Setup's mascot is then the first picture) and shows the
+        // mascot (logo3_splash) on every launch after it. The account is read synchronously from private preferences.
+        val account = AccountServices.repository(this)
+        // Below Android 12 the library draws the splash from the activity's theme here.
+        if(Build.VERSION.SDK_INT < 31 && account.session.value != null) setTheme(R.style.Theme_Reedance_Starting_Logo)
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Android 13+ draws it before the app starts: the system keeps the chosen theme for the next launches.
+        if(Build.VERSION.SDK_INT >= 33) lifecycleScope.launch {
+            account.session.map { it != null }.distinctUntilChanged().collect { signedIn ->
+                runCatching { splashScreen.setSplashScreenTheme(if(signedIn) R.style.Theme_Reedance_Starting_Logo else Resources.ID_NULL) }
+            }
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
