@@ -213,7 +213,7 @@ private enum class AccountStep { PHONE, CODE, DONE }
         Surface(Modifier.weight(1f).fillMaxWidth().graphicsLayer {
             translationY = (1f - reveal) * size.height
             alpha = if(reveal == 0f) 0f else 1f
-        }, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = MaterialTheme.colorScheme.background) {
+        }, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = Color.White) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
             // The step is composed once the sheet is coming up, so the keyboard opens with it, not under the logo.
             if(stage >= 3) AnimatedContent(step, Modifier.weight(1f), label = "account-step", transitionSpec = {
@@ -290,9 +290,6 @@ private val SetupLogoSize = 64.dp
                 AccountStep.CODE -> tr("تأیید شماره", "Confirm your number")
                 AccountStep.DONE -> tr("همه‌چیز آماده است", "All set")
             }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Color.White, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(2.dp))
-            Text(tr("با آهنگ‌ها و فیلم‌های محبوب زبان یاد بگیر", "Learn a language with the songs and films you love"),
-                style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .85f), textAlign = TextAlign.Center)
             Row(Modifier.widthIn(max = 280.dp).fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AccountStep.entries.forEach { segment ->
                     val fill by animateFloatAsState(if(segment.ordinal <= step.ordinal) 1f else 0f,
@@ -347,14 +344,13 @@ private object PhoneGrouping : VisualTransformation {
     Text(tr("با شمارهٔ موبایل وارد شو", "Sign in with your mobile number"), Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
     Spacer(Modifier.height(6.dp))
-    Text(tr("برای استفاده از ری‌دنس به حساب نیاز داری. کد تأیید به این شماره پیامک می‌شود و اگر حساب نداری، همین‌جا ساخته می‌شود.",
-        "You need an account to use Reedance. We'll text a code to this number; no account yet? One is made right here."),
+    Text(tr("کد تأیید به این شماره پیامک می‌شود.", "We'll text a code to this number."),
         Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     Spacer(Modifier.height(22.dp))
     SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)
     val invalid = digits.length == 10 && phone == null || digits.isNotEmpty() && !digits.startsWith("9")
     val label = tr("شمارهٔ موبایل", "Mobile number")
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow,
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainer,
         border = if(invalid) BorderStroke(1.5.dp, colors.error) else null) {
         // Phone numbers read left to right in both languages.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -378,19 +374,21 @@ private object PhoneGrouping : VisualTransformation {
             }
         }
     }
-    Spacer(Modifier.height(8.dp))
-    Text(when {
+    // A line under the field only when it says something (wrong number, or the operator); the placeholder is the example.
+    when {
         invalid -> tr("این شمارهٔ موبایل ایرانی نیست؛ با ۹ شروع می‌شود و ۱۰ رقم است.", "That isn't an Iranian mobile number: 10 digits starting with 9.")
         phone != null -> iranOperator(phone)?.let { (persian, english) -> tr("سیم‌کارت $persian", "$english SIM") } ?: tr("شمارهٔ معتبر", "Valid number")
-        else -> tr("مثلاً ${displayPhone("09123456789", true)}", "For example 0912 345 6789")
-    }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
-        color = when { invalid -> colors.error; phone != null -> FreeGreen; else -> colors.onSurfaceVariant })
+        else -> null
+    }?.let { hint ->
+        Text(hint, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall,
+            color = if(invalid) colors.error else FreeGreen)
+    }
 
     Spacer(Modifier.height(20.dp))
     // The invite code: optional, always in view (a friend's code; the friend gets Premium days for it).
     SetupFieldLabel(tr("کد دعوت", "Invite code"), tr("اختیاری", "Optional"), required = false)
     val inviteInvalid = inviteCode == null
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow,
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainer,
         border = if(inviteInvalid) BorderStroke(1.5.dp, colors.error) else null) {
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -411,23 +409,8 @@ private object PhoneGrouping : VisualTransformation {
             if(!inviteInvalid && invite.isNotBlank()) AppIcon(UiIcons.CheckFilled, null, Modifier.size(20.dp), FreeGreen)
         }
     }
-    Spacer(Modifier.height(8.dp))
-    Text(if(inviteInvalid) tr("فقط حرف انگلیسی و عدد، ۴ تا ۱۶ نویسه.", "Letters and digits only, 4–16 characters.")
-        else tr("اگر دوستی دعوتت کرده، کدش را بنویس؛ با ورود تو، ${JalaliText.digits(com.hydro.reedance.domain.InviteRewardDays, true)} روز پریمیوم هدیه می‌گیرد.",
-            "If a friend invited you, enter their code: they get ${com.hydro.reedance.domain.InviteRewardDays} days of Premium when you join."),
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
-        color = if(inviteInvalid) colors.error else colors.onSurfaceVariant)
-    Spacer(Modifier.height(20.dp))
-    // Why the number is asked for, in the grouped look.
-    GroupedCard(Modifier.border(1.dp, colors.outlineVariant.copy(alpha = .45f), GroupedCardShape)) {
-        GroupedRow(UiIcons.Lock, UiTint.Green, tr("حسابت امن می‌ماند", "Your account stays safe"),
-            subtitle = tr("شماره فقط برای ورود و حفظ آهنگ‌ها و پیشرفتت به کار می‌رود.", "The number is only for signing in and keeping your songs and progress."),
-            chevron = false)
-        GroupedDivider()
-        GroupedRow(UiIcons.CloudDownload, UiTint.Blue, tr("دانلود آهنگ‌ها و فیلم‌ها", "Songs and films to download"),
-            subtitle = tr("بعد از ورود، همهٔ محتوا بدون ورود دوباره دریافت می‌شود.", "Once in, everything downloads without signing in again."),
-            chevron = false)
-    }
+    if(inviteInvalid) Text(tr("فقط حرف انگلیسی و عدد، ۴ تا ۱۶ نویسه.", "Letters and digits only, 4–16 characters."),
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.error)
     error?.let { Text(it, Modifier.fillMaxWidth().padding(top = 14.dp), style = MaterialTheme.typography.bodyMedium, color = colors.error, textAlign = TextAlign.Center) }
     Spacer(Modifier.height(24.dp))
     AccountButton(tr("دریافت کد تأیید", "Send code"), enabled = phone != null && inviteCode != null, loading = loading, onClick = onContinue)
@@ -476,7 +459,7 @@ private object PhoneGrouping : VisualTransformation {
                     repeat(challenge.codeLength) { index ->
                         val active = index == code.length && !loading
                         val ink = when { error != null -> colors.error; active -> colors.primary; else -> colors.outlineVariant }
-                        Box(Modifier.size(width = 52.dp, height = 62.dp).background(colors.surfaceContainerLow, RoundedCornerShape(14.dp))
+                        Box(Modifier.size(width = 52.dp, height = 62.dp).background(colors.surfaceContainer, RoundedCornerShape(14.dp))
                             .border(if(active || error != null) 2.dp else 1.dp, ink, RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center) {
                             Text(code.getOrNull(index)?.let { JalaliText.digits(it.toString(), fa) } ?: "",

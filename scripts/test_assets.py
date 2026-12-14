@@ -588,6 +588,17 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }', app)
         self.assertNotIn('settings.first { settingsLoaded }', model)
 
+    def test_setup_is_light_and_uncluttered(self):
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        setup = (ui / 'Setup.kt').read_text()
+        self.assertIn('MaterialTheme(colorScheme = GroupedLightColors)', setup)
+        self.assertIn('isAppearanceLightNavigationBars = true', setup)
+        account = (ui / 'Account.kt').read_text()
+        self.assertIn('shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = Color.White)', account)
+        for gone in ('Your account stays safe', 'Songs and films to download', 'Learn a language with the songs and films you love',
+                'For example 0912 345 6789'):
+            self.assertNotIn(gone, account)
+
     def test_setup_logo_rises_from_the_splash_into_the_header(self):
         # No separate welcome page or slide-to-start: the splash's logo (same picture, size and place) rises into the
         # header, then the sheet with the mobile number and the optional invite code slides up.
