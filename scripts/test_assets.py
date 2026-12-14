@@ -600,6 +600,13 @@ class AssetTests(unittest.TestCase):
                 'For example 0912 345 6789'):
             self.assertNotIn(gone, account)
 
+    def test_app_defaults_to_light_mode(self):
+        # Light unless the user picks dark (or "system") in Settings; a stored choice is kept.
+        settings = (ASSETS / 'main/java/com/hydro/reedance/data/Settings.kt').read_text()
+        self.assertIn('val theme: String = "light"', settings)
+        self.assertIn('mode in listOf("system", "light", "dark") } ?: "light",', settings)
+        self.assertNotIn('?: "dark"', settings)
+
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
         # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.
