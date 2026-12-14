@@ -4,10 +4,4 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/reedance_splash_blank</item>
         <item name="postSplashScreenTheme">@style/Theme.Reedance</item>
     </style>
-    <!-- Read by the system itself (SplashScreen.setSplashScreenTheme), so the platform attributes are set as well. -->
-    <style name="Theme.Reedance.Starting.Logo">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/reedance_splash_mascot</item>
-        <item name="android:windowSplashScreenBackground">@color/reedance_splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/reedance_splash_mascot</item>
-    </style>
 </resources>

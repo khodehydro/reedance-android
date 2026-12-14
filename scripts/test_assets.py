@@ -592,12 +592,36 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         setup = (ui / 'Setup.kt').read_text()
         self.assertIn('MaterialTheme(colorScheme = GroupedLightColors)', setup)
-        self.assertIn('isAppearanceLightNavigationBars = true', setup)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('val lightNavigation = if(inSetup && !showBrandSplash) true else lightBars', app)
         account = (ui / 'Account.kt').read_text()
         self.assertIn('shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = Color.White)', account)
         for gone in ('Your account stays safe', 'Songs and films to download', 'Learn a language with the songs and films you love',
                 'For example 0912 345 6789'):
             self.assertNotIn(gone, account)
+
+    def test_two_layer_splash_after_signing_in(self):
+        # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
+        # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        splash = (ui / 'BrandSplash.kt').read_text()
+        for token in ['Image(painterResource(R.drawable.reedance_splash_mascot), null', 'spring(dampingRatio = .58f, stiffness = Spring.StiffnessLow)',
+                      'Text("Reedance"', 'fontFamily = BrandFont', 'delay(BrandSplashLeadMs)', 'alpha = 1f - exit.value',
+                      'colorResource(R.color.reedance_splash_background)', 'WindowInsets.navigationBars']:
+            self.assertIn(token, splash)
+        app = (ui / 'App.kt').read_text()
+        for token in ['var brandSplash by rememberSaveable { mutableStateOf(session != null) }',
+                      'val showBrandSplash = brandSplash && (!ready || !inSetup)',
+                      'if(showBrandSplash) BrandSplash(start = ready) { brandSplash = false }']:
+            self.assertIn(token, app)
+        from PIL import Image
+        with Image.open(ASSETS / 'main/res/drawable-nodpi/reedance_splash_mascot.png') as mascot:
+            self.assertEqual((512, 669), mascot.size)
+            self.assertEqual('RGBA', mascot.mode)
+        # The system splash itself stays plain for everyone (no second theme).
+        styles = (ASSETS / 'main/res/values-v31/styles.xml').read_text() + (ASSETS / 'main/res/values/styles.xml').read_text()
+        self.assertNotIn('Theme.Reedance.Starting.Logo', styles)
+        self.assertNotIn('setSplashScreenTheme', (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text())
 
     def test_setup_logo_rises_from_the_splash_into_the_header(self):
         # No separate welcome page or slide-to-start: the splash's logo (same picture, size and place) rises into the
@@ -3350,7 +3374,8 @@ class AssetTests(unittest.TestCase):
 
     def test_only_one_splash_and_no_whole_page_transition(self):
         source = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text()
-        self.assertNotIn('BrandSplash', source)
+        # One system splash; the user asked for a second, in-app layer (BrandSplash) on launches after signing in.
+        self.assertEqual(1, source.count('BrandSplash(start = ready)'))
         self.assertNotIn('AnimatedContent(page', source)
         activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
         self.assertEqual(1, activity.count('= installSplashScreen()'))
@@ -3422,23 +3447,6 @@ class AssetTests(unittest.TestCase):
         items31 = {x.attrib['name']: x.text for x in v31.findall(".//style[@name='Theme.Reedance.Starting']/item")}
         self.assertEqual('@drawable/reedance_splash_blank', items31['windowSplashScreenAnimatedIcon'])
         self.assertNotIn('android:windowSplashScreenBrandingImage', items31)
-        # After signing in the splash shows the mascot (logo3_splash, khodehydro/Drop), inside the icon mask circle.
-        logo = {x.attrib['name']: x.text for x in styles.findall(".//style[@name='Theme.Reedance.Starting.Logo']/item")}
-        self.assertEqual('@drawable/reedance_splash_mascot', logo['windowSplashScreenAnimatedIcon'])
-        logo31 = {x.attrib['name']: x.text for x in v31.findall(".//style[@name='Theme.Reedance.Starting.Logo']/item")}
-        self.assertEqual('@drawable/reedance_splash_mascot', logo31['android:windowSplashScreenAnimatedIcon'])
-        self.assertEqual('@color/reedance_splash_background', logo31['android:windowSplashScreenBackground'])
-        from PIL import Image
-        with Image.open(ASSETS / 'main/res/drawable-nodpi/reedance_splash_mascot.png') as mascot:
-            self.assertEqual((1152, 1152), mascot.size)
-            alpha = mascot.getchannel('A')
-            for x, y in [(0, 0), (1151, 0), (0, 1151), (1151, 1151), (576, 150), (150, 576)]:
-                self.assertEqual(0, alpha.getpixel((x, y)))
-            self.assertEqual(255, alpha.getpixel((576, 640)))
-        activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
-        self.assertIn('if(Build.VERSION.SDK_INT < 31 && account.session.value != null) setTheme(R.style.Theme_Reedance_Starting_Logo)', activity)
-        self.assertLess(activity.index('setTheme(R.style.Theme_Reedance_Starting_Logo)'), activity.index('val splash = installSplashScreen()'))
-        self.assertIn('splashScreen.setSplashScreenTheme(if(signedIn) R.style.Theme_Reedance_Starting_Logo else Resources.ID_NULL)', activity)
 
     def test_long_learning_screens_are_lazy_and_nav_slot_is_stable(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

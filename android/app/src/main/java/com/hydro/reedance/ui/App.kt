@@ -51,7 +51,14 @@ import com.hydro.reedance.domain.VocabBook
             val signedOut = session == null
             LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }
             val inSetup = needsSetup || setupOpen
-            val lightBars = !inSetup && MaterialTheme.colorScheme.background.luminance() > .5f
+            // Launches after signing in get the second splash layer once (BrandSplash: the mascot and the name over
+            // the system splash's plain blue); a first launch goes straight to Setup, whose mascot is the first picture.
+            // The session is read synchronously, so this is known on the first frame.
+            var brandSplash by rememberSaveable { mutableStateOf(session != null) }
+            val showBrandSplash = brandSplash && (!ready || !inSetup)
+            // White icons on the blue (splash, Setup's band); Setup's white sheet takes dark navigation icons.
+            val lightBars = !inSetup && !showBrandSplash && MaterialTheme.colorScheme.background.luminance() > .5f
+            val lightNavigation = if(inSetup && !showBrandSplash) true else lightBars
             SideEffect {
                 (context as? android.app.Activity)?.window?.let { window ->
                     @Suppress("DEPRECATION")
@@ -64,7 +71,7 @@ import com.hydro.reedance.domain.VocabBook
                     }
                     WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = lightBars
-                        isAppearanceLightNavigationBars = lightBars
+                        isAppearanceLightNavigationBars = lightNavigation
                     }
                 }
             }
@@ -78,6 +85,7 @@ import com.hydro.reedance.domain.VocabBook
                     destination != null -> destination()
                     else -> MainShell(model, shortcutSong, onShortcutHandled, reviewRequest, onReviewHandled)
                 }
+                if(showBrandSplash) BrandSplash(start = ready) { brandSplash = false }
             } }
         }
     }
