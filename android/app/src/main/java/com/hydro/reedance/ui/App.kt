@@ -77,6 +77,9 @@ import com.hydro.reedance.domain.VocabBook
     var songTab by rememberSaveable { mutableIntStateOf(0) }
     var premiumReturnPage by rememberSaveable { mutableStateOf("profile") }
     var profileReturnPage by rememberSaveable { mutableStateOf("home") }
+    // The account tab's chart opens one kind's list (CollectionRoute); each opening starts on the tapped kind.
+    var collectionKind by rememberSaveable { mutableStateOf(com.hydro.reedance.domain.CollectionKind.Words.key) }
+    var collectionVisit by rememberSaveable { mutableIntStateOf(0) }
     var studyReturnPage by rememberSaveable { mutableStateOf(StudyHubRoute) }
     var initialDialogueCategory by rememberSaveable { mutableIntStateOf(-1) }
     var dialogueVisit by rememberSaveable { mutableIntStateOf(0) }
@@ -123,7 +126,7 @@ import com.hydro.reedance.domain.VocabBook
     val explorePager = rememberPagerState { 2 }
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
-    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, "profile", "quiz", "premium") + studySectionRoutes }
+    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", "quiz", "premium") + studySectionRoutes }
     val songPageTypes = remember { setOf("song-download", "song-playback", "song-story", "song-class") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
@@ -200,6 +203,11 @@ import com.hydro.reedance.domain.VocabBook
         navigate("song-story")
     })
     val openStoryAction = remember { { id: String -> openStoryLatest.value(id) } }
+    val openCollectionAction = remember { { kind: com.hydro.reedance.domain.CollectionKind ->
+        collectionKind = kind.key
+        collectionVisit++
+        navigateLatest.value(CollectionRoute)
+    } }
     val setSongTabLatest = rememberUpdatedState<(Int) -> Unit>({ songTab = it })
     val setSongTabAction = remember { { tab: Int -> setSongTabLatest.value(tab) } }
     val setPremiumReturnLatest = rememberUpdatedState<(String) -> Unit>({ premiumReturnPage = it })
@@ -216,7 +224,7 @@ import com.hydro.reedance.domain.VocabBook
     // The next main-tab change jumps instead of sliding (Home ⇄ a film page: no slide through Explore).
     val mainJump = remember { booleanArrayOf(false) }
     val reeViewPage = page == ReeViewRoute && reeViewDeep
-    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "premium", "profile")
+    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "premium", "profile", CollectionRoute)
     fun goBack() {
         if(artistDetail) exploreArtistKey = null
         else navigate(when(page) {
@@ -226,6 +234,7 @@ import com.hydro.reedance.domain.VocabBook
             "quiz" -> "song-playback"
             "premium" -> premiumReturnPage
             "profile" -> profileReturnPage
+            CollectionRoute -> AccountRoute
             Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
             Words4000Book6Route -> Words4000Route // a 4000 book goes back to the six-book shelf
             in studySectionRoutes -> studyReturnPage
@@ -265,7 +274,7 @@ import com.hydro.reedance.domain.VocabBook
     // Set only once a neighbour has settled: during a drag Explore is on screen and must not jump.
     LaunchedEffect(mainPager) {
         snapshotFlow { mainPager.settledPage }.collect { index ->
-            val segment = when(mainTabRoutes[index]) { "home" -> 0; ReeViewRoute, StudyHubRoute -> 1; else -> null }
+            val segment = when(mainTabRoutes[index]) { "home" -> 0; ReeViewRoute, StudyHubRoute, AccountRoute -> 1; else -> null }
             if(segment != null && explorePager.currentPage != segment) explorePager.requestScrollToPage(segment)
         }
     }
@@ -285,9 +294,10 @@ import com.hydro.reedance.domain.VocabBook
                 val shown = if(!onMainTab) 0f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f)
                 drawRect(headerBackground.copy(alpha = headerBackground.alpha * (1f - shown)))
             }) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if(page == "profile" || studySection) {
+            if(page == "profile" || studySection || page == CollectionRoute) {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
+                if(page == CollectionRoute) Text(tr("یادگیری من", "My learning"), style = MaterialTheme.typography.titleLarge)
             } else {
                 MainHeader(settings.targetLanguage, model::targetLanguage, {
                     profileReturnPage = page
@@ -359,6 +369,7 @@ import com.hydro.reedance.domain.VocabBook
                                         dialogueVisit = dialogueVisit,
                                         targetLanguage = settings.targetLanguage,
                                         closeDialogues = { navigateAction(studyReturnPage) },
+                                        openCollection = openCollectionAction,
                                         reeViewTopInset = topPadding,
                                         onReeViewDepth = { reeViewDeep = it },
                                         reeViewRequest = reeViewRequest,
@@ -406,7 +417,9 @@ import com.hydro.reedance.domain.VocabBook
                                             reeTalkTopics = reeTalkTopics,
                                             dialogueVisit = dialogueVisit,
                                             targetLanguage = settings.targetLanguage,
-                                            closeDialogues = { navigateAction(studyReturnPage) }
+                                            closeDialogues = { navigateAction(studyReturnPage) },
+                                            collectionKind = collectionKind,
+                                            collectionVisit = collectionVisit
                                         )
                                     }
                                 }
@@ -447,7 +460,9 @@ import com.hydro.reedance.domain.VocabBook
                                             reeTalkTopics = reeTalkTopics,
                                             dialogueVisit = dialogueVisit,
                                             targetLanguage = settings.targetLanguage,
-                                            closeDialogues = { navigateAction(studyReturnPage) }
+                                            closeDialogues = { navigateAction(studyReturnPage) },
+                                            collectionKind = collectionKind,
+                                            collectionVisit = collectionVisit
                                         )
                                     }
                                 }
@@ -497,7 +512,10 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     reeViewRequest: String? = null,
     openReeView: (String?) -> Unit = {},
     // true: the request was taken; false: back left a film opened from Home (return there).
-    closeReeView: (Boolean) -> Unit = {}
+    closeReeView: (Boolean) -> Unit = {},
+    openCollection: (com.hydro.reedance.domain.CollectionKind) -> Unit = {},
+    collectionKind: String = "",
+    collectionVisit: Int = 0
 ) {
     when(page) {
         "home", "explore" -> CatalogScreen(model, page == "home", openSong, starter, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
@@ -539,5 +557,11 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Words4000Book6Route -> EssentialWordsScreen(model, VocabBook.E4000B6)
         "library" -> LibraryScreen(model, openSong)
         "profile" -> ProfileScreen(model, { navigate("library") }) { setPremiumReturnPage("profile"); navigate("premium") }
+        // The account tab (after Learn) and one kind's list from its chart.
+        AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection)
+        CollectionRoute -> key(collectionVisit) {
+            CollectionScreen(model, targetLanguage, com.hydro.reedance.domain.CollectionKind.of(collectionKind)
+                ?: com.hydro.reedance.domain.CollectionKind.Words, openSong)
+        }
     }
 }

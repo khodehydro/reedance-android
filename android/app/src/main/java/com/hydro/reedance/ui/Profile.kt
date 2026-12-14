@@ -38,7 +38,7 @@ import com.hydro.reedance.data.*
         verticalArrangement = Arrangement.spacedBy(28.dp)) {
         Text(tr("تنظیمات", "Settings"), style = MaterialTheme.typography.headlineLarge,
             color = scheme.onBackground)
-        AccountSettingsSection()
+        // The account (sign in / out, invite code) lives in its own tab now (AccountTab.kt).
         SettingsSection(tr("ظاهر", "Appearance")) {
             AppearancePicker(settings.theme, model::theme)
         }

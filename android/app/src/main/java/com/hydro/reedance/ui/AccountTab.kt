@@ -1,0 +1,622 @@
+package com.hydro.reedance.ui
+
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.gson.JsonObject
+import com.hydro.reedance.account.AccountRepository
+import com.hydro.reedance.account.AccountServices
+import com.hydro.reedance.account.AccountSession
+import com.hydro.reedance.account.InviteStats
+import com.hydro.reedance.account.displayPhone
+import com.hydro.reedance.data.*
+import com.hydro.reedance.domain.*
+import kotlinx.coroutines.CancellationException
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** The account tab (after Learn): the learning chart, the account and the invite code. Settings stay behind the header's gear. */
+internal const val AccountRoute = "account"
+/** One kind's list (words, voices, …) opened from the chart: every item side by side. */
+internal const val CollectionRoute = "collection"
+
+@Composable internal fun accountTabTitle() = tr("حساب من", "Account")
+
+/** Each kind's colour on the chart, its label pill, its legend row and its cards. */
+internal val CollectionKind.color: Color get() = when(this) {
+    CollectionKind.Words -> Color(0xFF2E70DF)
+    CollectionKind.Voices -> Color(0xFFFF6A2B)
+    CollectionKind.Grammar -> Color(0xFF6246D8)
+    CollectionKind.Questions -> Color(0xFFEE5F99)
+    CollectionKind.Sentences -> Color(0xFF1E9A50)
+    CollectionKind.Phrases -> Color(0xFFF2A516)
+}
+
+internal val CollectionKind.icon: Int get() = when(this) {
+    CollectionKind.Words -> UiIcons.WordsFilled
+    CollectionKind.Voices -> UiIcons.HeadphonesFilled
+    CollectionKind.Grammar -> UiIcons.NotesFilled
+    CollectionKind.Questions -> UiIcons.QuizFilled
+    CollectionKind.Sentences -> UiIcons.LinesFilled
+    CollectionKind.Phrases -> UiIcons.PhrasesFilled
+}
+
+@Composable internal fun collectionLabel(kind: CollectionKind) = tr(kind.labelFa, kind.labelEn)
+
+private const val AccountDigits = "۰۱۲۳۴۵۶۷۸۹"
+@Composable private fun accountNumber(value: Int): String =
+    if(LocalFa.current) "$value".map { if(it in '0'..'9') AccountDigits[it - '0'] else it }.joinToString("") else "%,d".format(value)
+
+/** The downloaded songs' collection in the song language; read again when songs, Premium or the catalog change. */
+@Composable internal fun rememberLearningCollection(model: AppModel, targetLanguage: String): State<LearningCollection?> {
+    val installed by model.installedIds.collectAsStateWithLifecycle()
+    val catalog by model.catalog.collectAsStateWithLifecycle()
+    val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
+    return produceState<LearningCollection?>(null, installed, catalog, subscribed, targetLanguage) {
+        value = try { model.learningCollection(targetLanguage) }
+            catch(cancelled: CancellationException) { throw cancelled }
+            catch(_: Exception) { LearningCollection.Empty }
+    }
+}
+
+@Composable internal fun AccountTabScreen(model: AppModel, targetLanguage: String, openCollection: (CollectionKind) -> Unit) {
+    val collection by rememberLearningCollection(model, targetLanguage)
+    val context = LocalContext.current
+    val repository = remember(context) { AccountServices.repository(context) }
+    val session by repository.session.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp + LocalOverlayBottomInset.current),
+        verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        Text(accountTabTitle(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
+        LearningChartCard(collection, openCollection)
+        AccountCard(session, repository)
+        InviteCard(session, repository)
+    }
+}
+
+// ——— The chart ———
+
+@Composable private fun LearningChartCard(collection: LearningCollection?, open: (CollectionKind) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
+        Column(Modifier.padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(tr("یادگیری من", "My learning"), style = MaterialTheme.typography.titleLarge)
+                Text(tr("همهٔ چیزهایی که آهنگ‌های دانلودشده‌ات یاد می‌دهند؛ روی هر بخش بزن.",
+                    "Everything your downloaded songs teach. Tap a part to see it all."),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            LearningDonut(collection, open)
+            if(collection != null && collection.total == 0) Text(
+                tr("یک آهنگ دانلود کن تا واژه‌ها، ویس‌ها، نکته‌ها و سؤال‌هایش این‌جا جمع شوند.",
+                    "Download a song and its words, voices, tips and questions gather here."),
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            Column(Modifier.padding(horizontal = 8.dp)) {
+                CollectionKind.entries.forEachIndexed { index, kind ->
+                    if(index > 0) HorizontalDivider(Modifier.padding(start = 60.dp, end = 12.dp), color = colors.outlineVariant.copy(alpha = .45f))
+                    CollectionLegendRow(kind, collection?.count(kind)) { open(kind) }
+                }
+            }
+        }
+    }
+}
+
+/** A flat colour squircle with the kind's glyph in white (like the Learn books' icons). */
+@Composable private fun KindBadge(kind: CollectionKind, size: Int = 36) {
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * .3f).dp)).background(kind.color), contentAlignment = Alignment.Center) {
+        AppIcon(kind.icon, null, Modifier.size((size * .5f).dp), tint = Color.White)
+    }
+}
+
+@Composable private fun CollectionLegendRow(kind: CollectionKind, count: Int?, open: () -> Unit) {
+    val label = collectionLabel(kind)
+    Row(Modifier.fillMaxWidth().clip(InsetControlShape).clickable(role = Role.Button, onClickLabel = label, onClick = open)
+        .padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        KindBadge(kind)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(count?.let { accountNumber(it) } ?: "…", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = if((count ?: 0) > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        AppIcon(UiIcons.ChevronForward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private const val SliceStaggerMs = 110
+private const val SliceGrowMs = 650
+
+/**
+ * The ring of the chart: one thick rounded slice per kind (sized by its count), separated by gaps, with a coloured
+ * label pill outside each slice and the number of downloaded songs in the middle. The slices grow in one after the
+ * other (and the pills pop in with them) the first time the tab is on screen and whenever the numbers change; with
+ * reduced motion they are simply there. Tapping a slice or its pill opens that kind's list.
+ */
+@Composable private fun LearningDonut(collection: LearningCollection?, open: (CollectionKind) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < .5f
+    val counts = remember(collection) { collection?.let { c -> CollectionKind.entries.map { it to c.count(it) } }.orEmpty() }
+    val sweeps = remember(counts) { collectionSweeps(counts, minimum = 28f) }
+    val reduced = LocalReducedMotion.current
+    val active = LocalPageActive.current
+    val appear = remember { Animatable(0f) }
+    var played by remember { mutableStateOf<List<Pair<CollectionKind, Float>>?>(null) }
+    val total = SliceGrowMs + SliceStaggerMs * (sweeps.size - 1).coerceAtLeast(0)
+    LaunchedEffect(sweeps, active, reduced) {
+        if(sweeps.isEmpty() || played == sweeps) return@LaunchedEffect
+        if(reduced) { appear.snapTo(1f); played = sweeps; return@LaunchedEffect }
+        if(!active) return@LaunchedEffect // grow while it is seen, not off screen
+        played = sweeps
+        appear.snapTo(0f)
+        appear.animateTo(1f, tween(total, easing = LinearEasing))
+    }
+    fun progress(index: Int): Float {
+        val elapsed = appear.value * total - index * SliceStaggerMs
+        return FastOutSlowInEasing.transform((elapsed / SliceGrowMs).coerceIn(0f, 1f))
+    }
+    val density = LocalDensity.current
+    val stroke = with(density) { 30.dp.toPx() }
+    val gapDegrees = 5f
+    val songs = collection?.songs ?: 0
+    val summary = buildString {
+        append(tr("آهنگ دانلودشده: ", "Downloaded songs: ")); append(songs)
+        counts.filter { it.second > 0 }.forEach { (kind, count) -> append("، "); append(tr(kind.labelFa, kind.labelEn)); append(' '); append(count) }
+    }
+    val labels = CollectionKind.entries.associateWith { collectionLabel(it) }
+    Box(Modifier.fillMaxWidth().height(300.dp)) {
+        // Ring geometry, shared by the canvas, the taps and the pills.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val widthPx = constraints.maxWidth.toFloat()
+            val heightPx = constraints.maxHeight.toFloat()
+            val center = Offset(widthPx / 2f, heightPx / 2f)
+            val radius = minOf(widthPx, heightPx) * .3f
+            val capDegrees = Math.toDegrees((stroke / 2f / radius).toDouble()).toFloat()
+            Canvas(Modifier.fillMaxSize().semantics { contentDescription = summary }.pointerInput(sweeps, radius) {
+                detectTapGestures { tap ->
+                    val distance = hypot(tap.x - center.x, tap.y - center.y)
+                    if(distance < radius - stroke || distance > radius + stroke) return@detectTapGestures
+                    val angle = (Math.toDegrees(atan2((tap.y - center.y).toDouble(), (tap.x - center.x).toDouble())).toFloat() + 90f + 360f) % 360f
+                    var start = 0f
+                    for((kind, sweep) in sweeps) {
+                        if(angle < start + sweep) { open(kind); break }
+                        start += sweep
+                    }
+                }
+            }) {
+                val box = Size(radius * 2, radius * 2)
+                val topLeft = Offset(center.x - radius, center.y - radius)
+                if(sweeps.isEmpty()) {
+                    drawArc(colors.surfaceContainerHigh, 0f, 360f, false, topLeft, box, style = Stroke(stroke))
+                    return@Canvas
+                }
+                var start = -90f
+                sweeps.forEachIndexed { index, (kind, sweep) ->
+                    val grown = progress(index)
+                    // Round caps reach past the arc's ends: keep them inside the slice and leave the gap free.
+                    val body = (sweep - gapDegrees - 2 * capDegrees).coerceAtLeast(.5f)
+                    if(grown > 0f) drawArc(kind.color.copy(alpha = .35f + .65f * grown), start + gapDegrees / 2 + capDegrees, body * grown,
+                        false, topLeft, box, style = Stroke(stroke * (.62f + .38f * grown), cap = StrokeCap.Round))
+                    start += sweep
+                }
+            }
+            // The number of downloaded songs in the middle, counting up with the slices.
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tr("آهنگ", "Songs"), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                val shown = if(sweeps.isEmpty()) songs else (songs * FastOutSlowInEasing.transform(appear.value)).roundToInt()
+                Text(accountNumber(shown), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black))
+                Text(tr("دانلودشده", "downloaded"), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            }
+            // Label pills around the ring, at each slice's middle angle.
+            val pillReach = radius + stroke / 2f + with(density) { 24.dp.toPx() }
+            Layout(content = {
+                sweeps.forEachIndexed { index, (kind, _) ->
+                    val grown = progress(index)
+                    val ink = if(dark) lerp(kind.color, Color.White, .45f) else lerp(kind.color, Color.Black, .25f)
+                    val label = labels.getValue(kind)
+                    Row(Modifier.alpha(grown).scale(.6f + .4f * grown).clip(CircleShape)
+                        .background(kind.color.copy(alpha = if(dark) .24f else .14f))
+                        .clickable(role = Role.Button, onClickLabel = label) { open(kind) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 1)
+                        Text(accountNumber(counts.first { it.first == kind }.second), style = MaterialTheme.typography.labelMedium
+                            .copy(fontWeight = FontWeight.Bold), color = ink, maxLines = 1)
+                    }
+                }
+            }, modifier = Modifier.fillMaxSize()) { measurables, layoutConstraints ->
+                val loose = layoutConstraints.copy(minWidth = 0, minHeight = 0)
+                val placeables = measurables.map { it.measure(loose) }
+                layout(layoutConstraints.maxWidth, layoutConstraints.maxHeight) {
+                    var start = -90f
+                    placeables.forEachIndexed { index, placeable ->
+                        val sweep = sweeps[index].second
+                        val middle = Math.toRadians((start + sweep / 2f).toDouble())
+                        start += sweep
+                        val dx = cos(middle).toFloat(); val dy = sin(middle).toFloat()
+                        // Centred on the ray, pushed outwards by half its size so it never covers the ring.
+                        val x = center.x + dx * pillReach - placeable.width / 2f + dx * placeable.width / 2f
+                        val y = center.y + dy * pillReach - placeable.height / 2f + dy * placeable.height / 2f
+                        placeable.place(x.roundToInt().coerceIn(0, (layoutConstraints.maxWidth - placeable.width).coerceAtLeast(0)),
+                            y.roundToInt().coerceIn(0, (layoutConstraints.maxHeight - placeable.height).coerceAtLeast(0)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ——— Account ———
+
+@Composable private fun AccountCard(session: AccountSession?, repository: AccountRepository) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val fa = LocalFa.current
+    var confirm by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr("حساب کاربری", "Account"), style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
+        Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(52.dp).clip(CircleShape).background(if(session != null) Blue else colors.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center) {
+                        AppIcon(if(session != null) UiIcons.UserFilled else UiIcons.User, null, Modifier.size(24.dp),
+                            tint = if(session != null) Color.White else colors.onSurfaceVariant)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if(session == null) {
+                            Text(tr("وارد نشده‌ای", "Not signed in"), style = MaterialTheme.typography.titleMedium)
+                            Text(tr("برای دریافت آهنگ و گرفتن کد دعوت، با شمارهٔ موبایل وارد شو.",
+                                "Sign in with your mobile number to get songs and your invite code."),
+                                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    Text(displayPhone(session.phone, fa), style = MaterialTheme.typography.titleMedium)
+                                }
+                                if(repository.isTest) Text(tr("آزمایشی", "Test"), Modifier.clip(CircleShape)
+                                    .background(colors.tertiaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall, color = colors.onTertiaryContainer)
+                            }
+                            Text(tr("وارد شده‌ای", "Signed in"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            session.inviteCode?.let { code ->
+                                Text(tr("با کد دعوت ${BidiText.isolate(code)} آمدی", "Joined with invite code $code"), style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                SettingsDivider()
+                if(session == null) {
+                    SettingsAction(UiIcons.User, tr("ورود یا ساخت حساب", "Sign in or create account")) { AccountServices.requestSignIn() }
+                } else {
+                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { confirm = true }.heightIn(min = 56.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AppIcon(UiIcons.LockOpen, null, Modifier.size(21.dp), tint = colors.error)
+                        Text(tr("خروج از حساب", "Sign out"), style = MaterialTheme.typography.bodyLarge, color = colors.error)
+                    }
+                }
+            }
+        }
+    }
+    val signedOut = tr("از حساب خارج شدی.", "Signed out.")
+    if(confirm) AlertDialog(onDismissRequest = { confirm = false },
+        title = { Text(tr("خروج از حساب؟", "Sign out?")) },
+        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای دریافت آهنگ تازه دوباره وارد شو.", "Your songs stay; sign in again to get new ones.")) },
+        confirmButton = { PressTextButton({
+            confirm = false
+            repository.signOut()
+            Toast.makeText(context, signedOut, Toast.LENGTH_SHORT).show()
+        }) { Text(tr("خروج", "Sign out"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { PressTextButton({ confirm = false }) { Text(tr("انصراف", "Cancel")) } })
+}
+
+// ——— Invite ———
+
+@Composable private fun InviteCard(session: AccountSession?, repository: AccountRepository) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val stats by produceState<InviteStats?>(null, session) {
+        value = session?.let {
+            try { repository.inviteStats(it) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr("دعوت از دوستان", "Invite friends"), style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
+        Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFF6A2B)), contentAlignment = Alignment.Center) {
+                        AppIcon(UiIcons.Gift, null, Modifier.size(20.dp), tint = Color.White)
+                    }
+                    Text(tr("کد دعوت مخصوص توست؛ هر دوستی که با آن وارد ری‌دنس شود این‌جا شمرده می‌شود.",
+                        "This invite code is yours. Every friend who joins Reedance with it is counted here."),
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+                if(session == null) {
+                    PressButton({ AccountServices.requestSignIn() }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape) {
+                        Text(tr("ورود و گرفتن کد دعوت", "Sign in to get your code"))
+                    }
+                    return@Column
+                }
+                val code = stats?.code
+                // The code, big and spaced, always left to right.
+                Box(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainerHigh)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = .6f), InsetControlShape).padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(code ?: "········", style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold, letterSpacing = 4.sp))
+                    }
+                }
+                val copied = tr("کد دعوت کپی شد.", "Invite code copied.")
+                val shareText = tr("با کد دعوت $code به ری‌دنس بیا و با آهنگ زبان یاد بگیر: https://github.com/khodehydro/reedance-android",
+                    "Join me on Reedance and learn languages through music. My invite code: $code https://github.com/khodehydro/reedance-android")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PressButton({
+                        if(code != null) { clipboard.setText(AnnotatedString(code)); Toast.makeText(context, copied, Toast.LENGTH_SHORT).show() }
+                    }, Modifier.weight(1f).heightIn(min = 46.dp), enabled = code != null, shape = InsetControlShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer)) {
+                        AppIcon(UiIcons.Copy, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr("کپی", "Copy"))
+                    }
+                    PressButton({
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, shareText), "Reedance"))
+                    }, Modifier.weight(1f).heightIn(min = 46.dp), enabled = code != null, shape = InsetControlShape) {
+                        AppIcon(UiIcons.ShareFilled, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tr("ارسال برای دوستان", "Share"))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    InviteStat(UiIcons.Users, tr("دعوت‌شده", "Invited"), stats?.invited, Blue, Modifier.weight(1f))
+                    InviteStat(UiIcons.CheckFilled, tr("تأییدشده", "Confirmed"), stats?.confirmed, Color(0xFF1E9A50), Modifier.weight(1f))
+                }
+                if(repository.isTest) Text(tr("آزمایشی: تا وصل شدن سرور، شمار دعوت‌ها صفر می‌ماند.",
+                    "Test mode: invite counts stay at zero until the server is connected."),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable private fun InviteStat(icon: Int, label: String, value: Int?, tint: Color, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.clip(InsetControlShape).background(tint.copy(alpha = .1f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AppIcon(icon, null, Modifier.size(16.dp), tint = tint)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+        }
+        Text(value?.let { accountNumber(it) } ?: "…", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black))
+    }
+}
+
+// ——— A kind's list ———
+
+/**
+ * Every item of one kind side by side (a grid of cards), with the kinds as chips on top to switch lists and a search
+ * field. Tapping a card opens its full card in a sheet, with a way to its song.
+ */
+@Composable internal fun CollectionScreen(model: AppModel, targetLanguage: String, initial: CollectionKind, openSong: (String) -> Unit) {
+    val collection by rememberLearningCollection(model, targetLanguage)
+    var selected by rememberSaveable(initial) { mutableStateOf(initial.key) }
+    val kind = CollectionKind.of(selected) ?: CollectionKind.Words
+    var query by rememberSaveable { mutableStateOf("") }
+    var opened by remember { mutableStateOf<CollectionItem?>(null) }
+    val colors = MaterialTheme.colorScheme
+    val items = remember(collection, kind, query) {
+        val all = collection?.of(kind).orEmpty()
+        val needle = query.trim().lowercase()
+        if(needle.isEmpty()) all else all.filter { item ->
+            item.title.lowercase().contains(needle) || item.detail.lowercase().contains(needle) || item.songTitle.lowercase().contains(needle)
+        }
+    }
+    LazyVerticalGrid(GridCells.Adaptive(158.dp), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "kinds", span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CollectionKind.entries.forEach { option ->
+                    val active = option == kind
+                    val label = collectionLabel(option)
+                    Row(Modifier.clip(CircleShape).background(if(active) option.color else colors.surfaceContainerHigh)
+                        .clickable(role = Role.Tab, onClickLabel = label) { selected = option.key }
+                        .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppIcon(option.icon, null, Modifier.size(16.dp), tint = if(active) Color.White else option.color)
+                        Text(label, style = MaterialTheme.typography.labelLarge, color = if(active) Color.White else colors.onSurface, maxLines = 1)
+                        collection?.count(option)?.let {
+                            Text(accountNumber(it), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = if(active) Color.White.copy(alpha = .85f) else colors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppIcon(UiIcons.Search, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                Box(Modifier.weight(1f)) {
+                    if(query.isEmpty()) Text(tr("جست‌وجو در ${collectionLabel(kind)}", "Search ${collectionLabel(kind).lowercase()}"),
+                        style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                    BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary))
+                }
+            }
+        }
+        if(collection == null) item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
+            Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if(items.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                KindBadge(kind, 56)
+                Text(if(query.isNotBlank()) tr("چیزی پیدا نشد.", "Nothing found.")
+                    else tr("هنوز چیزی این‌جا نیست؛ آهنگ‌های بیشتری دانلود کن.", "Nothing here yet. Download more songs."),
+                    style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+        }
+        items(items, key = { "${it.songId}|${it.kind.key}|${it.id}" }, contentType = { "card" }) { item ->
+            CollectionCard(item) { opened = item }
+        }
+    }
+    opened?.let { item -> CollectionItemSheet(item, { opened = null }) { openSong(item.songId) } }
+}
+
+@Composable private fun CollectionCard(item: CollectionItem, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = open),
+        shape = RoundedCornerShape(22.dp), color = colors.surface) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.width(22.dp).height(5.dp).clip(CircleShape).background(item.kind.color))
+            PersianText(item.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            if(item.detail.isNotBlank()) Text(item.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                AppIcon(UiIcons.Lyrics, null, Modifier.size(12.dp), tint = colors.onSurfaceVariant)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(item.songTitle, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun CollectionItemSheet(item: CollectionItem, dismiss: () -> Unit, openSong: () -> Unit) {
+    ReedanceBottomSheet(onDismissRequest = dismiss) {
+        val dismissSheet = LocalSheetDismiss.current
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KindBadge(item.kind, 32)
+                Text(collectionLabel(item.kind), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            }
+            when(item.kind) {
+                CollectionKind.Words -> WordLearningContent(item.json)
+                CollectionKind.Grammar -> LearningNote(item.json)
+                CollectionKind.Sentences, CollectionKind.Phrases -> PhraseLearningContent(item.json)
+                CollectionKind.Questions -> QuestionPreview(item.json)
+                CollectionKind.Voices -> VoicePreview(item.json)
+            }
+            Action(tr("رفتن به آهنگ «${BidiText.isolate(item.songTitle)}»", "Open “${item.songTitle}”"), Modifier.fillMaxWidth()) {
+                dismissSheet { openSong() }
+            }
+        }
+    }
+}
+
+/** A question as a card: the prompt, the choices with the right one marked (or the accepted answer), the explanation. */
+@Composable private fun QuestionPreview(question: JsonObject) {
+    val colors = MaterialTheme.colorScheme
+    val fa = LearningLanguage.persian
+    Panel {
+        question.tr("skill", fa).takeIf { it.isNotBlank() }?.let {
+            PersianText(it, style = MaterialTheme.typography.labelMedium, color = colors.primary)
+        }
+        PersianText(question.tr("prompt", fa).ifBlank { question.tr("prompt", !fa) }, style = MaterialTheme.typography.titleMedium)
+        question.s("context").takeIf { it.isNotBlank() }?.let { Foreign(it) }
+        val correct = question.s("correctId")
+        question.a("options").forEach { option ->
+            val right = option.s("id") == correct
+            Row(Modifier.fillMaxWidth().clip(InsetControlShape)
+                .background(if(right) Color(0xFF1E9A50).copy(alpha = .14f) else colors.surfaceContainerHigh)
+                .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    val primary = option.s("en").ifBlank { option.s("fa") }
+                    PersianText(primary, style = MaterialTheme.typography.bodyLarge)
+                    option.s("fa").takeIf { it.isNotBlank() && it != primary }?.let {
+                        PersianText(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+                if(right) AppIcon(UiIcons.CheckFilled, null, Modifier.size(18.dp), tint = Color(0xFF1E9A50))
+            }
+        }
+        question.get("accepted")?.takeIf { it.isJsonArray && it.asJsonArray.size() > 0 }?.let { accepted ->
+            LearningSection("پاسخ") { Foreign(accepted.asJsonArray[0].asString) }
+        }
+        question.tr("explanation", fa).takeIf { it.isNotBlank() }?.let { LearningSection("توضیح") { PersianText(it) } }
+    }
+}
+
+/** A teacher voice box: its title, focus, note and examples; it is played on its song's page. */
+@Composable private fun VoicePreview(box: JsonObject) {
+    val colors = MaterialTheme.colorScheme
+    Panel {
+        VoiceFocus.entries.firstOrNull { it.json == box.s("focus") }?.let {
+            PersianText(tr(it.labelFa, it.labelEn), style = MaterialTheme.typography.labelMedium, color = colors.primary)
+        }
+        PersianText(box.s("titleFa"), style = MaterialTheme.typography.titleLarge)
+        box.s("noteFa").takeIf { it.isNotBlank() }?.let { PersianText(it) }
+        box.a("examples").forEach { example ->
+            LearningSection("مثال") {
+                Foreign(example.s("text"))
+                example.s("meaningFa").takeIf { it.isNotBlank() }?.let { PersianText(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+        PersianText(tr("برای شنیدن این ویس به صفحهٔ آهنگ برو.", "Open the song to listen to this voice."),
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}

@@ -2,8 +2,11 @@ package com.hydro.reedance.ui
 
 import androidx.compose.ui.unit.LayoutDirection
 
-/** The bottom-bar tabs, in pager order (App.kt: one HorizontalPager that follows the finger). ReeView sits between Explore and Learn. */
-internal val mainTabRoutes = listOf("home", "explore", ReeViewRoute, StudyHubRoute)
+/**
+ * The bottom-bar tabs, in pager order (App.kt: one HorizontalPager that follows the finger). ReeView sits between
+ * Explore and Learn; the account tab comes after Learn.
+ */
+internal val mainTabRoutes = listOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute)
 
 internal fun mainTabAfterSwipe(page: String, dragLeft: Boolean, direction: LayoutDirection): String? {
     val index = mainTabRoutes.indexOf(page)

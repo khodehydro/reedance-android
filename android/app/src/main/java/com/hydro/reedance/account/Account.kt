@@ -45,7 +45,27 @@ internal interface AccountRepository {
     suspend fun requestCode(phone: String): OtpChallenge
     /** Checks [code]; on success signs in (making the account the first time, with the optional [inviteCode]). */
     suspend fun verify(challenge: OtpChallenge, code: String, inviteCode: String?): AccountSession
+    /** The signed-in user's own invite code and how many people joined with it (and how many of them are confirmed). */
+    suspend fun inviteStats(session: AccountSession): InviteStats
     fun signOut()
+}
+
+/**
+ * The user's own invite code ([code], shared with friends), how many accounts were made with it ([invited]) and how
+ * many of those are confirmed ([confirmed]: verified their number; the server decides).
+ */
+internal data class InviteStats(val code: String, val invited: Int, val confirmed: Int)
+
+private const val InviteAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no 0/O or 1/I: easy to read and type
+
+/**
+ * Each user's own invite code: `RD` and 6 characters made from the user id, so it never changes for an account.
+ * A valid [normalizeInviteCode] code (8 letters and digits).
+ */
+internal fun personalInviteCode(userId: String): String {
+    var hash = -0x340d631b7bdddcdbL // FNV-1a 64
+    for(byte in userId.toByteArray()) { hash = hash xor (byte.toLong() and 0xff); hash *= 0x100000001b3L }
+    return "RD" + (0 until 6).joinToString("") { InviteAlphabet[((hash ushr (it * 5)) and 31).toInt()].toString() }
 }
 
 private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"

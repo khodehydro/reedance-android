@@ -42,7 +42,7 @@ internal class LocalTestAccountRepository(context: Context, private val now: () 
     }
 
     override suspend fun verify(challenge: OtpChallenge, code: String, inviteCode: String?): AccountSession {
-        val invite = inviteCode?.let { normalizeInviteCode(it) ?: throw AccountException(AccountError.INVALID_INVITE) }?.takeIf { it.isNotEmpty() }
+        val given = inviteCode?.let { normalizeInviteCode(it) ?: throw AccountException(AccountError.INVALID_INVITE) }?.takeIf { it.isNotEmpty() }
         delay(500)
         val session = synchronized(this) {
             val expected = codes[challenge.id] ?: throw AccountException(AccountError.CODE_EXPIRED)
@@ -57,13 +57,20 @@ internal class LocalTestAccountRepository(context: Context, private val now: () 
             val known = prefs.getStringSet(KNOWN, emptySet()).orEmpty()
             val newAccount = challenge.phone !in known
             prefs.edit().putStringSet(KNOWN, HashSet(known + challenge.phone)).apply()
-            AccountSession(userId = "test-" + UUID.nameUUIDFromBytes(challenge.phone.toByteArray()).toString(), phone = challenge.phone,
+            val userId = "test-" + UUID.nameUUIDFromBytes(challenge.phone.toByteArray()).toString()
+            // Your own code does not count as an invitation.
+            val invite = given?.takeIf { it != personalInviteCode(userId) }
+            AccountSession(userId = userId, phone = challenge.phone,
                 token = UUID.randomUUID().toString(), createdAtMs = now(), inviteCode = invite, newAccount = newAccount)
         }
         save(session)
         _session.value = session
         return session
     }
+
+    /** No server yet: the code is the account's own, and nobody can have joined with it on this device. */
+    override suspend fun inviteStats(session: AccountSession): InviteStats =
+        InviteStats(personalInviteCode(session.userId), prefs.getInt(INVITED, 0), prefs.getInt(CONFIRMED, 0))
 
     override fun signOut() {
         prefs.edit().remove(USER).remove(PHONE).remove(TOKEN).remove(CREATED).remove(INVITE).apply()
@@ -93,6 +100,8 @@ internal class LocalTestAccountRepository(context: Context, private val now: () 
         private const val CREATED = "created"
         private const val INVITE = "invite"
         private const val KNOWN = "known_phones"
+        private const val INVITED = "invited_count"
+        private const val CONFIRMED = "invited_confirmed"
     }
 }
 

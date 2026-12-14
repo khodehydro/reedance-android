@@ -550,6 +550,29 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
         return definitions
     }
 
+    /**
+     * The account tab's chart and lists: every downloaded song in [targetLanguage] and what its lesson teaches (words,
+     * voices, grammar, questions, sentences, idioms). A paid song counts as downloaded, but its items join only with
+     * Premium (like its cards).
+     */
+    internal suspend fun learningCollection(targetLanguage: String): LearningCollection {
+        val subscribed = PremiumEntitlement.active.value
+        val songs = catalog.value.filter { it.s("language") == targetLanguage }.associateBy { it.s("id") }
+        val rows = withContext(Dispatchers.IO) { dao.installedPackages() }
+            .filter { it.songId in songs && it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }
+            .sortedBy { it.songId }
+        val items = mutableListOf<CollectionItem>()
+        for(row in rows) {
+            val song = songs.getValue(row.songId)
+            if(song.s("access") == "paid" && !subscribed) continue
+            val lesson = try { content.installedLesson(row.songId) }
+                catch(cancelled: CancellationException) { throw cancelled }
+                catch(_: Exception) { null } ?: continue
+            items += withContext(Dispatchers.Default) { lessonCollectionItems(row.songId, song.s("title"), lesson) }
+        }
+        return withContext(Dispatchers.Default) { buildLearningCollection(rows.size, items) }
+    }
+
     /** SpellPad words: key words (`highlights.vocabulary`) of installed songs in [targetLanguage], open cards only. */
     internal suspend fun spellingWords(targetLanguage: String): List<SpellingWord> {
         val subscribed = PremiumEntitlement.active.value

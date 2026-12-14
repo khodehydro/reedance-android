@@ -3033,6 +3033,40 @@ class AssetTests(unittest.TestCase):
         self.assertEqual('۱٫۲ هزار', compact(1250, True))
         self.assertIn('val number = if(tenths >= 100 || tenths % 10 == 0) (tenths / 10).toString() else "${tenths / 10}.${tenths % 10}"', likes)
 
+    def test_account_tab_with_learning_chart_invites_and_settings_gear(self):
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        ui = java / 'ui'
+        # Settings stay as they were behind the header's gear; the account is a tab of its own after Learn.
+        header = (ui / 'MainHeader.kt').read_text()
+        self.assertIn('AppIcon(UiIcons.Gear, tr("تنظیمات", "Settings")', header)
+        self.assertNotIn('UiIcons.User,', header)
+        self.assertIn('Destination(AccountRoute, tr("حساب", "Account"), UiIcons.User, UiIcons.UserFilled)', (ui / 'FloatingNavigation.kt').read_text())
+        icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
+        self.assertEqual('settings', icons['Gear']['glyph'])
+        for name in ['Gear', 'UserFilled', 'UserAdd', 'Users', 'Gift']:
+            self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).is_file(), name)
+        app = (ui / 'App.kt').read_text()
+        for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection)', 'CollectionRoute -> AccountRoute',
+                      'page in listOf("quiz", "premium", "profile", CollectionRoute)', 'openCollection = openCollectionAction']:
+            self.assertIn(token, app)
+        tab = (ui / 'AccountTab.kt').read_text()
+        # The chart: rounded slices that grow in one after the other (once on screen), pills around, songs in the middle.
+        for token in ['collectionSweeps(counts, minimum = 28f)', 'cap = StrokeCap.Round', 'SliceStaggerMs', 'if(!active) return@LaunchedEffect',
+                      'if(reduced) { appear.snapTo(1f)', 'accountNumber(shown)', 'detectTapGestures { tap ->', '.clickable(role = Role.Button, onClickLabel = label) { open(kind) }',
+                      'LazyVerticalGrid(GridCells.Adaptive(158.dp)', 'CollectionKind.Words -> WordLearningContent(item.json)',
+                      'CollectionKind.Grammar -> LearningNote(item.json)', 'repository.inviteStats(it)', 'clipboard.setText(AnnotatedString(code))',
+                      'repository.signOut()', 'AccountServices.requestSignIn()']:
+            self.assertIn(token, tab)
+        domain = (java / 'domain/LearningCollection.kt').read_text()
+        for token in ['Words("words", "واژه‌ها", "Words")', 'Voices("voices", "ویس‌ها", "Voices")', 'Grammar("grammar", "گرامر و نکته‌ها"',
+                      'Questions("questions", "سؤال‌ها"', 'seenWords.add(item.title.lowercase().trim())']:
+            self.assertIn(token, domain)
+        self.assertIn('internal suspend fun learningCollection(targetLanguage: String): LearningCollection', (java / 'data/AppModel.kt').read_text())
+        account = (java / 'account/Account.kt').read_text()
+        self.assertIn('suspend fun inviteStats(session: AccountSession): InviteStats', account)
+        self.assertIn('internal fun personalInviteCode(userId: String): String', account)
+        self.assertIn('val invite = given?.takeIf { it != personalInviteCode(userId) }', (java / 'account/LocalTestAccountRepository.kt').read_text())
+
     def test_getting_songs_needs_a_phone_account_with_one_time_code(self):
         # Test phase until the server is ready: an Iranian mobile number, a 5-digit code shown on the page instead of an
         # SMS, an optional invite code; Get on songs (and song updates, ReeTalk lessons) opens sign-in first.
@@ -3054,7 +3088,8 @@ class AssetTests(unittest.TestCase):
                       '@Composable internal fun AccountSettingsSection()', 'repository.signOut()']:
             self.assertIn(token, ui)
         self.assertIn('AccountSheetHost()', (java / 'ui/App.kt').read_text())
-        self.assertIn('AccountSettingsSection()', (java / 'ui/Profile.kt').read_text())
+        # The account is no longer inside Settings: it has its own tab after Learn (AccountTab.kt).
+        self.assertNotIn('AccountSettingsSection()', (java / 'ui/Profile.kt').read_text())
         self.assertIn('AccountServices.requireSignIn(context) { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }',
                       (java / 'ui/SongDownloadScreen.kt').read_text())
         self.assertIn('AccountServices.requireSignIn(commentsContext) { updateTried = true; model.installPackage(songId) }', (java / 'ui/Song.kt').read_text())
@@ -3666,8 +3701,8 @@ class ReeViewAssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         home = (ui / 'ReeViewHome.kt').read_text(encoding='utf-8')
         catalog = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
-        # Between Explore and Learn, out of Learn.
-        self.assertIn('listOf("home", "explore", ReeViewRoute, StudyHubRoute)', swipe)
+        # Between Explore and Learn, out of Learn (the account tab follows Learn).
+        self.assertIn('listOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute)', swipe)
         self.assertIn('Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)', nav)
         self.assertNotIn('ReeViewRoute,', study.split('studySectionRoutes =')[1].split('\n\n')[0])
         self.assertNotIn('loadReeViewFilms', study)

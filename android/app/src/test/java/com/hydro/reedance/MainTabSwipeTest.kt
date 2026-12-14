@@ -14,7 +14,9 @@ class MainTabSwipeTest {
         assertEquals("study", mainTabAfterSwipe("reeview", true, LayoutDirection.Ltr))
         assertEquals("reeview", mainTabAfterSwipe("study", false, LayoutDirection.Ltr))
         assertEquals("explore", mainTabAfterSwipe("reeview", false, LayoutDirection.Ltr))
-        assertNull(mainTabAfterSwipe("study", true, LayoutDirection.Ltr))
+        assertEquals("account", mainTabAfterSwipe("study", true, LayoutDirection.Ltr)) // the account tab comes after Learn
+        assertEquals("study", mainTabAfterSwipe("account", false, LayoutDirection.Ltr))
+        assertNull(mainTabAfterSwipe("account", true, LayoutDirection.Ltr))
         assertNull(mainTabAfterSwipe("home", false, LayoutDirection.Ltr))
         assertNull(mainTabAfterSwipe("library", true, LayoutDirection.Ltr))
     }

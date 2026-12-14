@@ -60,6 +60,12 @@ object UiIcons {
     val Review = R.drawable.uicon_review
     val Library = R.drawable.uicon_library
     val User = R.drawable.uicon_user
+    val UserFilled = R.drawable.uicon_user_filled
+    /** Settings in the app header (a gear: Uicons «settings»). */
+    val Gear = R.drawable.uicon_gear
+    val UserAdd = R.drawable.uicon_user_add
+    val Users = R.drawable.uicon_users
+    val Gift = R.drawable.uicon_gift
     val PlayFilled = R.drawable.uicon_play_filled
     val PauseFilled = R.drawable.uicon_pause_filled
     val Share = R.drawable.uicon_share

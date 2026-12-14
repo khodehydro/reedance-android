@@ -35,7 +35,7 @@ import kotlinx.coroutines.isActive
 private val songLanguages = TARGET_LANGUAGES
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun MainHeader(targetLanguage: String, onLanguage: (String) -> Unit, profile: () -> Unit) {
+@Composable fun MainHeader(targetLanguage: String, onLanguage: (String) -> Unit, settings: () -> Unit) {
     var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     val selected = songLanguages.firstOrNull { it.code == targetLanguage } ?: songLanguages.first()
     val selectedName = languageDisplayName(selected.code)
@@ -44,10 +44,11 @@ private val songLanguages = TARGET_LANGUAGES
             Image(painterResource(selected.flag), tr("انتخاب زبان آهنگ: $selectedName", "Choose song language: $selectedName"), Modifier.size(32.dp).clip(CircleShape))
         }
         CyclingBrand(Modifier.weight(1f))
-        PressIconButton(profile, Modifier.size(48.dp)) {
+        // Settings only (a gear): the account has its own tab after Learn.
+        PressIconButton(settings, Modifier.size(48.dp)) {
             Surface(Modifier.size(36.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Box(contentAlignment = Alignment.Center) {
-                    AppIcon(UiIcons.User, tr("فضای من و تنظیمات", "My space and settings"), Modifier.size(20.dp))
+                    AppIcon(UiIcons.Gear, tr("تنظیمات", "Settings"), Modifier.size(20.dp))
                 }
             }
         }

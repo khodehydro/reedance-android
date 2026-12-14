@@ -1,0 +1,98 @@
+package com.hydro.reedance.domain
+
+import com.google.gson.JsonObject
+import com.hydro.reedance.data.a
+import com.hydro.reedance.data.obj
+import com.hydro.reedance.data.s
+
+/**
+ * What the downloaded songs teach, for the account tab's chart and its lists («حساب من»): each kind is a slice of
+ * the chart and opens a page with all its items side by side.
+ */
+enum class CollectionKind(val key: String, val labelFa: String, val labelEn: String) {
+    Words("words", "واژه‌ها", "Words"),
+    Voices("voices", "ویس‌ها", "Voices"),
+    Grammar("grammar", "گرامر و نکته‌ها", "Grammar & tips"),
+    Questions("questions", "سؤال‌ها", "Questions"),
+    Sentences("sentences", "جمله‌ها", "Sentences"),
+    Phrases("phrases", "اصطلاح‌ها", "Idioms");
+
+    companion object { fun of(key: String): CollectionKind? = entries.firstOrNull { it.key == key } }
+}
+
+/**
+ * One item of a list. [title] is what the card shows big (the word, the phrase, the grammar title, the question);
+ * [detail] its Persian meaning or note (learning content is always Persian), [json] the lesson object for its sheet.
+ */
+data class CollectionItem(val kind: CollectionKind, val songId: String, val songTitle: String, val id: String,
+    val title: String, val detail: String, val json: JsonObject)
+
+data class LearningCollection(val songs: Int, val items: Map<CollectionKind, List<CollectionItem>>) {
+    fun count(kind: CollectionKind): Int = items[kind]?.size ?: 0
+    fun of(kind: CollectionKind): List<CollectionItem> = items[kind].orEmpty()
+    val total: Int get() = items.values.sumOf { it.size }
+
+    companion object { val Empty = LearningCollection(0, emptyMap()) }
+}
+
+/** Every teachable item of one installed song's lesson. Lines sung in another language are left out, like the Library. */
+fun lessonCollectionItems(songId: String, songTitle: String, lesson: JsonObject): List<CollectionItem> = buildList {
+    val foreign = lesson.foreignLyricIds()
+    fun item(kind: CollectionKind, json: JsonObject, id: String, title: String, detail: String) {
+        if(title.isNotBlank()) add(CollectionItem(kind, songId, songTitle, id, title.trim(), detail.trim(), json))
+    }
+    lesson.teachingVocabulary().forEach { word ->
+        item(CollectionKind.Words, word, word.s("lexemeId"), word.s("lemma"), word.s("translationFa").ifBlank { word.s("translationEn") })
+    }
+    lesson.obj("voices").a("boxes").forEach { box -> item(CollectionKind.Voices, box, box.s("id"), box.s("titleFa"), box.s("noteFa")) }
+    lesson.a("grammar").forEach { note ->
+        item(CollectionKind.Grammar, note, note.s("id"), note.s("titleFa").ifBlank { note.s("titleEn") }, note.s("tagFa").ifBlank { note.s("bodyFa") })
+    }
+    lesson.a("questions").forEach { question ->
+        item(CollectionKind.Questions, question, question.s("id"), question.s("promptFa").ifBlank { question.s("promptEn") },
+            question.s("skillFa").ifBlank { question.s("skillEn") })
+    }
+    lesson.a("sentences").filterNot { it.s("lineId") in foreign }.forEach { line ->
+        item(CollectionKind.Sentences, line, line.s("id"), line.s("text"), line.s("translationFa").ifBlank { line.s("translationEn") })
+    }
+    lesson.a("idioms").filterNot { it.s("lineId") in foreign }.forEach { phrase ->
+        item(CollectionKind.Phrases, phrase, phrase.s("id"), phrase.s("text"), phrase.s("translationFa").ifBlank { phrase.s("translationEn") })
+    }
+}
+
+/**
+ * The collection of [songs] downloaded songs from their items: a word taught by several songs counts once (the first
+ * song, by id order, keeps it); everything else is per song. Kinds keep the [CollectionKind] order.
+ */
+fun buildLearningCollection(songs: Int, items: List<CollectionItem>): LearningCollection {
+    val seenWords = HashSet<String>()
+    val kept = items.filter { item ->
+        item.kind != CollectionKind.Words || seenWords.add(item.title.lowercase().trim())
+    }
+    val grouped = kept.groupBy { it.kind }
+    return LearningCollection(songs, CollectionKind.entries.associateWith { grouped[it].orEmpty() }.filterValues { it.isNotEmpty() })
+}
+
+/**
+ * The chart's slices: each kind with items gets a sweep proportional to its count, but never less than [minimum]
+ * degrees so a small kind stays tappable; the sweeps add up to 360. Empty kinds have no slice.
+ */
+fun collectionSweeps(counts: List<Pair<CollectionKind, Int>>, minimum: Float = 14f): List<Pair<CollectionKind, Float>> {
+    val shown = counts.filter { it.second > 0 }
+    if(shown.isEmpty()) return emptyList()
+    val floor = minOf(minimum, 360f / shown.size)
+    val total = shown.sumOf { it.second }.toFloat()
+    var sweeps = shown.map { it.first to 360f * it.second / total }
+    // Lift the small slices to the floor and take that room from the others, in proportion.
+    repeat(shown.size) {
+        val small = sweeps.filter { it.second < floor }
+        if(small.isEmpty()) return@repeat
+        val need = small.sumOf { (floor - it.second).toDouble() }.toFloat()
+        val bigTotal = sweeps.filter { it.second >= floor }.sumOf { it.second.toDouble() }.toFloat()
+        if(bigTotal <= 0f) return@repeat
+        sweeps = sweeps.map { (kind, sweep) ->
+            kind to if(sweep < floor) floor else sweep - need * sweep / bigTotal
+        }
+    }
+    return sweeps
+}

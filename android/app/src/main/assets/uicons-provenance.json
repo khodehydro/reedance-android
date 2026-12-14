@@ -531,6 +531,36 @@
       "codepoint": "0xf429",
       "drawable": "uicon_film_filled",
       "style": "Solid Rounded"
+    },
+    "Gear": {
+      "glyph": "settings",
+      "codepoint": "0xfbd2",
+      "drawable": "uicon_gear",
+      "style": "Regular Rounded"
+    },
+    "UserFilled": {
+      "glyph": "user",
+      "codepoint": "0xfe78",
+      "drawable": "uicon_user_filled",
+      "style": "Solid Rounded"
+    },
+    "UserAdd": {
+      "glyph": "user-add",
+      "codepoint": "0xfe7a",
+      "drawable": "uicon_user_add",
+      "style": "Regular Rounded"
+    },
+    "Users": {
+      "glyph": "users-alt",
+      "codepoint": "0xfea1",
+      "drawable": "uicon_users",
+      "style": "Regular Rounded"
+    },
+    "Gift": {
+      "glyph": "gift",
+      "codepoint": "0xf6f5",
+      "drawable": "uicon_gift",
+      "style": "Regular Rounded"
     }
   }
 }
