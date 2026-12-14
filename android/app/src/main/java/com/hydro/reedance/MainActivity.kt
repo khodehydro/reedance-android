@@ -32,7 +32,10 @@ class MainActivity: ComponentActivity() {
         }
         val model = ViewModelProvider(this)[AppModel::class.java]
         appModel = model
-        splash.setKeepOnScreenCondition { !model.ready.value }
+        // The system splash (plain blue) leaves with the first frame, without its own fade: the app draws the same blue
+        // under it (BrandSplash after signing in, a blue page before Setup), so the second layer follows at once.
+        splash.setKeepOnScreenCondition { false }
+        splash.setOnExitAnimationListener { it.remove() }
         pendingSong.value = if(savedInstanceState == null) SongShortcut.songId(intent)
             else savedInstanceState.getString("pendingShortcutSong")
         pendingReview.value = if(savedInstanceState == null) ReviewWidgets.reviewLanguage(intent)

@@ -605,14 +605,14 @@ class AssetTests(unittest.TestCase):
         # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         splash = (ui / 'BrandSplash.kt').read_text()
-        for token in ['Image(painterResource(R.drawable.reedance_splash_mascot), null', 'spring(dampingRatio = .58f, stiffness = Spring.StiffnessLow)',
+        for token in ['Image(painterResource(R.drawable.reedance_splash_mascot), null', 'tween(BrandSplashInMs, easing = BrandSplashEase)', 'CubicBezierEasing(.22f, 1f, .36f, 1f)', 'snapshotFlow { isReady }.first { it }',
                       'Text("Reedance"', 'fontFamily = BrandFont', 'delay(BrandSplashLeadMs)', 'alpha = 1f - exit.value',
                       'colorResource(R.color.reedance_splash_background)', 'WindowInsets.navigationBars']:
             self.assertIn(token, splash)
         app = (ui / 'App.kt').read_text()
         for token in ['var brandSplash by rememberSaveable { mutableStateOf(session != null) }',
                       'val showBrandSplash = brandSplash && (!ready || !inSetup)',
-                      'if(showBrandSplash) BrandSplash(start = ready) { brandSplash = false }']:
+                      'if(showBrandSplash) BrandSplash(ready = ready) { brandSplash = false }']:
             self.assertIn(token, app)
         from PIL import Image
         with Image.open(ASSETS / 'main/res/drawable-nodpi/reedance_splash_mascot.png') as mascot:
@@ -621,7 +621,12 @@ class AssetTests(unittest.TestCase):
         # The system splash itself stays plain for everyone (no second theme).
         styles = (ASSETS / 'main/res/values-v31/styles.xml').read_text() + (ASSETS / 'main/res/values/styles.xml').read_text()
         self.assertNotIn('Theme.Reedance.Starting.Logo', styles)
-        self.assertNotIn('setSplashScreenTheme', (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text())
+        activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
+        self.assertNotIn('setSplashScreenTheme', activity)
+        # The first layer leaves with the first frame and without its own fade; the app draws the same blue under it.
+        self.assertIn('splash.setKeepOnScreenCondition { false }', activity)
+        self.assertIn('splash.setOnExitAnimationListener { it.remove() }', activity)
+        self.assertIn('!ready -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))', app)
 
     def test_setup_logo_rises_from_the_splash_into_the_header(self):
         # No separate welcome page or slide-to-start: the splash's logo (same picture, size and place) rises into the
@@ -3375,7 +3380,7 @@ class AssetTests(unittest.TestCase):
     def test_only_one_splash_and_no_whole_page_transition(self):
         source = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text()
         # One system splash; the user asked for a second, in-app layer (BrandSplash) on launches after signing in.
-        self.assertEqual(1, source.count('BrandSplash(start = ready)'))
+        self.assertEqual(1, source.count('BrandSplash(ready = ready)'))
         self.assertNotIn('AnimatedContent(page', source)
         activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
         self.assertEqual(1, activity.count('= installSplashScreen()'))

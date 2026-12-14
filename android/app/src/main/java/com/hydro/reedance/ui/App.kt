@@ -77,7 +77,8 @@ import com.hydro.reedance.domain.VocabBook
             }
             HeartOverlay { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 when {
-                    !ready -> Box(Modifier.fillMaxSize()) // Covered by the single system splash.
+                    // The system splash's blue, while the local data loads (BrandSplash covers it after signing in).
+                    !ready -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))
                     inSetup -> Setup(showWelcome = !settings.onboardingComplete) {
                         if(!settings.onboardingComplete) model.completeOnboarding()
                         setupOpen = false
@@ -85,7 +86,7 @@ import com.hydro.reedance.domain.VocabBook
                     destination != null -> destination()
                     else -> MainShell(model, shortcutSong, onShortcutHandled, reviewRequest, onReviewHandled)
                 }
-                if(showBrandSplash) BrandSplash(start = ready) { brandSplash = false }
+                if(showBrandSplash) BrandSplash(ready = ready) { brandSplash = false }
             } }
         }
     }
