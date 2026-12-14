@@ -38,7 +38,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,12 +67,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The sign-in page over the whole app (MainShell), opened by [AccountServices.requestSignIn]: it slides up like an
- * iOS sheet and closes after signing in or on Cancel / back.
+ * Keeps what the account brings in step with the signed-in user (MainShell): the Premium days earned with invites are
+ * read from the account server from startup on. Signing in itself happens only in Setup ([AccountSignIn]): the app is
+ * not entered without an account, so nothing else asks for it (downloads no longer do).
  */
-@Composable internal fun AccountSheetHost() {
-    val prompt by AccountServices.prompt.collectAsStateWithLifecycle()
-    // The Premium days earned with invites (server-granted) follow the signed-in account, from startup on.
+@Composable internal fun AccountSync() {
     val context = LocalContext.current
     val accountRepository = remember(context) { AccountServices.repository(context) }
     val session by accountRepository.session.collectAsStateWithLifecycle()
@@ -78,26 +80,20 @@ import kotlinx.coroutines.launch
         if(current == null) com.hydro.reedance.domain.PremiumEntitlement.updateFromVerifiedInviteReward(null)
         else try { accountRepository.refreshInvites(current) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) {}
     }
-    // Kept while sliding out, so the page doesn't go blank during the animation.
-    var shown by remember { mutableStateOf(AccountPrompt.GENERAL) }
-    LaunchedEffect(prompt) { prompt?.let { shown = it } }
-    val reduced = LocalReducedMotion.current
-    AnimatedVisibility(prompt != null,
-        enter = if(reduced) fadeIn(tween(0)) else slideInVertically(tween(320)) { it } + fadeIn(tween(200)),
-        exit = if(reduced) fadeOut(tween(0)) else slideOutVertically(tween(260)) { it } + fadeOut(tween(200))) {
-        AccountScreen(shown, onClose = AccountServices::finish)
-    }
 }
 
-private enum class AccountStep { PHONE, CODE, DONE }
-
-@Composable private fun AccountScreen(reason: AccountPrompt, onClose: (signedIn: Boolean) -> Unit) {
+/**
+ * Setup's account stage, required to enter the app: the mobile number (an Iranian SIM) with an optional invite code, the
+ * SMS code, then a short welcome before [onSignedIn]. Brand blue header with the step progress over a rounded sheet
+ * holding the step. [onExit] (back on the number step) returns to the welcome page; null when there is nothing before
+ * it (after signing out), and then back leaves the app as usual.
+ */
+@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, onExit: (() -> Unit)?) {
     val context = LocalContext.current
     val repository = remember(context) { AccountServices.repository(context) }
     val scope = rememberCoroutineScope()
     var digits by rememberSaveable { mutableStateOf("") }
     var invite by rememberSaveable { mutableStateOf("") }
-    var inviteOpen by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf("") }
     var challenge by remember { mutableStateOf<OtpChallenge?>(null) }
     var step by remember { mutableStateOf(AccountStep.PHONE) }
@@ -126,7 +122,7 @@ private enum class AccountStep { PHONE, CODE, DONE }
 
     fun requestCode() {
         val number = phone ?: return
-        if(inviteCode == null) { inviteOpen = true; error = message(AccountException(AccountError.INVALID_INVITE)); return }
+        if(inviteCode == null) { error = message(AccountException(AccountError.INVALID_INVITE)); return }
         val current = challenge
         // Back from "Edit number" with the same number: the code already sent is still good.
         if(current != null && current.phone == number && System.currentTimeMillis() < current.expiresAtMs) {
@@ -155,8 +151,8 @@ private enum class AccountStep { PHONE, CODE, DONE }
                 welcome = repository.verify(current, entered, inviteCode?.takeIf { it.isNotEmpty() })
                 keyboard?.hide()
                 step = AccountStep.DONE
-                delay(1_100)
-                onClose(true)
+                delay(1_400)
+                onSignedIn()
             } catch(cancelled: CancellationException) { throw cancelled }
             catch(e: AccountException) {
                 error = message(e); code = ""
@@ -183,21 +179,20 @@ private enum class AccountStep { PHONE, CODE, DONE }
     fun back() {
         when(step) {
             AccountStep.CODE -> { step = AccountStep.PHONE; error = null; code = "" }
-            AccountStep.PHONE -> onClose(false)
+            AccountStep.PHONE -> onExit?.invoke()
             AccountStep.DONE -> Unit
         }
     }
-    BackHandler { back() }
+    // Back on the number step with nothing before it is the system's (leaves the app); no way past the account.
+    BackHandler(enabled = step == AccountStep.CODE || step == AccountStep.PHONE && onExit != null) { back() }
+    val canGoBack = step == AccountStep.CODE || step == AccountStep.PHONE && onExit != null
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            // iOS sheet bar: back on the code step, Cancel at the end.
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if(step == AccountStep.CODE) PressIconButton({ back() }) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                else Spacer(Modifier.size(48.dp))
-                Spacer(Modifier.weight(1f))
-                if(step != AccountStep.DONE) PressTextButton({ onClose(false) }) { Text(tr("انصراف", "Cancel"), fontWeight = FontWeight.Bold) }
-            }
+    val brand = colorResource(R.color.reedance_splash_background)
+    Column(Modifier.fillMaxSize().background(brand).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+        SetupHeader(step, canGoBack, onBack = { back() })
+        Surface(Modifier.weight(1f).fillMaxWidth(), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
             val reduced = LocalReducedMotion.current
             AnimatedContent(step, Modifier.weight(1f), label = "account-step", transitionSpec = {
                 if(reduced) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
@@ -212,8 +207,8 @@ private enum class AccountStep { PHONE, CODE, DONE }
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     when(current) {
-                        AccountStep.PHONE -> PhoneStep(reason, digits, { digits = phoneFieldDigits(it); error = null }, phone, invite,
-                            { invite = it.take(24); error = null }, inviteOpen, { inviteOpen = !inviteOpen }, inviteCode, error, loading,
+                        AccountStep.PHONE -> PhoneStep(digits, { digits = phoneFieldDigits(it); error = null }, phone, invite,
+                            { invite = it.take(24); error = null }, inviteCode, error, loading,
                             repository.isTest, onContinue = { requestCode() })
                         AccountStep.CODE -> challenge?.let { sent ->
                             CodeStep(sent, code, { entered ->
@@ -223,6 +218,46 @@ private enum class AccountStep { PHONE, CODE, DONE }
                         }
                         AccountStep.DONE -> DoneStep(welcome)
                     }
+                }
+            }
+        }
+        }
+    }
+}
+
+/**
+ * The blue band over the sheet: back (code → number, number → welcome), the brand, and three steps (number, code, ready)
+ * as segments that fill as the user moves on, with "Step 1 of 3".
+ */
+@Composable private fun SetupHeader(step: AccountStep, canGoBack: Boolean, onBack: () -> Unit) {
+    val reduced = LocalReducedMotion.current
+    Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 22.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            if(canGoBack) PressIconButton(onBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back"), tint = Color.White) }
+            else Spacer(Modifier.size(48.dp))
+            Spacer(Modifier.weight(1f))
+            Text(tr("مرحلهٔ ${JalaliText.digits(step.ordinal + 1, true)} از ۳", "Step ${step.ordinal + 1} of 3"),
+                style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = .85f))
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.reedance_logo), null, Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(tr("حساب ری‌دنس", "Your Reedance account"), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black, color = Color.White)
+                Text(when(step) {
+                    AccountStep.PHONE -> tr("شمارهٔ موبایل و کد دعوت", "Mobile number and invite code")
+                    AccountStep.CODE -> tr("تأیید شماره", "Confirm your number")
+                    AccountStep.DONE -> tr("همه‌چیز آماده است", "All set")
+                }, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .85f))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 18.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AccountStep.entries.forEach { segment ->
+                val fill by animateFloatAsState(if(segment.ordinal <= step.ordinal) 1f else 0f,
+                    tween(if(reduced) 0 else 420), label = "Setup step $segment")
+                Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fill).clip(CircleShape).background(Color.White))
                 }
             }
         }
@@ -258,20 +293,22 @@ private object PhoneGrouping : VisualTransformation {
     }
 }
 
-@Composable private fun PhoneStep(reason: AccountPrompt, digits: String, onDigits: (String) -> Unit, phone: String?, invite: String,
-    onInvite: (String) -> Unit, inviteOpen: Boolean, toggleInvite: () -> Unit, inviteCode: String?, error: String?, loading: Boolean,
+@Composable private fun PhoneStep(digits: String, onDigits: (String) -> Unit, phone: String?, invite: String,
+    onInvite: (String) -> Unit, inviteCode: String?, error: String?, loading: Boolean,
     test: Boolean, onContinue: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { delay(350); runCatching { focus.requestFocus() }; keyboard?.show() }
-    StepHeader(tr("ورود یا ساخت حساب", "Sign in or create an account"),
-        if(reason == AccountPrompt.DOWNLOAD) tr("برای دریافت آهنگ‌ها وارد حساب کاربری‌ات شو. اگر حساب نداری، با همین شماره ساخته می‌شود.",
-            "Sign in to get songs. No account yet? One is made with this number.")
-        else tr("شمارهٔ موبایل ایرانی‌ات را وارد کن تا کد تأیید برایت پیامک شود. اگر حساب نداری، همین‌جا ساخته می‌شود.",
-            "Enter your Iranian mobile number and we'll text you a code. No account yet? One is made right here.")) {
-        Image(painterResource(R.drawable.reedance_logo), null, Modifier.size(84.dp).clip(RoundedCornerShape(22.dp)))
-    }
+    Spacer(Modifier.height(20.dp))
+    Text(tr("با شمارهٔ موبایل وارد شو", "Sign in with your mobile number"), Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+    Spacer(Modifier.height(6.dp))
+    Text(tr("برای استفاده از ری‌دنس به حساب نیاز داری. کد تأیید به این شماره پیامک می‌شود و اگر حساب نداری، همین‌جا ساخته می‌شود.",
+        "You need an account to use Reedance. We'll text a code to this number; no account yet? One is made right here."),
+        Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    Spacer(Modifier.height(22.dp))
+    SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)
     val invalid = digits.length == 10 && phone == null || digits.isNotEmpty() && !digits.startsWith("9")
     val label = tr("شمارهٔ موبایل", "Mobile number")
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow,
@@ -306,43 +343,48 @@ private object PhoneGrouping : VisualTransformation {
     }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
         color = when { invalid -> colors.error; phone != null -> FreeGreen; else -> colors.onSurfaceVariant })
 
-    Spacer(Modifier.height(18.dp))
-    // Optional invite code: folded until asked for.
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow) {
-        Column {
-            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = toggleInvite).padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(shape = NestedTileShape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
-                    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { AppIcon(UiIcons.Share, null, Modifier.size(16.dp)) }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(tr("کد دعوت دارم", "I have an invite code"), style = MaterialTheme.typography.bodyLarge)
-                    Text(tr("اختیاری", "Optional"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                }
-                Text(if(inviteOpen) "−" else "+", style = MaterialTheme.typography.titleLarge, color = colors.primary)
-            }
-            if(inviteOpen) {
-                HorizontalDivider(Modifier.padding(start = 60.dp, end = 16.dp), color = colors.outlineVariant.copy(alpha = .55f))
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        if(invite.isEmpty()) Text("REEDANCE24", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant.copy(alpha = .45f))
-                        BasicTextField(invite, onInvite, Modifier.fillMaxWidth().semantics { contentDescription = "Invite code" }, singleLine = true,
-                            enabled = !loading,
-                            textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface, textDirection = TextDirection.Ltr, letterSpacing = 2.sp),
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii,
-                                imeAction = ImeAction.Done, autoCorrectEnabled = false),
-                            keyboardActions = KeyboardActions(onDone = { if(phone != null) onContinue() }),
-                            cursorBrush = SolidColor(colors.primary))
-                    }
+    Spacer(Modifier.height(20.dp))
+    // The invite code: optional, always in view (a friend's code; the friend gets Premium days for it).
+    SetupFieldLabel(tr("کد دعوت", "Invite code"), tr("اختیاری", "Optional"), required = false)
+    val inviteInvalid = inviteCode == null
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow,
+        border = if(inviteInvalid) BorderStroke(1.5.dp, colors.error) else null) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(UiIcons.Gift, UiTint.Orange, 32.dp)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if(invite.isEmpty()) Text("RDXXXXXX", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant.copy(alpha = .45f),
+                        letterSpacing = 2.sp)
+                    BasicTextField(invite, onInvite, Modifier.fillMaxWidth().semantics { contentDescription = "Invite code" }, singleLine = true,
+                        enabled = !loading,
+                        textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface, textDirection = TextDirection.Ltr, letterSpacing = 2.sp),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii,
+                            imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                        keyboardActions = KeyboardActions(onDone = { if(phone != null && inviteCode != null) onContinue() }),
+                        cursorBrush = SolidColor(colors.primary))
                 }
             }
+            if(!inviteInvalid && invite.isNotBlank()) AppIcon(UiIcons.CheckFilled, null, Modifier.size(20.dp), FreeGreen)
         }
     }
-    if(inviteOpen && inviteCode == null) Text(tr("فقط حرف انگلیسی و عدد، ۴ تا ۱۶ نویسه.", "Letters and digits only, 4–16 characters."),
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = colors.error)
-    else if(inviteOpen) Text(tr("اگر دوستی دعوتت کرده، کدش را اینجا بنویس.", "If a friend invited you, enter their code."),
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-
+    Spacer(Modifier.height(8.dp))
+    Text(if(inviteInvalid) tr("فقط حرف انگلیسی و عدد، ۴ تا ۱۶ نویسه.", "Letters and digits only, 4–16 characters.")
+        else tr("اگر دوستی دعوتت کرده، کدش را بنویس؛ با ورود تو، ${JalaliText.digits(com.hydro.reedance.domain.InviteRewardDays, true)} روز پریمیوم هدیه می‌گیرد.",
+            "If a friend invited you, enter their code: they get ${com.hydro.reedance.domain.InviteRewardDays} days of Premium when you join."),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall,
+        color = if(inviteInvalid) colors.error else colors.onSurfaceVariant)
+    Spacer(Modifier.height(20.dp))
+    // Why the number is asked for, in the grouped look.
+    GroupedCard(Modifier.border(1.dp, colors.outlineVariant.copy(alpha = .45f), GroupedCardShape)) {
+        GroupedRow(UiIcons.Lock, UiTint.Green, tr("حسابت امن می‌ماند", "Your account stays safe"),
+            subtitle = tr("شماره فقط برای ورود و حفظ آهنگ‌ها و پیشرفتت به کار می‌رود.", "The number is only for signing in and keeping your songs and progress."),
+            chevron = false)
+        GroupedDivider()
+        GroupedRow(UiIcons.CloudDownload, UiTint.Blue, tr("دانلود آهنگ‌ها و فیلم‌ها", "Songs and films to download"),
+            subtitle = tr("بعد از ورود، همهٔ محتوا بدون ورود دوباره دریافت می‌شود.", "Once in, everything downloads without signing in again."),
+            chevron = false)
+    }
     error?.let { Text(it, Modifier.fillMaxWidth().padding(top = 14.dp), style = MaterialTheme.typography.bodyMedium, color = colors.error, textAlign = TextAlign.Center) }
     Spacer(Modifier.height(24.dp))
     AccountButton(tr("دریافت کد تأیید", "Send code"), enabled = phone != null && inviteCode != null, loading = loading, onClick = onContinue)
@@ -450,6 +492,18 @@ private object PhoneGrouping : VisualTransformation {
     }
 }
 
+/** A field's name over it, with a "required" (blue) or "optional" (grey) pill. */
+@Composable private fun SetupFieldLabel(title: String, badge: String, required: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(badge, Modifier.clip(CircleShape).background(if(required) colors.primary.copy(alpha = .12f) else colors.surfaceContainerHigh)
+            .padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall,
+            color = if(required) colors.primary else colors.onSurfaceVariant)
+    }
+}
+
 /** The full-width iOS action with a spinner while waiting. */
 @Composable private fun AccountButton(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit) {
     PressButton(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled && !loading, shape = InsetControlShape) {
@@ -474,9 +528,7 @@ private object PhoneGrouping : VisualTransformation {
     val fa = LocalFa.current
     SettingsSection(tr("حساب کاربری", "Account")) {
         val signedIn = session
-        if(signedIn == null) {
-            SettingsAction(UiIcons.User, tr("ورود یا ساخت حساب", "Sign in or create account")) { AccountServices.requestSignIn() }
-        } else {
+        if(signedIn != null) {
             SettingsAction(UiIcons.User, displayPhone(signedIn.phone, fa),
                 if(repository.isTest) tr("آزمایشی", "Test") else null) {}
             SettingsDivider()
@@ -485,7 +537,7 @@ private object PhoneGrouping : VisualTransformation {
     }
     if(confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(tr("خروج از حساب؟", "Sign out?")) },
-        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای دریافت آهنگ تازه دوباره وارد شو.", "Your songs stay; sign in again to get new ones.")) },
+        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای ادامهٔ استفاده از ری‌دنس باید دوباره با شمارهٔ موبایل وارد شوی.", "Your songs stay; to keep using Reedance you'll sign in again with your mobile number.")) },
         confirmButton = { PressTextButton({
             confirm = false
             repository.signOut()

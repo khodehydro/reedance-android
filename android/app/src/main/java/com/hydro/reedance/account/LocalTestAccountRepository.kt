@@ -108,38 +108,15 @@ internal class LocalTestAccountRepository(context: Context, private val now: () 
     }
 }
 
-/** One account repository for the app, and the request to show the sign-in page (from any screen). */
+/**
+ * One account repository for the app. Signing in is part of Setup and required to enter the app (MainShell is only
+ * shown with a session; signing out goes back to Setup), so screens never ask for an account on their own: downloads
+ * just start.
+ */
 internal object AccountServices {
     @Volatile private var repo: AccountRepository? = null
 
     fun repository(context: Context): AccountRepository = repo ?: synchronized(this) {
         repo ?: LocalTestAccountRepository(context).also { repo = it }
     }
-
-    /** Why the sign-in page is open (null: closed). MainShell shows it over every page. */
-    val prompt = MutableStateFlow<AccountPrompt?>(null)
-
-    /** Run after signing in (the download that asked for it); main thread only. */
-    private var pending: (() -> Unit)? = null
-
-    fun requestSignIn(reason: AccountPrompt = AccountPrompt.GENERAL) { pending = null; prompt.value = reason }
-
-    /**
-     * Downloads need an account: runs [action] now when signed in; otherwise opens the sign-in page and runs it once
-     * the user has signed in (nothing happens if they cancel).
-     */
-    fun requireSignIn(context: Context, action: () -> Unit) {
-        if(repository(context).session.value != null) action()
-        else { pending = action; prompt.value = AccountPrompt.DOWNLOAD }
-    }
-
-    /** The sign-in page closed; [signedIn] runs the waiting download. */
-    fun finish(signedIn: Boolean) {
-        val action = pending
-        pending = null
-        prompt.value = null
-        if(signedIn) action?.invoke()
-    }
 }
-
-internal enum class AccountPrompt { GENERAL, DOWNLOAD }

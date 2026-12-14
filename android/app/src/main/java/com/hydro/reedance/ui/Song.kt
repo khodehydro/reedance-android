@@ -271,7 +271,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             PackUpdateCard(update, song.get("packageVersion")?.asInt, updateTried && installBusy,
                                 installTransfer?.fraction?.takeIf { installTransfer?.phase == "download" }, updateTried && !installBusy) {
                                 if(access.preview) subscriptionInfo = true
-                                else AccountServices.requireSignIn(commentsContext) { updateTried = true; model.installPackage(songId) }
+                                else { updateTried = true; model.installPackage(songId) }
                             }
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)

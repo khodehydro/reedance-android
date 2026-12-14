@@ -42,4 +42,18 @@ class OnboardingTest {
         capsule.performTouchInput { swipeRight(startX = left + 10f, endX = right) }
         compose.runOnIdle { assertEquals(1, completed) }
     }
+
+    // The account is required: the number is marked Required, the invite code Optional, and nothing goes on without a number.
+    @Test fun accountStepAsksForTheNumberAndAnOptionalInviteCode() {
+        compose.setContent {
+            CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
+                ReedanceTheme(Settings()) { AccountSignIn(onSignedIn = {}, onExit = null) }
+            }
+        }
+        compose.onNodeWithText("Required").assertExists()
+        compose.onNodeWithText("Optional").assertExists()
+        compose.onNodeWithText("Step 1 of 3").assertExists()
+        compose.onNodeWithText("Send code").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+    }
 }

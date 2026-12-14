@@ -168,14 +168,12 @@ private val premiumBenefits = listOf(
 
 /**
  * Free Premium with invites: five days for every friend who installs Reedance and signs in with the user's code (the
- * server grants them; see [extendInviteReward]). Shows the days still running, the code with Copy / Share, or the way
- * to sign in for a code (the sheet closes first: the sign-in page lies under it).
+ * server grants them; see [extendInviteReward]). Shows the days still running and the code with Copy / Share.
  */
 @Composable private fun InviteRewardSection() {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val dismiss = LocalSheetDismiss.current
     val repository = remember(context) { AccountServices.repository(context) }
     val session by repository.session.collectAsStateWithLifecycle()
     val stats by produceState<InviteStats?>(null, session) {
@@ -195,15 +193,9 @@ private val premiumBenefits = listOf(
             GroupedRow(UiIcons.CrownFilled, UiTint.Amber, "پریمیوم هدیهٔ دعوت‌ها",
                 subtitle = if(left > 0) "${appNumber(left)} روز دیگر فعال است" else "هنوز روز فعالی نداری",
                 value = stats?.let { "${appNumber(it.confirmed)} دعوت موفق" } ?: if(session == null) null else "…", chevron = false)
-            GroupedDivider()
-            val current = session
-            if(current == null) {
-                Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                    PressButton({ dismiss { AccountServices.requestSignIn() } }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape) {
-                        Text("ورود و گرفتن کد دعوت")
-                    }
-                }
-            } else {
+            // Always signed in here (the app is entered through Setup's account step); the code with Copy / Share.
+            if(session != null) {
+                GroupedDivider()
                 val code = stats?.code
                 val copied = "کد دعوت کپی شد."
                 val shareText = inviteShareText(code, fa = true)

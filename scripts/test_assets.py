@@ -3051,7 +3051,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, tab)
         premium = (java / 'ui/Premium.kt').read_text()
         for token in ['InviteRewardSection()', 'GroupedSectionTitle("پریمیوم رایگان با دعوت")', '"$days روز پریمیوم برای هر دعوت موفق"',
-                      'dismiss { AccountServices.requestSignIn() }', 'inviteShareText(code, fa = true)']:
+                      'inviteShareText(code, fa = true)']:
             self.assertIn(token, premium)
         self.assertTrue((ASSETS / 'test/java/com/hydro/reedance/InviteRewardTest.kt').exists())
 
@@ -3157,8 +3157,9 @@ class AssetTests(unittest.TestCase):
                       'if(reduced) { appear.snapTo(1f)', 'accountNumber(shown)', 'detectTapGestures { tap ->', '.clickable(role = Role.Button, onClickLabel = label) { open(kind) }',
                       'LazyVerticalGrid(GridCells.Adaptive(158.dp)', 'CollectionKind.Words -> WordLearningContent(item.json)',
                       'CollectionKind.Grammar -> LearningNote(item.json)', 'repository.refreshInvites(it)', 'clipboard.setText(AnnotatedString(code))',
-                      'repository.signOut()', 'AccountServices.requestSignIn()']:
+                      'repository.signOut()']:
             self.assertIn(token, tab)
+        self.assertNotIn('requestSignIn', tab)
         # My learning: the kinds are pager pages (swipe between lists, like the main tabs); the chips follow the finger.
         for token in ['val pager = rememberPagerState(initialPage = initial.ordinal) { kinds.size }',
                       'HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1, key = { kinds[it].key })',
@@ -3182,9 +3183,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal fun personalInviteCode(userId: String): String', account)
         self.assertIn('val invite = given?.takeIf { it != personalInviteCode(userId) }', (java / 'account/LocalTestAccountRepository.kt').read_text())
 
-    def test_getting_songs_needs_a_phone_account_with_one_time_code(self):
-        # Test phase until the server is ready: an Iranian mobile number, a 5-digit code shown on the page instead of an
-        # SMS, an optional invite code; Get on songs (and song updates, ReeTalk lessons) opens sign-in first.
+    def test_setup_requires_a_phone_account_before_the_app(self):
+        # The app is entered only with an account: Setup is the welcome, then the mobile number (required) and an optional
+        # invite code, then the one-time code (shown on the page in the test phase). Downloads no longer ask to sign in,
+        # and signing out goes back to Setup's number step.
         java = ASSETS / 'main/java/com/hydro/reedance'
         account = (java / 'account/Account.kt').read_text()
         for token in ['interface AccountRepository', 'suspend fun requestCode(phone: String): OtpChallenge',
@@ -3193,22 +3195,38 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, account)
         test = (java / 'account/LocalTestAccountRepository.kt').read_text()
         for token in ['override val isTest: Boolean get() = true', 'CODE_LENGTH = 5', 'VALID_MS = 120_000L', 'RESEND_MS = 60_000L',
-                      'MAX_ATTEMPTS = 5', 'SecureRandom()', 'testCode = code', 'fun requireSignIn(context: Context, action: () -> Unit)',
-                      'fun finish(signedIn: Boolean)']:
+                      'MAX_ATTEMPTS = 5', 'SecureRandom()', 'testCode = code', 'internal object AccountServices']:
             self.assertIn(token, test)
+        for gone in ['requireSignIn', 'requestSignIn', 'AccountPrompt', 'fun finish(']:
+            self.assertNotIn(gone, test)
+        app = (java / 'ui/App.kt').read_text()
+        for token in ['val needsSetup = !settings.onboardingComplete || session == null', 'LaunchedEffect(ready, needsSetup) { if(ready && needsSetup) setupOpen = true }',
+                      'inSetup -> Setup(showWelcome = !settings.onboardingComplete) {', 'if(!settings.onboardingComplete) model.completeOnboarding()', 'AccountSync()']:
+            self.assertIn(token, app)
+        self.assertLess(app.index('inSetup -> Setup('), app.index('else -> MainShell('))
+        setup = (java / 'ui/Setup.kt').read_text()
+        for token in ['@Composable internal fun Setup(showWelcome: Boolean, onFinished: () -> Unit)', 'OnboardingScreen { stage = 1 }',
+                      'AccountSignIn(onSignedIn = onFinished, onExit = if(showWelcome) ({ stage = 0 }) else null)', 'welcomeFeatures.forEachIndexed']:
+            self.assertIn(token, setup)
         ui = (java / 'ui/Account.kt').read_text()
-        for token in ['@Composable internal fun AccountSheetHost()', 'tr("ورود یا ساخت حساب"', 'Text("+98"', 'KeyboardType.Phone',
-                      'tr("کد دعوت دارم", "I have an invite code")', 'tr("اختیاری", "Optional")', 'KeyboardType.NumberPassword',
-                      'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"', 'challenge.testCode?.let', 'PressButton(onClick',
-                      '@Composable internal fun AccountSettingsSection()', 'repository.signOut()']:
+        for token in ['@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, onExit: (() -> Unit)?)', '@Composable internal fun AccountSync()',
+                      '@Composable private fun SetupHeader(step: AccountStep, canGoBack: Boolean, onBack: () -> Unit)',
+                      'BackHandler(enabled = step == AccountStep.CODE || step == AccountStep.PHONE && onExit != null)',
+                      'SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)',
+                      'SetupFieldLabel(tr("کد دعوت", "Invite code"), tr("اختیاری", "Optional"), required = false)',
+                      'Text("+98"', 'KeyboardType.Phone', 'KeyboardType.NumberPassword', 'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"',
+                      'challenge.testCode?.let', 'PressButton(onClick', '@Composable internal fun AccountSettingsSection()', 'repository.signOut()']:
             self.assertIn(token, ui)
-        self.assertIn('AccountSheetHost()', (java / 'ui/App.kt').read_text())
+        for gone in ['AccountSheetHost', 'tr("انصراف", "Cancel"), fontWeight', 'inviteOpen', 'tr("کد دعوت دارم"']:
+            self.assertNotIn(gone, ui)
         # The account is no longer inside Settings: it has its own tab after Learn (AccountTab.kt).
         self.assertNotIn('AccountSettingsSection()', (java / 'ui/Profile.kt').read_text())
-        self.assertIn('AccountServices.requireSignIn(context) { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }',
+        for name in ['SongDownloadScreen.kt', 'Song.kt', 'ReeTalkCatalog.kt', 'ReeViewCatalog.kt', 'Premium.kt', 'AccountTab.kt']:
+            text = (java / 'ui' / name).read_text()
+            self.assertNotIn('requireSignIn', text, name)
+            self.assertNotIn('requestSignIn', text, name)
+        self.assertIn('val onGet: () -> Unit = { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }',
                       (java / 'ui/SongDownloadScreen.kt').read_text())
-        self.assertIn('AccountServices.requireSignIn(commentsContext) { updateTried = true; model.installPackage(songId) }', (java / 'ui/Song.kt').read_text())
-        self.assertIn('AccountServices.requireSignIn(context) { startGet() }', (java / 'ui/ReeTalkCatalog.kt').read_text())
 
     def test_playback_pages_can_like_downloaded_content_with_its_count(self):
         # After downloading: like a song on its playback card and a ReeTalk lesson in its reader header, with the

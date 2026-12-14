@@ -414,7 +414,6 @@ internal val ReeViewRed = Color(0xFFDC2626)
         if(film.premium && !PremiumEntitlement.active.value) { openPremium(); return }
         if(job != null) return
         // Like songs and ReeTalk, films are downloaded with an account: sign in first, then the download starts.
-        if(AccountServices.repository(context).session.value == null) { AccountServices.requireSignIn(context) { startInstall() }; return }
         failed = false; failure = null; fraction = null; phase = "download"; upToDate = false
         model.pause()
         job = scope.launch {

@@ -329,8 +329,8 @@ private const val SliceGrowMs = 650
                         if(session == null) {
                             Text(tr("وارد نشده‌ای", "Not signed in"), style = if(name != null) MaterialTheme.typography.bodyMedium
                                 else MaterialTheme.typography.titleMedium, color = if(name != null) colors.onSurfaceVariant else colors.onSurface)
-                            Text(tr("برای دریافت آهنگ و گرفتن کد دعوت، با شمارهٔ موبایل وارد شو.",
-                                "Sign in with your mobile number to get songs and your invite code."),
+                            Text(tr("برای ادامه دوباره با شمارهٔ موبایل وارد شو.",
+                                "Sign in again with your mobile number to continue."),
                                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -355,11 +355,8 @@ private const val SliceGrowMs = 650
                     subtitle = tr("کنار نظرهایت نشان داده می‌شود", "Shown next to your comments"),
                     value = displayName?.let { BidiText.isolate(it) } ?: tr("انتخاب نشده", "Not set")) { editName = true }
                 GroupedDivider()
-                if(session == null) {
-                    GroupedRow(UiIcons.UserAdd, UiTint.Blue, tr("ورود یا ساخت حساب", "Sign in or create account")) { AccountServices.requestSignIn() }
-                } else {
-                    GroupedRow(UiIcons.LockOpen, UiTint.Red, tr("خروج از حساب", "Sign out"), destructive = true) { confirm = true }
-                }
+                // Signing out goes back to Setup's number step: the app is not used without an account.
+                if(session != null) GroupedRow(UiIcons.LockOpen, UiTint.Red, tr("خروج از حساب", "Sign out"), destructive = true) { confirm = true }
             }
         }
     }
@@ -372,7 +369,7 @@ private const val SliceGrowMs = 650
     val signedOut = tr("از حساب خارج شدی.", "Signed out.")
     if(confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(tr("خروج از حساب؟", "Sign out?")) },
-        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای دریافت آهنگ تازه دوباره وارد شو.", "Your songs stay; sign in again to get new ones.")) },
+        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای ادامهٔ استفاده از ری‌دنس باید دوباره با شمارهٔ موبایل وارد شوی.", "Your songs stay; to keep using Reedance you'll sign in again with your mobile number.")) },
         confirmButton = { PressTextButton({
             confirm = false
             repository.signOut()
@@ -403,12 +400,7 @@ private const val SliceGrowMs = 650
                         Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
                 InviteRewardBanner()
-                if(session == null) {
-                    PressButton({ AccountServices.requestSignIn() }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape) {
-                        Text(tr("ورود و گرفتن کد دعوت", "Sign in to get your code"))
-                    }
-                    return@Column
-                }
+                if(session == null) return@Column
                 val code = stats?.code
                 // The code, big and spaced, always left to right.
                 Box(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainerHigh)

@@ -127,8 +127,8 @@ internal val LikeRed = Color(0xFFE5484D)
         val bundledReady = song.get("bundledPackReady")?.asBoolean == true
         val available = if(bundled) bundledReady else song.get("remotePackReady")?.asBoolean == true
         val premium = song.s("access") == "paid"
-        // Getting a song needs an account (sign-in opens first; the download starts once signed in).
-        val onGet: () -> Unit = { AccountServices.requireSignIn(context) { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) } }
+        // The account was made in Setup (the app is not entered without one): getting a song just starts.
+        val onGet: () -> Unit = { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }
         val transfer by model.installTransfer.collectAsStateWithLifecycle()
         val publishedLikes = song.get("likeCount")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
         val store = rememberStoreSocial(thread, publishedLikes, commentsOn)

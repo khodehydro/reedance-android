@@ -23,13 +23,44 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import com.hydro.reedance.R
-import com.hydro.reedance.data.AppModel
 import kotlinx.coroutines.delay
 
-@Composable internal fun Setup(model: AppModel) {
-    OnboardingScreen(model::completeOnboarding)
+/**
+ * Setup before the app: the animated welcome (with what Reedance offers), then the account, which is required: the
+ * mobile number, an optional invite code and the SMS code ([AccountSignIn]). [showWelcome] is false when the welcome was
+ * already seen (signed out, or an install from before accounts were required): straight to the number. [onFinished]
+ * runs after the account's short welcome; the app opens then.
+ */
+@Composable internal fun Setup(showWelcome: Boolean, onFinished: () -> Unit) {
+    var stage by rememberSaveable { mutableIntStateOf(if(showWelcome) 0 else 1) }
+    val reduced = LocalReducedMotion.current
+    AnimatedContent(stage, Modifier.fillMaxSize(), label = "setup-stage", transitionSpec = {
+        if(reduced) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+        else if(targetState > initialState) (slideInVertically(tween(420)) { it / 4 } + fadeIn(tween(320))) togetherWith fadeOut(tween(220))
+        else fadeIn(tween(260)) togetherWith (slideOutVertically(tween(320)) { it / 4 } + fadeOut(tween(220)))
+    }) { current ->
+        if(current == 0) OnboardingScreen { stage = 1 }
+        else AccountSignIn(onSignedIn = onFinished, onExit = if(showWelcome) ({ stage = 0 }) else null)
+    }
 }
+
+/** What the welcome page lists under its text (white glyph tiles on the brand blue). */
+private data class WelcomeFeature(val icon: Int, val fa: String, val en: String)
+
+private val welcomeFeatures = listOf(
+    WelcomeFeature(UiIcons.HeadphonesFilled, "آهنگ‌های محبوب با متن و معنی خط‌به‌خط", "Hit songs with line-by-line lyrics and meanings"),
+    WelcomeFeature(UiIcons.FilmFilled, "فیلم و انیمیشن با تمرین صحنه‌به‌صحنه", "Films and animations, practiced scene by scene"),
+    WelcomeFeature(UiIcons.BookOpenFilled, "کتاب‌های واژه، لایتنر و بازی", "Word books, Leitner review and games"),
+)
 
 // The splash artwork is a 512px canvas whose visible tile covers only 224px in the middle.
 private const val SplashTileFraction = 224f / 512f
@@ -84,6 +115,25 @@ private const val SplashTileFraction = 224f / 512f
                         "Learn a language with songs you love. Follow the lyrics and practice new words as you listen."),
                         Modifier.revealWelcome(detailsAlpha), color = Color.White.copy(alpha = .92f),
                         style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(24.dp))
+                    Column(Modifier.fillMaxWidth().revealWelcome(detailsAlpha).clip(RoundedCornerShape(22.dp))
+                        .background(Color.White.copy(alpha = .12f)).padding(vertical = 6.dp)) {
+                        welcomeFeatures.forEachIndexed { index, feature ->
+                            if(index > 0) Box(Modifier.padding(start = 62.dp, end = 16.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .14f)))
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                                    AppIcon(feature.icon, null, Modifier.size(18.dp), tint = blue)
+                                }
+                                Text(tr(feature.fa, feature.en), Modifier.weight(1f), color = Color.White,
+                                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(tr("در قدم بعد با شمارهٔ موبایل وارد می‌شوی.", "Next, you'll sign in with your mobile number."),
+                        Modifier.revealWelcome(detailsAlpha), color = Color.White.copy(alpha = .75f),
+                        style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 }
             }
         }

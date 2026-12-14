@@ -23,6 +23,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hydro.reedance.account.AccountServices
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.VocabBook
@@ -40,7 +41,15 @@ import com.hydro.reedance.domain.VocabBook
     CompositionLocalProvider(LocalFa provides fa, LocalReducedMotion provides false, LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
         LocalDensity provides Density(appDensity, listOf(.9f, 1f, 1.15f)[settings.textSize.coerceIn(0,2)])) {
         ReedanceTheme(settings) {
-            val lightBars = settings.onboardingComplete && MaterialTheme.colorScheme.background.luminance() > .5f
+            // Setup (the welcome, then the account) comes before the app: the app is not entered without an account, and
+            // signing out comes back here. Kept open after signing in until the account's short welcome has played.
+            val accounts = remember(context) { AccountServices.repository(context) }
+            val session by accounts.session.collectAsStateWithLifecycle()
+            val needsSetup = !settings.onboardingComplete || session == null
+            var setupOpen by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(ready, needsSetup) { if(ready && needsSetup) setupOpen = true }
+            val inSetup = needsSetup || setupOpen
+            val lightBars = !inSetup && MaterialTheme.colorScheme.background.luminance() > .5f
             SideEffect {
                 (context as? android.app.Activity)?.window?.let { window ->
                     @Suppress("DEPRECATION")
@@ -60,7 +69,10 @@ import com.hydro.reedance.domain.VocabBook
             HeartOverlay { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 when {
                     !ready -> Box(Modifier.fillMaxSize()) // Covered by the single system splash.
-                    !settings.onboardingComplete -> Setup(model)
+                    inSetup -> Setup(showWelcome = !settings.onboardingComplete) {
+                        if(!settings.onboardingComplete) model.completeOnboarding()
+                        setupOpen = false
+                    }
                     destination != null -> destination()
                     else -> MainShell(model, shortcutSong, onShortcutHandled, reviewRequest, onReviewHandled)
                 }
@@ -461,7 +473,7 @@ import com.hydro.reedance.domain.VocabBook
         }
       }
       // Sign-in (ورود با شمارهٔ موبایل) slides up over every page when a download needs an account.
-      AccountSheetHost()
+      AccountSync()
       // Premium slides up over the page that asked for it (a locked song, film, topic or the account tab).
       if(premiumSheet) PremiumSheet { premiumSheet = false }
     }
