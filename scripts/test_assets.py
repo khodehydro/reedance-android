@@ -732,6 +732,24 @@ class AssetTests(unittest.TestCase):
         comments = (ui / 'Comments.kt').read_text(encoding='utf-8')
         self.assertIn('TabTinted(TabTint.Comments) { CommentsPaneContent(thread, modifier, lineQuote, onLineQuote, onOpenQuote, focusComposer) }', comments)
 
+    def test_main_navigation_has_a_colour_per_tab(self):
+        nav = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/FloatingNavigation.kt').read_text(encoding='utf-8')
+        tints = nav[nav.index('internal fun navigationTint(id: String): Color'):]
+        for token in ['"home" -> UiTint.Blue', '"explore" -> UiTint.Orange', 'ReeViewRoute -> UiTint.Indigo', 'StudyHubRoute -> UiTint.Green',
+                      'AccountRoute -> UiTint.Purple']:
+            self.assertIn(token, tints)
+        bar = nav[nav.index('@Composable fun FloatingNavigation('):]
+        # A white capsule without a border in light mode, on a soft shadow.
+        for token in ['color = colors.surface,', 'border = if(dark) BorderStroke(', 'shadowElevation = 8.dp',
+                      # five equal slots, each with its icon and name (no width jump)
+                      'Modifier.weight(1f).height(54.dp)', 'style = MaterialTheme.typography.labelSmall',
+                      # the open tab: filled icon and name in its colour, on a light capsule of it that slides and changes colour
+                      'if(active) destination.filled else destination.outline', 'animateColorAsState(if(active) tint else colors.onSurfaceVariant',
+                      'animateColorAsState(navigationTint(page).copy(alpha = if(dark) .24f else .13f)', 'drawRoundRect(color = capsule']:
+            self.assertIn(token, bar)
+        self.assertNotIn('drawRoundRect(color = Blue', bar)
+        self.assertNotIn('padding(horizontal = if(active) 12.dp else 6.dp)', bar)
+
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
         # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.

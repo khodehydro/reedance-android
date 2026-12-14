@@ -106,8 +106,9 @@ class LayoutTest {
             }
         }
         compose.onNodeWithContentDescription("Home").assertIsSelected()
+        // Every slot shows its name (the bar's five equal slots); compact hides them.
         compose.onNodeWithText("Home").assertIsDisplayed()
-        compose.onNodeWithText("Explore").assertDoesNotExist()
+        compose.onNodeWithText("Explore").assertIsDisplayed()
         compose.onNodeWithContentDescription("Explore").performClick().assertIsSelected()
         compose.onNodeWithText("Toggle size").performClick()
         compose.onNodeWithText("Explore").assertDoesNotExist()
@@ -116,8 +117,8 @@ class LayoutTest {
         check(kotlin.math.abs(compactTab.width - compactTab.height) <= 1f) { "Compact tab must be square: $compactTab" }
         compose.onNodeWithText("Toggle size").performClick()
         compose.onNodeWithText("Explore").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Gym").performClick().assertIsSelected()
-        compose.onNodeWithText("Gym").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Learn").performClick().assertIsSelected()
+        compose.onNodeWithText("Learn").assertIsDisplayed()
     }
 
     @Test fun hiddenNavigationPageIsNotMeasuredAndRetainsItsState() {

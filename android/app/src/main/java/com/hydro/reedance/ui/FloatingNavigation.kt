@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -18,6 +19,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -32,8 +37,8 @@ import kotlinx.coroutines.launch
 private data class Destination(val id: String, val label: String, val outline: Int, val filled: Int)
 
 internal val navigationMenuHorizontalInset = 12.dp
-// Five tabs (Home, Explore, ReeView, Learn, Account): the open tab shows its name, the others their icon.
-internal fun navigationMenuWidth(compact: Boolean) = if(compact) 228.dp else 304.dp
+// Five equal slots (Home, Explore, ReeView, Learn, Account), each with its icon and name; the mini player matches it.
+internal fun navigationMenuWidth(compact: Boolean) = if(compact) 228.dp else 372.dp
 
 // Clamp the requested floating bar width to the available space.
 internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { measurable, constraints ->
@@ -42,6 +47,22 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
     layout(child.width, child.height) { child.placeRelative(0, 0) }
 }
 
+/** Each main tab's own colour (the colour-chip look, ColorTabs.kt): its filled icon, its name and its soft capsule. */
+internal fun navigationTint(id: String): Color = when(id) {
+    "home" -> UiTint.Blue
+    "explore" -> UiTint.Orange
+    ReeViewRoute -> UiTint.Indigo
+    StudyHubRoute -> UiTint.Green
+    AccountRoute -> UiTint.Purple
+    else -> UiTint.Blue
+}
+
+/**
+ * The main bar: a white floating capsule without a border, on a soft shadow, with five equal slots — the icon and a
+ * small name under it. The open tab's icon is filled and, with its name, in the tab's own colour, on a light capsule
+ * of that colour that slides to the next tab and changes colour on the way (it follows the pager while swiping).
+ * Slots never change width, so nothing jumps when the tab changes. [compact]: round icon-only slots.
+ */
 @Composable fun FloatingNavigation(
     page: String,
     compact: Boolean,
@@ -49,6 +70,8 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
     menuWidth: () -> Dp = { navigationMenuWidth(compact) }
 ) {
     val reduced = LocalReducedMotion.current
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < .5f
     val destinations = listOf(
         Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled),
         Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled),
@@ -77,65 +100,67 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
             }
         }
     }
+    // The capsule's colour travels with it: a light wash of the open tab's colour.
+    val capsule by animateColorAsState(navigationTint(page).copy(alpha = if(dark) .24f else .13f),
+        if(reduced) snap() else tween(260), label = "nav-capsule")
 
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = navigationMenuHorizontalInset), contentAlignment = Alignment.BottomCenter) {
         val compactSize = minOf(44.dp, ((minOf(maxWidth, navigationMenuWidth(true)) - 10.dp) / destinations.size).coerceAtLeast(0.dp))
         Surface(
             modifier = Modifier.navigationBarWidth(menuWidth),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .96f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f)),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 3.dp,
+            color = colors.surface,
+            // No border on white; in dark mode a faint edge keeps the bar apart from the page.
+            border = if(dark) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .35f)) else null,
+            contentColor = colors.onSurface,
+            shadowElevation = 8.dp,
             tonalElevation = 0.dp
         ) {
-            // The indicator and the tab bounds share the unpadded row's coordinates.
+            // The capsule and the tab bounds share the unpadded row's coordinates.
             Box(Modifier.padding(5.dp)) {
                 Row(
                     Modifier.fillMaxWidth().drawBehind {
                         val tab = bounds[page] ?: return@drawBehind
                         val left = (if(initialized) leading.value else tab.left).coerceIn(0f, size.width)
                         val right = (if(initialized) trailing.value else tab.right).coerceIn(left, size.width)
-                        drawRoundRect(color = Blue, topLeft = Offset(left, (size.height - tab.height) / 2f), size = Size(right - left, tab.height), cornerRadius = CornerRadius(tab.height / 2f))
+                        drawRoundRect(color = capsule, topLeft = Offset(left, (size.height - tab.height) / 2f), size = Size(right - left, tab.height), cornerRadius = CornerRadius(tab.height / 2f))
                     }.selectableGroup(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = if(compact) Arrangement.SpaceBetween else Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     destinations.forEach { destination ->
                         val active = page == destination.id
-                        val selectedInk by remember(active, bounds, leading, trailing, destination.id) {
-                            derivedStateOf {
-                                val tab = bounds[destination.id]
-                                active && (!initialized || tab == null ||
-                                    (leading.value <= tab.left + tab.width * .10f && trailing.value >= tab.right - tab.width * .10f))
-                            }
-                        }
-                        val tabShape = if(compact) CircleShape else RoundedCornerShape(24.dp)
-                        Row(
-                            Modifier.onGloballyPositioned { coordinates ->
-                                val point = coordinates.positionInParent()
-                                val rect = Rect(point, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
-                                // Write only real changes: each write recomposes the bar, which lays out and calls this again.
-                                if(bounds[destination.id] != rect) bounds[destination.id] = rect
-                            }.clip(tabShape)
+                        // In dark mode the colour is lifted toward white so the indigo and purple stay readable.
+                        val tint = navigationTint(destination.id).let { if(dark) lerp(it, Color.White, .3f) else it }
+                        val ink by animateColorAsState(if(active) tint else colors.onSurfaceVariant,
+                            if(reduced) snap() else tween(220), label = "nav-ink")
+                        val tabShape = if(compact) CircleShape else RoundedCornerShape(26.dp)
+                        Column(
+                            Modifier.then(if(compact) Modifier.size(compactSize) else Modifier.weight(1f).height(54.dp))
+                                .onGloballyPositioned { coordinates ->
+                                    val point = coordinates.positionInParent()
+                                    val rect = Rect(point, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
+                                    // Write only real changes: each write recomposes the bar, which lays out and calls this again.
+                                    if(bounds[destination.id] != rect) bounds[destination.id] = rect
+                                }.clip(tabShape)
                                 .selectable(active, role = Role.Tab, onClick = { onNavigate(destination.id) })
-                                .semantics { contentDescription = destination.label }
-                                .then(if(compact) Modifier.size(compactSize) else Modifier.height(48.dp).padding(horizontal = if(active) 12.dp else 6.dp)),
-                            horizontalArrangement = if(compact) Arrangement.Center else Arrangement.spacedBy(7.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .semantics { contentDescription = destination.label },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                         ) {
-                            val contentColor = if(selectedInk) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                             AppIcon(
                                 if(active) destination.filled else destination.outline,
                                 null,
                                 Modifier.size(22.dp),
-                                contentColor
+                                ink
                             )
-                            if(active && !compact) Text(
+                            if(!compact) Text(
                                 destination.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = contentColor,
-                                maxLines = 1
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ink,
+                                fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
