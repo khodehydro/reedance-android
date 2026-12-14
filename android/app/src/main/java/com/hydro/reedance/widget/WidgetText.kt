@@ -93,8 +93,8 @@ internal class WidgetText(context: Context) {
     }
 
     /** A Leitner box: its count on top (black), the box name under it (regular, smaller). */
-    fun boxLabel(count: Int, name: String): CharSequence = SpannableStringBuilder().apply {
-        append(count.toString(), FontSpan(black), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    fun boxLabel(count: Int, name: String, persian: Boolean = false): CharSequence = SpannableStringBuilder().apply {
+        append(if(persian) com.hydro.reedance.domain.PersianDigits.all(count.toString()) else count.toString(), FontSpan(black), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         append("\n")
         val start = length
         append(name)

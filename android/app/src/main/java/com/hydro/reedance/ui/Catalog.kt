@@ -475,7 +475,7 @@ internal fun songCoverId(song: JsonObject): String =
                 SongTitle(song.s("title"), premium = song.s("access") == "paid")
                 Text(song.s("artist"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Left)
-                if(!compact) Text("${targetLanguageOf(song.s("language"))?.emoji.orEmpty()}  ${song.s("level")}  ·  ${song.s("duration")}",
+                if(!compact) Text("${targetLanguageOf(song.s("language"))?.emoji.orEmpty()}  ${song.s("level")}  ·  ${localDigits(song.s("duration"))}",
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Left)
             }

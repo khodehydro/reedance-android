@@ -357,7 +357,7 @@ internal val sheetExit = fadeOut(tween(160))
 
 /** Western or Persian digits, following the app language. Shared by the games' cards (this file and SliceGame.kt). */
 @Composable internal fun digitsFor(text: String): String =
-    if(LocalFa.current) text.map { if(it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it - '0'] else it }.joinToString("") else text
+    if(LocalFa.current) com.hydro.reedance.domain.PersianDigits.all(text) else text
 
 /**
  * An iOS-style card over the dimmed river for the start, pause and end screens: the app's surface colour (light or

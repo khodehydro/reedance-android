@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import com.hydro.reedance.domain.BidiText
+import com.hydro.reedance.domain.PersianDigits
 import androidx.compose.foundation.text.InlineTextContent
 
 /*
@@ -40,7 +41,27 @@ import androidx.compose.foundation.text.InlineTextContent
  * A caller that sets `textDirection` itself, or passes text with its own paragraph styles ([PersianText]),
  * is left untouched. Values placed into sentences of the other language should be wrapped with
  * [BidiText.isolate].
+ *
+ * In the Persian interface the digits are Persian too ([PersianDigits.localize]): Persian and number-only lines get
+ * ۰…۹, English lines and codes like "B1" keep theirs. Same length, so layout offsets do not move.
  */
+
+/** [text] with Persian digits in the Persian interface ([PersianDigits.localize]); unchanged in English. */
+@Composable internal fun localDigits(text: String): String {
+    val fa = LocalFa.current
+    return remember(text, fa) { if(fa) PersianDigits.localize(text) else text }
+}
+
+/** Styled text with Persian digits in the Persian interface; spans keep their offsets (same length). */
+@Composable private fun localDigits(text: AnnotatedString): AnnotatedString {
+    val fa = LocalFa.current
+    return remember(text, fa) {
+        val shown = if(fa) PersianDigits.localize(text.text) else text.text
+        // Annotations (inline content, links) would be lost by rebuilding, so such text is left as it is.
+        if(shown == text.text || text.getStringAnnotations(0, text.length).isNotEmpty()) text
+        else AnnotatedString(shown, text.spanStyles, text.paragraphStyles)
+    }
+}
 
 /** Interface-relative alignment made absolute, so a different paragraph direction does not move the text. */
 private fun absoluteAlign(align: TextAlign, layout: LayoutDirection): TextAlign = when(align) {
@@ -95,6 +116,30 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    StringText(localDigits(text), modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration,
+        textAlign, lineHeight, overflow, softWrap, maxLines, minLines, onTextLayout, style)
+}
+
+@Composable
+private fun StringText(
+    text: String,
+    modifier: Modifier,
+    color: Color,
+    fontSize: TextUnit,
+    fontStyle: FontStyle?,
+    fontWeight: FontWeight?,
+    fontFamily: FontFamily?,
+    letterSpacing: TextUnit,
+    textDecoration: TextDecoration?,
+    textAlign: TextAlign?,
+    lineHeight: TextUnit,
+    overflow: TextOverflow,
+    softWrap: Boolean,
+    maxLines: Int,
+    minLines: Int,
+    onTextLayout: ((TextLayoutResult) -> Unit)?,
+    style: TextStyle,
+) {
     val layout = LocalLayoutDirection.current
     val plan = remember(text, layout, style.textDirection) {
         if(style.textDirection != TextDirection.Unspecified) null else planDirections(text, layout)
@@ -146,6 +191,7 @@ fun Text(
     onTextLayout: (TextLayoutResult) -> Unit = {},
     style: TextStyle = LocalTextStyle.current,
 ) {
+    val text = localDigits(text)
     val layout = LocalLayoutDirection.current
     // Styled text keeps its characters (spans and click offsets stay valid); only paragraph directions are added.
     val plan = remember(text, layout, style.textDirection) {

@@ -819,6 +819,24 @@ class AssetTests(unittest.TestCase):
         self.assertIn('textDirection = TextDirection.Ltr', similar)
         self.assertIn('textAlign = TextAlign.Left', similar)
 
+    def test_persian_interface_shows_persian_digits_everywhere(self):
+        main = ROOT / 'android/app/src/main/java/com/hydro/reedance'
+        digits = (main / 'domain/PersianDigits.kt').read_text(encoding='utf-8')
+        self.assertIn('fun localize(text: String): String', digits)
+        self.assertIn('val attached = ', digits)  # "B1", codes keep their digits
+        text = (main / 'ui/DirectionalText.kt').read_text(encoding='utf-8')
+        # Both app-wide Text overloads localise the digits in the Persian interface.
+        self.assertIn('StringText(localDigits(text), ', text)
+        self.assertIn('    val text = localDigits(text)\n', text)
+        self.assertIn('if(fa) PersianDigits.localize(text) else text', text)
+        catalog = (main / 'ui/Catalog.kt').read_text(encoding='utf-8')
+        self.assertIn('${localDigits(song.s("duration"))}', catalog)
+        self.assertIn('PersianDigits.all(text)', (main / 'ui/BoatGame.kt').read_text(encoding='utf-8'))
+        widget = (main / 'widget/ReviewWidget.kt').read_text(encoding='utf-8')
+        self.assertIn('if(fa) com.hydro.reedance.domain.PersianDigits.localize(persian) else english', widget)
+        self.assertIn('persian = fa, name = t(', widget)
+        self.assertTrue((ROOT / 'android/app/src/test/java/com/hydro/reedance/PersianDigitsTest.kt').exists())
+
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
         # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.

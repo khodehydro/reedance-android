@@ -260,7 +260,8 @@ internal object ReviewWidgets {
         compact: Boolean): RemoteViews = RemoteViews(context.packageName, R.layout.widget_review).apply {
         val fa = look.fa
         val text = look.text
-        fun t(persian: String, english: String) = if(fa) persian else english
+        // Persian digits in the Persian widget, like the app (PersianDigits).
+        fun t(persian: String, english: String) = if(fa) com.hydro.reedance.domain.PersianDigits.localize(persian) else english
         val palette = look.dark?.let { if(it) Palette.Dark else Palette.Light }
         palette?.let { p ->
             setInt(android.R.id.background, "setBackgroundResource", p.background)
@@ -310,7 +311,7 @@ internal object ReviewWidgets {
         boxes.forEachIndexed { index, id ->
             val box = index + 1
             val active = deck.current?.stage == box
-            val label = text.boxLabel(deck.boxes[index], t("خانهٔ $box", "Box $box"))
+            val label = text.boxLabel(deck.boxes[index], persian = fa, name = t("خانهٔ $box", "Box $box"))
             setInt(id, "setBackgroundResource", if(active) R.drawable.widget_review_chip_active else palette?.chip ?: R.drawable.widget_review_chip)
             textImage(id, look, t("خانهٔ $box: ${deck.boxes[index]} واژه", "Box $box: ${deck.boxes[index]} words")) { p ->
                 text.bitmap(label, 13f, if(active) android.graphics.Color.WHITE else p.text, widthDp = look.chip, heightDp = 38f,
