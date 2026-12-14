@@ -129,10 +129,16 @@ internal fun tintedScheme(base: ColorScheme, tint: Color, dark: Boolean): ColorS
  * items of the list (player, tabs) keep the app colours.
  */
 internal class TintedLazyListScope(private val scope: LazyListScope, private val tint: Color) : LazyListScope by scope {
-    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) =
-        scope.item(key, contentType) { val itemScope = this; TabTinted(tint) { itemScope.content() } }
+    // The colour is copied to a local first: inside an item's lambda (a LazyItemScope, @LazyScopeMarker) this scope's
+    // own members can't be reached implicitly.
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+        val color = tint
+        scope.item(key, contentType) { val itemScope = this; TabTinted(color) { itemScope.content() } }
+    }
 
     override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?,
-        itemContent: @Composable LazyItemScope.(index: Int) -> Unit) =
-        scope.items(count, key, contentType) { index -> val itemScope = this; TabTinted(tint) { itemScope.itemContent(index) } }
+        itemContent: @Composable LazyItemScope.(index: Int) -> Unit) {
+        val color = tint
+        scope.items(count, key, contentType) { index -> val itemScope = this; TabTinted(color) { itemScope.itemContent(index) } }
+    }
 }
