@@ -600,6 +600,16 @@ class AssetTests(unittest.TestCase):
                 'For example 0912 345 6789'):
             self.assertNotIn(gone, account)
 
+    def test_home_artists_have_a_section_title_and_cards(self):
+        catalog = (ASSETS / 'main/java/com/hydro/reedance/ui/Catalog.kt').read_text()
+        # Like «یادگیری با فیلم» and «آهنگ‌های تازه»: a title over the artists; «همه ›» opens Explore's Artists tab.
+        for token in ['HomeSectionHeader(tr("آرتیست‌ها", "Artists")', 'UiIcons.UserFilled, HomeArtistsTint, tr("همه", "All"), openArtists)',
+                      'val openArtists = { onArtist(null); explorePager.requestScrollToPage(1); explore() }',
+                      # The cards: tinted card, ringed photo with a count badge, name and "N songs"; edge-to-edge row.
+                      '.background(tint.copy(alpha = if(dark) .2f else .16f))', 'homeArtistCountBadge(count, LocalFa.current)',
+                      'contentPadding = PaddingValues(horizontal = 20.dp)', 'private val HomeArtistCardWidth = 112.dp']:
+            self.assertIn(token, catalog)
+
     def test_app_defaults_to_light_mode(self):
         # Light unless the user picks dark (or "system") in Settings; a stored choice is kept.
         settings = (ASSETS / 'main/java/com/hydro/reedance/data/Settings.kt').read_text()

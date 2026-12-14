@@ -44,6 +44,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -99,8 +101,10 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     openPremium: () -> Unit, openReeView: (String?) -> Unit = {}, explore: () -> Unit) {
     // The song list is the Explore "Songs" tab, without an artist selected.
     val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }
+    // Home's artists «همه ›»: the Explore "Artists" tab.
+    val openArtists = { onArtist(null); explorePager.requestScrollToPage(1); explore() }
     if(home) CatalogFeed(model, true, openSong, openLibrary, explore, openDialogues, reeTalkTopics, openSongs, openPremium,
-        openReeView = openReeView) { key ->
+        openReeView = openReeView, openArtists = openArtists) { key ->
         onArtist(key)
         explore()
     }
@@ -111,7 +115,7 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 private const val HomeSongsBeforePremium = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openReeView: (String?) -> Unit = {}, openArtist: (String) -> Unit) {
+@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openReeView: (String?) -> Unit = {}, openArtists: () -> Unit = explore, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
@@ -148,8 +152,13 @@ private const val HomeSongsBeforePremium = 4
         LazyVerticalGrid(columns = GridCells.Fixed(2), state = grid, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp + LocalOverlayBottomInset.current), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             if(homeArtists.isNotEmpty()) {
+                // A section title like the films' and the songs' («آرتیست‌ها», «همه ›» opens Explore's artists).
                 item(key = "home-artists", span = { GridItemSpan(maxLineSpan) }) {
-                    HomeArtistStrip(homeArtists, openArtist)
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        HomeSectionHeader(tr("آرتیست‌ها", "Artists"), tr("با آهنگ‌های خواننده‌های محبوبت یاد بگیر", "Learn with the singers you love"),
+                            UiIcons.UserFilled, HomeArtistsTint, tr("همه", "All"), openArtists)
+                        HomeArtistStrip(homeArtists, openArtist)
+                    }
                 }
             }
             if(home) item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
@@ -342,31 +351,57 @@ internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
     return if(count > 13) "+$digits" else digits
 }
 
+/** The artists' section colour (its title badge). */
+private val HomeArtistsTint = Color(0xFFE2558E)
+
+/**
+ * Home's artist cards: a soft card in the artist's colour with the round photo (a ring in the card's colour and the
+ * song count on a badge), the name and "N songs". The row runs to the screen's edges and starts in line with the page.
+ */
 @Composable private fun HomeArtistStrip(artists: List<ExploreArtist>, openArtist: (String) -> Unit) {
-    LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < .5f
+    LazyRow(Modifier.fillMaxWidth().layout { measurable, constraints ->
+        // Out to the screen's edges past the grid's 20dp padding.
+        val bleed = 20.dp.roundToPx()
+        val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * bleed, maxWidth = constraints.maxWidth + 2 * bleed))
+        layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
+    }, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(artists, key = { it.key }) { artist ->
             val count = artist.songs.size
             val countLabel = artistSongCount(count)
-            val background = homeArtistColors[Math.floorMod(artist.key.hashCode(), homeArtistColors.size)]
-            Column(Modifier.width(96.dp).clip(GroupedCardShape)
+            val tint = homeArtistColors[Math.floorMod(artist.key.hashCode(), homeArtistColors.size)]
+            val name = artist.name
+            Column(Modifier.width(HomeArtistCardWidth).clip(GroupedCardShape)
+                .background(tint.copy(alpha = if(dark) .2f else .16f))
                 .clickable(role = Role.Button) { openArtist(artist.key) }
-                .semantics { contentDescription = countLabel },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(Modifier.fillMaxWidth().clip(CircleShape).background(background).padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy((-14).dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                    ArtistCover(artist, Modifier.size(51.dp))
-                    Box(Modifier.size(51.dp).background(Color(0xFFF7F4FC), CircleShape), contentAlignment = Alignment.Center) {
-                        Text(homeArtistCountBadge(count, LocalFa.current), style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, color = Color(0xFF17141C),
-                            textAlign = TextAlign.Center)
+                .semantics(mergeDescendants = true) { contentDescription = "$name, $countLabel" }
+                .padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(HomeArtistPhotoSize + 6.dp)) {
+                    // The photo inside a ring of the card's colour.
+                    Box(Modifier.fillMaxSize().clip(CircleShape).background(tint).padding(3.dp)) {
+                        ArtistCover(artist, Modifier.fillMaxSize().clip(CircleShape))
+                    }
+                    Box(Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(colors.surface).padding(2.5.dp)
+                        .clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
+                        Text(homeArtistCountBadge(count, LocalFa.current), style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Black, color = Color.White, textAlign = TextAlign.Center, maxLines = 1)
                     }
                 }
-                Text(artist.name, Modifier.padding(horizontal = 4.dp, vertical = 2.dp), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(10.dp))
+                Text(name, Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(2.dp))
+                Text(countLabel, Modifier.fillMaxWidth(), maxLines = 1, style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
     }
 }
+
+private val HomeArtistCardWidth = 112.dp
+private val HomeArtistPhotoSize = 74.dp
 
 @Composable private fun ArtistTile(artist: ExploreArtist, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(GroupedCardShape).clickable(onClick = onClick).padding(8.dp),
