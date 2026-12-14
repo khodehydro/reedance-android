@@ -3016,6 +3016,24 @@ class AssetTests(unittest.TestCase):
         # Room keeps the old table, so existing databases open without a migration.
         self.assertIn('StarterProgress::class', (java / 'data/Database.kt').read_text())
 
+    def test_stories_moved_from_learn_to_the_account_chart(self):
+        # Stories are a kind of the account tab's chart (with their own list and sheet); Learn no longer has a Stories tile.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        domain = (java / 'domain/LearningCollection.kt').read_text()
+        self.assertIn('Stories("stories", "داستان‌ها", "Stories")', domain)
+        self.assertIn('lesson.storyObject()?.let { story -> item(CollectionKind.Stories, story, "story", story.s("title"), storyFirstMeaning(story)) }', domain)
+        tab = (java / 'ui/AccountTab.kt').read_text()
+        for token in ['CollectionKind.Stories -> UiTint.Teal', 'CollectionKind.Stories -> UiIcons.BookOpenFilled',
+                      'CollectionKind.Stories -> StoryPreview(item.json)', 'tr("خواندن داستان", "Read the story")', 'dismissSheet { openStory() }',
+                      '@Composable private fun StoryPreview(story: JsonObject)', 'SpoilerText(meaning,']:
+            self.assertIn(token, tab)
+        app = (java / 'ui/App.kt').read_text()
+        self.assertIn('CollectionKind.Words, openSong, openStory)', app)
+        self.assertNotIn('StoriesScreen(', app)
+        hub = (java / 'ui/StudyHub.kt').read_text()
+        self.assertNotIn('StoriesRoute', hub)
+        self.assertFalse((java / 'ui/StoriesScreen.kt').exists())
+
     def test_grouped_look_is_shared_by_settings_account_and_learn(self):
         # The account tab's look (flat colour badges, grouped cards, bold values, chevrons) lives in GroupedUi.kt and
         # every list-like page uses it: Settings, the account tab, Learn, Games and the settings rows elsewhere.

@@ -96,6 +96,7 @@ internal val CollectionKind.color: Color get() = when(this) {
     CollectionKind.Questions -> UiTint.Pink
     CollectionKind.Sentences -> UiTint.Green
     CollectionKind.Phrases -> UiTint.Amber
+    CollectionKind.Stories -> UiTint.Teal
 }
 
 internal val CollectionKind.icon: Int get() = when(this) {
@@ -105,6 +106,7 @@ internal val CollectionKind.icon: Int get() = when(this) {
     CollectionKind.Questions -> UiIcons.QuizFilled
     CollectionKind.Sentences -> UiIcons.LinesFilled
     CollectionKind.Phrases -> UiIcons.PhrasesFilled
+    CollectionKind.Stories -> UiIcons.BookOpenFilled
 }
 
 @Composable internal fun collectionLabel(kind: CollectionKind) = tr(kind.labelFa, kind.labelEn)
@@ -152,8 +154,8 @@ internal val CollectionKind.icon: Int get() = when(this) {
             }
             LearningDonut(collection, open)
             if(collection != null && collection.total == 0) Text(
-                tr("یک آهنگ دانلود کن تا واژه‌ها، ویس‌ها، نکته‌ها و سؤال‌هایش این‌جا جمع شوند.",
-                    "Download a song and its words, voices, tips and questions gather here."),
+                tr("یک آهنگ دانلود کن تا واژه‌ها، ویس‌ها، نکته‌ها، سؤال‌ها و داستانش این‌جا جمع شوند.",
+                    "Download a song and its words, voices, tips, questions and story gather here."),
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             Column {
@@ -496,7 +498,8 @@ private const val SliceGrowMs = 650
  * sideways to the next list, or tap its chip on top (the chips follow the finger and keep the open one in view).
  * The search field above filters the open list. Tapping a card opens its full card in a sheet, with a way to its song.
  */
-@Composable internal fun CollectionScreen(model: AppModel, targetLanguage: String, initial: CollectionKind, openSong: (String) -> Unit) {
+@Composable internal fun CollectionScreen(model: AppModel, targetLanguage: String, initial: CollectionKind, openSong: (String) -> Unit,
+    openStory: (String) -> Unit) {
     val collection by rememberLearningCollection(model, targetLanguage)
     val kinds = CollectionKind.entries
     val pager = rememberPagerState(initialPage = initial.ordinal) { kinds.size }
@@ -552,7 +555,7 @@ private const val SliceGrowMs = 650
             CollectionGrid(kinds[page], collection, query) { opened = it }
         }
     }
-    opened?.let { item -> CollectionItemSheet(model, item, { opened = null }) { openSong(item.songId) } }
+    opened?.let { item -> CollectionItemSheet(model, item, { opened = null }, { openStory(item.songId) }) { openSong(item.songId) } }
 }
 
 /** One kind's page: its cards in a grid (filtered by [query]), or a loading / empty state. */
@@ -606,7 +609,7 @@ private const val SliceGrowMs = 650
     }
 }
 
-@Composable private fun CollectionItemSheet(model: AppModel, item: CollectionItem, dismiss: () -> Unit, openSong: () -> Unit) {
+@Composable private fun CollectionItemSheet(model: AppModel, item: CollectionItem, dismiss: () -> Unit, openStory: () -> Unit, openSong: () -> Unit) {
     ReedanceBottomSheet(onDismissRequest = dismiss) {
         val dismissSheet = LocalSheetDismiss.current
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -621,11 +624,48 @@ private const val SliceGrowMs = 650
                 CollectionKind.Sentences, CollectionKind.Phrases -> PhraseLearningContent(item.json)
                 CollectionKind.Questions -> QuestionPreview(item.json)
                 CollectionKind.Voices -> VoicePreview(model, item)
+                CollectionKind.Stories -> StoryPreview(item.json)
+            }
+            // A story is read on its own page (with its audio); the song stays one tap further.
+            if(item.kind == CollectionKind.Stories) Action(tr("خواندن داستان", "Read the story"), Modifier.fillMaxWidth(), icon = UiIcons.BookOpenFilled) {
+                dismissSheet { openStory() }
             }
             Action(tr("رفتن به آهنگ «${BidiText.isolate(item.songTitle)}»", "Open “${item.songTitle}”"), Modifier.fillMaxWidth()) {
                 dismissSheet { openSong() }
             }
         }
+    }
+}
+
+/**
+ * A story's first lines: each sung-language line (left to right) with its Persian meaning hidden behind the spoiler
+ * like the books, or the start of a prose story; and how many pages it has.
+ */
+@Composable private fun StoryPreview(story: JsonObject) {
+    val colors = MaterialTheme.colorScheme
+    val pages = remember(story) { story.get("pages")?.takeIf { it.isJsonArray }?.asJsonArray?.toList().orEmpty() }
+    val lines = remember(story) {
+        pages.asSequence().flatMap { page -> if(page.isJsonObject) page.asJsonObject.a("lines").asSequence() else emptySequence() }
+            .filter { it.s("text").isNotBlank() }.take(3).toList()
+    }
+    val prose = remember(story) {
+        pages.firstOrNull { it.isJsonPrimitive && it.asJsonPrimitive.isString && it.asString.isNotBlank() }?.asString
+            ?: story.s("text")
+    }
+    Panel {
+        PersianText(story.s("title"), style = MaterialTheme.typography.titleLarge)
+        if(pages.size > 1) Text(tr("${appNumber(pages.size)} صفحه", "${pages.size} pages"), style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant)
+        if(lines.isNotEmpty()) lines.forEach { line ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Foreign(line.s("text"))
+                line.s("meaningFa").takeIf { it.isNotBlank() }?.let { meaning ->
+                    SpoilerText(meaning, MaterialTheme.typography.bodyMedium.copy(color = colors.onSurfaceVariant),
+                        showLabel = tr("نمایش معنی", "Show meaning"), hideLabel = tr("پنهان کردن معنی", "Hide meaning"),
+                        hiddenState = tr("معنی پنهان است", "Meaning hidden"))
+                }
+            }
+        } else if(prose.isNotBlank()) Foreign(if(prose.length > 220) prose.take(220).trimEnd() + "…" else prose)
     }
 }
 

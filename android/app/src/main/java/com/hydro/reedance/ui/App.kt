@@ -522,7 +522,6 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             { navigate("quiz") }, { navigate("song-story") }, { navigate("song-class") }
         ) { setPremiumReturnPage("song-playback"); navigate("premium") }
         StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
-        StoriesRoute -> StoriesScreen(model, openStory)
         DialoguesRoute -> if(LocalPageActive.current && reeTalkTopics != null) key(targetLanguage, dialogueVisit) {
             ReeTalkCatalogScreen(reeTalkTopics, initialDialogueCategory, closeDialogues, openPremium = {
                 setPremiumReturnPage(DialoguesRoute)
@@ -556,7 +555,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection) { setPremiumReturnPage(AccountRoute); navigate("premium") }
         CollectionRoute -> key(collectionVisit) {
             CollectionScreen(model, targetLanguage, com.hydro.reedance.domain.CollectionKind.of(collectionKind)
-                ?: com.hydro.reedance.domain.CollectionKind.Words, openSong)
+                ?: com.hydro.reedance.domain.CollectionKind.Words, openSong, openStory)
         }
     }
 }

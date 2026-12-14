@@ -15,7 +15,9 @@ enum class CollectionKind(val key: String, val labelFa: String, val labelEn: Str
     Grammar("grammar", "گرامر و نکته‌ها", "Grammar & tips"),
     Questions("questions", "سؤال‌ها", "Questions"),
     Sentences("sentences", "جمله‌ها", "Sentences"),
-    Phrases("phrases", "اصطلاح‌ها", "Idioms");
+    Phrases("phrases", "اصطلاح‌ها", "Idioms"),
+    /** The song's story (one per song); it left Learn for the chart. */
+    Stories("stories", "داستان‌ها", "Stories");
 
     companion object { fun of(key: String): CollectionKind? = entries.firstOrNull { it.key == key } }
 }
@@ -58,6 +60,28 @@ fun lessonCollectionItems(songId: String, songTitle: String, lesson: JsonObject)
     lesson.a("idioms").filterNot { it.s("lineId") in foreign }.forEach { phrase ->
         item(CollectionKind.Phrases, phrase, phrase.s("id"), phrase.s("text"), phrase.s("translationFa").ifBlank { phrase.s("translationEn") })
     }
+    lesson.storyObject()?.let { story -> item(CollectionKind.Stories, story, "story", story.s("title"), storyFirstMeaning(story)) }
+}
+
+/** The lesson's story when it has a title and something to read (pages of lines or prose, or one text), like the story page. */
+internal fun JsonObject.storyObject(): JsonObject? {
+    val story = get("story")?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+    if(story.s("title").isBlank()) return null
+    val pages = story.get("pages")?.takeIf { it.isJsonArray }?.asJsonArray
+    val readable = pages?.any { page ->
+        (page.isJsonPrimitive && page.asJsonPrimitive.isString && page.asString.isNotBlank()) ||
+            (page.isJsonObject && page.asJsonObject.a("lines").any { it.s("text").isNotBlank() })
+    } == true || story.s("text").isNotBlank()
+    return story.takeIf { readable }
+}
+
+/** The Persian meaning of the story's first line, shown under its title on the card (empty for prose stories). */
+private fun storyFirstMeaning(story: JsonObject): String {
+    // Pages may be prose strings, so read the raw array (JsonObject.a would cast every page to an object).
+    val pages = story.get("pages")?.takeIf { it.isJsonArray }?.asJsonArray ?: return ""
+    return pages.asSequence()
+        .flatMap { page -> if(page.isJsonObject) page.asJsonObject.a("lines").asSequence() else emptySequence() }
+        .map { it.s("meaningFa") }.firstOrNull { it.isNotBlank() }.orEmpty()
 }
 
 /**

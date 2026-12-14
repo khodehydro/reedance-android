@@ -32,14 +32,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal const val StudyHubRoute = "study"
-internal const val StoriesRoute = "stories"
 internal const val DialoguesRoute = "dialogues"
 internal const val ReeTalkName = "ReeTalk"
 /** Language learning with film scenes (REEVIEW_ANDROID_FA.md §10.1): its own main tab, between Explore and Learn. */
 internal const val ReeViewRoute = "reeview"
 /** Sections in the shared study look (StudySectionStyle.kt), each washed in its tile colour; they draw their own header. */
 internal val studyStyledRoutes = setOf("review", "gym")
-internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library", StoriesRoute, DialoguesRoute,
+internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library", DialoguesRoute,
     Words4000Route, Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
     Words4000Book6Route)
 
@@ -60,7 +59,6 @@ internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, Essentia
     "library" -> tr("کتابخانه", "Library")
     DialoguesRoute -> ReeTalkName
     ReeViewRoute -> tr("ری‌ویو", "ReeView")
-    StoriesRoute -> tr("داستان‌ها", "Stories")
     else -> tr("یادگیری", "Learn")
 }
 
@@ -77,7 +75,6 @@ private val studyTiles = listOf(
     StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, Words4000Color, language = "en"),
     StudyTile("game", UiIcons.Game, UiIcons.GameFilled, Color(0xFF8B3DF5)),
     StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, Color(0xFFE8590C)),
-    StudyTile(StoriesRoute, UiIcons.HeadphonesFilled, UiIcons.HeadphonesFilled, Color(0xFFE83E8C)),
     StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, Color(0xFF0891B2))
 )
 

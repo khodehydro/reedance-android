@@ -19,7 +19,8 @@ class LearningCollectionTest {
          "idioms": [{"id": "i1", "text": "fall for", "translationFa": "عاشق شدن"}],
          "sentences": [{"id": "s1", "text": "I love you", "translationFa": "دوستت دارم", "lineId": "l1"}],
          "questions": [{"id": "q1", "type": "choice", "promptFa": "کدام درست است؟", "skillFa": "واژه"}],
-         "voices": {"boxes": [{"id": "v1", "titleFa": "تلفظ love", "noteFa": "به صدای v گوش کن"}]}}
+         "voices": {"boxes": [{"id": "v1", "titleFa": "تلفظ love", "noteFa": "به صدای v گوش کن"}]},
+         "story": {"title": "A Long Night", "pages": [{"lines": [{"text": "She waited.", "meaningFa": "او منتظر ماند."}]}]}}
     """).asJsonObject
 
     @Test fun everyKindOfASongIsCollected() {
@@ -31,7 +32,23 @@ class LearningCollectionTest {
         assertEquals("حال ساده", kinds.getValue(CollectionKind.Grammar).single().title)
         assertEquals("تلفظ love", kinds.getValue(CollectionKind.Voices).single().title)
         assertEquals("کدام درست است؟", kinds.getValue(CollectionKind.Questions).single().title)
+        val story = kinds.getValue(CollectionKind.Stories).single()
+        assertEquals("A Long Night", story.title)
+        assertEquals("او منتظر ماند.", story.detail)
         assertTrue(items.all { it.songId == "song-a" && it.songTitle == "Song A" })
+    }
+
+    @Test fun aStoryCountsOnlyWhenItHasATitleAndSomethingToRead() {
+        fun stories(json: String) = lessonCollectionItems("s", "S", JsonParser.parseString(json).asJsonObject)
+            .filter { it.kind == CollectionKind.Stories }
+        // Prose pages are plain strings: no cast error, no meaning on the card.
+        val prose = stories("""{"story": {"title": "Rain", "pages": ["It rained all day."]}}""").single()
+        assertEquals("Rain", prose.title)
+        assertEquals("", prose.detail)
+        assertEquals(1, stories("""{"story": {"title": "One", "text": "Once upon a time."}}""").size)
+        assertEquals(0, stories("""{"story": {"title": "", "pages": ["text"]}}""").size)
+        assertEquals(0, stories("""{"story": {"title": "Empty", "pages": [{"lines": []}]}}""").size)
+        assertEquals(0, stories("""{"lyrics": []}""").size)
     }
 
     @Test fun aWordTaughtByTwoSongsCountsOnce() {
