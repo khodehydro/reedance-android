@@ -2,6 +2,15 @@ package com.hydro.reedance.ui
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -11,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -453,15 +461,71 @@ private const val SliceGrowMs = 650
 // ——— A kind's list ———
 
 /**
- * Every item of one kind side by side (a grid of cards), with the kinds as chips on top to switch lists and a search
- * field. Tapping a card opens its full card in a sheet, with a way to its song.
+ * Every item of one kind side by side (a grid of cards). The kinds are pages of a pager, like the main tabs: swipe
+ * sideways to the next list, or tap its chip on top (the chips follow the finger and keep the open one in view).
+ * The search field above filters the open list. Tapping a card opens its full card in a sheet, with a way to its song.
  */
 @Composable internal fun CollectionScreen(model: AppModel, targetLanguage: String, initial: CollectionKind, openSong: (String) -> Unit) {
     val collection by rememberLearningCollection(model, targetLanguage)
-    var selected by rememberSaveable(initial) { mutableStateOf(initial.key) }
-    val kind = CollectionKind.of(selected) ?: CollectionKind.Words
+    val kinds = CollectionKind.entries
+    val pager = rememberPagerState(initialPage = initial.ordinal) { kinds.size }
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
     var query by rememberSaveable { mutableStateOf("") }
     var opened by remember { mutableStateOf<CollectionItem?>(null) }
+    val colors = MaterialTheme.colorScheme
+    // The chip under the finger while swiping, and the open list once it settles.
+    val current = kinds[pager.targetPage.coerceIn(kinds.indices)]
+    val chips = rememberLazyListState()
+    LaunchedEffect(pager.targetPage) {
+        if(reduced) chips.scrollToItem(pager.targetPage) else chips.animateScrollToItem((pager.targetPage - 1).coerceAtLeast(0))
+    }
+    Column(Modifier.fillMaxSize()) {
+        LazyRow(Modifier.fillMaxWidth(), state = chips, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(kinds, key = { _, kind -> kind.key }) { index, option ->
+                val active = index == pager.targetPage
+                val label = collectionLabel(option)
+                val fill by animateColorAsState(if(active) option.color else colors.surfaceContainerHigh,
+                    if(reduced) snap() else tween(220), label = "collection-chip")
+                val ink by animateColorAsState(if(active) Color.White else colors.onSurface,
+                    if(reduced) snap() else tween(220), label = "collection-chip-ink")
+                Row(Modifier.clip(CircleShape).background(fill)
+                    .selectable(active, role = Role.Tab, onClick = {
+                        scope.launch { if(reduced) pager.scrollToPage(index) else pager.animateScrollToPage(index) }
+                    })
+                    .semantics { contentDescription = label }
+                    .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppIcon(option.icon, null, Modifier.size(16.dp), tint = if(active) Color.White else option.color)
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1)
+                    collection?.count(option)?.let {
+                        Text(accountNumber(it), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if(active) Color.White.copy(alpha = .85f) else colors.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(InsetControlShape)
+            .background(colors.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppIcon(UiIcons.Search, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+            Box(Modifier.weight(1f)) {
+                if(query.isEmpty()) Text(tr("جست‌وجو در ${collectionLabel(current)}", "Search ${collectionLabel(current).lowercase()}"),
+                    style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1)
+                BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary))
+            }
+        }
+        HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1, key = { kinds[it].key }) { page ->
+            CollectionGrid(kinds[page], collection, query) { opened = it }
+        }
+    }
+    opened?.let { item -> CollectionItemSheet(item, { opened = null }) { openSong(item.songId) } }
+}
+
+/** One kind's page: its cards in a grid (filtered by [query]), or a loading / empty state. */
+@Composable private fun CollectionGrid(kind: CollectionKind, collection: LearningCollection?, query: String, open: (CollectionItem) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val items = remember(collection, kind, query) {
         val all = collection?.of(kind).orEmpty()
@@ -473,38 +537,6 @@ private const val SliceGrowMs = 650
     LazyVerticalGrid(GridCells.Adaptive(158.dp), Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "kinds", span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CollectionKind.entries.forEach { option ->
-                    val active = option == kind
-                    val label = collectionLabel(option)
-                    Row(Modifier.clip(CircleShape).background(if(active) option.color else colors.surfaceContainerHigh)
-                        .clickable(role = Role.Tab, onClickLabel = label) { selected = option.key }
-                        .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AppIcon(option.icon, null, Modifier.size(16.dp), tint = if(active) Color.White else option.color)
-                        Text(label, style = MaterialTheme.typography.labelLarge, color = if(active) Color.White else colors.onSurface, maxLines = 1)
-                        collection?.count(option)?.let {
-                            Text(accountNumber(it), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if(active) Color.White.copy(alpha = .85f) else colors.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
-        item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppIcon(UiIcons.Search, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
-                Box(Modifier.weight(1f)) {
-                    if(query.isEmpty()) Text(tr("جست‌وجو در ${collectionLabel(kind)}", "Search ${collectionLabel(kind).lowercase()}"),
-                        style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-                    BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary))
-                }
-            }
-        }
         if(collection == null) item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else if(items.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
@@ -517,10 +549,9 @@ private const val SliceGrowMs = 650
             }
         }
         items(items, key = { "${it.songId}|${it.kind.key}|${it.id}" }, contentType = { "card" }) { item ->
-            CollectionCard(item) { opened = item }
+            CollectionCard(item) { open(item) }
         }
     }
-    opened?.let { item -> CollectionItemSheet(item, { opened = null }) { openSong(item.songId) } }
 }
 
 @Composable private fun CollectionCard(item: CollectionItem, open: () -> Unit) {

@@ -3057,6 +3057,12 @@ class AssetTests(unittest.TestCase):
                       'CollectionKind.Grammar -> LearningNote(item.json)', 'repository.inviteStats(it)', 'clipboard.setText(AnnotatedString(code))',
                       'repository.signOut()', 'AccountServices.requestSignIn()']:
             self.assertIn(token, tab)
+        # My learning: the kinds are pager pages (swipe between lists, like the main tabs); the chips follow the finger.
+        for token in ['val pager = rememberPagerState(initialPage = initial.ordinal) { kinds.size }',
+                      'HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1, key = { kinds[it].key })',
+                      'val active = index == pager.targetPage', 'pager.animateScrollToPage(index)', 'chips.animateScrollToItem(',
+                      'CollectionGrid(kinds[page], collection, query) { opened = it }']:
+            self.assertIn(token, tab)
         domain = (java / 'domain/LearningCollection.kt').read_text()
         for token in ['Words("words", "واژه‌ها", "Words")', 'Voices("voices", "ویس‌ها", "Voices")', 'Grammar("grammar", "گرامر و نکته‌ها"',
                       'Questions("questions", "سؤال‌ها"', 'seenWords.add(item.title.lowercase().trim())']:
