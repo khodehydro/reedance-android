@@ -735,7 +735,7 @@ class AssetTests(unittest.TestCase):
     def test_main_navigation_has_a_colour_per_tab(self):
         nav = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/FloatingNavigation.kt').read_text(encoding='utf-8')
         tints = nav[nav.index('internal fun navigationTint(id: String): Color'):]
-        for token in ['"home" -> UiTint.Blue', '"explore" -> UiTint.Orange', 'ReeViewRoute -> UiTint.Indigo', 'StudyHubRoute -> UiTint.Green',
+        for token in ['"home" -> UiTint.Blue', '"explore" -> UiTint.Orange', 'ReeViewRoute -> UiTint.Red', 'StudyHubRoute -> UiTint.Green',
                       'AccountRoute -> UiTint.Purple']:
             self.assertIn(token, tints)
         bar = nav[nav.index('@Composable fun FloatingNavigation('):]

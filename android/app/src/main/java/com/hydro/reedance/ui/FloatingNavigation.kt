@@ -51,7 +51,7 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
 internal fun navigationTint(id: String): Color = when(id) {
     "home" -> UiTint.Blue
     "explore" -> UiTint.Orange
-    ReeViewRoute -> UiTint.Indigo
+    ReeViewRoute -> UiTint.Red
     StudyHubRoute -> UiTint.Green
     AccountRoute -> UiTint.Purple
     else -> UiTint.Blue
@@ -130,7 +130,7 @@ internal fun navigationTint(id: String): Color = when(id) {
                 ) {
                     destinations.forEach { destination ->
                         val active = page == destination.id
-                        // In dark mode the colour is lifted toward white so the indigo and purple stay readable.
+                        // In dark mode the colour is lifted toward white so the red and purple stay readable.
                         val tint = navigationTint(destination.id).let { if(dark) lerp(it, Color.White, .3f) else it }
                         val ink by animateColorAsState(if(active) tint else colors.onSurfaceVariant,
                             if(reduced) snap() else tween(220), label = "nav-ink")
