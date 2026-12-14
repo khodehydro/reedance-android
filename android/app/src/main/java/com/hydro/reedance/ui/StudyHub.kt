@@ -2,8 +2,6 @@ package com.hydro.reedance.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -14,16 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,22 +55,27 @@ internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, Essentia
 /** [language]: shown only while that learning language is selected (null: always). */
 private data class StudyTile(val route: String, val icon: Int, val backdrop: Int, val color: Color, val language: String? = null)
 
-// Bright, saturated tiles matching the Review flashcard blue; all keep white text legible.
+// The account area's flat colours (GroupedUi.kt's [UiTint]); the books keep their own colours (4000 stays red).
 private val studyTiles = listOf(
     StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, ReviewBlue),
     StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, GymGreen),
-    StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, Color(0xFF4F46E5)),
+    StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, UiTint.Indigo),
     StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, EssentialWordsColor, language = "en"),
     StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, Words1100Color, language = "en"),
     StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, Words4000Color, language = "en"),
-    StudyTile("game", UiIcons.Game, UiIcons.GameFilled, Color(0xFF8B3DF5)),
-    StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, Color(0xFFE8590C)),
-    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, Color(0xFF0891B2))
+    StudyTile("game", UiIcons.Game, UiIcons.GameFilled, UiTint.Purple),
+    StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, UiTint.Orange),
+    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, UiTint.Teal)
 )
 
-/** The word books (504, 1100, 4000) are wide rows in the App Store "Arcade / Events" style; the rest stay tiles. */
+/** The word books (504, 1100, 4000) are the rows of one grouped card; the rest are tiles. */
 private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Route)
 
+/**
+ * Learn in the account tab's look (GroupedUi.kt): the page title, the word books as rows of one white grouped card
+ * (colour badge, title, progress, chevron, dividers after the badges) and the other sections as white tiles with a
+ * colour badge and a line about each.
+ */
 @Composable internal fun StudyHubScreen(targetLanguage: String, open: (String) -> Unit) {
     val context = LocalContext.current
     val active = LocalPageActive.current
@@ -89,20 +84,24 @@ private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Rou
         if(active) value = withContext(Dispatchers.IO) { completedLessonsByBook(context) }
     }
     val shown = studyTiles.filter { it.language == null || it.language == targetLanguage }
-    // The account tab's grouped look (GroupedUi.kt): the page title, then titled sections.
     GroupedPage(top = 24.dp) {
         PageTitle(tr("یادگیری", "Learn"), tr("مرور کن، تمرین کن و به ذخیره‌هایت برگرد.", "Review, practise, and revisit what you’ve saved."))
         val books = shown.filter { it.route in bookRoutes }
         if(books.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"))
-            books.forEach { tile -> StudyBookRow(tile, bookSubtitle(tile.route, completed)) { open(tile.route) } }
+            GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))
+            GroupedCard {
+                books.forEachIndexed { index, tile ->
+                    if(index > 0) GroupedDivider(StudyBookInset)
+                    StudyBookRow(tile, bookSubtitle(tile.route, completed)) { open(tile.route) }
+                }
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))
             shown.filter { it.route !in bookRoutes }.chunked(2).forEach { tiles ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     tiles.forEach { tile ->
-                        StudySectionTile(tile, Modifier.weight(1f)) { open(tile.route) }
+                        StudySectionTile(tile, Modifier.weight(1f).fillMaxHeight()) { open(tile.route) }
                     }
                     if(tiles.size == 1) Spacer(Modifier.weight(1f))
                 }
@@ -126,69 +125,61 @@ private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Rou
             "${hubNumber(done)} ${if(key == "504") "lessons" else if(key == "1100") "days" else "units"} completed")
 }
 
-/**
- * A wide, rounded book row like the App Store's Arcade / Events cards: a glossy icon in the book's colour, title and
- * subtitle, a chevron, on a gradient that runs from the book's colour (icon side) into near black — mirrored in Persian.
- * The card stays dark enough for white text in light mode too.
- */
+/** The badge (44dp) plus the row's padding and gap: where a book row's text and the dividers start. */
+private val StudyBookInset = 74.dp
+
+/** A word book as a row of the grouped card, like the account tab's rows with a bigger badge. */
 @Composable private fun StudyBookRow(tile: StudyTile, subtitle: String, open: () -> Unit) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < .5f
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val start = if(dark) lerp(tile.color, Color.Black, .38f) else lerp(tile.color, Color.Black, .12f)
-    val end = if(dark) lerp(tile.color, Color(0xFF141414), .86f) else lerp(tile.color, Color(0xFF1C1C1E), .62f)
+    val colors = MaterialTheme.colorScheme
     val title = studySectionTitle(tile.route)
-    Row(Modifier.fillMaxWidth().heightIn(min = 82.dp).clip(StudyBookShape)
-        .drawBehind {
-            val colors = if(rtl) listOf(end, start) else listOf(start, end)
-            drawRect(Brush.horizontalGradient(colors))
-            // A soft glow of the colour behind the icon, like light falling on the card.
-            val glow = Offset(if(rtl) size.width - 42.dp.toPx() else 42.dp.toPx(), size.height / 2)
-            val radius = 96.dp.toPx()
-            drawCircle(Brush.radialGradient(listOf(tile.color.copy(alpha = if(dark) .35f else .28f), Color.Transparent), glow, radius),
-                radius, glow)
-        }
-        .border(1.dp, Color.White.copy(alpha = .07f), StudyBookShape)
-        .clickable(role = Role.Button, onClickLabel = title, onClick = open)
-        .padding(horizontal = 16.dp, vertical = 14.dp),
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = title, onClick = open)
+        .heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         StudyBookIcon(tile)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = .78f),
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        AppIcon(UiIcons.ChevronForward, null, Modifier.size(20.dp), tint = Color.White.copy(alpha = .62f))
+        AppIcon(UiIcons.ChevronForward, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
     }
 }
 
-private val StudyBookShape = RoundedCornerShape(26.dp)
-
-/** A small flat "app icon": a squircle in the book's solid colour (no gradient or gloss) with its filled glyph in white. */
-@Composable private fun StudyBookIcon(tile: StudyTile) {
-    val shape = RoundedCornerShape(14.dp)
-    Box(Modifier.size(52.dp).clip(shape).background(tile.color), contentAlignment = Alignment.Center) {
-        AppIcon(tile.backdrop, null, Modifier.size(28.dp).graphicsLayer { rotationZ = -8f }, tint = Color.White)
-    }
-}
+/** The book's flat colour squircle with its filled glyph in white (the account tab's [IconBadge], a size up). */
+@Composable private fun StudyBookIcon(tile: StudyTile) = IconBadge(tile.backdrop, tile.color, 44.dp)
 
 @Composable private fun StudySectionTile(tile: StudyTile, modifier: Modifier, open: () -> Unit) =
-    HubTile(studySectionTitle(tile.route), tile.icon, tile.backdrop, tile.color, modifier, open)
+    HubTile(studySectionTitle(tile.route), tile.icon, tile.backdrop, tile.color, modifier, studySectionHint(tile.route), open)
 
-/** A square, brightly coloured hub tile (Learn and the Game hub): a big tilted backdrop icon and the title. */
-@Composable internal fun HubTile(title: String, icon: Int, backdrop: Int, color: Color, modifier: Modifier, open: () -> Unit) {
-    Surface(modifier.aspectRatio(1f).clip(GroupedCardShape).clickable(role = Role.Button, onClick = open),
-        shape = GroupedCardShape, color = color, contentColor = Color.White) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val tileWidth = maxWidth
-            AppIcon(backdrop, null, Modifier.align(Alignment.CenterEnd).size(tileWidth * .67f)
-                .graphicsLayer { rotationZ = -13f }, tint = Color.White.copy(alpha = .16f))
-            Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Surface(shape = NestedTileShape, color = Color.White.copy(alpha = .14f), contentColor = Color.White) {
-                    Box(Modifier.size(minOf(42.dp, tileWidth * .3f)), contentAlignment = Alignment.Center) {
-                        AppIcon(icon, null, Modifier.size(22.dp))
-                    }
-                }
-                Text(title, style = MaterialTheme.typography.titleMedium)
+/** One line under a section tile's title. */
+@Composable private fun studySectionHint(route: String): String = when(route) {
+    "review" -> tr("مرور هوشمند با جعبه‌ها", "Smart review in boxes")
+    "gym" -> tr("تمرین سریع واژه‌ها", "Quick word workouts")
+    SpellingRoute -> tr("واژه‌ها را با دست بنویس", "Write words by hand")
+    "game" -> tr("با بازی یاد بگیر", "Learn by playing")
+    "library" -> tr("چیزهایی که ذخیره کردی", "What you’ve saved")
+    DialoguesRoute -> tr("گفت‌وگوهای روزمره", "Everyday conversations")
+    else -> ""
+}
+
+/**
+ * A section tile (Learn and the Game hub) in the account tab's look: a white grouped card with the section's flat
+ * colour badge, its title and an optional [hint]; its glyph rests faintly in the corner in the same colour.
+ */
+@Composable internal fun HubTile(title: String, icon: Int, backdrop: Int, color: Color, modifier: Modifier, hint: String = "", open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Surface(modifier.heightIn(min = 132.dp).clip(GroupedCardShape).clickable(role = Role.Button, onClickLabel = title, onClick = open),
+        shape = GroupedCardShape, color = colors.surface) {
+        Box(Modifier.fillMaxWidth()) {
+            AppIcon(backdrop, null, Modifier.align(Alignment.BottomEnd).offset(x = if(rtl) (-14).dp else 14.dp, y = 14.dp).size(84.dp)
+                .graphicsLayer { rotationZ = -13f }, tint = color.copy(alpha = .09f))
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconBadge(icon, color, 40.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if(hint.isNotEmpty()) Text(hint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
             }
         }
     }

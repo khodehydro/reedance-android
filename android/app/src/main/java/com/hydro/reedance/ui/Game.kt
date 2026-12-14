@@ -99,9 +99,9 @@ internal object GameKind { const val WORDS = 0; const val BOAT = 1; const val SL
 private data class GameTile(val kind: Int, val icon: Int, val backdrop: Int, val color: Color)
 
 private val gameTiles = listOf(
-    GameTile(GameKind.WORDS, UiIcons.Words, UiIcons.WordsFilled, Color(0xFF8B3DF5)),
-    GameTile(GameKind.BOAT, UiIcons.Game, UiIcons.GameFilled, Color(0xFF0284C7)),
-    GameTile(GameKind.SLICE, UiIcons.Fruit, UiIcons.FruitFilled, Color(0xFFE0453A))
+    GameTile(GameKind.WORDS, UiIcons.Words, UiIcons.WordsFilled, UiTint.Purple),
+    GameTile(GameKind.BOAT, UiIcons.Game, UiIcons.GameFilled, UiTint.Sky),
+    GameTile(GameKind.SLICE, UiIcons.Fruit, UiIcons.FruitFilled, UiTint.Red)
 )
 
 @Composable internal fun gameTitle(kind: Int): String = when(kind) {

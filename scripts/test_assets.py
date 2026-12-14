@@ -3262,7 +3262,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('AccountTabScreen(model, targetLanguage, openCollection, openPremium)', app)
         self.assertIn('"profile" -> ProfileScreen(model, openPremium)', app)
         hub = (ui / 'StudyHub.kt').read_text()
-        for token in ['GroupedPage(top = 24.dp)', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
+        for token in ['GroupedPage(top = 24.dp)', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
             self.assertIn(token, hub)
         self.assertIn('GroupedPage(top = 24.dp)', (ui / 'Game.kt').read_text())
 
@@ -3616,26 +3616,31 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn(permission, manifest)
 
     def test_learn_shows_the_word_books_as_wide_gradient_rows_and_the_rest_as_tiles(self):
+        # Now in the account tab's look: the books are rows of one grouped card, the rest white tiles with colour badges.
         main = ASSETS / 'main'
         hub = (main / 'java/com/hydro/reedance/ui/StudyHub.kt').read_text()
         self.assertIn('private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Route)', hub)
         screen = hub.split('@Composable internal fun StudyHubScreen(')[1].split('\n}\n')[0]
-        self.assertIn('books.forEach { tile -> StudyBookRow(tile, bookSubtitle(tile.route, completed)) { open(tile.route) } }', screen)
+        self.assertIn('GroupedCard {', screen)
+        self.assertIn('if(index > 0) GroupedDivider(StudyBookInset)', screen)
+        self.assertIn('StudyBookRow(tile, bookSubtitle(tile.route, completed)) { open(tile.route) }', screen)
         self.assertIn('shown.filter { it.route !in bookRoutes }.chunked(2)', screen)
-        self.assertIn('StudySectionTile(tile, Modifier.weight(1f))', screen)
+        self.assertIn('StudySectionTile(tile, Modifier.weight(1f).fillMaxHeight())', screen)
         row = hub.split('@Composable private fun StudyBookRow(')[1].split('\n}\n')[0]
-        # Colour at the icon edge fading to near black at the chevron edge, mirrored in Persian.
-        self.assertIn('val colors = if(rtl) listOf(end, start) else listOf(start, end)', row)
-        self.assertIn('Brush.horizontalGradient(colors)', row)
-        self.assertIn('heightIn(min = 82.dp).clip(StudyBookShape)', row)
+        self.assertNotIn('Gradient', hub)
+        self.assertNotIn('drawBehind', hub)
         self.assertIn('StudyBookIcon(tile)', row)
-        # The book icon's background is flat: the solid book colour, no gradient or gloss.
-        icon = hub[hub.index('@Composable private fun StudyBookIcon'):hub.index('@Composable private fun StudySectionTile')]
-        self.assertIn('.clip(shape).background(tile.color)', icon)
-        self.assertNotIn('Gradient', icon)
-        self.assertIn('color = Color.White, maxLines = 1', row)
+        self.assertIn('color = colors.onSurface, maxLines = 1', row)
         self.assertIn('AppIcon(UiIcons.ChevronForward, null', row)
-        self.assertIn('private val StudyBookShape = RoundedCornerShape(26.dp)', hub)
+        # The book icon is the account tab's flat badge in the book's colour (4000 stays red).
+        self.assertIn('@Composable private fun StudyBookIcon(tile: StudyTile) = IconBadge(tile.backdrop, tile.color, 44.dp)', hub)
+        tile = hub[hub.index('@Composable internal fun HubTile('):]
+        for token in ['shape = GroupedCardShape, color = colors.surface', 'IconBadge(icon, color, 40.dp)', 'tint = color.copy(alpha = .09f)',
+                      'if(hint.isNotEmpty()) Text(hint']:
+            self.assertIn(token, tile)
+        for token in ['StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, UiTint.Indigo)', 'StudyTile("game", UiIcons.Game, UiIcons.GameFilled, UiTint.Purple)',
+                      'StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, UiTint.Orange)', '"review" -> tr("مرور هوشمند با جعبه‌ها", "Smart review in boxes")']:
+            self.assertIn(token, hub)
         # Subtitles count the book, then the lessons passed so far.
         for text in ['"${hubNumber(42)} درس · ${hubNumber(504)} واژه", "42 lessons · 504 words"',
                      '"${hubNumber(46)} هفته · ${hubNumber(1100)} واژه", "46 weeks · 1,100 words"',
