@@ -50,6 +50,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.R
@@ -467,8 +469,16 @@ internal fun songCoverId(song: JsonObject): String =
             CoverImage(songCoverId(song), song.s("title"), Modifier.fillMaxWidth().aspectRatio(1f), coverUrl = song.s("coverUrl"),
                 cornerRadius = if(compact) 32.dp else GroupedCardRadius)
         }
-        SongTitle(song.s("title"), premium = song.s("access") == "paid")
-        Text(song.s("artist"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if(!compact) Text("${targetLanguageOf(song.s("language"))?.emoji.orEmpty()}  ${song.s("level")}  ·  ${song.s("duration")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        // Title, artist and details always start at the left, in Persian too (they're the song's own, foreign text).
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SongTitle(song.s("title"), premium = song.s("access") == "paid")
+                Text(song.s("artist"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Left)
+                if(!compact) Text("${targetLanguageOf(song.s("language"))?.emoji.orEmpty()}  ${song.s("level")}  ·  ${song.s("duration")}",
+                    Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Left)
+            }
+        }
     }
 }

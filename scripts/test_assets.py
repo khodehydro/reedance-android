@@ -802,6 +802,23 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn(gone, premium)
         self.assertIn('@Composable internal fun FloatingSky(modifier: Modifier)', (ui / 'ShareAppDialog.kt').read_text(encoding='utf-8'))
 
+    def test_persian_by_default_and_song_tiles_start_left(self):
+        main = ROOT / 'android/app/src/main/java/com/hydro/reedance'
+        settings = (main / 'data/Settings.kt').read_text(encoding='utf-8')
+        # Persian until the user picks English; a stored English choice is kept.
+        self.assertIn('data class Settings(val language: String = "fa",', settings)
+        self.assertIn('Settings(it[language]?.takeIf { code -> code in listOf("en", "fa") } ?: "fa",', settings)
+        catalog = (main / 'ui/Catalog.kt').read_text(encoding='utf-8')
+        tile = catalog[catalog.index('@Composable private fun SongTile('):]
+        tile = tile[:tile.index('\n}\n')]
+        self.assertIn('CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr)', tile)
+        self.assertIn('Text(song.s("artist"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,', tile)
+        self.assertGreaterEqual(tile.count('textAlign = TextAlign.Left'), 2)
+        download = (main / 'ui/SongDownloadScreen.kt').read_text(encoding='utf-8')
+        similar = download[download.index('@Composable private fun SimilarTile('):]
+        self.assertIn('textDirection = TextDirection.Ltr', similar)
+        self.assertIn('textAlign = TextAlign.Left', similar)
+
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
         # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -525,8 +526,9 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
         CoverImage(songCoverId(song), song.s("title"), Modifier.size(124.dp), coverUrl = song.s("coverUrl"), cornerRadius = 24.dp)
         Spacer(Modifier.height(2.dp))
         SongTitle(song.s("title"), premium, MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-        Text(song.s("artist"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The artist starts at the left like the title, in Persian too.
+        Text(song.s("artist"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Left)
         Text(when {
             installed -> tr("دریافت‌شده", "Downloaded")
             premium -> tr("پریمیوم", "Premium")
