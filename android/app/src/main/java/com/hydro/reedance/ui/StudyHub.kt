@@ -55,17 +55,18 @@ internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, Essentia
 /** [language]: shown only while that learning language is selected (null: always). */
 private data class StudyTile(val route: String, val icon: Int, val backdrop: Int, val color: Color, val language: String? = null)
 
-// The account area's flat colours (GroupedUi.kt's [UiTint]); the books keep their own colours (4000 stays red).
+// The account area's light, flat colours (GroupedUi.kt's [UiTint]) for every tile and book (4000 stays red), each
+// badge holding its filled glyph like the account rows.
 private val studyTiles = listOf(
-    StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, ReviewBlue),
-    StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, GymGreen),
+    StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, UiTint.Blue),
+    StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, UiTint.Green),
     StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, UiTint.Indigo),
-    StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, EssentialWordsColor, language = "en"),
-    StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, Words1100Color, language = "en"),
-    StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, Words4000Color, language = "en"),
+    StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, UiTint.Amber, language = "en"),
+    StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, UiTint.Teal, language = "en"),
+    StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, UiTint.Red, language = "en"),
     StudyTile("game", UiIcons.Game, UiIcons.GameFilled, UiTint.Purple),
     StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, UiTint.Orange),
-    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, UiTint.Teal)
+    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, UiTint.Pink)
 )
 
 /** The word books (504, 1100, 4000) are the rows of one grouped card; the rest are tiles. */
@@ -175,7 +176,7 @@ private val StudyBookInset = 74.dp
             AppIcon(backdrop, null, Modifier.align(Alignment.BottomEnd).offset(x = if(rtl) (-14).dp else 14.dp, y = 14.dp).size(84.dp)
                 .graphicsLayer { rotationZ = -13f }, tint = color.copy(alpha = .09f))
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconBadge(icon, color, 40.dp)
+                IconBadge(backdrop, color, 40.dp) // the filled glyph, like the account rows
                 Spacer(Modifier.height(10.dp))
                 Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if(hint.isNotEmpty()) Text(hint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2,

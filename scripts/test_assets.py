@@ -1478,7 +1478,7 @@ class AssetTests(unittest.TestCase):
                       '"1100 · Week %02d · Day %d".format(week, day)']:
             self.assertIn(token, domain)
         hub = (java / 'ui/StudyHub.kt').read_text()
-        self.assertIn('StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, Words1100Color, language = "en")', hub)
+        self.assertIn('StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, UiTint.Teal, language = "en")', hub)
         self.assertIn('Words1100Route -> tr("۱۱۰۰ واژه", "1100 Words")', hub)
         self.assertIn('Words1100Route -> EssentialWordsScreen(model, VocabBook.E1100)', (java / 'ui/App.kt').read_text())
         ui = (java / 'ui/EssentialWords.kt').read_text()
@@ -1582,7 +1582,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, domain)
         self.assertIn('parseWords4000Index(read(context, Words4000Book1Index), book)', (java / 'data/EssentialWordsStore.kt').read_text())
         hub = (java / 'ui/StudyHub.kt').read_text()
-        self.assertIn('StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, Words4000Color, language = "en")', hub)
+        self.assertIn('StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, UiTint.Red, language = "en")', hub)
         self.assertIn('Words4000Route -> tr("۴۰۰۰ واژه", "4000 Words")', hub)
         ui = (java / 'ui/EssentialWords.kt').read_text()
         self.assertIn('internal val Words4000Color = Color(0xFFDC2626)', ui)  # red
@@ -2076,7 +2076,7 @@ class AssetTests(unittest.TestCase):
         self.assertTrue(data['noticeFa'])
         java = ASSETS / 'main/java/com/hydro/reedance'
         hub = (java / 'ui/StudyHub.kt').read_text()
-        self.assertIn('StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, EssentialWordsColor, language = "en")', hub)
+        self.assertIn('StudyTile(EssentialWordsRoute, UiIcons.Words, UiIcons.WordsFilled, UiTint.Amber, language = "en")', hub)
         self.assertIn('it.language == null || it.language == targetLanguage', hub)
         self.assertIn('EssentialWordsRoute -> EssentialWordsScreen(model, VocabBook.E504)', (java / 'ui/App.kt').read_text())
         model = (java / 'data/AppModel.kt').read_text()
@@ -2893,7 +2893,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('"gym" -> GymScreen(model, onBack = closeDialogues)', app)
         hub = (ui / 'StudyHub.kt').read_text()
         self.assertIn('internal val studyStyledRoutes = setOf("review", "gym")', hub)
-        self.assertIn('StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, GymGreen)', hub)
+        self.assertIn('StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, UiTint.Green)', hub)
         self.assertIn('val idle = leitnerChip()', (ui / 'EssentialWords.kt').read_text())
 
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):
@@ -3705,7 +3705,7 @@ class AssetTests(unittest.TestCase):
         # The book icon is the account tab's flat badge in the book's colour (4000 stays red).
         self.assertIn('@Composable private fun StudyBookIcon(tile: StudyTile) = IconBadge(tile.backdrop, tile.color, 44.dp)', hub)
         tile = hub[hub.index('@Composable internal fun HubTile('):]
-        for token in ['shape = GroupedCardShape, color = colors.surface', 'IconBadge(icon, color, 40.dp)', 'tint = color.copy(alpha = .09f)',
+        for token in ['shape = GroupedCardShape, color = colors.surface', 'IconBadge(backdrop, color, 40.dp)', 'tint = color.copy(alpha = .09f)',
                       'if(hint.isNotEmpty()) Text(hint']:
             self.assertIn(token, tile)
         for token in ['StudyTile(SpellingRoute, UiIcons.Pencil, UiIcons.PencilFilled, UiTint.Indigo)', 'StudyTile("game", UiIcons.Game, UiIcons.GameFilled, UiTint.Purple)',
