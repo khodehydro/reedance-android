@@ -3320,6 +3320,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Brush.horizontalGradient(colors)', row)
         self.assertIn('heightIn(min = 82.dp).clip(StudyBookShape)', row)
         self.assertIn('StudyBookIcon(tile)', row)
+        # The book icon's background is flat: the solid book colour, no gradient or gloss.
+        icon = hub[hub.index('@Composable private fun StudyBookIcon'):hub.index('@Composable private fun StudySectionTile')]
+        self.assertIn('.clip(shape).background(tile.color)', icon)
+        self.assertNotIn('Gradient', icon)
         self.assertIn('color = Color.White, maxLines = 1', row)
         self.assertIn('AppIcon(UiIcons.ChevronForward, null', row)
         self.assertIn('private val StudyBookShape = RoundedCornerShape(26.dp)', hub)

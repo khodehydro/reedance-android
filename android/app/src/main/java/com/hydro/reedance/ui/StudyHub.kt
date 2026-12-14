@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
@@ -168,17 +167,10 @@ private const val HubDigits = "۰۱۲۳۴۵۶۷۸۹"
 
 private val StudyBookShape = RoundedCornerShape(26.dp)
 
-/** A small glossy "app icon": a squircle lit from the top in the book's colour with its filled glyph in white. */
+/** A small flat "app icon": a squircle in the book's solid colour (no gradient or gloss) with its filled glyph in white. */
 @Composable private fun StudyBookIcon(tile: StudyTile) {
     val shape = RoundedCornerShape(14.dp)
-    Box(Modifier.size(52.dp).shadow(8.dp, shape, ambientColor = tile.color, spotColor = tile.color).clip(shape)
-        .background(Brush.verticalGradient(listOf(lerp(tile.color, Color.White, .32f), tile.color, lerp(tile.color, Color.Black, .22f))))
-        .drawBehind {
-            // Top gloss.
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .28f), Color.Transparent), endY = size.height * .5f))
-        }
-        .border(1.dp, Color.White.copy(alpha = .22f), shape),
-        contentAlignment = Alignment.Center) {
+    Box(Modifier.size(52.dp).clip(shape).background(tile.color), contentAlignment = Alignment.Center) {
         AppIcon(tile.backdrop, null, Modifier.size(28.dp).graphicsLayer { rotationZ = -8f }, tint = Color.White)
     }
 }
