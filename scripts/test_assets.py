@@ -3030,6 +3030,31 @@ class AssetTests(unittest.TestCase):
                       'if(comment.mine && name != null) comment.copy(authorName = name) else comment', 'myName = profile.name)']:
             self.assertIn(token, repo)
 
+    def test_every_successful_invite_gives_five_days_of_premium(self):
+        # A friend who installs Reedance and signs in with the code is a successful invite: the server grants the inviter
+        # five days of Premium after what is left; the app shows the rule, the days and the code in the account tab and in
+        # the Premium sheet, and PremiumEntitlement turns on while the reward runs. Never granted on the device.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        sub = (java / 'domain/Subscription.kt').read_text()
+        for token in ['internal const val InviteRewardDays = 5', 'fun updateFromVerifiedInviteReward(untilMs: Long?',
+                      'mutableActive.value = storeActive || reward != null', 'val start = maxOf(currentUntilMs ?: nowMs, nowMs)',
+                      'internal fun inviteRewardDaysLeft(untilMs: Long?, nowMs: Long): Int']:
+            self.assertIn(token, sub)
+        account = (java / 'account/Account.kt').read_text()
+        self.assertIn('val rewardUntilMs: Long? = null', account)
+        self.assertIn('PremiumEntitlement.updateFromVerifiedInviteReward(it.rewardUntilMs)', account)
+        self.assertNotIn('updateFromVerifiedInviteReward', (java / 'account/LocalTestAccountRepository.kt').read_text())
+        self.assertIn('accountRepository.refreshInvites(current)', (java / 'ui/Account.kt').read_text())
+        tab = (java / 'ui/AccountTab.kt').read_text()
+        for token in ['InviteRewardBanner()', 'InviteRewardProgress(stats)', 'repository.refreshInvites(it)', 'روز پریمیوم برای هر دعوت موفق',
+                      'internal fun inviteShareText(code: String?, fa: Boolean)']:
+            self.assertIn(token, tab)
+        premium = (java / 'ui/Premium.kt').read_text()
+        for token in ['InviteRewardSection()', 'GroupedSectionTitle("پریمیوم رایگان با دعوت")', '"$days روز پریمیوم برای هر دعوت موفق"',
+                      'dismiss { AccountServices.requestSignIn() }', 'inviteShareText(code, fa = true)']:
+            self.assertIn(token, premium)
+        self.assertTrue((ASSETS / 'test/java/com/hydro/reedance/InviteRewardTest.kt').exists())
+
     def test_premium_is_a_persian_bottom_sheet_in_the_grouped_look(self):
         # Premium is no longer a page: every way to it (locked songs, films, topics, Settings, the account tab, the
         # premium-required event) opens PremiumSheet over the current page. It is Persian only (RTL) and lists ReeView's films.
@@ -3131,7 +3156,7 @@ class AssetTests(unittest.TestCase):
         for token in ['collectionSweeps(counts, minimum = 28f)', 'cap = StrokeCap.Round', 'SliceStaggerMs', 'if(!active) return@LaunchedEffect',
                       'if(reduced) { appear.snapTo(1f)', 'accountNumber(shown)', 'detectTapGestures { tap ->', '.clickable(role = Role.Button, onClickLabel = label) { open(kind) }',
                       'LazyVerticalGrid(GridCells.Adaptive(158.dp)', 'CollectionKind.Words -> WordLearningContent(item.json)',
-                      'CollectionKind.Grammar -> LearningNote(item.json)', 'repository.inviteStats(it)', 'clipboard.setText(AnnotatedString(code))',
+                      'CollectionKind.Grammar -> LearningNote(item.json)', 'repository.refreshInvites(it)', 'clipboard.setText(AnnotatedString(code))',
                       'repository.signOut()', 'AccountServices.requestSignIn()']:
             self.assertIn(token, tab)
         # My learning: the kinds are pager pages (swipe between lists, like the main tabs); the chips follow the finger.

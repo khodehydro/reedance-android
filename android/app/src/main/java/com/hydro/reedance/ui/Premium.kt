@@ -25,8 +25,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import com.hydro.reedance.R
+import com.hydro.reedance.account.AccountServices
+import com.hydro.reedance.account.InviteStats
+import com.hydro.reedance.account.refreshInvites
+import com.hydro.reedance.domain.InviteRewardDays
 import com.hydro.reedance.domain.PremiumEntitlement
+import com.hydro.reedance.domain.inviteRewardDaysLeft
+import kotlinx.coroutines.CancellationException
 
 /** Never compose hidden text/actions: blur is presentation, not access control.
  * Placeholder bars also work below API 31, where Compose's blur is unsupported. */
@@ -119,6 +133,7 @@ private val premiumBenefits = listOf(
             }
             SnappPayCard()
         }
+        InviteRewardSection()
     }
     if(confirm) AlertDialog(
         onDismissRequest = { confirm = false },
@@ -148,6 +163,74 @@ private val premiumBenefits = listOf(
             Spacer(Modifier.weight(1f))
             Text(detail, style = MaterialTheme.typography.labelMedium, color = if(selected) colors.onSurface else colors.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * Free Premium with invites: five days for every friend who installs Reedance and signs in with the user's code (the
+ * server grants them; see [extendInviteReward]). Shows the days still running, the code with Copy / Share, or the way
+ * to sign in for a code (the sheet closes first: the sign-in page lies under it).
+ */
+@Composable private fun InviteRewardSection() {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val dismiss = LocalSheetDismiss.current
+    val repository = remember(context) { AccountServices.repository(context) }
+    val session by repository.session.collectAsStateWithLifecycle()
+    val stats by produceState<InviteStats?>(null, session) {
+        value = session?.let {
+            try { repository.refreshInvites(it) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+        }
+    }
+    val until by PremiumEntitlement.inviteRewardUntil.collectAsStateWithLifecycle()
+    val left = inviteRewardDaysLeft(until, System.currentTimeMillis())
+    val days = appNumber(InviteRewardDays)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        GroupedSectionTitle("پریمیوم رایگان با دعوت")
+        GroupedCard {
+            GroupedRow(UiIcons.Gift, UiTint.Orange, "$days روز پریمیوم برای هر دعوت موفق",
+                subtitle = "وقتی دوستت ری‌دنس را نصب کند و با کد دعوت تو وارد شود، اشتراک $days روزه برایت فعال می‌شود.", chevron = false)
+            GroupedDivider()
+            GroupedRow(UiIcons.CrownFilled, UiTint.Amber, "پریمیوم هدیهٔ دعوت‌ها",
+                subtitle = if(left > 0) "${appNumber(left)} روز دیگر فعال است" else "هنوز روز فعالی نداری",
+                value = stats?.let { "${appNumber(it.confirmed)} دعوت موفق" } ?: if(session == null) null else "…", chevron = false)
+            GroupedDivider()
+            val current = session
+            if(current == null) {
+                Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                    PressButton({ dismiss { AccountServices.requestSignIn() } }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape) {
+                        Text("ورود و گرفتن کد دعوت")
+                    }
+                }
+            } else {
+                val code = stats?.code
+                val copied = "کد دعوت کپی شد."
+                val shareText = inviteShareText(code, fa = true)
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(InsetControlShape).background(colors.surfaceContainerHigh)
+                        .clickable(enabled = code != null, role = Role.Button, onClickLabel = copied) {
+                            if(code != null) { clipboard.setText(AnnotatedString(code)); Toast.makeText(context, copied, Toast.LENGTH_SHORT).show() }
+                        }, contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(code ?: "········", style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold, letterSpacing = 3.sp))
+                        }
+                    }
+                    PressButton({
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, shareText), "Reedance"))
+                    }, Modifier.heightIn(min = 48.dp), enabled = code != null, shape = InsetControlShape) {
+                        AppIcon(UiIcons.ShareFilled, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("دعوت")
+                    }
+                }
+            }
+        }
+        if(repository.isTest) Text("آزمایشی: تا وصل شدن سرور، دعوتی شمرده نمی‌شود و روز هدیه‌ای فعال نمی‌شود.",
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
 

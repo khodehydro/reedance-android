@@ -72,6 +72,7 @@ import com.hydro.reedance.account.AccountServices
 import com.hydro.reedance.account.AccountSession
 import com.hydro.reedance.account.InviteStats
 import com.hydro.reedance.account.displayPhone
+import com.hydro.reedance.account.refreshInvites
 import com.hydro.reedance.comments.CommentServices
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.*
@@ -388,7 +389,7 @@ private const val SliceGrowMs = 650
     val clipboard = LocalClipboardManager.current
     val stats by produceState<InviteStats?>(null, session) {
         value = session?.let {
-            try { repository.inviteStats(it) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+            try { repository.refreshInvites(it) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -401,6 +402,7 @@ private const val SliceGrowMs = 650
                         "This invite code is yours. Every friend who joins Reedance with it is counted here."),
                         Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
+                InviteRewardBanner()
                 if(session == null) {
                     PressButton({ AccountServices.requestSignIn() }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape) {
                         Text(tr("ورود و گرفتن کد دعوت", "Sign in to get your code"))
@@ -418,8 +420,7 @@ private const val SliceGrowMs = 650
                     }
                 }
                 val copied = tr("کد دعوت کپی شد.", "Invite code copied.")
-                val shareText = tr("با کد دعوت $code به ری‌دنس بیا و با آهنگ زبان یاد بگیر: https://github.com/khodehydro/reedance-android",
-                    "Join me on Reedance and learn languages through music. My invite code: $code https://github.com/khodehydro/reedance-android")
+                val shareText = inviteShareText(code, LocalFa.current)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PressButton({
                         if(code != null) { clipboard.setText(AnnotatedString(code)); Toast.makeText(context, copied, Toast.LENGTH_SHORT).show() }
@@ -442,6 +443,7 @@ private const val SliceGrowMs = 650
                     InviteStat(UiIcons.Users, tr("دعوت‌شده", "Invited"), stats?.invited, UiTint.Blue, Modifier.weight(1f))
                     InviteStat(UiIcons.CheckFilled, tr("تأییدشده", "Confirmed"), stats?.confirmed, UiTint.Green, Modifier.weight(1f))
                 }
+                InviteRewardProgress(stats)
                 if(repository.isTest) Text(tr("آزمایشی: تا وصل شدن سرور، شمار دعوت‌ها صفر می‌ماند.",
                     "Test mode: invite counts stay at zero until the server is connected."),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -449,6 +451,39 @@ private const val SliceGrowMs = 650
         }
     }
 }
+
+/** The rule, in a tinted strip: five days of Premium for every friend who installs Reedance and joins with the code. */
+@Composable private fun InviteRewardBanner() {
+    Row(Modifier.fillMaxWidth().clip(InsetControlShape).background(UiTint.Amber.copy(alpha = .12f)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconBadge(UiIcons.CrownFilled, UiTint.Amber, 34.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(tr("${appNumber(InviteRewardDays)} روز پریمیوم برای هر دعوت موفق", "${appNumber(InviteRewardDays)} days of Premium for every successful invite"),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            Text(tr("وقتی دوستت ری‌دنس را نصب کند و با کد تو وارد شود، اشتراک ${appNumber(InviteRewardDays)} روزه برایت فعال می‌شود.",
+                "When a friend installs Reedance and signs in with your code, ${appNumber(InviteRewardDays)} days of Premium are turned on for you."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** What the invites earned: all the Premium days, and how many are still left of the running reward. */
+@Composable private fun InviteRewardProgress(stats: InviteStats?) {
+    val until by PremiumEntitlement.inviteRewardUntil.collectAsStateWithLifecycle()
+    val left = inviteRewardDaysLeft(until, System.currentTimeMillis())
+    Surface(Modifier.fillMaxWidth(), shape = InsetControlShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        GroupedRow(UiIcons.Gift, UiTint.Orange, tr("پریمیوم هدیهٔ دعوت‌ها", "Premium from invites"),
+            subtitle = if(left > 0) tr("${appNumber(left)} روز دیگر فعال است", "Active for ${appNumber(left)} more days")
+                else tr("هنوز روز فعالی نداری", "No days running now"),
+            value = stats?.let { tr("${appNumber(it.rewardDays)} روز", "${appNumber(it.rewardDays)} days") } ?: "…",
+            boldValue = true, chevron = false)
+    }
+}
+
+/** The text sent with Share: the code, the five-day reward and the app link (the account tab and the Premium sheet). */
+internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
+    "با کد دعوت $code ری‌دنس را نصب کن و با آهنگ زبان یاد بگیر؛ هر دعوت موفق $InviteRewardDays روز اشتراک پریمیوم هدیه دارد: https://github.com/khodehydro/reedance-android"
+    else "Join me on Reedance and learn languages through music. My invite code: $code (every successful invite gives $InviteRewardDays days of Premium) https://github.com/khodehydro/reedance-android"
 
 @Composable private fun InviteStat(icon: Int, label: String, value: Int?, tint: Color, modifier: Modifier) =
     StatTile(icon, label, value?.let { accountNumber(it) } ?: "…", tint, modifier)

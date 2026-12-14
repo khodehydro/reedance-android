@@ -52,9 +52,18 @@ internal interface AccountRepository {
 
 /**
  * The user's own invite code ([code], shared with friends), how many accounts were made with it ([invited]) and how
- * many of those are confirmed ([confirmed]: verified their number; the server decides).
+ * many of those are confirmed ([confirmed]: installed Reedance and verified their number; the server decides). Each
+ * confirmed invite is a successful one and gives the inviter [com.hydro.reedance.domain.InviteRewardDays] days of
+ * Premium, added after what is left ([com.hydro.reedance.domain.extendInviteReward]); [rewardUntilMs] is the end the
+ * server computed (null: none earned or none left).
  */
-internal data class InviteStats(val code: String, val invited: Int, val confirmed: Int)
+internal data class InviteStats(val code: String, val invited: Int, val confirmed: Int, val rewardUntilMs: Long? = null) {
+    val rewardDays: Int get() = com.hydro.reedance.domain.inviteRewardDays(confirmed)
+}
+
+/** Reads the invite stats and passes the server's reward end to [com.hydro.reedance.domain.PremiumEntitlement]. */
+internal suspend fun AccountRepository.refreshInvites(session: AccountSession): InviteStats =
+    inviteStats(session).also { com.hydro.reedance.domain.PremiumEntitlement.updateFromVerifiedInviteReward(it.rewardUntilMs) }
 
 private const val InviteAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no 0/O or 1/I: easy to read and type
 

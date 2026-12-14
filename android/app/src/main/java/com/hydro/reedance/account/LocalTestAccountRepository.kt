@@ -68,7 +68,10 @@ internal class LocalTestAccountRepository(context: Context, private val now: () 
         return session
     }
 
-    /** No server yet: the code is the account's own, and nobody can have joined with it on this device. */
+    /**
+     * No server yet: the code is the account's own, and nobody can have joined with it on this device, so no invite
+     * reward either (Premium days are only granted by the server).
+     */
     override suspend fun inviteStats(session: AccountSession): InviteStats =
         InviteStats(personalInviteCode(session.userId), prefs.getInt(INVITED, 0), prefs.getInt(CONFIRMED, 0))
 

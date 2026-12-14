@@ -69,6 +69,15 @@ import kotlinx.coroutines.launch
  */
 @Composable internal fun AccountSheetHost() {
     val prompt by AccountServices.prompt.collectAsStateWithLifecycle()
+    // The Premium days earned with invites (server-granted) follow the signed-in account, from startup on.
+    val context = LocalContext.current
+    val accountRepository = remember(context) { AccountServices.repository(context) }
+    val session by accountRepository.session.collectAsStateWithLifecycle()
+    LaunchedEffect(session) {
+        val current = session
+        if(current == null) com.hydro.reedance.domain.PremiumEntitlement.updateFromVerifiedInviteReward(null)
+        else try { accountRepository.refreshInvites(current) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) {}
+    }
     // Kept while sliding out, so the page doesn't go blank during the animation.
     var shown by remember { mutableStateOf(AccountPrompt.GENERAL) }
     LaunchedEffect(prompt) { prompt?.let { shown = it } }
