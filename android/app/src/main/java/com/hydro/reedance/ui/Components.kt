@@ -175,9 +175,13 @@ internal val LocalDeckInteractive = staticCompositionLocalOf { true }
     val sign = if(rtl) -1 else 1
     val sheets = remember { mutableMapOf<Any, @Composable () -> Unit>() }
     sheets[cardKey] = content
-    Box(modifier.fillMaxWidth().padding(top = 21.dp)) {
-        Box(Modifier.matchParentSize().padding(horizontal = 15.dp).graphicsLayer { translationY = -21.dp.toPx(); rotationZ = 2.3f; scaleX = .973f }.clip(GroupedCardShape).background(sheetColor.copy(alpha = .22f)))
-        Box(Modifier.matchParentSize().padding(horizontal = 8.dp).graphicsLayer { translationY = -13.dp.toPx(); rotationZ = -1.6f; scaleX = .99f }.clip(GroupedCardShape).background(sheetColor.copy(alpha = .12f)))
+    // A transparent [sheetColor]: no sheets fanned out behind (and no room kept for them), only the sliding card.
+    val fanned = sheetColor.alpha > 0f
+    Box(modifier.fillMaxWidth().padding(top = if(fanned) 21.dp else 0.dp)) {
+        if(fanned) {
+            Box(Modifier.matchParentSize().padding(horizontal = 15.dp).graphicsLayer { translationY = -21.dp.toPx(); rotationZ = 2.3f; scaleX = .973f }.clip(GroupedCardShape).background(sheetColor.copy(alpha = .22f)))
+            Box(Modifier.matchParentSize().padding(horizontal = 8.dp).graphicsLayer { translationY = -13.dp.toPx(); rotationZ = -1.6f; scaleX = .99f }.clip(GroupedCardShape).background(sheetColor.copy(alpha = .12f)))
+        }
         AnimatedContent(cardKey, transitionSpec = {
             if(reduced) EnterTransition.None togetherWith ExitTransition.None
             else ((fadeIn(tween(390)) + slideIn(tween(390, easing = CubicBezierEasing(.19f,.85f,.3f,1f))) { IntOffset(-15 * sign, 10) } + scaleIn(tween(390), initialScale = .975f)) togetherWith

@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -15,6 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.hydro.reedance.comments.JalaliText
@@ -381,7 +384,6 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             val restart: (() -> Unit)? = if(onProgress != null && (questionIndex > 0 || checked != null)) ({
                 if(!busy) { grades.clear(); answer = emptyList(); checked = null; index = 0 }
             }) else null
-            if(palette == null) QuestionProgress(questionIndex, questionCount, restart?.takeIf { !busy })
             if(palette != null && onProgress != null && (questionIndex > 0 || checked != null)) {
                 PressTextButton({
                     if(!busy) { grades.clear(); answer = emptyList(); checked = null; index = 0 }
@@ -432,8 +434,9 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         }
                     }
             }
-            // No coloured sheets fanned out behind the card: one clean card, still sliding in for each question.
-            Deck(questionIndex, sheetColor = Color.Transparent) {
+            // The question itself (it slides in for each new question). Gym: its own stacked cards. Plain look: one card
+            // whose top is the road-line progress (QuestionSegments) and stays put while only the question changes.
+            val questionCard: @Composable () -> Unit = {
                 // English and Persian wording each align by their own direction, as in ReeTalk.
                 CompositionLocalProvider(LocalReeTalkTextAlignment provides true) {
                 if(palette != null) {
@@ -482,6 +485,15 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     answers = answerArea)
                 }
             }
+            if(palette != null) Deck(questionIndex, sheetColor = Color.Transparent) { questionCard() }
+            else GroupedCard {
+                Column(Modifier.fillMaxWidth().padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    QuestionSegments(grades.map { it.second.correct }, questionIndex, questionCount, restart?.takeIf { !busy },
+                        Modifier.padding(horizontal = 20.dp))
+                    // No sheets behind the card: the deck only slides the question in place.
+                    Deck(questionIndex, sheetColor = Color.Transparent) { questionCard() }
+                }
+            }
             // As under the Leitner card: the song, "3/10", answers right so far.
             if(palette != null) {
                 val persianDigits = LocalFa.current
@@ -496,52 +508,62 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
 }
 
 /**
- * The plain look's progress (song quiz tab, ReeView, word books): one slim bar in the page colour, "3/10" after it and,
- * once the round has started, a small round button to start over. No card around it.
+ * The plain look's progress, at the top of the question card: one short dash per question side by side, like the
+ * lines on a road. Answered dashes fill in the page colour (a missed one in soft red), the current one is half-filled
+ * and the rest wait in grey; "3/10" and, once started, a small round restart sit at the end.
  */
-@Composable private fun QuestionProgress(index: Int, count: Int, onRestart: (() -> Unit)?) {
+@Composable private fun QuestionSegments(answers: List<Boolean>, index: Int, count: Int, onRestart: (() -> Unit)?, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val fa = LocalFa.current
     val reduced = LocalReducedMotion.current
-    val fraction by animateFloatAsState(if(count == 0) 0f else index.toFloat() / count, if(reduced) snap() else tween(320), label = "quiz-progress")
-    Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(CircleShape).background(colors.primary))
+    val shown = (index + 1).coerceAtMost(count)
+    Row(modifier.fillMaxWidth().heightIn(min = 32.dp).semantics(mergeDescendants = true) {
+        contentDescription = if(fa) "سؤال ${JalaliText.digits(shown, true)} از ${JalaliText.digits(count, true)}" else "Question $shown of $count"
+    }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(if(count > 24) 2.dp else 4.dp)) {
+            repeat(count) { i ->
+                val target = when {
+                    i < answers.size -> if(answers[i]) colors.primary else UiTint.Red.copy(alpha = .7f)
+                    i == index -> colors.primary.copy(alpha = .32f)
+                    else -> colors.surfaceContainerHighest
+                }
+                val fill by animateColorAsState(target, if(reduced) snap() else tween(280), label = "quiz-segment")
+                Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(fill))
+            }
         }
-        Text(JalaliText.digits("${index + 1}/$count", fa), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+        Text(JalaliText.digits("$shown/$count", fa), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
             color = colors.onSurfaceVariant, maxLines = 1)
-        if(onRestart != null) PressIconButton(onRestart, Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceContainerHigh)) {
-            AppIcon(UiIcons.Repeat, tr("شروع دوباره از سؤال اول", "Start over from the first question"), Modifier.size(17.dp), tint = colors.primary)
+        if(onRestart != null) PressIconButton(onRestart, Modifier.size(32.dp).clip(CircleShape).background(colors.surfaceContainerHigh)) {
+            AppIcon(UiIcons.Repeat, tr("شروع دوباره از سؤال اول", "Start over from the first question"), Modifier.size(16.dp), tint = colors.primary)
         }
     }
 }
 
 /**
- * A question in the app's card look: the skill in the page colour (and the Fa/En switch) on top, the prompt in bold,
- * the sound, the context on a soft inset of the page colour, then the answers — no extra chips, labels or dividers.
+ * The question inside the plain card (below its road-line progress): the skill in the page colour (and the Fa/En
+ * switch), the prompt large and bold, the sound, the context on a soft inset of the page colour, then the answers —
+ * no extra chips, labels or dividers.
  */
 @Composable private fun PlainQuestionCard(skill: String, prompt: String, bilingual: Boolean, wording: Boolean, onLanguage: (Boolean) -> Unit,
     audio: @Composable () -> Unit, hasContext: Boolean, contextLabel: String, context: @Composable ColumnScope.() -> Unit,
     answers: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    GroupedCard {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if(skill.isNotBlank() || bilingual) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.labelLarge, color = colors.primary, fillWidth = false)
-                }
-                if(bilingual) QuestionLanguageSwitch(wording, onLanguage)
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if(skill.isNotBlank() || bilingual) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.labelLarge, color = colors.primary, fillWidth = false)
             }
-            PersianText(prompt, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-            audio()
-            if(hasContext) Column(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainer).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(contextLabel, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                context()
-            }
-            Spacer(Modifier.height(2.dp))
-            answers()
+            if(bilingual) QuestionLanguageSwitch(wording, onLanguage)
         }
+        PersianText(prompt, style = (if(prompt.length <= 60) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)
+            .copy(fontWeight = FontWeight.Bold))
+        audio()
+        if(hasContext) Column(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainer).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(contextLabel, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            context()
+        }
+        answers()
     }
 }
 

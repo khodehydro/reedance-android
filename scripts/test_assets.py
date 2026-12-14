@@ -516,7 +516,7 @@ class AssetTests(unittest.TestCase):
                       'val wording = questionPersian(q, languageOverride ?: appPersian)',
                       'if(bilingual) QuestionLanguageSwitch(wording, onLanguage)', 'bilingual = bilingualQuestion(q), wording = wording,',
                       'q.questionText("skill", wording)',
-                      'prompt = q.questionText("prompt", wording)', 'PersianText(prompt, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))',
+                      'prompt = q.questionText("prompt", wording)', 'PersianText(prompt, style = (if(prompt.length <= 60) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)',
                       'PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording)',
                       'CompositionLocalProvider(LocalReeTalkTextAlignment provides true)']:
             self.assertIn(token, quiz)
@@ -685,18 +685,25 @@ class AssetTests(unittest.TestCase):
     def test_question_cards_and_progress_in_the_app_look(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         quiz = (ui / 'Quiz.kt').read_text(encoding='utf-8')
-        progress = quiz[quiz.index('@Composable private fun QuestionProgress('):quiz.index('@Composable private fun PlainQuestionCard(')]
-        for token in ['Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(colors.surfaceContainerHighest))',
-                      'JalaliText.digits("${index + 1}/$count", fa)', 'AppIcon(UiIcons.Repeat', 'animateFloatAsState(']:
-            self.assertIn(token, progress)
-        self.assertNotIn('Surface(', progress)
+        # One card: the road-line progress on top (a dash per question) and the question sliding beneath it.
+        self.assertIn('else GroupedCard {', quiz)
+        self.assertIn('QuestionSegments(grades.map { it.second.correct }, questionIndex, questionCount, restart?.takeIf { !busy },', quiz)
+        segments = quiz[quiz.index('@Composable private fun QuestionSegments('):quiz.index('@Composable private fun PlainQuestionCard(')]
+        for token in ['repeat(count) { i ->', 'Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(fill))',
+                      'i < answers.size -> if(answers[i]) colors.primary else UiTint.Red.copy(alpha = .7f)', 'i == index -> colors.primary.copy(alpha = .32f)',
+                      'JalaliText.digits("$shown/$count", fa)', 'AppIcon(UiIcons.Repeat']:
+            self.assertIn(token, segments)
+        self.assertNotIn('QuestionProgress(', quiz)
         card = quiz[quiz.index('@Composable private fun PlainQuestionCard('):]
-        self.assertIn('GroupedCard {', card)
+        self.assertNotIn('GroupedCard', card.split('\n}\n')[0])
         self.assertIn('.clip(InsetControlShape).background(colors.surfaceContainer).padding(12.dp)', card)
-        self.assertNotIn('SettingsDivider()', quiz[quiz.index('} else PlainQuestionCard('):quiz.index('// As under the Leitner card')])
         self.assertIn('val tint = if(correct) UiTint.Green else UiTint.Red', quiz)
         self.assertIn('else PlainRoundSummary(title, correctCount, questionCount)', quiz)
         self.assertIn('AnswerStatePill(g.correct)', quiz)
+        # No sheets fanned out behind the card.
+        components = (ui / 'Components.kt').read_text(encoding='utf-8')
+        self.assertIn('val fanned = sheetColor.alpha > 0f', components)
+        self.assertIn('padding(top = if(fanned) 21.dp else 0.dp)', components)
         choices = (ui / 'PracticeChoices.kt').read_text(encoding='utf-8')
         self.assertIn('correct -> UiTint.Green.copy(alpha = .16f).compositeOver(surface)', choices)
         self.assertIn('else if(selected == id) "●" else null', choices)
