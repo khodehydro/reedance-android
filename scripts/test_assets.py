@@ -626,9 +626,11 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('Theme.Reedance.Starting.Logo', styles)
         activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
         self.assertNotIn('setSplashScreenTheme', activity)
-        # The first layer leaves with the first frame and without its own fade; the app draws the same blue under it.
+        # The first layer leaves with the first frame; the app draws the same blue under it. No exit-animation listener:
+        # core-splashscreen then re-applies the splash theme's window settings and breaks edge-to-edge on Android 12+.
         self.assertIn('splash.setKeepOnScreenCondition { false }', activity)
-        self.assertIn('splash.setOnExitAnimationListener { it.remove() }', activity)
+        self.assertNotIn('setOnExitAnimationListener', activity)
+        self.assertIn('WindowCompat.setDecorFitsSystemWindows(window, false)', activity)
         self.assertIn('!ready || holdApp -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))', app)
 
     def test_setup_logo_rises_from_the_splash_into_the_header(self):

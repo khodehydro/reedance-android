@@ -32,10 +32,12 @@ class MainActivity: ComponentActivity() {
         }
         val model = ViewModelProvider(this)[AppModel::class.java]
         appModel = model
-        // The system splash (plain blue) leaves with the first frame, without its own fade: the app draws the same blue
-        // under it (BrandSplash after signing in, a blue page before Setup), so the second layer follows at once.
+        // The system splash (plain blue) leaves with the first frame: the app draws the same blue under it (BrandSplash
+        // after signing in, a blue page before Setup), so the second layer follows at once. No exit-animation listener:
+        // with one, core-splashscreen re-applies the splash theme's window settings on Android 12+ when it hands the
+        // splash over, which turned decorFitsSystemWindows back on and took the app out of edge-to-edge (the second
+        // splash and Setup no longer reached behind the status and navigation bars).
         splash.setKeepOnScreenCondition { false }
-        splash.setOnExitAnimationListener { it.remove() }
         pendingSong.value = if(savedInstanceState == null) SongShortcut.songId(intent)
             else savedInstanceState.getString("pendingShortcutSong")
         pendingReview.value = if(savedInstanceState == null) ReviewWidgets.reviewLanguage(intent)
