@@ -773,6 +773,18 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, dialog)
         for gone in ['BannerGradient', 'FluidPalette', '0xFF180923', '0xFFFFD4C6']:
             self.assertNotIn(gone, dialog)
+        # See-through glyphs from the app's own icon pack drift restlessly behind the mascot (draw-only, still when reduced).
+        self.assertIn('FloatingSky(Modifier.matchParentSize())', dialog)
+        sky = dialog[dialog.index('@Composable private fun FloatingSky('):]
+        for token in ['if(reduced) return@LaunchedEffect', 'withFrameNanos { clock.floatValue =', '.graphicsLayer {',
+                      'translationX = (sin(t * .9f + s) * .6f + sin(t * 1.7f + s * 2.3f) * .4f)', 'rotationZ =', 'tint = Color.White']:
+            self.assertIn(token, sky)
+        for glyph in ['UiIcons.StarFilled', 'UiIcons.DarkFilled', 'UiIcons.SparklesFilled', 'UiIcons.PlanetFilled', 'UiIcons.MusicNoteFilled']:
+            self.assertIn(glyph, dialog)
+        icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
+        for name, glyph in [('StarFilled', 'star'), ('SparklesFilled', 'sparkles'), ('PlanetFilled', 'planet-ringed'), ('MusicNoteFilled', 'music-note')]:
+            self.assertEqual((icons[name]['glyph'], icons[name]['style']), (glyph, 'Solid Rounded'))
+            self.assertTrue((ASSETS / 'main/res/drawable' / (icons[name]['drawable'] + '.xml')).exists(), name)
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the

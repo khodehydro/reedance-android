@@ -561,6 +561,30 @@
       "codepoint": "0xf6f5",
       "drawable": "uicon_gift",
       "style": "Regular Rounded"
+    },
+    "StarFilled": {
+      "glyph": "star",
+      "codepoint": "0xfcc1",
+      "drawable": "uicon_star_filled",
+      "style": "Solid Rounded"
+    },
+    "SparklesFilled": {
+      "glyph": "sparkles",
+      "codepoint": "0xfc5d",
+      "drawable": "uicon_sparkles_filled",
+      "style": "Solid Rounded"
+    },
+    "PlanetFilled": {
+      "glyph": "planet-ringed",
+      "codepoint": "0xfa73",
+      "drawable": "uicon_planet_filled",
+      "style": "Solid Rounded"
+    },
+    "MusicNoteFilled": {
+      "glyph": "music-note",
+      "codepoint": "0xf987",
+      "drawable": "uicon_music_note_filled",
+      "style": "Solid Rounded"
     }
   }
 }

@@ -112,6 +112,11 @@ object UiIcons {
     val Skip = R.drawable.uicon_skip
     val Fruit = R.drawable.uicon_fruit
     val FruitFilled = R.drawable.uicon_fruit_filled
+    // Solid-only glyphs for the share dialog's floating sky.
+    val StarFilled = R.drawable.uicon_star_filled
+    val SparklesFilled = R.drawable.uicon_sparkles_filled
+    val PlanetFilled = R.drawable.uicon_planet_filled
+    val MusicNoteFilled = R.drawable.uicon_music_note_filled
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)
