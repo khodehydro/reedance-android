@@ -514,9 +514,9 @@ class AssetTests(unittest.TestCase):
         for token in ['val appPersian = LocalFa.current',
                       'var languageOverride by remember(index, appPersian) { mutableStateOf<Boolean?>(null) }',
                       'val wording = questionPersian(q, languageOverride ?: appPersian)',
-                      'if(bilingualQuestion(q)) QuestionLanguageSwitch(wording) { languageOverride = it }',
+                      'if(bilingual) QuestionLanguageSwitch(wording, onLanguage)', 'bilingual = bilingualQuestion(q), wording = wording,',
                       'q.questionText("skill", wording)',
-                      'PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleLarge)',
+                      'prompt = q.questionText("prompt", wording)', 'PersianText(prompt, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))',
                       'PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording)',
                       'CompositionLocalProvider(LocalReeTalkTextAlignment provides true)']:
             self.assertIn(token, quiz)
@@ -681,6 +681,25 @@ class AssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         self.assertIn('{ navigate("review") }, { navigate("song-story") }, { navigate("song-class") }, openPremium', app)
         self.assertNotIn('{ navigate("quiz") }', app)
+
+    def test_question_cards_and_progress_in_the_app_look(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        quiz = (ui / 'Quiz.kt').read_text(encoding='utf-8')
+        progress = quiz[quiz.index('@Composable private fun QuestionProgress('):quiz.index('@Composable private fun PlainQuestionCard(')]
+        for token in ['Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(colors.surfaceContainerHighest))',
+                      'JalaliText.digits("${index + 1}/$count", fa)', 'AppIcon(UiIcons.Repeat', 'animateFloatAsState(']:
+            self.assertIn(token, progress)
+        self.assertNotIn('Surface(', progress)
+        card = quiz[quiz.index('@Composable private fun PlainQuestionCard('):]
+        self.assertIn('GroupedCard {', card)
+        self.assertIn('.clip(InsetControlShape).background(colors.surfaceContainer).padding(12.dp)', card)
+        self.assertNotIn('SettingsDivider()', quiz[quiz.index('} else PlainQuestionCard('):quiz.index('// As under the Leitner card')])
+        self.assertIn('val tint = if(correct) UiTint.Green else UiTint.Red', quiz)
+        self.assertIn('else PlainRoundSummary(title, correctCount, questionCount)', quiz)
+        self.assertIn('AnswerStatePill(g.correct)', quiz)
+        choices = (ui / 'PracticeChoices.kt').read_text(encoding='utf-8')
+        self.assertIn('correct -> UiTint.Green.copy(alpha = .16f).compositeOver(surface)', choices)
+        self.assertIn('else if(selected == id) "●" else null', choices)
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
@@ -2840,7 +2859,7 @@ class AssetTests(unittest.TestCase):
                       'PracticeLook(GymGreen, tr("باشگاه", "Gym")', 'PracticeLook(GymGreen, tr("آزمون", "Song quiz")',
                       'StudySectionHeader(palette, look.title, look.subtitle, progress, look.progressText(percent), look.icon, onBack)',
                       'PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done,', 'Panel(cardModifier, tone = cardTone)',
-                      'Deck(questionIndex, sheetColor = if(palette != null) Color.Transparent else MaterialTheme.colorScheme.primary)',
+                      'Deck(questionIndex, sheetColor = Color.Transparent)',
                       'StudyCounterBar(palette, JalaliText.digits(', 'GymQuestionStack(palette, skill, q.questionText("prompt", wording),',
                       'SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)',
                       'if(hasContext) StudyTuckedSheet(palette, contextLabel, tuck, content = context)', 'val answerArea: @Composable () -> Unit = {',

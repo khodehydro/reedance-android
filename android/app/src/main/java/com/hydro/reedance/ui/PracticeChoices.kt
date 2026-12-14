@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -25,12 +27,16 @@ import com.hydro.reedance.domain.Grade
         val option = optionsById.getValue(id)
         val correct = result != null && id == question.s("correctId")
         val wrong = result != null && id == selected && !correct
+        // Soft tiles in the app's look: the page colour's light wash, light green when right, light red when wrong;
+        // the text stays dark and the mark carries the colour.
+        val surface = MaterialTheme.colorScheme.surface
         val background = when {
-            correct -> Color(0xFF176B3A)
-            wrong -> Color(0xFFA82232)
+            correct -> UiTint.Green.copy(alpha = .16f).compositeOver(surface)
+            wrong -> UiTint.Red.copy(alpha = .14f).compositeOver(surface)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
         }
-        val foreground = if(correct || wrong) Color.White else MaterialTheme.colorScheme.onSurface
+        val foreground = MaterialTheme.colorScheme.onSurface
+        val markColor = when { correct -> UiTint.Green; wrong -> UiTint.Red; else -> MaterialTheme.colorScheme.primary }
         val state = when {
             correct -> tr("پاسخ درست", "Correct answer")
             wrong -> tr("پاسخ اشتباه", "Incorrect answer")
@@ -42,12 +48,12 @@ import com.hydro.reedance.domain.Grade
                 disabledContainerColor = background, disabledContentColor = foreground)) {
             // Same option row as ReeTalk: the marker leads in the reading direction of the option text.
             val text = option.s(if(fa) "fa" else "en").ifBlank { option.s("fa") }
-            val marker = if(correct) "✓" else if(wrong) "✕" else if(selected == id) "●" else "○"
+            val marker = if(correct) "✓" else if(wrong) "✕" else if(selected == id) "●" else null
             val direction = if(learningCellRtl(text)) LayoutDirection.Rtl else LayoutDirection.Ltr
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(marker, color = foreground)
+                    marker?.let { Text(it, color = markColor, fontWeight = FontWeight.Black) }
                     PersianText(text, Modifier.weight(1f), color = foreground)
                 }
             }

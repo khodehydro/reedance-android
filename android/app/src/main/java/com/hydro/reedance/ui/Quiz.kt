@@ -1,5 +1,8 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -292,8 +295,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     val correctCount = grades.count { it.second.correct }
     if(palette != null) StudyBackdrop(palette)
     val edges = if(gym) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier
-    val side = if(gym) 20.dp else 24.dp
-    val top = if(gym) 4.dp else 24.dp
+    val side = 20.dp // the same margins as the song page's other tabs
+    val top = if(gym) 4.dp else 16.dp
     if(index >= questionCount) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().then(edges),
@@ -305,10 +308,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             item(key = "summary") {
                 val title = if(questionCount == 0 && skipped > 0) tr("سؤال معتبری در دسترس نیست", "No valid questions available") else if(questionCount == 0) tr("فعلاً مروری نداری", "All caught up") else tr("یک قدم جلوتر!", "One step further!")
                 if(palette != null) GymRoundSummary(palette, title, correctCount, questionCount)
-                else Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Heading(title, tr("پیشرفتت روی همین دستگاه ذخیره شد.", "Your progress is saved on this device."))
-                    Text("${correctCount} / ${questionCount}", style = MaterialTheme.typography.headlineLarge)
-                }
+                else PlainRoundSummary(title, correctCount, questionCount)
             }
             items(grades.size, key = { "answer:$it" }, contentType = { "answer" }) { gradeIndex ->
                 val entry = entries[gradeIndex]
@@ -318,13 +318,15 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                 val wording = questionPersian(q, appPersian)
                 val choiceLanguage = if(q.s("type") == "choice") wording else fa
                 Panel(cardModifier, tone = cardTone) {
-                    PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleMedium)
-                    Text(if(g.correct) tr("✓ درست", "✓ Correct") else tr("نیاز به مرور", "Needs review"))
-                    Text(tr("پاسخ تو", "Your answer"), style = MaterialTheme.typography.labelMedium)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PersianText(q.questionText("prompt", wording), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        AnswerStatePill(g.correct)
+                    }
+                    Text(tr("پاسخ تو", "Your answer"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val renderedAnswer = formattedAnswer(q, userAnswer, choiceLanguage, entry.listening?.distractors.orEmpty())
                     if(meaning != null || q.s("type") in listOf("choice", "match")) PersianText(renderedAnswer)
                     else Foreign(renderedAnswer)
-                    Text(tr("پاسخ درست", "Correct answer"), style = MaterialTheme.typography.labelMedium)
+                    Text(tr("پاسخ درست", "Correct answer"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if(q.s("type") == "match") MatchBoard(q, correctAnswer(q), true, false, onAnswer = {}, solution = true)
                     else if(meaning != null) {
                         Foreign(meaning)
@@ -374,9 +376,13 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     }
                 }
             }
-            if(palette == null) QuestionProgress(questionIndex, questionCount, null)
-            // Saved song practice resumes automatically; this lets the learner start the round over.
-            if(onProgress != null && (questionIndex > 0 || checked != null)) {
+            // Saved song practice resumes automatically; the round can be started over (the plain look: a small
+            // round button beside the progress bar).
+            val restart: (() -> Unit)? = if(onProgress != null && (questionIndex > 0 || checked != null)) ({
+                if(!busy) { grades.clear(); answer = emptyList(); checked = null; index = 0 }
+            }) else null
+            if(palette == null) QuestionProgress(questionIndex, questionCount, restart?.takeIf { !busy })
+            if(palette != null && onProgress != null && (questionIndex > 0 || checked != null)) {
                 PressTextButton({
                     if(!busy) { grades.clear(); answer = emptyList(); checked = null; index = 0 }
                 }, enabled = !busy) {
@@ -426,7 +432,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         }
                     }
             }
-            Deck(questionIndex, sheetColor = if(palette != null) Color.Transparent else MaterialTheme.colorScheme.primary) {
+            // No coloured sheets fanned out behind the card: one clean card, still sliding in for each question.
+            Deck(questionIndex, sheetColor = Color.Transparent) {
                 // English and Persian wording each align by their own direction, as in ReeTalk.
                 CompositionLocalProvider(LocalReeTalkTextAlignment provides true) {
                 if(palette != null) {
@@ -453,40 +460,26 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         },
                         contextLabel = if(entry.orderMeaningFa != null || sentenceMeaning.isNotBlank()) tr("معنی جمله", "Sentence meaning") else tr("در جمله", "In context"),
                         answers = answerArea)
-                } else Panel(cardModifier, tone = cardTone) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f)) {
-                                skill.takeIf { it.isNotBlank() }?.let { skill ->
-                                    Surface(shape = InsetControlShape, color = MaterialTheme.colorScheme.surfaceContainer,
-                                        contentColor = MaterialTheme.colorScheme.primary) {
-                                        Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
-                                            PersianText(skill, style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.primary, fillWidth = false)
-                                        }
-                                    }
-                                }
-                            }
-                            if(bilingualQuestion(q)) QuestionLanguageSwitch(wording) { languageOverride = it }
+                } else PlainQuestionCard(
+                    skill = skill, prompt = q.questionText("prompt", wording), bilingual = bilingualQuestion(q), wording = wording,
+                    onLanguage = { languageOverride = it },
+                    audio = {
+                        if (clip != null && index == questionIndex && checked == null && !busy) {
+                            key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
                         }
-                        PersianText(q.questionText("prompt", wording), style = MaterialTheme.typography.titleLarge)
-                    }
-                    if (clip != null && index == questionIndex && checked == null && !busy) {
-                        key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
-                    }
-                    if(clip == null && index == questionIndex) {
-                        if(questionAudio != null) questionAudio(entry)
-                        else SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true })
-                    }
-                    if(q.s("context").isNotEmpty()) Foreign(q.s("context"))
-                    entry.orderMeaningFa?.let { meaning ->
-                        Text(tr("معنی فارسی جمله", "Persian sentence meaning"), style = MaterialTheme.typography.labelMedium)
-                        PersianText(meaning, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if(sentenceMeaning.isNotBlank()) PersianText(sentenceMeaning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SettingsDivider()
-                    answerArea()
-                }
+                        if(clip == null && index == questionIndex) {
+                            if(questionAudio != null) questionAudio(entry)
+                            else SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)
+                        }
+                    },
+                    hasContext = q.s("context").isNotEmpty() || entry.orderMeaningFa != null || sentenceMeaning.isNotBlank(),
+                    contextLabel = if(entry.orderMeaningFa != null || sentenceMeaning.isNotBlank()) tr("معنی جمله", "Sentence meaning") else tr("در جمله", "In context"),
+                    context = {
+                        if(q.s("context").isNotEmpty()) Foreign(q.s("context"))
+                        entry.orderMeaningFa?.let { meaning -> PersianText(meaning, style = MaterialTheme.typography.bodyLarge) }
+                        if(sentenceMeaning.isNotBlank()) PersianText(sentenceMeaning, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    answers = answerArea)
                 }
             }
             // As under the Leitner card: the song, "3/10", answers right so far.
@@ -502,30 +495,94 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     }
 }
 
-@Composable private fun QuestionProgress(index: Int, count: Int, source: String?) {
+/**
+ * The plain look's progress (song quiz tab, ReeView, word books): one slim bar in the page colour, "3/10" after it and,
+ * once the round has started, a small round button to start over. No card around it.
+ */
+@Composable private fun QuestionProgress(index: Int, count: Int, onRestart: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainerLow) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("سؤال ${index + 1} از $count", "Question ${index + 1} of $count"),
-                style = MaterialTheme.typography.labelLarge, color = colors.primary)
-            if(!source.isNullOrBlank()) Text(source, style = MaterialTheme.typography.titleSmall)
-            LinearProgressIndicator(progress = { index.toFloat() / count },
-                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape), trackColor = colors.surfaceContainerHighest)
+    val fa = LocalFa.current
+    val reduced = LocalReducedMotion.current
+    val fraction by animateFloatAsState(if(count == 0) 0f else index.toFloat() / count, if(reduced) snap() else tween(320), label = "quiz-progress")
+    Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(CircleShape).background(colors.primary))
+        }
+        Text(JalaliText.digits("${index + 1}/$count", fa), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+            color = colors.onSurfaceVariant, maxLines = 1)
+        if(onRestart != null) PressIconButton(onRestart, Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceContainerHigh)) {
+            AppIcon(UiIcons.Repeat, tr("شروع دوباره از سؤال اول", "Start over from the first question"), Modifier.size(17.dp), tint = colors.primary)
         }
     }
 }
 
-@Composable private fun QuestionFeedback(correct: Boolean) {
+/**
+ * A question in the app's card look: the skill in the page colour (and the Fa/En switch) on top, the prompt in bold,
+ * the sound, the context on a soft inset of the page colour, then the answers — no extra chips, labels or dividers.
+ */
+@Composable private fun PlainQuestionCard(skill: String, prompt: String, bilingual: Boolean, wording: Boolean, onLanguage: (Boolean) -> Unit,
+    audio: @Composable () -> Unit, hasContext: Boolean, contextLabel: String, context: @Composable ColumnScope.() -> Unit,
+    answers: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = InsetControlShape,
-        color = if(correct) colors.surfaceContainerHigh else colors.errorContainer,
-        contentColor = if(correct) colors.onSurface else colors.onErrorContainer) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if(correct) AppIcon(UiIcons.Check, null, Modifier.size(18.dp), tint = colors.primary)
-            Text(if(correct) tr("آفرین، درست بود", "You got it") else tr("نیاز به مرور؛ اشکالی ندارد", "Needs review — keep going"),
-                style = MaterialTheme.typography.titleMedium)
+    GroupedCard {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if(skill.isNotBlank() || bilingual) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.labelLarge, color = colors.primary, fillWidth = false)
+                }
+                if(bilingual) QuestionLanguageSwitch(wording, onLanguage)
+            }
+            PersianText(prompt, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+            audio()
+            if(hasContext) Column(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainer).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(contextLabel, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                context()
+            }
+            Spacer(Modifier.height(2.dp))
+            answers()
         }
+    }
+}
+
+/** The end of a round in the plain look: a ring of right answers in the page colour, the title and a quiet line. */
+@Composable private fun PlainRoundSummary(title: String, correct: Int, total: Int) {
+    val colors = MaterialTheme.colorScheme
+    val fa = LocalFa.current
+    GroupedCard {
+        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(progress = { if(total == 0) 0f else correct.toFloat() / total }, modifier = Modifier.fillMaxSize(),
+                    color = colors.primary, trackColor = colors.surfaceContainerHighest, strokeWidth = 7.dp, strokeCap = StrokeCap.Round, gapSize = 0.dp)
+                Text(JalaliText.digits("$correct/$total", fa), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(tr("پیشرفتت روی همین دستگاه ذخیره شد.", "Your progress is saved on this device."),
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** «درست» / «مرور» on a reviewed answer: a small soft pill of green or orange. */
+@Composable private fun AnswerStatePill(correct: Boolean) {
+    val tint = if(correct) UiTint.Green else UiTint.Orange
+    Text(if(correct) tr("درست", "Correct") else tr("مرور", "Review"), Modifier.clip(CircleShape).background(tint.copy(alpha = .14f))
+        .padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = tint, maxLines = 1)
+}
+
+/** Right or not, as a soft tile of green or red (like the account tab's tinted tiles). */
+@Composable private fun QuestionFeedback(correct: Boolean) {
+    val tint = if(correct) UiTint.Green else UiTint.Red
+    Row(Modifier.fillMaxWidth().clip(InsetControlShape).background(tint.copy(alpha = .12f)).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(26.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
+            if(correct) AppIcon(UiIcons.Check, null, Modifier.size(15.dp), tint = Color.White)
+            else Text("!", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black)
+        }
+        Text(if(correct) tr("آفرین، درست بود", "You got it") else tr("نیاز به مرور؛ اشکالی ندارد", "Needs review — keep going"),
+            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
