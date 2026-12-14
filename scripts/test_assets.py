@@ -144,8 +144,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val tint = Color.White', nav)
         dialog = (ui / 'ShareAppDialog.kt').read_text()
         self.assertIn('Dialog(onDismissRequest = onDismiss)', dialog)
-        self.assertIn('.aspectRatio(1f)', dialog)
-        self.assertIn('FluidPalette.Aurora', dialog)
+        self.assertIn('R.drawable.reedance_setup_mascot', dialog)
+        self.assertNotIn('FluidPalette.Aurora', dialog)
         self.assertIn('UiIcons.ShareFilled', dialog)
         self.assertIn('verticalScroll(rememberScrollState())', dialog)
         self.assertIn('backgroundMotion.overlays++', dialog)
@@ -763,6 +763,16 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, wave)
         # The story keeps its white wave.
         self.assertNotIn('capsule = true', (ui / 'SongStory.kt').read_text(encoding='utf-8'))
+
+    def test_share_app_dialog_in_the_setup_look(self):
+        dialog = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/ShareAppDialog.kt').read_text(encoding='utf-8')
+        for token in ['val brand = colorResource(R.color.reedance_splash_background)', '.clip(LargePanelShape).background(brand)',
+                      'Image(painterResource(R.drawable.reedance_setup_mascot), null, Modifier.width(104.dp).aspectRatio(ShareMascotAspect))',
+                      'RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(colors.surface)',
+                      'containerColor = brand', 'backgroundMotion.overlays++', 'verticalScroll(rememberScrollState())']:
+            self.assertIn(token, dialog)
+        for gone in ['BannerGradient', 'FluidPalette', '0xFF180923', '0xFFFFD4C6']:
+            self.assertNotIn(gone, dialog)
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
