@@ -166,7 +166,7 @@ class AssetTests(unittest.TestCase):
         controller = song.split('@Composable private fun PlayerPanel')[1].split('/** Pinned compact')[0]
         self.assertNotIn('BannerGradient(', controller)
         self.assertIn('color = colors.surface, contentColor = colors.onSurface', controller)
-        self.assertIn('ink = colors.onSurface', controller)
+        self.assertIn('ink = colors.primary, capsule = true', controller)
         self.assertIn('fontSize = 11.sp', controller)
         self.assertNotIn('Modifier.size(64.dp)', controller)
         self.assertIn('WaveSeekBar(', controller)
@@ -181,7 +181,7 @@ class AssetTests(unittest.TestCase):
     def test_thumb_free_seek_compact_controller_and_entry_motion(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         wave = (ui / 'WaveSeekBar.kt').read_text()
-        self.assertIn('thumb = { Spacer(Modifier.size(0.dp)) }', wave)
+        self.assertIn('} else Spacer(Modifier.size(0.dp))', wave)
         self.assertNotIn('background(Color.White, CircleShape)', wave)
         self.assertIn('Slider(value = value.coerceIn', wave)
         song = (ui / 'Song.kt').read_text()
@@ -749,6 +749,20 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, bar)
         self.assertNotIn('drawRoundRect(color = Blue', bar)
         self.assertNotIn('padding(horizontal = if(active) 12.dp else 6.dp)', bar)
+
+    def test_song_player_seek_bar_in_the_app_look(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        song = (ui / 'Song.kt').read_text(encoding='utf-8')
+        panel = song[song.index('@Composable private fun PlayerPanel('):song.index('/** Pinned compact')]
+        self.assertIn('ink = colors.primary, capsule = true', panel)
+        self.assertIn('fontSize = 11.sp, color = colors.onSurfaceVariant', panel)
+        wave = (ui / 'WaveSeekBar.kt').read_text(encoding='utf-8')
+        for token in ['interpolate: Boolean = false, capsule: Boolean = false', 'interactionSource = interaction',
+                      'animateDpAsState(if(dragged || pressed) 20.dp else 14.dp', 'val thick = 6.dp.toPx()',
+                      'drawRoundRect(ink.copy(alpha = if(enabled) .16f else .08f)', 'return@Canvas']:
+            self.assertIn(token, wave)
+        # The story keeps its white wave.
+        self.assertNotIn('capsule = true', (ui / 'SongStory.kt').read_text(encoding='utf-8'))
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the

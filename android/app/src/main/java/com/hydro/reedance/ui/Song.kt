@@ -500,11 +500,12 @@ private val PlayerCoverShape = RoundedCornerShape(PlayerCoverRadius)
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column {
-                    WaveSeekBar(value = dragging ?: position.toFloat(), duration = duration.toFloat(), playing = playing, ink = colors.onSurface,
+                    // The app's seek bar: the blue capsule track with a round thumb (the story keeps its white wave).
+                    WaveSeekBar(value = dragging ?: position.toFloat(), duration = duration.toFloat(), playing = playing, ink = colors.primary, capsule = true,
                         interpolate = dragging == null, onValueChange = { dragging = it }, onValueChangeFinished = { dragging?.let { model.seek(it.toLong()) }; dragging = null })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(clock(dragging?.toLong() ?: position), fontSize = 11.sp, color = colors.onSurface)
-                        Text(clock(duration), fontSize = 11.sp, color = colors.onSurface)
+                        Text(clock(dragging?.toLong() ?: position), fontSize = 11.sp, color = colors.onSurfaceVariant)
+                        Text(clock(duration), fontSize = 11.sp, color = colors.onSurfaceVariant)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         PressIconButton(model::toggleRepeat, Modifier.size(48.dp).background(if(repeat) colors.surfaceContainerHigh else Color.Transparent, CircleShape)) {
