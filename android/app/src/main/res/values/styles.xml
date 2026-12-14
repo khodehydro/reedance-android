@@ -7,7 +7,7 @@
     </style>
     <style name="Theme.Reedance.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/reedance_splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/reedance_splash_icon</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/reedance_splash_blank</item>
         <item name="postSplashScreenTheme">@style/Theme.Reedance</item>
     </style>
 </resources>

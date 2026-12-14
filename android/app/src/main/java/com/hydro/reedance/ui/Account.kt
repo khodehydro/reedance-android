@@ -195,23 +195,21 @@ private enum class AccountStep { PHONE, CODE, DONE }
     BackHandler(enabled = step == AccountStep.CODE) { back() }
 
     val reduced = LocalReducedMotion.current
-    // 0: the splash's logo where the splash left it; 1: it turns into the setup mascot; 2: the mascot rises until it
-    // sits on the sheet; 3: the texts and the sheet appear.
+    // The splash is plain blue (no logo), so the mascot is the first picture. 0: nothing yet; 1: the mascot appears at
+    // the screen's centre; 2: it rises until it sits on the sheet; 3: the texts and the sheet appear.
     var stage by rememberSaveable { mutableIntStateOf(if(intro && !reduced) 0 else 3) }
     LaunchedEffect(Unit) {
-        if(stage < 3) { delay(300); stage = 1; delay(250); stage = 2; delay(820); stage = 3 }
+        if(stage < 3) { delay(60); stage = 1; delay(560); stage = 2; delay(820); stage = 3 }
     }
-    val swap by animateFloatAsState(if(stage >= 1) 1f else 0f, tween(if(reduced) 0 else 350), label = "Setup mascot")
+    val appear by animateFloatAsState(if(stage >= 1) 1f else 0f, tween(if(reduced) 0 else 420, easing = LinearOutSlowInEasing), label = "Setup mascot")
     val rise by animateFloatAsState(if(stage >= 2) 1f else 0f, tween(if(reduced) 0 else 900, easing = FastOutSlowInEasing), label = "Setup logo rise")
     val reveal by animateFloatAsState(if(stage >= 3) 1f else 0f, tween(if(reduced) 0 else 520, easing = LinearOutSlowInEasing), label = "Setup reveal")
     var screenCenterY by remember { mutableFloatStateOf(Float.NaN) }
     val brand = colorResource(R.color.reedance_splash_background)
-    // The system splash shows its icon in a 240dp box; the visible tile is 224/512 of it.
-    val splashTile = 240.dp * SplashTileFraction
     Box(Modifier.fillMaxSize().background(brand).onGloballyPositioned { screenCenterY = it.positionInRoot().y + it.size.height / 2f }) {
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         SetupHeader(step, canGoBack = step == AccountStep.CODE, onBack = { back() }, rise = rise, reveal = reveal,
-            swap = swap, screenCenterY = screenCenterY, startScale = splashTile / SetupMascotWidth)
+            appear = appear, screenCenterY = screenCenterY)
         Surface(Modifier.weight(1f).fillMaxWidth().graphicsLayer {
             translationY = (1f - reveal) * size.height
             alpha = if(reveal == 0f) 0f else 1f
@@ -250,20 +248,20 @@ private enum class AccountStep { PHONE, CODE, DONE }
     }
 }
 
-/** The splash artwork is a 512px canvas whose visible tile covers only 224px in the middle. */
-private const val SplashTileFraction = 224f / 512f
 /** `logo3_setup` (khodehydro/Drop): the white mascot, cut flat at the bottom so it peeks over the sheet. */
 private val SetupMascotWidth = 116.dp
 private const val SetupMascotAspect = 480f / 465f
+/** Its size at the screen's centre, before it rises and settles at [SetupMascotWidth]. */
+private const val SetupMascotCenterScale = 1.35f
 
 /**
  * The blue band over the sheet: back (code → number) and "Step 1 of 3", the step's title, three steps (number, code,
  * ready) as segments that fill as the user moves on, and the setup mascot sitting on the sheet's edge. The mascot is
- * laid out there but starts at the screen's centre as the splash's logo at the splash's size, turns into the mascot
- * ([swap]) and rises into place ([rise]); the texts fade in with the sheet ([reveal]).
+ * laid out there but first appears, larger, at the screen's centre ([appear]) and then rises into place ([rise]); the
+ * texts fade in with the sheet ([reveal]).
  */
 @Composable private fun SetupHeader(step: AccountStep, canGoBack: Boolean, onBack: () -> Unit, rise: Float, reveal: Float,
-    swap: Float, screenCenterY: Float, startScale: Float) {
+    appear: Float, screenCenterY: Float) {
     val reduced = LocalReducedMotion.current
     var logoCenterY by remember { mutableFloatStateOf(Float.NaN) }
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -294,20 +292,18 @@ private const val SetupMascotAspect = 480f / 465f
             }
         }
         Spacer(Modifier.height(16.dp))
-        // Laid out at its final place, its flat bottom on the sheet; drawn from the screen's centre at the splash's
-        // size until it has risen.
+        // Laid out at its final place, its flat bottom on the sheet; drawn from the screen's centre until it has risen.
         Box(Modifier.width(SetupMascotWidth).aspectRatio(SetupMascotAspect)
             .onGloballyPositioned { logoCenterY = it.positionInRoot().y + it.size.height / 2f }.graphicsLayer {
                 val measured = !logoCenterY.isNaN() && !screenCenterY.isNaN()
-                alpha = if(measured) 1f else 0f
+                alpha = if(measured) appear else 0f
                 if(measured) translationY = (screenCenterY - logoCenterY) * (1f - rise)
-                val scale = startScale + (1f - startScale) * rise
+                // Pops in at the centre (a little under its centre size), then shrinks to its place as it rises.
+                val centre = SetupMascotCenterScale * (.82f + .18f * appear)
+                val scale = centre + (1f - centre) * rise
                 scaleX = scale; scaleY = scale
             }, contentAlignment = Alignment.Center) {
-            if(swap < 1f) Image(painterResource(R.drawable.reedance_splash_icon), null,
-                Modifier.requiredSize(SetupMascotWidth / SplashTileFraction).graphicsLayer { alpha = 1f - swap })
-            if(swap > 0f) Image(painterResource(R.drawable.reedance_setup_mascot), null,
-                Modifier.fillMaxSize().graphicsLayer { alpha = swap })
+            Image(painterResource(R.drawable.reedance_setup_mascot), null, Modifier.fillMaxSize())
         }
     }
 }

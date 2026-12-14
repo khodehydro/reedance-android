@@ -613,12 +613,14 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(0, mascot.getpixel((0, 464))[3])
         account = (ui / 'Account.kt').read_text()
         for token in ['var stage by rememberSaveable { mutableIntStateOf(if(intro && !reduced) 0 else 3) }',
-                      'if(stage < 3) { delay(300); stage = 1; delay(250); stage = 2; delay(820); stage = 3 }', 'val splashTile = 240.dp * SplashTileFraction',
-                      'translationY = (screenCenterY - logoCenterY) * (1f - rise)', 'Image(painterResource(R.drawable.reedance_splash_icon), null',
-                      # The splash logo turns into logo3_setup (khodehydro/Drop), which rises and sits on the sheet.
-                      'Image(painterResource(R.drawable.reedance_setup_mascot), null', 'startScale = splashTile / SetupMascotWidth',
+                      'if(stage < 3) { delay(60); stage = 1; delay(560); stage = 2; delay(820); stage = 3 }',
+                      'translationY = (screenCenterY - logoCenterY) * (1f - rise)',
+                      # logo3_setup (khodehydro/Drop) is the first picture: it appears at the centre, rises and sits on the sheet.
+                      'Image(painterResource(R.drawable.reedance_setup_mascot), null', 'alpha = if(measured) appear else 0f',
                       'translationY = (1f - reveal) * size.height', 'if(stage >= 3) AnimatedContent(step']:
             self.assertIn(token, account)
+        # No earlier logo flashes before it.
+        self.assertNotIn('reedance_splash_icon', account)
 
     def test_home_premium_banner_follows_first_two_song_rows(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -934,7 +936,7 @@ class AssetTests(unittest.TestCase):
                    'çğıöşüÇĞİÖŞÜâîû' 'äöüßÄÖÜ„' 'àâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ«»' 'áéíóúñüÁÉÍÓÚÑÜ¿¡'
                    'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیءآأؤئۀ۰۱۲۳۴۵۶۷۸۹،؛؟\u200c')
         self.assertEqual('', ''.join(ch for ch in letters if ord(ch) not in cmap))
-        self.assertIn('Estedad Black', (ASSETS / 'main/res/drawable/reedance_splash_brand.xml').read_text())
+        self.assertFalse((ASSETS / 'main/res/drawable/reedance_splash_brand.xml').exists())
 
     def test_home_screen_review_widget_shares_the_leitner_database_with_the_app(self):
         # The widget answers cards with the same Room rule as the Review screen, also while the app is closed,
@@ -3412,10 +3414,14 @@ class AssetTests(unittest.TestCase):
         styles = ET.parse(ASSETS / 'main/res/values/styles.xml')
         items = {x.attrib['name']: x.text for x in styles.findall(".//style[@name='Theme.Reedance.Starting']/item")}
         self.assertEqual('@color/reedance_splash_background', items['windowSplashScreenBackground'])
-        self.assertEqual('@drawable/reedance_splash_icon', items['windowSplashScreenAnimatedIcon'])
-        png = (ASSETS / 'main/res/drawable-nodpi/reedance_splash_icon.png').read_bytes()
-        self.assertEqual((512,512), struct.unpack('>II', png[16:24]))
-        self.assertEqual(6, png[25])
+        # A plain blue splash: no logo, no wordmark (the setup mascot is the first picture).
+        self.assertEqual('@drawable/reedance_splash_blank', items['windowSplashScreenAnimatedIcon'])
+        self.assertIn('@android:color/transparent', (ASSETS / 'main/res/drawable/reedance_splash_blank.xml').read_text())
+        self.assertFalse((ASSETS / 'main/res/drawable-nodpi/reedance_splash_icon.png').exists())
+        v31 = ET.parse(ASSETS / 'main/res/values-v31/styles.xml')
+        items31 = {x.attrib['name']: x.text for x in v31.findall(".//style[@name='Theme.Reedance.Starting']/item")}
+        self.assertEqual('@drawable/reedance_splash_blank', items31['windowSplashScreenAnimatedIcon'])
+        self.assertNotIn('android:windowSplashScreenBrandingImage', items31)
 
     def test_long_learning_screens_are_lazy_and_nav_slot_is_stable(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
