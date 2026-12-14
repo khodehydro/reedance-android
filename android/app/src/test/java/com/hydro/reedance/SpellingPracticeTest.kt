@@ -25,6 +25,16 @@ class SpellingPracticeTest {
         assertFalse(spellingClean(blanks = 8, wrongTries = 0, revealed = 1))
     }
 
+    @Test fun hardModeShowsOnlyTheFirstLetter() {
+        repeat(20) { seed ->
+            assertEquals(listOf(1, 2, 3, 4), spellingBlanks("smart", seed, hard = true)) // s _ _ _ _
+            assertEquals(listOf(1, 2, 3, 5, 6), spellingBlanks("give up", seed, level = 3, hard = true)) // g _ _ _  _ _
+        }
+        assertEquals(listOf(1), spellingBlanks("go", 1, hard = true))
+        assertEquals(listOf(1, 2, 3, 4), spellingBlanks("çocuk", 1, hard = true)) // the first letter ç stays; the rest is written
+        assertEquals(listOf(2, 3, 4, 5, 6), spellingBlanks("o'clock", 1, hard = true)) // the apostrophe is never a blank
+    }
+
     @Test fun onlyLatinLettersAreHidden() {
         repeat(20) { assertFalse(0 in spellingBlanks("çocuk", it)) }
         assertNull(spellingText("привет")) // Cyrillic is not supported yet

@@ -64,6 +64,12 @@ private val SpellingWrong = Color(0xFFE5484D)
 private class SpellingPrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("spelling_progress", Context.MODE_PRIVATE)
     private val ink = context.applicationContext.getSharedPreferences("spelling_handwriting", Context.MODE_PRIVATE)
+    private val options = context.applicationContext.getSharedPreferences("spelling_settings", Context.MODE_PRIVATE)
+
+    /** «آسان» (default: some letters missing) or «سخت» (only the first letter shown), for every SpellPad. */
+    var hard: Boolean
+        get() = options.getBoolean("hard", false)
+        set(value) { options.edit().putBoolean("hard", value).apply() }
 
     /** Personal templates per letter, newest last (see [LetterRecognizer.rank]). */
     fun handwriting(): Map<Char, List<List<LetterRecognizer.Point>>> = ink.all.mapNotNull { (key, value) ->
@@ -93,7 +99,10 @@ private class SpellingPrefs(context: Context) {
 
 private const val MAX_PERSONAL = 6
 
-private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
+/** A word of the round; its blanks follow the mode (easy: by [level] and [seed]; hard: all but the first letter). */
+private class SpellingCard(val word: SpellingWord, val seed: Int, val level: Int) {
+    fun blanks(hard: Boolean): List<Int> = spellingBlanks(word.word, seed, level, hard)
+}
 
 @Composable internal fun SpellingScreen(model: AppModel, explore: () -> Unit) {
     val settings by model.settings.collectAsStateWithLifecycle()
@@ -113,7 +122,7 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
                 val stats = prefs.stats(language)
                 withContext(Dispatchers.Default) { LetterRecognizer.warmUp() }
                 cards = pickSpellingRound(words, stats).map { word ->
-                    SpellingCard(word, spellingBlanks(word.word, Random.nextInt(), stats[word.key]?.level ?: 0))
+                    SpellingCard(word, Random.nextInt(), stats[word.key]?.level ?: 0)
                 }
             } catch(cancelled: CancellationException) { throw cancelled }
             catch(_: Exception) { failed = true }
@@ -147,7 +156,7 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
             val stats = withContext(Dispatchers.IO) { prefs.stats(language) }
             LetterRecognizer.warmUp()
             pickSpellingRound(words, stats, size = words.size).map { word ->
-                SpellingCard(word, spellingBlanks(word.word, Random.nextInt(), stats[word.key]?.level ?: 0))
+                SpellingCard(word, Random.nextInt(), stats[word.key]?.level ?: 0)
             }
         }
     }
@@ -164,12 +173,15 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
     var index by remember { mutableIntStateOf(0) }
     var clean by remember { mutableIntStateOf(0) }
     val missed = remember { mutableStateListOf<SpellingWord>() }
+    // Easy / hard, kept for every SpellPad (songs, the books); switching starts the current word over.
+    var hard by remember(prefs) { mutableStateOf(prefs.hard) }
     if(index >= cards.size) {
         SpellingSummary(cards.size, clean, missed, nextRound)
         return
     }
-    key(index) {
-        SpellingWordPlay(cards[index], index, cards.size, { handwriting }, { letter, cloud -> handwriting = prefs.learn(letter, cloud) }) { wasClean ->
+    key(index, hard) {
+        SpellingWordPlay(cards[index], hard, { hard = it; prefs.hard = it }, index, cards.size, { handwriting },
+            { letter, cloud -> handwriting = prefs.learn(letter, cloud) }) { wasClean ->
             record(cards[index], wasClean)
             if(wasClean) clean++ else missed += cards[index].word
             index++
@@ -179,11 +191,11 @@ private class SpellingCard(val word: SpellingWord, val blanks: List<Int>)
 
 private enum class BoardFeedback { IDLE, RIGHT, WRONG }
 
-@Composable private fun SpellingWordPlay(card: SpellingCard, position: Int, total: Int,
+@Composable private fun SpellingWordPlay(card: SpellingCard, hard: Boolean, setHard: (Boolean) -> Unit, position: Int, total: Int,
     handwriting: () -> Map<Char, List<List<LetterRecognizer.Point>>>, learn: (Char, List<LetterRecognizer.Point>) -> Unit,
     done: (Boolean) -> Unit) {
     val word = card.word.word
-    val blanks = card.blanks
+    val blanks = remember(card, hard) { card.blanks(hard) }
     val haptics = LocalHapticFeedback.current
     var step by remember { mutableIntStateOf(0) }
     var tries by remember { mutableIntStateOf(0) }
@@ -234,7 +246,11 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SpellingProgress(position, total)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            SegmentedControl(listOf(SegmentOption(tr("آسان", "Easy")), SegmentOption(tr("سخت", "Hard"))), if(hard) 1 else 0,
+                { setHard(it == 1) }, Modifier.width(150.dp), height = 34.dp)
+            Box(Modifier.weight(1f)) { SpellingProgress(position, total) }
+        }
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface, contentColor = colors.onSurface) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
@@ -246,6 +262,7 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
                     finished -> if(spellingClean(blanks.size, wrongTotal, revealed.size)) tr("آفرین! درست نوشتی.", "Well done!") else tr("این واژه دوباره می‌آید.", "This word will come back.")
                     feedback == BoardFeedback.WRONG -> tr("درست نبود یا تشخیص داده نشد؛ دوباره بنویس.", "Not right or not recognised — write it again.")
                     hint -> tr("راهنما روی تخته است؛ رویش بنویس.", "Trace the guide on the board.")
+                    hard -> tr("حرف بعدی واژه را روی تخته بنویس؛ فقط حرف اول پیداست.", "Write the next letter on the board — only the first one is shown.")
                     else -> tr("حرف جاافتادهٔ مشخص‌شده را روی تخته بنویس.", "Write the highlighted missing letter on the board.")
                 }, style = MaterialTheme.typography.bodySmall, color = if(feedback == BoardFeedback.WRONG) SpellingWrong else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center)

@@ -43,12 +43,18 @@ internal fun spellingText(lemma: String): String? {
  * Indices to leave blank, ascending — some letters, never the whole word and never none. About 35% of the
  * letters at [level] 0, 10% more per level up to 3 (better-known words get harder), at least one and never every
  * letter; the first letter stays as a clue whenever the word is long enough. Only spellable letters are hidden
- * (spaces, apostrophes and letters like ç, é stay visible). Deterministic for a [seed].
+ * (spaces, apostrophes and letters like ç, é stay visible). Deterministic for a [seed]. [hard] («سخت»): every spellable
+ * letter but the first is blank, whatever the level.
  */
-internal fun spellingBlanks(word: String, seed: Int, level: Int = 0): List<Int> {
+internal fun spellingBlanks(word: String, seed: Int, level: Int = 0, hard: Boolean = false): List<Int> {
     val letters = word.count { it.isLetter() }
     val spellable = word.indices.filter { isSpellableLetter(word[it]) }
     if(spellable.isEmpty()) return emptyList()
+    // «سخت»: only the first letter is shown; the learner writes every other spellable letter.
+    if(hard) {
+        val firstLetter = word.indexOfFirst { it.isLetter() }
+        return (spellable - firstLetter).ifEmpty { spellable }
+    }
     val ratio = .35f + .10f * level.coerceIn(0, 3)
     val wanted = (letters * ratio).roundToInt().coerceIn(1, maxOf(1, letters - 1)).coerceAtMost(spellable.size)
     val firstLetter = word.indexOfFirst { it.isLetter() }
