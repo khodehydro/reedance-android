@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 
 /** The teacher voices tab's index in the song page (after Phrases). */
 internal const val VOICES_TAB = 4
+/** The song quiz: an in-page tab like the others (it used to open a page of its own). */
+internal const val QUIZ_TAB = 5
 
 /** The colour of a song page tab: its chip's, and its cards' (TabTinted). */
 internal fun songTabTint(tab: Int): Color = when(tab) {
@@ -29,6 +31,7 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
     2 -> TabTint.Words
     3 -> TabTint.Phrases
     VOICES_TAB -> TabTint.Voices
+    QUIZ_TAB -> TabTint.Questions
     else -> TabTint.Songs
 }
 
@@ -43,8 +46,10 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
         PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words),
         PillOption(tr("عبارت‌ها", "Phrases"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Phrases),
         if(voices) PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled, color = TabTint.Voices) else null,
-        PillOption(tr("آزمون", "Song quiz"), UiIcons.Quiz, color = TabTint.Questions)
+        PillOption(tr("آزمون", "Song quiz"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled, color = TabTint.Questions)
     )
+    // Each tile's tab id: the voices tab keeps VOICES_TAB and the quiz QUIZ_TAB whichever tiles are shown.
+    val ids = listOfNotNull(0, 1, 2, 3, if(voices) VOICES_TAB else null, QUIZ_TAB)
     val modes = listOf(
         PillOption(tr("متن اصلی", "Original"), UiIcons.Original, filledIcon = UiIcons.OriginalFilled),
         PillOption(tr("ترجمهٔ خطی", "Line by line"), UiIcons.Lines, filledIcon = UiIcons.LinesFilled),
@@ -54,9 +59,10 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
         Row(Modifier.fillMaxWidth().clip(GroupedCardShape).background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, option ->
-                val quiz = index == tabs.lastIndex
-                LessonTab(option, tabColor(option, index), !quiz && tab == index, Modifier.weight(1f), action = quiz, compact = compact) {
-                    if(quiz) onQuiz() else onTab(index)
+                val id = ids[index]
+                // The quiz is a tab like the others; [onQuiz] decides (Premium for a preview, else the tab).
+                LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f), compact = compact) {
+                    if(id == QUIZ_TAB) onQuiz() else onTab(id)
                 }
             }
             // Song class (SONG_CLASS_FA.md §6.1.1): only for a lesson that carries `class`.

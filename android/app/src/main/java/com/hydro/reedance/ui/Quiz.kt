@@ -105,6 +105,38 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
 }
 
 /**
+ * The song quiz as a tab of the song page (like lyrics, notes, words…), not a page of its own: the same questions,
+ * order, grading and resume as [QuizScreen], in the plain card look of the other tabs (and the page's tint). At the
+ * end: practise again, or the words in Leitner.
+ */
+@Composable internal fun SongQuizTab(model: AppModel, data: JsonObject, modifier: Modifier, openReview: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember(context) { PracticeProgressStore(context) }
+    var round by remember(data) { mutableIntStateOf(0) }
+    val session by produceState<QuizSessionData?>(null, data, round) {
+        value = withContext(Dispatchers.IO) {
+            val source = data.a("questions")
+            val questions = preparePracticeQuestions(data)
+            val key = PracticeProgressStore.songKey(data.s("songId"), data.s("targetLanguage"))
+            val (ordered, progress) = restorePracticeOrder(mixPracticeQuestions(questions, prepareListeningQuestions(data)), store.load(key))
+            QuizSessionData(ordered, source.size - questions.size, data, progress, key)
+        }
+    }
+    val prepared = session?.takeIf { it.source === data }
+    Box(modifier) {
+        if(prepared == null) QuizLoading()
+        else key(prepared, round) {
+            PracticeSession(model, prepared.questions, prepared.skipped,
+                onGrade = { entry, answer, result -> model.record(entry.question, answer, result) },
+                initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }) {
+                Action(tr("آزمون دوباره", "Quiz again"), Modifier.fillMaxWidth()) { round++ }
+                PressOutlinedButton(openReview, Modifier.fillMaxWidth()) { Text(tr("مرور واژه‌ها در لایتنر", "Review words in Leitner")) }
+            }
+        }
+    }
+}
+
+/**
  * A practice in the study-section look (StudySectionStyle.kt): the wash colour, and the header's title, subtitle,
  * icon and progress wording. Gym and the song quiz use it; word-book practice keeps its own cards.
  */

@@ -51,7 +51,7 @@ import com.hydro.reedance.domain.SongVoices
 
 fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, quiz: () -> Unit, story: () -> Unit, songClass: () -> Unit, premium: () -> Unit) {
+@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, openReview: () -> Unit, story: () -> Unit, songClass: () -> Unit, premium: () -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val loadedLesson by model.lesson.collectAsStateWithLifecycle()
     val lesson = loadedLesson?.takeIf { it.s("songId") == songId } ?: model.cachedLesson(songId)
@@ -66,7 +66,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val song = catalog.find { it.s("id") == songId } ?: JsonObject()
     val access = LessonAccess(premium = song.s("access") == "paid", subscribed = subscribed)
     var subscriptionInfo by remember { mutableStateOf(false) }
-    val openQuiz = { if(access.preview) subscriptionInfo = true else quiz() }
+    // The song quiz is an in-page tab now (QUIZ_TAB); a preview still asks for Premium. The song pauses for its questions.
+    val openQuiz = { if(access.preview) subscriptionInfo = true else { if(tab != QUIZ_TAB) model.pause(); setTab(QUIZ_TAB) } }
     var mode by rememberSaveable(songId) { mutableIntStateOf(0) }
     var singleLyric by rememberSaveable(songId) { mutableStateOf(false) }
     var autoScroll by rememberSaveable(songId) { mutableStateOf(true) }
@@ -96,6 +97,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val voiceTarget by model.voiceTarget.collectAsStateWithLifecycle()
     val available = lesson?.s("songId") == songId
     val entryState = songEntryState(available, loading, loadError)
+    // The quiz tab replaces the lesson list; the header then keeps the compact player and the tabs.
+    val quizOpen = tab == QUIZ_TAB && available && !access.preview
     LaunchedEffect(songId, reload) {
         loading = true; loadError = false
         try { model.openInstalled(songId) } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { loadError = true }
@@ -104,6 +107,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     LaunchedEffect(loadedLesson) { if(loadedLesson?.s("songId") == songId) model.preparePlayback() }
     // A saved tab index of a song with voices on a song without them falls back to the lyrics.
     LaunchedEffect(tab, voices, lesson) { if(tab == VOICES_TAB && lesson?.s("songId") == songId && voices == null) setTab(0) }
+    // A saved quiz tab on a song that is only a preview falls back to the lyrics.
+    LaunchedEffect(tab, access.preview) { if(tab == QUIZ_TAB && access.preview) setTab(0) }
     // A voice bookmark in the library: the voices tab, scrolled to its box (player and tab slots come first).
     LaunchedEffect(voiceTarget, voicesTab) {
         val target = voiceTarget?.takeIf { it.songId == songId } ?: return@LaunchedEffect
@@ -229,7 +234,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                 }
                 if(commentsOn) LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(commentThread), { section = it }, tr("پخش و درس", "Playback"),
                     Modifier.padding(start = CompactPlayerMargin, end = CompactPlayerMargin, bottom = 8.dp))
-                AnimatedVisibility(available && compactController && !showComments,
+                AnimatedVisibility(available && (compactController || quizOpen) && !showComments,
                     enter = fadeIn(tween(motionDuration)) + expandVertically(tween(motionDuration)),
                     exit = fadeOut(tween(motionDuration)) + shrinkVertically(tween(motionDuration))) {
                     Column {
@@ -249,7 +254,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
         }
         // Playback ⇄ Discussion: swipe between the two sections, or tap the switch above (kept in sync).
         val playbackPage: @Composable (Modifier) -> Unit = { modifier ->
-            LazyColumn(state = scroll, modifier = modifier, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            if(quizOpen) TabTinted(songTabTint(QUIZ_TAB)) { SongQuizTab(model, lesson!!, modifier.fillMaxWidth(), openReview) }
+            else LazyColumn(state = scroll, modifier = modifier, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 if(entryState == SongEntryState.ERROR) {
                     item(key = "load-error") { Panel {
                         Text(tr("خواندن آهنگ ناموفق بود؛ فایل قبلی تغییری نکرده است.", "Could not read the song. The existing download is unchanged."))

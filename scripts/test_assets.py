@@ -186,7 +186,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Slider(value = value.coerceIn', wave)
         song = (ui / 'Song.kt').read_text()
         self.assertIn('scroll.firstVisibleItemIndex > 0', song)
-        self.assertIn('AnimatedVisibility(available && compactController', song)
+        self.assertIn('AnimatedVisibility(available && (compactController || quizOpen)', song)
         self.assertIn('CompactSongController(model, data', song)
         self.assertIn('scroll.animateScrollToItem(0)', song)
         self.assertIn('BookmarkButton(', song)
@@ -663,6 +663,24 @@ class AssetTests(unittest.TestCase):
         card = (ui / 'ReeViewCard.kt').read_text(encoding='utf-8')
         self.assertIn('with(TintedLazyListScope(this, reeViewTabTint(shownTab))) {', card)
         self.assertIn('TabTinted(reeViewTabTint(TabPractice)) {', card)
+
+    def test_song_quiz_is_an_in_page_tab(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        tabs = (ui / 'LessonTabs.kt').read_text(encoding='utf-8')
+        self.assertIn('internal const val QUIZ_TAB = 5', tabs)
+        self.assertIn('val ids = listOfNotNull(0, 1, 2, 3, if(voices) VOICES_TAB else null, QUIZ_TAB)', tabs)
+        self.assertIn('LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f), compact = compact)', tabs)
+        self.assertIn('QUIZ_TAB -> TabTint.Questions', tabs)
+        song = (ui / 'Song.kt').read_text(encoding='utf-8')
+        self.assertIn('else { if(tab != QUIZ_TAB) model.pause(); setTab(QUIZ_TAB) }', song)
+        self.assertIn('val quizOpen = tab == QUIZ_TAB && available && !access.preview', song)
+        self.assertIn('if(quizOpen) TabTinted(songTabTint(QUIZ_TAB)) { SongQuizTab(model, lesson!!, modifier.fillMaxWidth(), openReview) }', song)
+        self.assertIn('if(tab == QUIZ_TAB && access.preview) setTab(0)', song)
+        quiz = (ui / 'Quiz.kt').read_text(encoding='utf-8')
+        self.assertIn('@Composable internal fun SongQuizTab(model: AppModel, data: JsonObject, modifier: Modifier, openReview: () -> Unit)', quiz)
+        app = (ui / 'App.kt').read_text(encoding='utf-8')
+        self.assertIn('{ navigate("review") }, { navigate("song-story") }, { navigate("song-class") }, openPremium', app)
+        self.assertNotIn('{ navigate("quiz") }', app)
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the

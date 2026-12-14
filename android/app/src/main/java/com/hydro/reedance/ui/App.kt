@@ -167,7 +167,7 @@ import com.hydro.reedance.domain.VocabBook
     }
     LaunchedEffect(message) { if(message.isNotEmpty()) { snackbar.showSnackbar(message); model.message.value = "" } }
     fun navigate(to: String) {
-        if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz", "song-class")) studyReturnPage = page
+        if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz", "song-class", "song-playback")) studyReturnPage = page
         if(to == "song-story" && page != to) storyReturnPage = page
         if(to == "quiz" || to == "song-story" || to == "song-class") model.pause()
         if(to in mainPageTypes && to !in mountedPages) mountedPages += to
@@ -539,7 +539,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             openPremium) { navigate("song-playback") }
         "song-playback" -> SongPlaybackScreen(
             model, songId, songTab, setSongTab, { navigate(songReturnPage) }, { navigate("song-download") },
-            { navigate("quiz") }, { navigate("song-story") }, { navigate("song-class") }, openPremium
+            { navigate("review") }, { navigate("song-story") }, { navigate("song-class") }, openPremium
         )
         StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
         DialoguesRoute -> if(LocalPageActive.current && reeTalkTopics != null) key(targetLanguage, dialogueVisit) {
