@@ -26,10 +26,10 @@ class LessonTabsTest {
         }
         compose.onNodeWithText("Lyrics: Original").performClick()
         compose.onNodeWithText("Lyrics: Line by line").assertExists()
-        compose.onNodeWithText("Song story").performClick()
+        compose.onNodeWithText("Story").performClick()
         compose.runOnIdle { assertEquals(1, stories) }
         compose.runOnIdle { assertEquals(1, mode) }
-        compose.onNodeWithText("Song quiz").performClick()
+        compose.onNodeWithText("Quiz").performClick()
         compose.runOnIdle { assertEquals(1, quizzes); assertEquals(0, tab) }
         compose.onNodeWithText("Phrases").performClick()
         compose.onNodeWithText("Lyrics: Line by line").assertDoesNotExist()

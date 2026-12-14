@@ -46,7 +46,7 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
         PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words),
         PillOption(tr("عبارت‌ها", "Phrases"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Phrases),
         if(voices) PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled, color = TabTint.Voices) else null,
-        PillOption(tr("آزمون", "Song quiz"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled, color = TabTint.Questions)
+        PillOption(tr("آزمون", "Quiz"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled, color = TabTint.Questions)
     )
     // Each tile's tab id: the voices tab keeps VOICES_TAB and the quiz QUIZ_TAB whichever tiles are shown.
     val ids = listOfNotNull(0, 1, 2, 3, if(voices) VOICES_TAB else null, QUIZ_TAB)
@@ -71,7 +71,7 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
                     action = true, compact = compact, onClick = onClass)
             }
             if(onStory != null) {
-                LessonTab(PillOption(tr("داستان", "Song story"), UiIcons.HeadphonesFilled), TabTint.Stories, false, Modifier.weight(1f),
+                LessonTab(PillOption(tr("داستان", "Story"), UiIcons.HeadphonesFilled), TabTint.Stories, false, Modifier.weight(1f),
                     action = true, compact = compact, onClick = onStory)
             }
         }

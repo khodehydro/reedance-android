@@ -157,7 +157,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
 /** The song quiz: the Gym's look and green, titled «آزمون» with the song's name under it. */
 @Composable private fun songQuizLook(songTitle: String): PracticeLook {
     val fa = LocalFa.current
-    return PracticeLook(GymGreen, tr("آزمون", "Song quiz"), songTitle.ifBlank { tr("سؤال‌های این آهنگ", "Questions from this song") },
+    return PracticeLook(GymGreen, tr("آزمون", "Quiz"), songTitle.ifBlank { tr("سؤال‌های این آهنگ", "Questions from this song") },
         UiIcons.QuizFilled) { percent -> if(fa) "${JalaliText.digits(percent, true)}٪ از این آزمون" else "$percent% of this quiz" }
 }
 

@@ -2863,7 +2863,7 @@ class AssetTests(unittest.TestCase):
         quiz = (ui / 'Quiz.kt').read_text()
         # The song quiz wears the same look as Gym (PracticeLook): its header, question stack, counter strip and score ring.
         for token in ['val palette = look?.let { studyPalette(it.tile) }', 'PracticeHeading(palette, look, index.toFloat() / questionCount.coerceAtLeast(1), onBack)',
-                      'PracticeLook(GymGreen, tr("باشگاه", "Gym")', 'PracticeLook(GymGreen, tr("آزمون", "Song quiz")',
+                      'PracticeLook(GymGreen, tr("باشگاه", "Gym")', 'PracticeLook(GymGreen, tr("آزمون", "Quiz")',
                       'StudySectionHeader(palette, look.title, look.subtitle, progress, look.progressText(percent), look.icon, onBack)',
                       'PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done,', 'Panel(cardModifier, tone = cardTone)',
                       'Deck(questionIndex, sheetColor = Color.Transparent)',
