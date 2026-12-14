@@ -599,7 +599,7 @@ class AssetTests(unittest.TestCase):
         self.assertEqual((1003, 898), struct.unpack('>II', art[16:24]))
         self.assertIn(b'tRNS', art[:200])
         app = (ui / 'App.kt').read_text()
-        self.assertIn('{ setPremiumReturnPage("home"); navigate("premium") }, openReeView) { navigate("explore") }', app)
+        self.assertIn('openPremium, openReeView) { navigate("explore") }', app)
 
     def test_lyrics_follow_the_media_clock_at_line_boundaries(self):
         src = ASSETS / 'main/java/com/hydro/reedance'
@@ -2972,7 +2972,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, page)
         self.assertIn('commentsConfig.enabledFor(CommentThreadKind.SONG)', page)
         app = (main / 'ui/App.kt').read_text()
-        self.assertIn('SongDownloadScreen(model, songId, { navigate(songReturnPage) }, openSong,\n            { setPremiumReturnPage("song-download"); navigate("premium") })', app)
+        self.assertIn('SongDownloadScreen(model, songId, { navigate(songReturnPage) }, openSong,\n            openPremium)', app)
         likes = (main / 'comments/ContentLikes.kt').read_text()
         for token in ['internal interface ContentLikeRepository', 'fun observe(thread: CommentThread, publishedCount: Int?): Flow<ContentLikes>',
                       'getSharedPreferences("content_likes"', 'putStringSet(KEY, HashSet(next))', 'internal fun compactCount(']:
@@ -3030,16 +3030,30 @@ class AssetTests(unittest.TestCase):
                       'if(comment.mine && name != null) comment.copy(authorName = name) else comment', 'myName = profile.name)']:
             self.assertIn(token, repo)
 
-    def test_premium_page_is_persian_only_and_lists_reeview_films(self):
-        # The purchase page is always Persian (RTL) so every user can follow it; Premium includes ReeView's films.
+    def test_premium_is_a_persian_bottom_sheet_in_the_grouped_look(self):
+        # Premium is no longer a page: every way to it (locked songs, films, topics, Settings, the account tab, the
+        # premium-required event) opens PremiumSheet over the current page. It is Persian only (RTL) and lists ReeView's films.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        app = (ui / 'App.kt').read_text()
+        self.assertNotIn('"premium"', app)
+        self.assertNotIn('PremiumScreen', app)
+        self.assertNotIn('premiumReturnPage', app)
+        for token in ['var premiumSheet by rememberSaveable { mutableStateOf(false) }', 'model.premiumRequired.collect { premiumSheet = true }',
+                      'val openPremiumAction = remember { { premiumSheet = true } }', 'if(premiumSheet) PremiumSheet { premiumSheet = false }',
+                      'openPremium: () -> Unit,', '"game" -> GameScreen(model, openPremium)', '"profile" -> ProfileScreen(model, openPremium)']:
+            self.assertIn(token, app)
         premium = (ui / 'Premium.kt').read_text()
-        page = premium[premium.index('@Composable internal fun PremiumScreen'):]
-        self.assertIn('CompositionLocalProvider(LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl)', page)
-        self.assertNotIn('tr(', page)
-        for english in ['Subscribe', 'Monthly', 'Three months', 'toman', 'Close', 'Reedance Premium', 'SnappPay', 'Got it', 'Payments']:
-            self.assertNotIn(f'"{english}', page)
-        self.assertIn('"دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو"', page)
+        self.assertNotIn('fun PremiumScreen', premium)
+        sheet = premium[premium.index('/** One Premium benefit'):]
+        self.assertNotIn('tr(', sheet)
+        for token in ['@Composable internal fun PremiumSheet(onDismiss: () -> Unit)', 'ReedanceBottomSheet(onDismissRequest = onDismiss)',
+                      'CompositionLocalProvider(LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl)',
+                      'IconBadge(UiIcons.CrownFilled, UiTint.Amber, 64.dp)', 'GroupedSectionTitle("امکانات پریمیوم")', 'GroupedRow(benefit.icon, benefit.color',
+                      '"دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو"', 'GroupedSectionTitle("انتخاب طرح")', '"خرید اشتراک $period · $price تومان"',
+                      'PremiumEntitlement.active.collectAsStateWithLifecycle()', 'if(!active) {', '"خرید قسطی با اسنپ‌پی"']:
+            self.assertIn(token, sheet)
+        for english in ['Subscribe', 'Monthly', 'Three months', 'toman', 'Reedance Premium', 'SnappPay', 'Got it', 'Payments']:
+            self.assertNotIn(f'"{english}', sheet)
         tab = (ui / 'AccountTab.kt').read_text()
         self.assertIn('GroupedRow(UiIcons.FilmFilled, UiTint.Indigo, tr("دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو", "Full access to ReeView films and animations")', tab)
 
@@ -3089,8 +3103,8 @@ class AssetTests(unittest.TestCase):
                       'CollectionKind.Words -> UiTint.Blue']:
             self.assertIn(token, tab)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('AccountTabScreen(model, targetLanguage, openCollection) { setPremiumReturnPage(AccountRoute); navigate("premium") }', app)
-        self.assertIn('"profile" -> ProfileScreen(model) {', app)
+        self.assertIn('AccountTabScreen(model, targetLanguage, openCollection, openPremium)', app)
+        self.assertIn('"profile" -> ProfileScreen(model, openPremium)', app)
         hub = (ui / 'StudyHub.kt').read_text()
         for token in ['GroupedPage(top = 24.dp)', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
             self.assertIn(token, hub)
@@ -3109,8 +3123,8 @@ class AssetTests(unittest.TestCase):
         for name in ['Gear', 'UserFilled', 'UserAdd', 'Users', 'Gift']:
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).is_file(), name)
         app = (ui / 'App.kt').read_text()
-        for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection)', 'CollectionRoute -> AccountRoute',
-                      'page in listOf("quiz", "premium", "profile", CollectionRoute)', 'openCollection = openCollectionAction']:
+        for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)', 'CollectionRoute -> AccountRoute',
+                      'page in listOf("quiz", "profile", CollectionRoute)', 'openCollection = openCollectionAction']:
             self.assertIn(token, app)
         tab = (ui / 'AccountTab.kt').read_text()
         # The chart: rounded slices that grow in one after the other (once on screen), pills around, songs in the middle.
@@ -3700,7 +3714,7 @@ class ReeViewAssetTests(unittest.TestCase):
         for name in ('uicon_film.xml', 'uicon_film_filled.xml'):
             self.assertTrue((ASSETS / 'main/res/drawable' / name).exists(), name)
         # The home runs under the app header; deeper pages hide the bar and stop tab swiping.
-        self.assertIn('ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth, reeViewRequest, closeReeView)', app)
+        self.assertIn('ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth, reeViewRequest, closeReeView, openPremium)', app)
         self.assertIn('val reeViewPage = page == ReeViewRoute && reeViewDeep', app)
         self.assertIn('BackHandler(deep && LocalPageActive.current)', catalog)
         for token in ('PosterCarousel(', 'FeaturedInfo(', 'PagerDots(', 'ContinueCard(', 'PosterCard(', 'openAll',
