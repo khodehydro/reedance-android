@@ -708,6 +708,17 @@ class AssetTests(unittest.TestCase):
         self.assertIn('correct -> UiTint.Green.copy(alpha = .16f).compositeOver(surface)', choices)
         self.assertIn('else if(selected == id) "●" else null', choices)
 
+    def test_essentials_sheet_lists_take_their_chip_colours(self):
+        ui = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/SongHighlights.kt').read_text(encoding='utf-8')
+        sheet = ui[ui.index('@Composable internal fun SongHighlightsSheet('):]
+        for token in ['HighlightSection(tr("لغت‌ها", "Words"), highlights.vocabulary, TabTint.Words, UiIcons.WordsFilled)',
+                      'HighlightSection(tr("گرامر", "Grammar"), highlights.grammar, TabTint.Notes, UiIcons.NotesFilled)',
+                      'HighlightSection(tr("اصطلاح‌ها", "Expressions"), highlights.idioms, TabTint.Phrases, UiIcons.PhrasesFilled)',
+                      'HighlightSection(tr("جمله‌ها", "Sentences"), highlights.sentences, TabTint.Phrases, UiIcons.PhrasesFilled)',
+                      'AppIcon(section.icon, null, Modifier.size(18.dp), tint = tint)', 'TabTinted(tint) {']:
+            self.assertIn(token, sheet)
+        self.assertIn('color = if(summary) colors.surfaceContainer else', ui)
+
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
         # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.

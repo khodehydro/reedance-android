@@ -114,7 +114,7 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
         onClickLabel = if(expanded) tr("بستن", "Collapse") else tr("باز کردن", "Expand"), onClick = onClick)
     Surface(Modifier.fillMaxWidth().clip(InsetControlShape).then(action)
         .semantics { stateDescription = rankLabel },
-        shape = InsetControlShape, color = if(summary) colors.surface else colors.secondaryContainer.copy(alpha = .55f),
+        shape = InsetControlShape, color = if(summary) colors.surfaceContainer else colors.secondaryContainer.copy(alpha = .55f),
         contentColor = colors.onSurface) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if(summary) 12.dp else 8.dp),
             verticalAlignment = if(summary) Alignment.Top else Alignment.CenterVertically,
@@ -190,15 +190,19 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
     if(item.unlocked(access)) content() else LockedLessonItem(onUnlock = onUnlock) { content() }
 }
 
+private class HighlightSection(val title: String, val items: List<HighlightItem>, val tint: androidx.compose.ui.graphics.Color, val icon: Int)
+
 /** "This song's essentials": the four lists in contract order, each a numbered list that expands to full cards. */
 @Composable internal fun SongHighlightsSheet(model: AppModel, data: JsonObject, highlights: LessonHighlights,
     access: LessonAccess, onUnlock: () -> Unit, onWord: (JsonObject) -> Unit, dismiss: () -> Unit) {
+    // Each list in the colour of the song page chip it comes from (LessonTabs.kt): words purple, grammar in the notes'
+    // teal, expressions and sentences in the phrases' amber — the rank, title, rows and opened cards alike.
     val sections = listOf(
-        tr("لغت‌ها", "Words") to highlights.vocabulary,
-        tr("گرامر", "Grammar") to highlights.grammar,
-        tr("اصطلاح‌ها", "Expressions") to highlights.idioms,
-        tr("جمله‌ها", "Sentences") to highlights.sentences,
-    ).filter { it.second.isNotEmpty() }
+        HighlightSection(tr("لغت‌ها", "Words"), highlights.vocabulary, TabTint.Words, UiIcons.WordsFilled),
+        HighlightSection(tr("گرامر", "Grammar"), highlights.grammar, TabTint.Notes, UiIcons.NotesFilled),
+        HighlightSection(tr("اصطلاح‌ها", "Expressions"), highlights.idioms, TabTint.Phrases, UiIcons.PhrasesFilled),
+        HighlightSection(tr("جمله‌ها", "Sentences"), highlights.sentences, TabTint.Phrases, UiIcons.PhrasesFilled),
+    ).filter { it.items.isNotEmpty() }
     ReedanceBottomSheet(dismiss) {
         LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
@@ -210,12 +214,17 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            sections.forEach { (title, items) ->
+            sections.forEach { section ->
+                val items = section.items
+                val tint = section.tint
                 item(key = "highlights-${items.first().type}") {
-                    Text(title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppIcon(section.icon, null, Modifier.size(18.dp), tint = tint)
+                        Text(section.title, style = MaterialTheme.typography.titleMedium, color = tint, fontWeight = FontWeight.Bold)
+                    }
                 }
-                itemsIndexed(items, key = { _, it -> "highlight-${it.type}-${it.id}" }) { index, item ->
+                itemsIndexed(items, key = { _, it -> "highlight-${it.type}-${it.id}" }) { index, item -> TabTinted(tint) {
                     var expanded by rememberSaveable(item.type, item.id) { mutableStateOf(false) }
                     val open = item.unlocked(access)
                     val row: @Composable () -> Unit = {
@@ -226,7 +235,7 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
                         }
                     }
                     if(open) row() else LockedLessonItem(onUnlock = onUnlock) { row() }
-                }
+                } }
             }
         }
     }
