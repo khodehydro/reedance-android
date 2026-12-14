@@ -3016,6 +3016,19 @@ class AssetTests(unittest.TestCase):
         # Room keeps the old table, so existing databases open without a migration.
         self.assertIn('StarterProgress::class', (java / 'data/Database.kt').read_text())
 
+    def test_premium_page_is_persian_only_and_lists_reeview_films(self):
+        # The purchase page is always Persian (RTL) so every user can follow it; Premium includes ReeView's films.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        premium = (ui / 'Premium.kt').read_text()
+        page = premium[premium.index('@Composable internal fun PremiumScreen'):]
+        self.assertIn('CompositionLocalProvider(LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl)', page)
+        self.assertNotIn('tr(', page)
+        for english in ['Subscribe', 'Monthly', 'Three months', 'toman', 'Close', 'Reedance Premium', 'SnappPay', 'Got it', 'Payments']:
+            self.assertNotIn(f'"{english}', page)
+        self.assertIn('"دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو"', page)
+        tab = (ui / 'AccountTab.kt').read_text()
+        self.assertIn('GroupedRow(UiIcons.FilmFilled, UiTint.Indigo, tr("دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو", "Full access to ReeView films and animations")', tab)
+
     def test_stories_moved_from_learn_to_the_account_chart(self):
         # Stories are a kind of the account tab's chart (with their own list and sheet); Learn no longer has a Stories tile.
         java = ASSETS / 'main/java/com/hydro/reedance'

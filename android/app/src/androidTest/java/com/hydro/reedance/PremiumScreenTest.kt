@@ -11,14 +11,17 @@ import org.junit.Test
 class PremiumScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun plansShowTomanPricesAndSubscribeUsesTheSelectedPlan() {
+    // Even with the app in English, the purchase page is Persian only.
+    @Test fun plansArePersianEvenInEnglishAndSubscribeUsesTheSelectedPlan() {
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false) { PremiumScreen {} }
         }
-        compose.onNodeWithText("One month free").assertExists()
-        compose.onNodeWithText("560,000").assertExists()
-        compose.onNodeWithText("Monthly").performScrollTo().performClick()
-        compose.onNodeWithText("Subscribe").performScrollTo().performClick()
-        compose.onNodeWithText("Monthly · 280,000 toman", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("یک ماه رایگان").assertExists()
+        compose.onNodeWithText("۵۶۰٬۰۰۰").assertExists()
+        compose.onNodeWithText("دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو").assertExists()
+        compose.onNodeWithText("Subscribe").assertDoesNotExist()
+        compose.onNodeWithText("ماهیانه").performScrollTo().performClick()
+        compose.onNodeWithText("خرید اشتراک").performScrollTo().performClick()
+        compose.onNodeWithText("طرح ماهیانه · ۲۸۰٬۰۰۰ تومان", substring = true).assertIsDisplayed()
     }
 }
