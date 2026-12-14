@@ -247,7 +247,7 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
     Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            SegmentedControl(listOf(SegmentOption(tr("آسان", "Easy")), SegmentOption(tr("سخت", "Hard"))), if(hard) 1 else 0,
+            SegmentedControl(listOf(SegmentOption(tr("آسان", "Easy"), color = UiTint.Green), SegmentOption(tr("سخت", "Hard"), color = UiTint.Red)), if(hard) 1 else 0,
                 { setHard(it == 1) }, Modifier.width(150.dp), height = 34.dp)
             Box(Modifier.weight(1f)) { SpellingProgress(position, total) }
         }

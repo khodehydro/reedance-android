@@ -155,17 +155,21 @@ internal fun reeViewEntries(films: List<ReeViewFilm>, installed: Map<String, Ins
     }
 }
 
-/** «همه · انیمیشن · فیلم · سریال»: text tabs, the selected one bold, like the reference's Trending / New / Movies. */
+/** «همه · انیمیشن · فیلم · سریال»: the app's colour chips (ColorTabs.kt), each kind its own colour. */
 @Composable private fun KindTabs(kinds: List<String>, selected: String, select: (String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         (listOf("") + kinds).forEach { key ->
             val active = key == selected
             val label = if(key.isBlank()) tr("همه", "All") else filmKindName(key)
-            Text(label, Modifier.clip(CircleShape).selectable(active, role = Role.Tab) { select(key) }.padding(horizontal = 10.dp, vertical = 8.dp),
-                style = if(active) MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black) else MaterialTheme.typography.titleMedium,
-                color = if(active) colors.onSurface else colors.onSurfaceVariant, maxLines = 1)
+            val option = when(key) {
+                "" -> PillOption(label, UiIcons.All, filledIcon = UiIcons.AllFilled, color = UiTint.Blue)
+                "movie" -> PillOption(label, UiIcons.Film, filledIcon = UiIcons.FilmFilled, color = UiTint.Red)
+                "animation" -> PillOption(label, UiIcons.Star, color = UiTint.Orange)
+                "series" -> PillOption(label, UiIcons.Play, filledIcon = UiIcons.PlayFilled, color = UiTint.Purple)
+                else -> PillOption(label, UiIcons.Film, filledIcon = UiIcons.FilmFilled, color = UiTint.Teal)
+            }
+            ColorChip(option, option.color!!, active, { select(key) })
         }
     }
 }

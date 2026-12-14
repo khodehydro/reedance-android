@@ -60,7 +60,9 @@ import com.hydro.reedance.data.*
         Text(text)
     }
 }
-data class PillOption(val label: String, val icon: Int? = null, val description: String = label, val flag: Int? = null, val filledIcon: Int? = null)
+/** A tab. [color]: its own colour (ColorTabs.kt's [TabTint]); without one it takes the next of [TabPalette] by position. */
+data class PillOption(val label: String, val icon: Int? = null, val description: String = label, val flag: Int? = null, val filledIcon: Int? = null,
+    val color: Color? = null)
 @Composable fun ChoiceRow(items: List<String>, selected: Int, onSelect: (Int) -> Unit) =
     PillTabs(items.map { PillOption(it) }, selected, onSelect)
 
@@ -80,51 +82,60 @@ data class PillOption(val label: String, val icon: Int? = null, val description:
 
 internal fun adjacentTabMove(from: Int, to: Int): Boolean = kotlin.math.abs(from - to) == 1
 
+/**
+ * The shared tab row, in the colour-chip look (ColorTabs.kt). Plain: a scrolling row of chips. [expanded]: equal cells
+ * in one track, the open cell filled with its colour ([sliding]: one coloured pill glides between the cells).
+ * Language flags stay round pictures, the open one ringed in its colour.
+ */
 @Composable private fun PillTabRow(items: List<PillOption>, selected: Int, expanded: Boolean, onSelect: (Int) -> Unit,
     sliding: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
     val duration = if(reduced) 0 else 150
-    val indicator = if(sliding) Modifier.slidingTabIndicator(items.size, selected, reduced) else Modifier
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-    Row(Modifier.then(if(expanded) Modifier.fillMaxWidth().clip(GroupedCardShape)
-        .background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp)
-        else Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)).then(indicator).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(if(expanded) 4.dp else 8.dp)) {
+    if(!expanded) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            items.forEachIndexed { index, option ->
+                val active = selected == index
+                val tint = tabColor(option, index)
+                if(option.flag != null) {
+                    val ring by animateColorAsState(if(active) tint else Color.Transparent, tween(duration), label = "flag-ring")
+                    Image(painterResource(option.flag), null, Modifier.size(48.dp).clip(CircleShape).border(BorderStroke(2.5.dp, ring), CircleShape)
+                        .padding(if(active) 4.dp else 1.dp).clip(CircleShape)
+                        .selectable(active, role = Role.Tab, onClick = { if(!active) onSelect(index) })
+                        .semantics { contentDescription = option.description }, contentScale = ContentScale.Crop)
+                } else ColorChip(option, tint, active, { if(!active) onSelect(index) })
+            }
+        }
+        return
+    }
+    val selectedTint = items.getOrNull(selected)?.let { tabColor(it, selected) } ?: colors.primary
+    val indicator = if(sliding) Modifier.slidingTabIndicator(items.size, selected, reduced, selectedTint) else Modifier
+    Row(Modifier.fillMaxWidth().clip(GroupedCardShape).background(colors.surfaceContainer).padding(4.dp).then(indicator).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEachIndexed { index, option ->
             val active = selected == index
-            val background by animateColorAsState(if(sliding) Color.Transparent else if(expanded) {
-                if(active) MaterialTheme.colorScheme.surfaceBright else Color.Transparent
-            } else if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, tween(duration), label = "pill-color")
-            val foreground by animateColorAsState(if(active) {
-                if(expanded) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
-            } else MaterialTheme.colorScheme.onSurfaceVariant, tween(duration), label = "pill-ink")
-            val scale by animateFloatAsState(if(active) 1f else .97f, tween(duration), label = "pill-scale")
-            Surface(shape = if(option.flag != null) CircleShape else if(expanded) InsetControlShape else RoundedCornerShape(50), color = background, contentColor = foreground,
-                shadowElevation = if(active && !expanded) 3.dp else 0.dp,
-                border = if(expanded) null else BorderStroke(1.dp, if(active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f)),
-                modifier = (if(expanded) Modifier.weight(1f) else Modifier).graphicsLayer { scaleX = if(expanded) 1f else scale; scaleY = scale }
-                    .selectable(active, role = Role.Tab, onClick = { if(!active) onSelect(index) })
+            val tint = tabColor(option, index)
+            val fill by animatedTabFill(active && !sliding, tint, Color.Transparent)
+            val ink by animatedTabInk(active, colors.onSurfaceVariant)
+            Surface(shape = InsetControlShape, color = fill, contentColor = ink,
+                modifier = Modifier.weight(1f).selectable(active, role = Role.Tab, onClick = { if(!active) onSelect(index) })
                     .semantics { contentDescription = option.description }) {
-                if(option.flag != null) {
-                    Image(painterResource(option.flag), null, Modifier.size(48.dp).padding(if(active) 3.dp else 1.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                } else if(expanded) Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+                Column(Modifier.fillMaxWidth().heightIn(min = if(option.icon != null) 64.dp else 44.dp).padding(horizontal = 4.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)) {
-                    (if(active) option.filledIcon ?: option.icon else option.icon)?.let { AppIcon(it, null, Modifier.size(17.dp)) }
+                    (if(active) option.filledIcon ?: option.icon else option.icon)?.let { AppIcon(it, null, Modifier.size(17.dp), if(active) Color.White else tint) }
                     Text(option.label, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        fontWeight = if(active) FontWeight.Bold else FontWeight.Normal)
-                } else Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    (if(active) option.filledIcon ?: option.icon else option.icon)?.let { AppIcon(it, null, Modifier.size(17.dp)) }
-                    Text(option.label, style = MaterialTheme.typography.labelLarge, fontWeight = if(active) FontWeight.Bold else FontWeight.Normal)
+                        color = ink, fontWeight = if(active) FontWeight.Bold else FontWeight.Normal)
                 }
             }
         }
     }
-    }
 }
 /** Draw a single pill behind the labels; logical slots keep it mirrored in RTL. */
-@Composable private fun Modifier.slidingTabIndicator(count: Int, selected: Int, reduced: Boolean): Modifier {
+@Composable private fun Modifier.slidingTabIndicator(count: Int, selected: Int, reduced: Boolean, tint: Color): Modifier {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val ink = MaterialTheme.colorScheme.surfaceBright
+    // The gliding pill takes the open tab's colour as it arrives.
+    val ink by animateColorAsState(tint, if(reduced) snap() else tween(220), label = "sliding-tab-color")
     val leading = remember(count) { Animatable(selected.toFloat()) }
     val trailing = remember(count) { Animatable(selected + 1f) }
     var previous by remember(count) { mutableIntStateOf(selected) }

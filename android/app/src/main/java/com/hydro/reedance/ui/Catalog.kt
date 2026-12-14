@@ -156,7 +156,7 @@ private const val HomeSongsBeforePremium = 4
                 item(key = "home-artists", span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         HomeSectionHeader(tr("آرتیست‌ها", "Artists"), tr("با آهنگ‌های خواننده‌های محبوبت یاد بگیر", "Learn with the singers you love"),
-                            UiIcons.UserFilled, HomeArtistsTint, tr("همه", "All"), openArtists)
+                            UiIcons.UserFilled, TabTint.Artists, tr("همه", "All"), openArtists)
                         HomeArtistStrip(homeArtists, openArtist)
                     }
                 }
@@ -188,8 +188,10 @@ private const val HomeSongsBeforePremium = 4
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CatalogSearchField(query, { query = it }, tr("جست‌وجوی آهنگ یا خواننده", "Search songs or artists"))
                     PillTabs(listOf(
-                        PillOption(tr("همه", "All"), UiIcons.All, filledIcon = UiIcons.AllFilled), PillOption(tr("رایگان", "Free"), UiIcons.Play, filledIcon = UiIcons.PlayFilled),
-                        PillOption(tr("پریمیوم", "Premium"), UiIcons.Crown, filledIcon = UiIcons.CrownFilled), PillOption(tr("دانلودشده‌ها", "Downloaded"), UiIcons.Check, filledIcon = UiIcons.CheckFilled)
+                        PillOption(tr("همه", "All"), UiIcons.All, filledIcon = UiIcons.AllFilled, color = UiTint.Blue),
+                        PillOption(tr("رایگان", "Free"), UiIcons.Play, filledIcon = UiIcons.PlayFilled, color = TabTint.Free),
+                        PillOption(tr("پریمیوم", "Premium"), UiIcons.Crown, filledIcon = UiIcons.CrownFilled, color = TabTint.Premium),
+                        PillOption(tr("دانلودشده‌ها", "Downloaded"), UiIcons.Check, filledIcon = UiIcons.CheckFilled, color = TabTint.Downloaded)
                     ), access) { access = it }
                 }
             }
@@ -260,8 +262,8 @@ private val artistSpace = Regex("\\s+")
     var query by rememberSaveable { mutableStateOf("") }
     val selectedArtist = artists.firstOrNull { it.key == artistKey }
     val tabOptions = listOf(
-        PillOption(tr("آهنگ‌ها", "Songs"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled),
-        PillOption(tr("آرتیست‌ها", "Artists"), UiIcons.User)
+        PillOption(tr("آهنگ‌ها", "Songs"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled, color = TabTint.Songs),
+        PillOption(tr("آرتیست‌ها", "Artists"), UiIcons.User, filledIcon = UiIcons.UserFilled, color = TabTint.Artists)
     )
     val scope = rememberCoroutineScope()
     var compact by rememberSaveable(targetLanguage) { mutableStateOf(false) }
@@ -350,9 +352,6 @@ internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
     val digits = if(persian) number.map { "۰۱۲۳۴۵۶۷۸۹"[it - '0'] }.joinToString("") else number
     return if(count > 13) "+$digits" else digits
 }
-
-/** The artists' section colour (its title badge). */
-private val HomeArtistsTint = Color(0xFFE2558E)
 
 /**
  * Home's artist cards: a soft card in the artist's colour with the round photo (a ring in the card's colour and the

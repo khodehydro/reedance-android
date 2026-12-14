@@ -29,12 +29,12 @@ internal const val VOICES_TAB = 4
     autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, onClass: (() -> Unit)? = null, voices: Boolean = false) {
     // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab (index VOICES_TAB) only for a lesson that carries `voices`.
     val tabs = listOfNotNull(
-        PillOption(tr("لیریک", "Lyrics"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled),
-        PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled),
-        PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled),
-        PillOption(tr("عبارت‌ها", "Phrases"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled),
-        if(voices) PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled) else null,
-        PillOption(tr("آزمون", "Song quiz"), UiIcons.Quiz)
+        PillOption(tr("لیریک", "Lyrics"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled, color = TabTint.Songs),
+        PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Notes),
+        PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words),
+        PillOption(tr("عبارت‌ها", "Phrases"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Phrases),
+        if(voices) PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled, color = TabTint.Voices) else null,
+        PillOption(tr("آزمون", "Song quiz"), UiIcons.Quiz, color = TabTint.Questions)
     )
     val modes = listOf(
         PillOption(tr("متن اصلی", "Original"), UiIcons.Original, filledIcon = UiIcons.OriginalFilled),
@@ -46,17 +46,17 @@ internal const val VOICES_TAB = 4
             .padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, option ->
                 val quiz = index == tabs.lastIndex
-                LessonTab(option, !quiz && tab == index, Modifier.weight(1f), action = quiz, compact = compact) {
+                LessonTab(option, tabColor(option, index), !quiz && tab == index, Modifier.weight(1f), action = quiz, compact = compact) {
                     if(quiz) onQuiz() else onTab(index)
                 }
             }
             // Song class (SONG_CLASS_FA.md §6.1.1): only for a lesson that carries `class`.
             if(onClass != null) {
-                LessonTab(PillOption(tr("کلاس", "Song class"), UiIcons.ChalkboardFilled), false, Modifier.weight(1f),
+                LessonTab(PillOption(tr("کلاس", "Song class"), UiIcons.ChalkboardFilled), UiTint.Green, false, Modifier.weight(1f),
                     action = true, compact = compact, onClick = onClass)
             }
             if(onStory != null) {
-                LessonTab(PillOption(tr("داستان", "Song story"), UiIcons.HeadphonesFilled), false, Modifier.weight(1f),
+                LessonTab(PillOption(tr("داستان", "Song story"), UiIcons.HeadphonesFilled), TabTint.Stories, false, Modifier.weight(1f),
                     action = true, compact = compact, onClick = onStory)
             }
         }
@@ -91,7 +91,7 @@ internal const val VOICES_TAB = 4
     Row(Modifier.fillMaxWidth().clip(GroupedCardShape).background(MaterialTheme.colorScheme.surfaceContainer)
         .padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         tabs.forEachIndexed { index, option ->
-            LessonTab(option, selected == index, Modifier.weight(1f), compact = compact) { onTab(index) }
+            LessonTab(option, tabColor(option, index), selected == index, Modifier.weight(1f), compact = compact) { onTab(index) }
         }
     }
 }
@@ -111,16 +111,23 @@ internal const val VOICES_TAB = 4
     }
 }
 
-@Composable private fun LessonTab(option: PillOption, selected: Boolean, modifier: Modifier, action: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
+/**
+ * A tile of the song page's tab track, in the colour-chip look (ColorTabs.kt): the open tab filled with its [tint] in
+ * white, the others with the icon in their colour. An [action] (quiz, class, story) opens something instead.
+ */
+@Composable private fun LessonTab(option: PillOption, tint: Color, selected: Boolean, modifier: Modifier, action: Boolean = false,
+    compact: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val interaction = if(action) Modifier.clickable(role = Role.Button, onClick = onClick)
         else Modifier.selectable(selected, role = Role.Tab, onClick = onClick)
+    val fill by animatedTabFill(selected, tint, Color.Transparent)
+    val ink by animatedTabInk(selected, colors.onSurfaceVariant)
     Surface(modifier.then(interaction).then(if(compact) Modifier.semantics { contentDescription = option.label } else Modifier), shape = InsetControlShape,
-        color = if(selected) MaterialTheme.colorScheme.surfaceBright else Color.Transparent,
-        contentColor = if(selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) {
+        color = fill, contentColor = ink) {
         Column(Modifier.fillMaxWidth().heightIn(min = if(compact) 48.dp else 72.dp).padding(horizontal = 3.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)) {
-            (if(selected) option.filledIcon ?: option.icon else option.icon)?.let { AppIcon(it, null, Modifier.size(18.dp)) }
-            if(!compact) Text(option.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+            (if(selected) option.filledIcon ?: option.icon else option.icon)?.let { AppIcon(it, null, Modifier.size(18.dp), if(selected) Color.White else tint) }
+            if(!compact) Text(option.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = ink,
                 fontWeight = if(selected) FontWeight.Bold else FontWeight.Normal)
         }
     }

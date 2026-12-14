@@ -77,12 +77,12 @@ import kotlinx.coroutines.flow.collectLatest
         Surface(color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 CollapsingPillTabs(listOf(
-                    PillOption(tr("آهنگ‌ها", "Songs"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled),
-                    PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled),
-                    PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled),
-                    PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled),
+                    PillOption(tr("آهنگ‌ها", "Songs"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled, color = TabTint.Songs),
+                    PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words),
+                    PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Notes),
+                    PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Sentences),
                     // Teacher voice boxes saved from a song's voices tab (SONG_VOICES_FA.md §6.6).
-                    PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled)
+                    PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled, color = TabTint.Voices)
                 ), selectedPage, compact) { target ->
                     scope.launch {
                         if(kotlin.math.abs(target - pagerState.currentPage) > 1) pagerState.scrollToPage(target)

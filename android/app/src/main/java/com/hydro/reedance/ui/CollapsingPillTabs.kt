@@ -56,24 +56,17 @@ import androidx.compose.ui.unit.dp
             selectedRequester.bringIntoView()
         }
     }
+    // The colour-chip look (ColorTabs.kt), like My learning's: no track, each tab its own colour.
     Row(modifier.zIndex(if(interactive) 1f else 0f).then(semantics)
         .then(if(stretch) Modifier.fillMaxWidth() else Modifier.horizontalScroll(scrollState, enabled = interactive))
-        .clip(GroupedCardShape).background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(vertical = 4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             val active = selected == index
             val sizing = if(stretch) Modifier.weight(1f) else Modifier
-            Surface(sizing.then(if(active && interactive && !stretch) Modifier.bringIntoViewRequester(selectedRequester) else Modifier)
-                .selectable(active, enabled = interactive, role = Role.Tab, onClick = { onSelect(index) })
-                .semantics { contentDescription = item.description }, shape = if(iconsOnly) CircleShape else InsetControlShape,
-                color = if(active) MaterialTheme.colorScheme.surfaceBright else Color.Transparent,
-                contentColor = if(active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) {
-                Row(Modifier.heightIn(min = 48.dp).then(if(iconsOnly) Modifier.width(48.dp) else Modifier.padding(horizontal = 14.dp)),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally)) {
-                    (if(active) item.filledIcon ?: item.icon else item.icon)?.let { AppIcon(it, null, Modifier.size(18.dp)) }
-                    if(!iconsOnly) Text(item.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-            }
+            ColorChip(item, tabColor(item, index), active, { onSelect(index) },
+                sizing.then(if(active && interactive && !stretch) Modifier.bringIntoViewRequester(selectedRequester) else Modifier),
+                iconsOnly = iconsOnly, enabled = interactive)
         }
     }
 }

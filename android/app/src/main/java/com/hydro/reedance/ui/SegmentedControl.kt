@@ -1,6 +1,10 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -23,14 +27,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** [color]: the segment's own colour (ColorTabs.kt's [TabTint]); without one it takes the next of [TabPalette]. */
 internal data class SegmentOption(val label: String, val icon: Int? = null, val filledIcon: Int? = null,
-    val badge: String? = null, val description: String = if(badge == null) label else "$label، $badge")
+    val badge: String? = null, val description: String = if(badge == null) label else "$label، $badge", val color: Color? = null)
 
-private val SegmentTrackShape = RoundedCornerShape(12.dp)
-private val SegmentThumbShape = RoundedCornerShape(10.dp)
+private val SegmentTrackShape = CircleShape
+private val SegmentThumbShape = CircleShape
 
 /**
- * iOS-style segmented control: a grey track with one raised thumb that slides to the selected segment.
+ * Segmented control in the app's colour-chip look (ColorTabs.kt): a neutral pill track with one thumb, filled with
+ * the selected segment's colour, that slides to it; the selected label is white, the others keep their colour's icon.
  * Used to switch between a page's sections (Playback / Comments) and for small sorts.
  * The thumb follows the layout direction, so it mirrors in RTL.
  */
@@ -43,8 +49,10 @@ private val SegmentThumbShape = RoundedCornerShape(10.dp)
     BoxWithConstraints(modifier.fillMaxWidth().height(height).clip(SegmentTrackShape)
         .background(colors.surfaceContainerHigh).padding(2.dp)) {
         val segment = maxWidth / options.size.coerceAtLeast(1)
+        val tintOf = { index: Int -> options.getOrNull(index)?.color ?: TabPalette[Math.floorMod(index, TabPalette.size)] }
+        val thumb by animateColorAsState(tintOf(selected), if(reduced) snap() else tween(220), label = "segment-color")
         Surface(Modifier.width(segment).fillMaxHeight().offset(x = segment * position), shape = SegmentThumbShape,
-            color = colors.surfaceBright, shadowElevation = 2.dp) { }
+            color = thumb) { }
         Row(Modifier.fillMaxSize().selectableGroup()) {
             options.forEachIndexed { index, option ->
                 val active = index == selected
@@ -54,14 +62,14 @@ private val SegmentThumbShape = RoundedCornerShape(10.dp)
                     .padding(horizontal = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically) {
-                    val ink = if(active) colors.onSurface else colors.onSurfaceVariant
-                    (if(active) option.filledIcon ?: option.icon else option.icon)?.let { AppIcon(it, null, Modifier.size(16.dp), ink) }
+                    val ink by animatedTabInk(active, colors.onSurfaceVariant)
+                    (if(active) option.filledIcon ?: option.icon else option.icon)?.let { AppIcon(it, null, Modifier.size(16.dp), if(active) Color.White else tintOf(index)) }
                     Text(option.label, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, fontWeight = if(active) FontWeight.Bold else FontWeight.Normal)
                     option.badge?.let { badge ->
-                        Text(badge, Modifier.clip(RoundedCornerShape(50)).background(if(active) colors.primary else colors.surfaceContainerHighest)
+                        Text(badge, Modifier.clip(RoundedCornerShape(50)).background(if(active) Color.White.copy(alpha = .24f) else colors.surfaceContainerHighest)
                             .padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall,
-                            color = if(active) colors.onPrimary else colors.onSurfaceVariant, maxLines = 1)
+                            color = if(active) Color.White else colors.onSurfaceVariant, maxLines = 1)
                     }
                 }
             }

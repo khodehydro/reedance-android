@@ -297,10 +297,10 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     val shownTab = if(tab in tabs) tab else TabLines
     val tabOptions = tabs.map { key ->
         when(key) {
-            TabLines -> PillOption(tr("جمله‌ها", "Sentences"), UiIcons.Lines, filledIcon = UiIcons.LinesFilled)
-            TabVocabulary -> PillOption(tr("واژگان", "Vocabulary"), UiIcons.Words, filledIcon = UiIcons.WordsFilled)
-            TabNotes -> PillOption(tr("گرامر و نکته‌ها", "Grammar & notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled)
-            else -> PillOption(tr("تمرین", "Practice"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled)
+            TabLines -> PillOption(tr("جمله‌ها", "Sentences"), UiIcons.Lines, filledIcon = UiIcons.LinesFilled, color = TabTint.Sentences)
+            TabVocabulary -> PillOption(tr("واژگان", "Vocabulary"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words)
+            TabNotes -> PillOption(tr("گرامر و نکته‌ها", "Grammar & notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Notes)
+            else -> PillOption(tr("تمرین", "Practice"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled, color = TabTint.Questions)
         }
     }
     val practising = shownTab == TabPractice
@@ -884,7 +884,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
             Foreign(line.s("text"), large = true)
             PersianText(learningFa(line, "translation"), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ExpandedPillTabs(labels.map { PillOption(it) }, pager.currentPage) { target -> scope.launch { pager.animateScrollToPage(target) } }
+            ExpandedPillTabs(labels.zip(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target -> scope.launch { pager.animateScrollToPage(target) } }
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                     when(page) {

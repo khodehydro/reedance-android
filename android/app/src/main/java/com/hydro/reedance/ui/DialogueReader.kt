@@ -242,7 +242,7 @@ import kotlinx.coroutines.launch
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.padding(horizontal = 12.dp).then(highlight(DialogueGuideStep.Tabs))) {
                 val reduced = LocalReducedMotion.current
-                SlidingExpandedPillTabs(tabs.map { PillOption(it) }, pager.currentPage) { target ->
+                SlidingExpandedPillTabs(tabs.zip(listOf(UiTint.Green, TabTint.Words, TabTint.Notes, TabTint.Phrases, TabTint.Questions)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target ->
                     scope.launch {
                         if(!reduced && adjacentTabMove(pager.currentPage, target)) pager.animateScrollToPage(target)
                         else pager.scrollToPage(target)

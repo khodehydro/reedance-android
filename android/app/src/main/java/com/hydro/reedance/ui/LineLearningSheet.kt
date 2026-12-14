@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
             Foreign(line.s("text"), large = true)
             PersianText(line.tr("translation", LearningLanguage.persian),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ExpandedPillTabs(labels.map { PillOption(it) }, pager.currentPage) { target ->
+            ExpandedPillTabs(labels.zip(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target ->
                 scope.launch { pager.animateScrollToPage(target) }
             }
             HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->

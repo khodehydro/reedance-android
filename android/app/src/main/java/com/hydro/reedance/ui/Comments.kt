@@ -61,8 +61,8 @@ import kotlinx.coroutines.launch
 @Composable internal fun LessonSectionSwitch(section: Int, commentCount: Int?, onSection: (Int) -> Unit, firstLabel: String,
     modifier: Modifier = Modifier) {
     SegmentedControl(listOf(
-        SegmentOption(firstLabel, UiIcons.Play, UiIcons.PlayFilled),
-        SegmentOption(tr("نظرها و بحث", "Discussion"), UiIcons.Comment, UiIcons.CommentFilled, badge = commentCountLabel(commentCount)),
+        SegmentOption(firstLabel, UiIcons.Play, UiIcons.PlayFilled, color = UiTint.Blue),
+        SegmentOption(tr("نظرها و بحث", "Discussion"), UiIcons.Comment, UiIcons.CommentFilled, badge = commentCountLabel(commentCount), color = TabTint.Comments),
     ), section, onSection, modifier)
 }
 

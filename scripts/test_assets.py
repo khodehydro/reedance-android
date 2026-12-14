@@ -603,7 +603,7 @@ class AssetTests(unittest.TestCase):
     def test_home_artists_have_a_section_title_and_cards(self):
         catalog = (ASSETS / 'main/java/com/hydro/reedance/ui/Catalog.kt').read_text()
         # Like «یادگیری با فیلم» and «آهنگ‌های تازه»: a title over the artists; «همه ›» opens Explore's Artists tab.
-        for token in ['HomeSectionHeader(tr("آرتیست‌ها", "Artists")', 'UiIcons.UserFilled, HomeArtistsTint, tr("همه", "All"), openArtists)',
+        for token in ['HomeSectionHeader(tr("آرتیست‌ها", "Artists")', 'UiIcons.UserFilled, TabTint.Artists, tr("همه", "All"), openArtists)',
                       'val openArtists = { onArtist(null); explorePager.requestScrollToPage(1); explore() }',
                       # The cards: tinted card, ringed photo with a count badge, name and "N songs"; edge-to-edge row.
                       '.background(tint.copy(alpha = if(dark) .2f else .16f))', 'homeArtistCountBadge(count, LocalFa.current)',
@@ -616,6 +616,38 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val theme: String = "light"', settings)
         self.assertIn('mode in listOf("system", "light", "dark") } ?: "light",', settings)
         self.assertNotIn('?: "dark"', settings)
+
+    def test_tabs_use_my_learning_colour_chips_everywhere(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        tabs = (ui / 'ColorTabs.kt').read_text(encoding='utf-8')
+        for token in ['internal val TabPalette = listOf(UiTint.Blue', 'internal object TabTint', 'val Words = UiTint.Blue',
+                      'val Notes = UiTint.Purple', 'val Voices = UiTint.Orange', 'fun tabColor(option: PillOption, index: Int)',
+                      'if(active) tint else idle', 'if(active) Color.White else idle', 'tween(220)', 'snap()',
+                      '@Composable internal fun ColorChip(', 'clip(CircleShape).background(fill)', 'tint = if(active) Color.White else tint']:
+            self.assertIn(token, tabs)
+        components = (ui / 'Components.kt').read_text(encoding='utf-8')
+        self.assertIn('val color: Color? = null)', components)
+        row = components[components.index('@Composable private fun PillTabRow('):components.index('fun Modifier.slidingTabIndicator(')]
+        self.assertIn('ColorChip(option, tint, active', row)
+        self.assertNotIn('surfaceBright', row)
+        self.assertIn('animateColorAsState(tint', components)
+        collapsing = (ui / 'CollapsingPillTabs.kt').read_text(encoding='utf-8')
+        strip = collapsing[collapsing.index('private fun LibraryTabStrip('):]
+        self.assertIn('ColorChip(item, tabColor(item, index), active', strip)
+        self.assertNotIn('surfaceBright', strip)
+        lesson = (ui / 'LessonTabs.kt').read_text(encoding='utf-8')
+        tile = lesson[lesson.index('@Composable private fun LessonTab('):]
+        self.assertIn('animatedTabFill(selected, tint, Color.Transparent)', tile)
+        self.assertNotIn('surfaceBright', tile)
+        for token in ['color = TabTint.Words)', 'color = TabTint.Notes)', 'color = TabTint.Voices) else null']:
+            self.assertIn(token, lesson)
+        segmented = (ui / 'SegmentedControl.kt').read_text(encoding='utf-8')
+        self.assertIn('color = thumb', segmented)
+        self.assertNotIn('surfaceBright', segmented)
+        self.assertIn('ColorChip(option, option.color!!, active', (ui / 'ReeViewHome.kt').read_text(encoding='utf-8'))
+        self.assertIn('color = TabTint.Voices)', (ui / 'Library.kt').read_text(encoding='utf-8'))
+        self.assertIn('color = TabTint.Sentences)', (ui / 'ReeViewCard.kt').read_text(encoding='utf-8'))
+        self.assertIn('color = TabTint.Artists)', (ui / 'Catalog.kt').read_text(encoding='utf-8'))
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
@@ -1205,7 +1237,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('fun blanks(hard: Boolean): List<Int> = spellingBlanks(word.word, seed, level, hard)', ui)
         # Easy (default) / hard switch on every SpellPad; hard shows only the first letter.
         for token in ['getSharedPreferences("spelling_settings"', 'options.getBoolean("hard", false)',
-                      'SegmentOption(tr("آسان", "Easy")), SegmentOption(tr("سخت", "Hard"))',
+                      'SegmentOption(tr("آسان", "Easy"), color = UiTint.Green), SegmentOption(tr("سخت", "Hard"), color = UiTint.Red)',
                       'val blanks = remember(card, hard) { card.blanks(hard) }', 'key(index, hard)']:
             self.assertIn(token, ui)
         practice = (java / 'domain/SpellingPractice.kt').read_text()
