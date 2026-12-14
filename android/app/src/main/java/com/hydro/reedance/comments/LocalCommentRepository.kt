@@ -5,6 +5,8 @@ import com.hydro.reedance.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -20,7 +22,9 @@ import java.util.UUID
  * Demo builds (debug, fastDemo) add a sample discussion to each thread once, so the page can be tried right away.
  */
 internal class LocalCommentRepository(context: Context, private val myId: () -> String,
-    private val seedSamples: Boolean = BuildConfig.DEMO_BUILD) : CommentRepository {
+    private val seedSamples: Boolean = BuildConfig.DEMO_BUILD,
+    /** The display name now (edited in the account tab): this device's own comments show it, like the server will. */
+    private val myName: StateFlow<String?> = MutableStateFlow(null)) : CommentRepository {
     private val file = File(context.applicationContext.filesDir, "comments/local.json")
     private val state = MutableStateFlow<LocalCommentState?>(null)
     private val lock = Mutex()
@@ -44,7 +48,12 @@ internal class LocalCommentRepository(context: Context, private val myId: () -> 
 
     override fun observe(thread: CommentThread): Flow<List<Comment>> = flow {
         update { if(seedSamples) it.seed(thread.key, sampleComments(thread.key, System.currentTimeMillis())) else it }
-        emitAll(state.map { current -> current?.thread(thread.key)?.map { it.toComment(myId()) }.orEmpty() }.distinctUntilChanged())
+        emitAll(combine(state, myName) { current, name ->
+            current?.thread(thread.key)?.map { stored ->
+                val comment = stored.toComment(myId())
+                if(comment.mine && name != null) comment.copy(authorName = name) else comment
+            }.orEmpty()
+        }.distinctUntilChanged())
     }
 
     override suspend fun post(thread: CommentThread, author: CommentAuthor, text: String, replyTo: Comment?): Comment {
@@ -64,12 +73,12 @@ internal class LocalCommentRepository(context: Context, private val myId: () -> 
     override suspend fun delete(thread: CommentThread, commentId: String) { update { it.delete(commentId) } }
 }
 
-/** The commenter on this device: a random id made once and the display name they chose. */
+/** The commenter on this device: a random id made once and the display name they chose (comments and the account tab). */
 internal class CommentProfileStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("comment_profile", Context.MODE_PRIVATE)
     val id: String get() = prefs.getString(ID, null) ?: UUID.randomUUID().toString().also { prefs.edit().putString(ID, it).apply() }
     private val _name = MutableStateFlow(prefs.getString(NAME, null))
-    val name: kotlinx.coroutines.flow.StateFlow<String?> get() = _name
+    val name: StateFlow<String?> get() = _name
     fun setName(name: String) { prefs.edit().putString(NAME, name).apply(); _name.value = name }
     fun author(): CommentAuthor? = _name.value?.let { CommentAuthor(id, it) }
 
@@ -95,7 +104,7 @@ internal object CommentServices {
     fun repository(context: Context): CommentRepository = repo ?: synchronized(this) {
         repo ?: run {
             val profile = profile(context)
-            LocalCommentRepository(context, { profile.id }, seedSamples = BuildConfig.DEMO_BUILD && config(context).demoSamples)
+            LocalCommentRepository(context, { profile.id }, seedSamples = BuildConfig.DEMO_BUILD && config(context).demoSamples, myName = profile.name)
         }.also { repo = it }
     }
 

@@ -3016,6 +3016,20 @@ class AssetTests(unittest.TestCase):
         # Room keeps the old table, so existing databases open without a migration.
         self.assertIn('StarterProgress::class', (java / 'data/Database.kt').read_text())
 
+    def test_display_name_is_edited_in_the_account_tab_and_follows_own_comments(self):
+        # One display name (the commenter's, CommentProfileStore) is shown and edited in the account tab; own comments show the current name.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        tab = (java / 'ui/AccountTab.kt').read_text()
+        for token in ['val profile = remember(context) { CommentServices.profile(context) }', 'val displayName by profile.name.collectAsStateWithLifecycle()',
+                      'GroupedRow(UiIcons.PencilFilled, UiTint.Purple, tr("نام نمایشی", "Display name")', 'CommentNameDialog(displayName.orEmpty(), commentConfig',
+                      'profile.setName(name)', 'if(name != null) CommentAvatar(name, 52)']:
+            self.assertIn(token, tab)
+        self.assertIn('@Composable internal fun CommentNameDialog(', (java / 'ui/Comments.kt').read_text())
+        repo = (java / 'comments/LocalCommentRepository.kt').read_text()
+        for token in ['private val myName: StateFlow<String?> = MutableStateFlow(null)', 'combine(state, myName) { current, name ->',
+                      'if(comment.mine && name != null) comment.copy(authorName = name) else comment', 'myName = profile.name)']:
+            self.assertIn(token, repo)
+
     def test_premium_page_is_persian_only_and_lists_reeview_films(self):
         # The purchase page is always Persian (RTL) so every user can follow it; Premium includes ReeView's films.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'

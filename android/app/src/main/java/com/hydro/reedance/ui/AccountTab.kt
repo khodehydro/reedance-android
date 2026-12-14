@@ -72,6 +72,7 @@ import com.hydro.reedance.account.AccountServices
 import com.hydro.reedance.account.AccountSession
 import com.hydro.reedance.account.InviteStats
 import com.hydro.reedance.account.displayPhone
+import com.hydro.reedance.comments.CommentServices
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.*
 import kotlinx.coroutines.CancellationException
@@ -304,27 +305,37 @@ private const val SliceGrowMs = 650
     val context = LocalContext.current
     val fa = LocalFa.current
     var confirm by remember { mutableStateOf(false) }
+    // The display name is the commenter's name (CommentProfileStore): shown next to comments, edited here or in the composer.
+    val profile = remember(context) { CommentServices.profile(context) }
+    val commentConfig = remember(context) { CommentServices.config(context) }
+    val displayName by profile.name.collectAsStateWithLifecycle()
+    var editName by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GroupedSectionTitle(tr("حساب کاربری", "Account"))
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Box(Modifier.size(52.dp).clip(CircleShape).background(if(session != null) Blue else colors.surfaceContainerHigh),
+                    val name = displayName
+                    if(name != null) CommentAvatar(name, 52)
+                    else Box(Modifier.size(52.dp).clip(CircleShape).background(if(session != null) Blue else colors.surfaceContainerHigh),
                         contentAlignment = Alignment.Center) {
                         AppIcon(if(session != null) UiIcons.UserFilled else UiIcons.User, null, Modifier.size(24.dp),
                             tint = if(session != null) Color.White else colors.onSurfaceVariant)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if(name != null) Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if(session == null) {
-                            Text(tr("وارد نشده‌ای", "Not signed in"), style = MaterialTheme.typography.titleMedium)
+                            Text(tr("وارد نشده‌ای", "Not signed in"), style = if(name != null) MaterialTheme.typography.bodyMedium
+                                else MaterialTheme.typography.titleMedium, color = if(name != null) colors.onSurfaceVariant else colors.onSurface)
                             Text(tr("برای دریافت آهنگ و گرفتن کد دعوت، با شمارهٔ موبایل وارد شو.",
                                 "Sign in with your mobile number to get songs and your invite code."),
                                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    Text(displayPhone(session.phone, fa), style = MaterialTheme.typography.titleMedium)
+                                    Text(displayPhone(session.phone, fa), style = if(name != null) MaterialTheme.typography.bodyMedium
+                                        else MaterialTheme.typography.titleMedium, color = if(name != null) colors.onSurfaceVariant else colors.onSurface)
                                 }
                                 if(repository.isTest) Text(tr("آزمایشی", "Test"), Modifier.clip(CircleShape)
                                     .background(colors.tertiaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
@@ -339,6 +350,10 @@ private const val SliceGrowMs = 650
                     }
                 }
                 GroupedDivider()
+                GroupedRow(UiIcons.PencilFilled, UiTint.Purple, tr("نام نمایشی", "Display name"),
+                    subtitle = tr("کنار نظرهایت نشان داده می‌شود", "Shown next to your comments"),
+                    value = displayName?.let { BidiText.isolate(it) } ?: tr("انتخاب نشده", "Not set")) { editName = true }
+                GroupedDivider()
                 if(session == null) {
                     GroupedRow(UiIcons.UserAdd, UiTint.Blue, tr("ورود یا ساخت حساب", "Sign in or create account")) { AccountServices.requestSignIn() }
                 } else {
@@ -346,6 +361,12 @@ private const val SliceGrowMs = 650
                 }
             }
         }
+    }
+    val nameSaved = tr("نام نمایشی ذخیره شد.", "Display name saved.")
+    if(editName) CommentNameDialog(displayName.orEmpty(), commentConfig, onDismiss = { editName = false }) { name ->
+        profile.setName(name)
+        editName = false
+        Toast.makeText(context, nameSaved, Toast.LENGTH_SHORT).show()
     }
     val signedOut = tr("از حساب خارج شدی.", "Signed out.")
     if(confirm) AlertDialog(onDismissRequest = { confirm = false },

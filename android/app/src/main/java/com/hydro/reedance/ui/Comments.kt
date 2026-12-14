@@ -496,7 +496,8 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     }
 }
 
-@Composable private fun CommentNameDialog(current: String, config: CommentsConfig, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+/** Choosing the display name (the comment composer and the account tab): 2…maxNameLength characters. */
+@Composable internal fun CommentNameDialog(current: String, config: CommentsConfig, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by remember { mutableStateOf(current) }
     val valid = normalizeCommentName(name, config)
     AlertDialog(onDismissRequest = onDismiss,
