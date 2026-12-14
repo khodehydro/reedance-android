@@ -775,7 +775,7 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn(gone, dialog)
         # See-through glyphs from the app's own icon pack drift restlessly behind the mascot (draw-only, still when reduced).
         self.assertIn('FloatingSky(Modifier.matchParentSize())', dialog)
-        sky = dialog[dialog.index('@Composable private fun FloatingSky('):]
+        sky = dialog[dialog.index('@Composable internal fun FloatingSky('):]
         for token in ['if(reduced) return@LaunchedEffect', 'withFrameNanos { clock.floatValue =', '.graphicsLayer {',
                       'translationX = (sin(t * .9f + s) * .6f + sin(t * 1.7f + s * 2.3f) * .4f)', 'rotationZ =', 'tint = Color.White']:
             self.assertIn(token, sky)
@@ -785,6 +785,22 @@ class AssetTests(unittest.TestCase):
         for name, glyph in [('StarFilled', 'star'), ('SparklesFilled', 'sparkles'), ('PlanetFilled', 'planet-ringed'), ('MusicNoteFilled', 'music-note')]:
             self.assertEqual((icons[name]['glyph'], icons[name]['style']), (glyph, 'Solid Rounded'))
             self.assertTrue((ASSETS / 'main/res/drawable' / (icons[name]['drawable'] + '.xml')).exists(), name)
+
+    def test_premium_sheet_is_simple_in_the_setup_look(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        premium = (ui / 'Premium.kt').read_text(encoding='utf-8')
+        sheet = premium[premium.index('@Composable private fun PremiumSheetContent('):]
+        # The brand card with the setup mascot and the share dialog's floating sky; the brand blue action.
+        for token in ['val brand = colorResource(R.color.reedance_splash_background)', '.clip(GroupedCardShape).background(brand)',
+                      'FloatingSky(Modifier.matchParentSize())', 'Image(painterResource(R.drawable.reedance_setup_mascot)',
+                      'containerColor = brand, contentColor = Color.White', 'PremiumPlan("سه‌ماهه", "۵۶۰٬۰۰۰", "یک ماه رایگان", quarterly, brand)',
+                      'role = Role.RadioButton', 'InviteRewardSection()']:
+            self.assertIn(token, sheet)
+        # No feature list, no big plan cards, no SnappPay card.
+        for gone in ['premiumBenefits', 'PremiumBenefit', 'GroupedSectionTitle("امکانات پریمیوم")', 'GroupedSectionTitle("انتخاب طرح")',
+                     'fun SnappPayCard', 'containerColor = UiTint.Amber']:
+            self.assertNotIn(gone, premium)
+        self.assertIn('@Composable internal fun FloatingSky(modifier: Modifier)', (ui / 'ShareAppDialog.kt').read_text(encoding='utf-8'))
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
@@ -3337,13 +3353,12 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, app)
         premium = (ui / 'Premium.kt').read_text()
         self.assertNotIn('fun PremiumScreen', premium)
-        sheet = premium[premium.index('/** One Premium benefit'):]
+        sheet = premium[premium.index('@Composable internal fun PremiumSheet('):]
         self.assertNotIn('tr(', sheet)
         for token in ['@Composable internal fun PremiumSheet(onDismiss: () -> Unit)', 'ReedanceBottomSheet(onDismissRequest = onDismiss)',
                       'CompositionLocalProvider(LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl)',
-                      'IconBadge(UiIcons.CrownFilled, UiTint.Amber, 64.dp)', 'GroupedSectionTitle("امکانات پریمیوم")', 'GroupedRow(benefit.icon, benefit.color',
-                      '"دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو"', 'GroupedSectionTitle("انتخاب طرح")', '"خرید اشتراک $period · $price تومان"',
-                      'PremiumEntitlement.active.collectAsStateWithLifecycle()', 'if(!active) {', '"خرید قسطی با اسنپ‌پی"']:
+                      '"خرید اشتراک $period · $price تومان"', 'PremiumEntitlement.active.collectAsStateWithLifecycle()', 'if(!active) {',
+                      'امکان خرید قسطی با اسنپ‌پی']:
             self.assertIn(token, sheet)
         for english in ['Subscribe', 'Monthly', 'Three months', 'toman', 'Reedance Premium', 'SnappPay', 'Got it', 'Payments']:
             self.assertNotIn(f'"{english}', sheet)

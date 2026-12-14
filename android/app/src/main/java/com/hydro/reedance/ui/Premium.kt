@@ -1,6 +1,6 @@
 package com.hydro.reedance.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -55,22 +56,12 @@ import kotlinx.coroutines.CancellationException
     }
 }
 
-/** One Premium benefit: its badge colour and glyph and its Persian line. */
-private data class PremiumBenefit(val icon: Int, val color: Color, val text: String)
-
-private val premiumBenefits = listOf(
-    PremiumBenefit(UiIcons.HeadphonesFilled, UiTint.Blue, "دسترسی به همهٔ آهنگ‌های پریمیوم"),
-    PremiumBenefit(UiIcons.ChalkboardFilled, UiTint.Purple, "آموزش کامل همهٔ آهنگ‌ها"),
-    PremiumBenefit(UiIcons.FilmFilled, UiTint.Indigo, "دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو"),
-    PremiumBenefit(UiIcons.BookmarkFilled, UiTint.Pink, "نشان‌گذاری نامحدود"),
-    PremiumBenefit(UiIcons.VolumeFilled, UiTint.Teal, "پخش در پس‌زمینه"),
-)
-
 /**
  * Premium, as a bottom sheet over the page that asked for it (a locked song, film or topic, Settings' floating lyrics,
- * the account tab), in the account tab's grouped look: the crown badge and state, the benefits as badge rows, the two
- * plans, the purchase button and SnappPay. Always Persian and right to left, whatever the app language, so every user
- * can follow the plans and the payment. Local builds have no verified store: nothing here implies a purchase succeeded.
+ * the account tab), in the setup's look like the share dialog: the brand blue card with the setup mascot and its
+ * floating sky, the name and one line, two plain plan rows, the blue purchase button (SnappPay as a small note) and the
+ * invite reward. No feature list. Always Persian and right to left, whatever the app language, so every user can follow
+ * the plans and the payment. Local builds have no verified store: nothing here implies a purchase succeeded.
  */
 @Composable internal fun PremiumSheet(onDismiss: () -> Unit) {
     CompositionLocalProvider(LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -81,57 +72,56 @@ private val premiumBenefits = listOf(
     }
 }
 
+/** The setup mascot's proportions (`logo3_setup`): flat at the bottom, so it stands on the card's lower edge. */
+private const val PremiumMascotAspect = 480f / 465f
+
 @Composable private fun PremiumSheetContent() {
     val colors = MaterialTheme.colorScheme
+    val brand = colorResource(R.color.reedance_splash_background)
     val active by PremiumEntitlement.active.collectAsStateWithLifecycle()
     var quarterly by rememberSaveable { mutableStateOf(true) }
     var confirm by remember { mutableStateOf(false) }
     val period = if(quarterly) "سه‌ماهه" else "ماهیانه"
     val price = if(quarterly) "۵۶۰٬۰۰۰" else "۲۸۰٬۰۰۰"
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        // The crown, the name and the state.
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBadge(UiIcons.CrownFilled, UiTint.Amber, 64.dp)
-            Text("ری‌دنس پریمیوم", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            Text(if(active) "اشتراکت فعال است؛ همهٔ امکانات برایت باز است." else "با موسیقی، بی‌مرز یاد بگیر",
-                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-            Text(if(active) "فعال" else "غیرفعال", Modifier.clip(CircleShape)
-                .background((if(active) UiTint.Green else UiTint.Gray).copy(alpha = .16f)).padding(horizontal = 10.dp, vertical = 3.dp),
-                style = MaterialTheme.typography.labelMedium, color = if(active) UiTint.Green else colors.onSurfaceVariant)
-        }
-        // What Premium opens.
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            GroupedSectionTitle("امکانات پریمیوم")
-            GroupedCard {
-                premiumBenefits.forEachIndexed { index, benefit ->
-                    if(index > 0) GroupedDivider()
-                    GroupedRow(benefit.icon, benefit.color, benefit.text, chevron = false, trailing = {
-                        AppIcon(UiIcons.CheckFilled, null, Modifier.size(18.dp), tint = if(active) UiTint.Green else colors.primary)
-                    })
-                }
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // The brand card: the floating sky and the setup mascot standing on its lower edge.
+        Box(Modifier.fillMaxWidth().clip(GroupedCardShape).background(brand), contentAlignment = Alignment.BottomCenter) {
+            FloatingSky(Modifier.matchParentSize())
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(26.dp))
+                Image(painterResource(R.drawable.reedance_setup_mascot), null, Modifier.width(96.dp).aspectRatio(PremiumMascotAspect))
             }
         }
+        // The name (with the crown) and one line, or the active state.
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppIcon(UiIcons.CrownFilled, null, Modifier.size(22.dp), tint = UiTint.Amber)
+                Text("ری‌دنس پریمیوم", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+            }
+            if(active) Text("اشتراکت فعال است", Modifier.clip(CircleShape).background(UiTint.Green.copy(alpha = .14f))
+                .padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge, color = UiTint.Green)
+            else Text("با موسیقی، بی‌مرز یاد بگیر", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center)
+        }
         if(!active) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GroupedSectionTitle("انتخاب طرح")
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PremiumPlan("ماهیانه", "۲۸۰٬۰۰۰", "اشتراک یک‌ماهه", !quarterly, Modifier.weight(1f)) { quarterly = false }
-                    PremiumPlan("سه‌ماهه", "۵۶۰٬۰۰۰", "یک ماه رایگان", quarterly, Modifier.weight(1f),
-                        savings = "۲۸۰٬۰۰۰ تومان صرفه‌جویی") { quarterly = true }
-                }
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PremiumPlan("سه‌ماهه", "۵۶۰٬۰۰۰", "یک ماه رایگان", quarterly, brand) { quarterly = true }
+                PremiumPlan("ماهیانه", "۲۸۰٬۰۰۰", null, !quarterly, brand) { quarterly = false }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PressButton({ confirm = true }, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = InsetControlShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = UiTint.Amber, contentColor = Color.Black)) {
-                    AppIcon(UiIcons.CrownFilled, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("خرید اشتراک $period · $price تومان", style = MaterialTheme.typography.titleMedium)
+                    colors = ButtonDefaults.buttonColors(containerColor = brand, contentColor = Color.White)) {
+                    Text("خرید اشتراک $period · $price تومان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
-                Text("پرداخت در این نسخه فعال نیست.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                // Payment isn't live; SnappPay installments are only mentioned.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.snapppay_wordmark), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("امکان خرید قسطی با اسنپ‌پی · پرداخت در این نسخه فعال نیست.", style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
             }
-            SnappPayCard()
         }
         InviteRewardSection()
     }
@@ -143,26 +133,24 @@ private val premiumBenefits = listOf(
     )
 }
 
-/** A plan card: its name, the price in toman, a line under it and (for three months) the saving; amber when chosen. */
-@Composable private fun PremiumPlan(title: String, price: String, detail: String, selected: Boolean, modifier: Modifier,
-    savings: String? = null, onSelect: () -> Unit) {
+/** A plan as one plain row: a radio dot, its name (and an optional note), the price; a blue edge and wash when chosen. */
+@Composable private fun PremiumPlan(title: String, price: String, note: String?, selected: Boolean, accent: Color, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val shape = GroupedCardShape
-    Surface(modifier.fillMaxHeight().heightIn(min = 132.dp).clip(shape).selectable(selected, role = Role.RadioButton, onClick = onSelect),
-        shape = shape, color = if(selected) UiTint.Amber.copy(alpha = .12f) else colors.surface,
-        border = BorderStroke(if(selected) 2.dp else 1.dp, if(selected) UiTint.Amber else colors.outlineVariant)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                if(selected) AppIcon(UiIcons.CheckFilled, null, Modifier.size(18.dp), tint = UiTint.Amber)
-            }
-            Text(price, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black))
-            Text("تومان", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            if(savings != null) Text(savings, Modifier.clip(CircleShape).background(UiTint.Green.copy(alpha = .14f))
-                .padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, color = UiTint.Green)
-            Spacer(Modifier.weight(1f))
-            Text(detail, style = MaterialTheme.typography.labelMedium, color = if(selected) colors.onSurface else colors.onSurfaceVariant)
+    val shape = InsetControlShape
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
+        .background(if(selected) accent.copy(alpha = .08f) else colors.surface)
+        .border(if(selected) 2.dp else 1.dp, if(selected) accent else colors.outlineVariant.copy(alpha = .7f), shape)
+        .selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(22.dp).clip(CircleShape).border(2.dp, if(selected) accent else colors.outline, CircleShape),
+            contentAlignment = Alignment.Center) {
+            if(selected) Box(Modifier.size(12.dp).clip(CircleShape).background(accent))
         }
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if(note != null) Text(note, Modifier.clip(CircleShape).background(UiTint.Green.copy(alpha = .14f))
+            .padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall, color = UiTint.Green)
+        Spacer(Modifier.weight(1f))
+        Text("$price تومان", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -187,12 +175,10 @@ private val premiumBenefits = listOf(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         GroupedSectionTitle("پریمیوم رایگان با دعوت")
         GroupedCard {
+            // One row: the reward, the gift days still running (or how it works) and the successful invites.
             GroupedRow(UiIcons.Gift, UiTint.Orange, "$days روز پریمیوم برای هر دعوت موفق",
-                subtitle = "وقتی دوستت ری‌دنس را نصب کند و با کد دعوت تو وارد شود، اشتراک $days روزه برایت فعال می‌شود.", chevron = false)
-            GroupedDivider()
-            GroupedRow(UiIcons.CrownFilled, UiTint.Amber, "پریمیوم هدیهٔ دعوت‌ها",
-                subtitle = if(left > 0) "${appNumber(left)} روز دیگر فعال است" else "هنوز روز فعالی نداری",
-                value = stats?.let { "${appNumber(it.confirmed)} دعوت موفق" } ?: if(session == null) null else "…", chevron = false)
+                subtitle = if(left > 0) "پریمیوم هدیه: ${appNumber(left)} روز دیگر" else "دوستت با کد تو وارد شود، پریمیوم می‌گیری.",
+                value = stats?.let { "${appNumber(it.confirmed)} دعوت" } ?: if(session == null) null else "…", chevron = false)
             // Always signed in here (the app is entered through Setup's account step); the code with Copy / Share.
             if(session != null) {
                 GroupedDivider()
@@ -223,23 +209,5 @@ private val premiumBenefits = listOf(
         }
         if(repository.isTest) Text("آزمایشی: تا وصل شدن سرور، دعوتی شمرده نمی‌شود و روز هدیه‌ای فعال نمی‌شود.",
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-    }
-}
-
-/** Informational only: SnappPay installments as a grouped card; it does not start a checkout. */
-@Composable private fun SnappPayCard() {
-    val colors = MaterialTheme.colorScheme
-    GroupedCard {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Surface(shape = NestedTileShape, color = Color.White, border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))) {
-                Image(painterResource(R.drawable.snapppay_wordmark), contentDescription = null, modifier = Modifier.size(52.dp).padding(8.dp))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("خرید قسطی با اسنپ‌پی", style = MaterialTheme.typography.titleMedium)
-                Text("هزینهٔ اشتراک را به‌جای پرداخت یکجا، در چند قسط بپرداز.", style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant)
-            }
-        }
     }
 }

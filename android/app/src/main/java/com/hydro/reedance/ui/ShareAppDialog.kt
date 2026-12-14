@@ -97,9 +97,9 @@ private val SkyGlyphs = listOf(
 /**
  * White, see-through stars, a moon, sparkles, a planet, a note and a heart (the app's Uicons) floating restlessly:
  * each one's drift, tilt, size and glow are sums of sines with unrelated speeds, so no two move alike and the paths
- * never visibly repeat. Draw-only (one frame clock read in graphicsLayer, no recomposition); still with reduced motion.
+ * never visibly repeat (the share dialog and the Premium sheet). Draw-only (one frame clock read in graphicsLayer, no recomposition); still with reduced motion.
  */
-@Composable private fun FloatingSky(modifier: Modifier) {
+@Composable internal fun FloatingSky(modifier: Modifier) {
     val reduced = LocalReducedMotion.current
     val clock = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(reduced) {
