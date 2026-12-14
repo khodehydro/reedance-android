@@ -11,6 +11,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -521,7 +523,7 @@ private const val SliceGrowMs = 650
             CollectionGrid(kinds[page], collection, query) { opened = it }
         }
     }
-    opened?.let { item -> CollectionItemSheet(item, { opened = null }) { openSong(item.songId) } }
+    opened?.let { item -> CollectionItemSheet(model, item, { opened = null }) { openSong(item.songId) } }
 }
 
 /** One kind's page: its cards in a grid (filtered by [query]), or a loading / empty state. */
@@ -575,7 +577,7 @@ private const val SliceGrowMs = 650
     }
 }
 
-@Composable private fun CollectionItemSheet(item: CollectionItem, dismiss: () -> Unit, openSong: () -> Unit) {
+@Composable private fun CollectionItemSheet(model: AppModel, item: CollectionItem, dismiss: () -> Unit, openSong: () -> Unit) {
     ReedanceBottomSheet(onDismissRequest = dismiss) {
         val dismissSheet = LocalSheetDismiss.current
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -589,7 +591,7 @@ private const val SliceGrowMs = 650
                 CollectionKind.Grammar -> LearningNote(item.json)
                 CollectionKind.Sentences, CollectionKind.Phrases -> PhraseLearningContent(item.json)
                 CollectionKind.Questions -> QuestionPreview(item.json)
-                CollectionKind.Voices -> VoicePreview(item.json)
+                CollectionKind.Voices -> VoicePreview(model, item)
             }
             Action(tr("رفتن به آهنگ «${BidiText.isolate(item.songTitle)}»", "Open “${item.songTitle}”"), Modifier.fillMaxWidth()) {
                 dismissSheet { openSong() }
@@ -632,14 +634,16 @@ private const val SliceGrowMs = 650
     }
 }
 
-/** A teacher voice box: its title, focus, note and examples; it is played on its song's page. */
-@Composable private fun VoicePreview(box: JsonObject) {
+/** A teacher voice box: its title, focus, its player (play / pause and a seek bar), the note and the examples. */
+@Composable private fun VoicePreview(model: AppModel, item: CollectionItem) {
+    val box = item.json
     val colors = MaterialTheme.colorScheme
     Panel {
         VoiceFocus.entries.firstOrNull { it.json == box.s("focus") }?.let {
             PersianText(tr(it.labelFa, it.labelEn), style = MaterialTheme.typography.labelMedium, color = colors.primary)
         }
         PersianText(box.s("titleFa"), style = MaterialTheme.typography.titleLarge)
+        SheetVoicePlayer(model, item)
         box.s("noteFa").takeIf { it.isNotBlank() }?.let { PersianText(it) }
         box.a("examples").forEach { example ->
             LearningSection("مثال") {
@@ -647,7 +651,72 @@ private const val SliceGrowMs = 650
                 example.s("meaningFa").takeIf { it.isNotBlank() }?.let { PersianText(it, style = MaterialTheme.typography.bodyMedium) }
             }
         }
-        PersianText(tr("برای شنیدن این ویس به صفحهٔ آهنگ برو.", "Open the song to listen to this voice."),
-            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
+
+/**
+ * The voice's own player in the sheet (the song page's [VoicePlayer]): play / pause and a seek bar with the times, which
+ * run left to right in both languages. Like on the song page the voice and the song never play together, and the voice
+ * pauses when the app goes to the background; closing the sheet stops it.
+ */
+@Composable private fun SheetVoicePlayer(model: AppModel, item: CollectionItem) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val fa = LocalFa.current
+    val player = remember(item) { VoicePlayer(context) }
+    DisposableEffect(player) { onDispose { player.release() } }
+    val boxId = item.json.s("id")
+    var file by remember(item) { mutableStateOf<java.io.File?>(null) }
+    var loaded by remember(item) { mutableStateOf(false) }
+    LaunchedEffect(item) {
+        file = try { model.voiceAudio(item.songId, item.json) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+        loaded = true
+    }
+    // The song starting (mini player, notification) pauses the voice; the app going to the background too.
+    LaunchedEffect(player) { model.playing.collect { if(it) player.pause() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
+    val voice by player.state.collectAsStateWithLifecycle()
+    val duration = item.json.obj("audio").n("durationMs").takeIf { it > 0 } ?: voice.durationMs
+    val position = if(voice.boxId == boxId) voice.positionMs.coerceIn(0, duration.coerceAtLeast(0)) else 0L
+    var dragging by remember(item) { mutableStateOf<Float?>(null) }
+    val source = file
+    val playing = voice.boxId == boxId && voice.playWhenReady
+    val playLabel = if(playing) tr("مکث ویس", "Pause voice") else tr("پخش ویس", "Play voice")
+    val seekLabel = tr("جای پخش ویس", "Voice position")
+    Column(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainerHigh).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PressIconButton({
+                if(source != null) {
+                    if(!playing) model.pause() // the song stops while the teacher speaks
+                    player.toggle(boxId, source, duration)
+                }
+            }, Modifier.size(48.dp).background(if(source != null) CollectionKind.Voices.color else colors.outlineVariant, CircleShape),
+                enabled = source != null) {
+                AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, playLabel, Modifier.size(22.dp), tint = Color.White)
+            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Slider(value = dragging ?: position.toFloat(), onValueChange = { dragging = it },
+                    onValueChangeFinished = {
+                        val target = dragging
+                        if(target != null && source != null) player.seek(boxId, source, duration, target.toLong())
+                        dragging = null
+                    },
+                    valueRange = 0f..duration.toFloat().coerceAtLeast(1f), enabled = source != null,
+                    modifier = Modifier.weight(1f).semantics { contentDescription = seekLabel },
+                    colors = SliderDefaults.colors(thumbColor = CollectionKind.Voices.color, activeTrackColor = CollectionKind.Voices.color))
+            }
+        }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth().padding(start = 60.dp, end = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(voiceClock(dragging?.toLong() ?: position, fa), fontSize = 11.sp, color = colors.onSurfaceVariant)
+                Text(voiceClock(duration, fa), fontSize = 11.sp, color = colors.onSurfaceVariant)
+            }
+        }
+        if(loaded && source == null) Text(tr("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ را دوباره دریافت کن.",
+            "This voice file is missing from the installed pack. Download the song again."),
+            style = MaterialTheme.typography.bodySmall, color = colors.error)
+        else if(voice.boxId == boxId && voice.failed) Text(tr("پخش این ویس ناموفق بود.", "Could not play this voice."),
+            style = MaterialTheme.typography.bodySmall, color = colors.error)
     }
 }

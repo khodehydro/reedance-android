@@ -3063,6 +3063,13 @@ class AssetTests(unittest.TestCase):
                       'val active = index == pager.targetPage', 'pager.animateScrollToPage(index)', 'chips.animateScrollToItem(',
                       'CollectionGrid(kinds[page], collection, query) { opened = it }']:
             self.assertIn(token, tab)
+        # A voice's sheet plays the voice: play / pause and a seek bar (the song page's VoicePlayer), the song pauses.
+        for token in ['CollectionKind.Voices -> VoicePreview(model, item)', 'SheetVoicePlayer(model, item)',
+                      'val player = remember(item) { VoicePlayer(context) }', 'DisposableEffect(player) { onDispose { player.release() } }',
+                      'player.toggle(boxId, source, duration)', 'player.seek(boxId, source, duration, target.toLong())',
+                      'if(!playing) model.pause()', 'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }']:
+            self.assertIn(token, tab)
+        self.assertIn('internal suspend fun voiceAudio(songId: String, box: JsonObject): File?', (java / 'data/AppModel.kt').read_text())
         domain = (java / 'domain/LearningCollection.kt').read_text()
         for token in ['Words("words", "واژه‌ها", "Words")', 'Voices("voices", "ویس‌ها", "Voices")', 'Grammar("grammar", "گرامر و نکته‌ها"',
                       'Questions("questions", "سؤال‌ها"', 'seenWords.add(item.title.lowercase().trim())']:

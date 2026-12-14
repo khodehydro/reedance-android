@@ -648,6 +648,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val starterOn
     }
     /** Teacher voices: the file of one box (null when it is missing from the installed pack). */
     internal suspend fun voiceAudio(lesson: JsonObject, box: VoiceBox): File? = content.voiceAudioFile(lesson.s("songId"), box.id, box.audio.path)
+    /** A voice box's file from its lesson JSON (the account tab's voice sheet), or null when it is not installed. */
+    internal suspend fun voiceAudio(songId: String, box: JsonObject): File? =
+        content.voiceAudioFile(songId, box.s("id"), box.obj("audio").s("path"))
     internal suspend fun installedVersion(songId: String): Long = withContext(Dispatchers.IO) { dao.installed(songId)?.activeVersionCode?.toLong() ?: 0L }
 
     /**
