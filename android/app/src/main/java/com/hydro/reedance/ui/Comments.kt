@@ -88,6 +88,13 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
 @OptIn(ExperimentalFoundationApi::class)
 @Composable internal fun CommentsPane(thread: CommentThread, modifier: Modifier = Modifier, lineQuote: String? = null,
     onLineQuote: (String?) -> Unit = {}, onOpenQuote: ((String) -> Unit)? = null, focusComposer: Boolean = false) {
+    // The discussion in its chip's orange (LessonSectionSwitch), like every tab's page (ColorTabs.kt).
+    TabTinted(TabTint.Comments) { CommentsPaneContent(thread, modifier, lineQuote, onLineQuote, onOpenQuote, focusComposer) }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable private fun CommentsPaneContent(thread: CommentThread, modifier: Modifier, lineQuote: String?,
+    onLineQuote: (String?) -> Unit, onOpenQuote: ((String) -> Unit)?, focusComposer: Boolean) {
     val context = LocalContext.current
     val fa = LocalFa.current
     val repository = remember(context) { CommentServices.repository(context) }

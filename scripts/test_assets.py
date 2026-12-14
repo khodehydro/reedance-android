@@ -719,6 +719,19 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, sheet)
         self.assertIn('color = if(summary) colors.surfaceContainer else', ui)
 
+    def test_book_lesson_parts_and_discussion_take_their_chip_colours(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        words = (ui / 'EssentialWords.kt').read_text(encoding='utf-8')
+        self.assertIn('TabTinted(partTint(parts[page])) { Box(Modifier.fillMaxSize()) {', words)
+        tints = words[words.index('private fun partTint(part: LessonPart): Color'):]
+        for token in ['LessonPart.WORDS -> UiTint.Blue', 'LessonPart.SENTENCES -> UiTint.Orange', 'LessonPart.STORY -> UiTint.Purple',
+                      'LessonPart.PRACTICE -> UiTint.Pink', 'LessonPart.SPELLING -> UiTint.Green']:
+            self.assertIn(token, tints)
+        self.assertIn('val key = base.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)', words)
+        self.assertNotIn('پررنگ و آبی‌اند', words)
+        comments = (ui / 'Comments.kt').read_text(encoding='utf-8')
+        self.assertIn('TabTinted(TabTint.Comments) { CommentsPaneContent(thread, modifier, lineQuote, onLineQuote, onOpenQuote, focusComposer) }', comments)
+
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
         # logo3_splash mascot springs in and "Reedance" rises at the bottom, then it fades over the app.
@@ -2127,7 +2140,7 @@ class AssetTests(unittest.TestCase):
         # Swipe between Words / Lines / Story / Quiz / Spell like the song page: one pager for segments and swipes.
         for token in ['HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = beyond',
                       'pageNestedScrollConnection = rememberPagerHandoff(pager)', 'snapshotFlow { pager.settledPage }',
-                      'SegmentedControl(parts.map { SegmentOption(partLabel(it)) }, pager.targetPage']:
+                      'SegmentedControl(parts.map { SegmentOption(partLabel(it), color = partTint(it)) }, pager.targetPage']:
             self.assertIn(token, ui)
         self.assertIn('onGrade = model::recordGym', (java / 'ui/Quiz.kt').read_text())
         self.assertIn('@Composable internal fun WordSetSpelling(words: List<SpellingWord>, language: String)', (java / 'ui/Spelling.kt').read_text())

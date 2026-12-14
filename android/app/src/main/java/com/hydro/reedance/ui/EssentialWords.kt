@@ -312,11 +312,12 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                 }
                 PressTextButton(close) { Text(tr("همهٔ درس‌ها", "All lessons")) }
             }
-            SegmentedControl(parts.map { SegmentOption(partLabel(it)) }, pager.targetPage, { setPart(parts[it]) })
+            SegmentedControl(parts.map { SegmentOption(partLabel(it), color = partTint(it)) }, pager.targetPage, { setPart(parts[it]) })
         }
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = beyond,
             key = { it }, pageNestedScrollConnection = rememberPagerHandoff(pager)) { page ->
-            Box(Modifier.fillMaxSize()) {
+            // Each part's page in its chip's colour (ColorTabs.kt): buttons, key words, sound and soft backgrounds.
+            TabTinted(partTint(parts[page])) { Box(Modifier.fillMaxSize()) {
                 when(parts[page]) {
                     LessonPart.WORDS -> EssentialWordList(model, lesson)
                     LessonPart.SENTENCES -> EssentialSentences(model, lesson)
@@ -345,9 +346,21 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                         WordSetSpelling(words, EssentialWordsLanguage)
                     }
                 }
-            }
+            } }
         }
     }
+}
+
+/**
+ * The colour of a lesson part's chip, and of everything on its page: words blue, sentences orange, the story purple,
+ * the quiz pink and spelling green (the order these chips always had).
+ */
+private fun partTint(part: LessonPart): Color = when(part) {
+    LessonPart.WORDS -> UiTint.Blue
+    LessonPart.SENTENCES -> UiTint.Orange
+    LessonPart.STORY -> UiTint.Purple
+    LessonPart.PRACTICE -> UiTint.Pink
+    LessonPart.SPELLING -> UiTint.Green
 }
 
 @Composable private fun partLabel(part: LessonPart): String = when(part) {
@@ -487,7 +500,7 @@ private fun speakWord(model: AppModel, lesson: EssentialLesson, word: JsonObject
 
 /**
  * A sentence as tappable words (tokens carry their Persian gloss): a tap opens the word's meaning. The lesson's
- * core words are bold and in the theme's blue, like song key words.
+ * core words are bold and in the page's colour (the part's chip: purple in the story, orange in the sentences).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun TokenLine(line: JsonObject, lesson: EssentialLesson, style: TextStyle, onToken: (JsonObject) -> Unit) {
@@ -550,8 +563,8 @@ private val TokenShape = RoundedCornerShape(6.dp)
         item(key = "title") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Foreign(lesson.storyTitle, large = true)
-                PersianText(tr("واژه‌های درس پررنگ و آبی‌اند؛ روی هر واژه بزن تا معنی‌اش را ببینی.",
-                    "Lesson words are bold and blue; tap any word to see its meaning."),
+                PersianText(tr("واژه‌های درس پررنگ و رنگی‌اند؛ روی هر واژه بزن تا معنی‌اش را ببینی.",
+                    "Lesson words are bold and coloured; tap any word to see its meaning."),
                     style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 PressTextButton({ translations = !translations }) {
                     AppIcon(if(translations) UiIcons.EyeClosed else UiIcons.Eye, null, Modifier.size(18.dp))
