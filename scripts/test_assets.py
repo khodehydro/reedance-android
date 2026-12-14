@@ -1902,7 +1902,15 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, ui)
         # Pronunciation under the word; meanings blurred until tapped; story translation hidden by default; lesson
         # words bold + blue in sentences and the story; tapped words open a sheet; no sentence audio (word audio only).
-        for token in ['canBlur -> Modifier.blur(9.dp)',
+        # The hidden meanings are a Telegram-like spoiler: drifting dots over the text's lines, revealed in a circle
+        # from the tap; the dots' clock only runs while they are visible, and reduced motion keeps them still.
+        spoiler = (java / 'ui/SpoilerText.kt').read_text()
+        for token in ['@Composable internal fun SpoilerText(', 'if(covered && !reduced) LaunchedEffect(Unit)',
+                      'clipPath(Path().apply { addOval(Rect(from, radius)) })', 'canvas.nativeCanvas.drawPoints(',
+                      'if(reduced) reveal.snapTo(target)', 'detectTapGestures { tap ->', 'stateDescription = hiddenState']:
+            self.assertIn(token, spoiler)
+        self.assertNotIn('Modifier.blur', ui)
+        for token in ['SpoilerText(text, style, showLabel = tr("نمایش معنی", "Show meaning")',
                       'var translations by rememberSaveable { mutableStateOf(false) }',
                       'val key = base.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)',
                       'opened = lesson.tokenCard(token, line)', 'BlurredMeaning(line.tr("translation", fa)']:

@@ -1,7 +1,6 @@
 package com.hydro.reedance.ui
 
 import android.content.Context
-import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -9,8 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -437,28 +434,13 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
 }
 
 /**
- * A meaning hidden behind a blur until tapped (tap again to hide it). Blur needs Android 12+; older devices cover
- * the text with a tinted bar of the same size instead.
+ * A meaning hidden until tapped (tap again to hide it), Telegram-style: drifting dots over the text, revealed in
+ * a circle from the finger ([SpoilerText]). Works on every Android version.
  */
 @Composable private fun BlurredMeaning(text: String, style: TextStyle) {
     if(text.isBlank()) return
-    var shown by rememberSaveable(text) { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val label = if(shown) tr("پنهان کردن معنی", "Hide meaning") else tr("نمایش معنی", "Show meaning")
-    val hiddenState = tr("معنی پنهان است", "Meaning hidden")
-    Box(Modifier.fillMaxWidth().clip(InsetControlShape)
-        .background(if(!shown && !canBlur) colors.surfaceContainerHighest else Color.Transparent)
-        .clickable(onClickLabel = label) { shown = !shown }
-        .semantics { if(!shown) stateDescription = hiddenState }
-        .padding(horizontal = 4.dp, vertical = 3.dp)) {
-        val hide = when {
-            shown -> Modifier
-            canBlur -> Modifier.blur(9.dp)
-            else -> Modifier.alpha(0f)
-        }
-        PersianText(text, hide, style = style)
-    }
+    SpoilerText(text, style, showLabel = tr("نمایش معنی", "Show meaning"), hideLabel = tr("پنهان کردن معنی", "Hide meaning"),
+        hiddenState = tr("معنی پنهان است", "Meaning hidden"))
 }
 
 /** Full card of a word (from the list, a sentence or the story) with its pronunciation audio. */
