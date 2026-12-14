@@ -117,7 +117,7 @@ private suspend fun awaitEvenFrames(count: Int, maxMs: Long) {
 }
 
 private const val EvenFrameNanos = 24_000_000L
-private const val BrandSplashMascotWidthFraction = .38f
+private const val BrandSplashMascotWidthFraction = .304f
 private const val BrandSplashMascotAspect = 512f / 669f
 private const val BrandSplashStartWaitMs = 100L
 private const val BrandSplashInMs = 560
