@@ -604,10 +604,19 @@ class AssetTests(unittest.TestCase):
         # header, then the sheet with the mobile number and the optional invite code slides up.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         self.assertFalse((ui / 'SwipeToStart.kt').exists())
+        from PIL import Image
+        with Image.open(ASSETS / 'main/res/drawable-nodpi/reedance_setup_mascot.png') as mascot:
+            self.assertEqual((480, 465), mascot.size)
+            self.assertEqual('RGBA', mascot.mode)
+            # Cut flat: the bottom row is opaque (it meets the sheet), the corners are see-through.
+            self.assertEqual(255, mascot.getpixel((240, 464))[3])
+            self.assertEqual(0, mascot.getpixel((0, 464))[3])
         account = (ui / 'Account.kt').read_text()
         for token in ['var stage by rememberSaveable { mutableIntStateOf(if(intro && !reduced) 0 else 3) }',
-                      'if(stage < 3) { delay(450); stage = 2; delay(820); stage = 3 }', 'val splashTile = 240.dp * SplashTileFraction',
+                      'if(stage < 3) { delay(300); stage = 1; delay(250); stage = 2; delay(820); stage = 3 }', 'val splashTile = 240.dp * SplashTileFraction',
                       'translationY = (screenCenterY - logoCenterY) * (1f - rise)', 'Image(painterResource(R.drawable.reedance_splash_icon), null',
+                      # The splash logo turns into logo3_setup (khodehydro/Drop), which rises and sits on the sheet.
+                      'Image(painterResource(R.drawable.reedance_setup_mascot), null', 'startScale = splashTile / SetupMascotWidth',
                       'translationY = (1f - reveal) * size.height', 'if(stage >= 3) AnimatedContent(step']:
             self.assertIn(token, account)
 
