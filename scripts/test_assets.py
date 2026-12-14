@@ -571,6 +571,15 @@ class AssetTests(unittest.TestCase):
                       'var meaningMode by rememberSaveable { mutableIntStateOf(0) }', 'var speedIndex by rememberSaveable { mutableIntStateOf(1) }']:
             self.assertIn(token, story)
 
+    def test_splash_ends_when_stored_settings_equal_the_defaults(self):
+        # A fresh install stores the default settings; the StateFlow does not emit an equal value, so the start-up must
+        # wait on a flag of its own (waiting on `settings` kept the splash on screen forever).
+        model = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
+        self.assertIn('private val settingsLoaded = MutableStateFlow(false)', model)
+        self.assertIn('preferences.flow.onEach { settingsLoaded.value = true }', model)
+        self.assertEqual(2, model.count('settingsLoaded.first { it }'))
+        self.assertNotIn('settings.first { settingsLoaded }', model)
+
     def test_setup_logo_rises_from_the_splash_into_the_header(self):
         # No separate welcome page or slide-to-start: the splash's logo (same picture, size and place) rises into the
         # header, then the sheet with the mobile number and the optional invite code slides up.

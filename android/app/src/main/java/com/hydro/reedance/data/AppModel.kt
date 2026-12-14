@@ -65,9 +65,14 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             try { while(true) { delay(5_000); flush() } } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "ذخیره فعالیت ناموفق / Activity save failed" } finally { withContext(NonCancellable) { try { flush() } catch(_: Exception) { message.value = "ذخیره فعالیت ناموفق / Activity save failed" } } }
         }
     }
-    private var settingsLoaded = false
+    /**
+     * True once the stored settings have been read. A flag of its own: waiting on [settings] for it would never end when
+     * the stored settings equal the defaults (a fresh install), because a StateFlow does not emit an equal value, so the
+     * splash would stay forever.
+     */
+    private val settingsLoaded = MutableStateFlow(false)
     val preferences = SettingsRepository(app)
-    val settings = preferences.flow.onEach { settingsLoaded = true }.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
+    val settings = preferences.flow.onEach { settingsLoaded.value = true }.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
     val ready = MutableStateFlow(false)
     val catalog = MutableStateFlow<List<JsonObject>>(emptyList())
     val artists = MutableStateFlow<List<JsonObject>>(emptyList())
@@ -162,7 +167,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     // The main activity has already recovered packs and loaded the rest; a game needs the
                     // catalog (which installed songs feed the word game) and the settings (theme, language).
                     catalog.value = content.catalog()
-                    settings.first { settingsLoaded }
+                    settingsLoaded.first { it }
                 } else coroutineScope {
                     // Independent reads run concurrently; I/O and JSON CPU work have separate dispatchers.
                     val catalogTask = async {
@@ -171,7 +176,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     }
                     val artistsTask = async { content.artists() }
                     // The theme, language and onboarding state are read before the app is shown.
-                    settings.first { settingsLoaded }
+                    settingsLoaded.first { it }
                     catalog.value = catalogTask.await()
                     artists.value = artistsTask.await()
                 }
