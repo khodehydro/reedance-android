@@ -71,8 +71,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
      * splash would stay forever.
      */
     private val settingsLoaded = MutableStateFlow(false)
+    private val StartupWaitMs = 4_000L
     val preferences = SettingsRepository(app)
-    val settings = preferences.flow.onEach { settingsLoaded.value = true }.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
+    // A storage error must not keep the splash up either: the defaults are used and start-up goes on.
+    val settings = preferences.flow.onEach { settingsLoaded.value = true }.catch { settingsLoaded.value = true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
     val ready = MutableStateFlow(false)
     val catalog = MutableStateFlow<List<JsonObject>>(emptyList())
     val artists = MutableStateFlow<List<JsonObject>>(emptyList())
@@ -167,18 +170,26 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     // The main activity has already recovered packs and loaded the rest; a game needs the
                     // catalog (which installed songs feed the word game) and the settings (theme, language).
                     catalog.value = content.catalog()
-                    settingsLoaded.first { it }
-                } else coroutineScope {
-                    // Independent reads run concurrently; I/O and JSON CPU work have separate dispatchers.
-                    val catalogTask = async {
-                        withContext(Dispatchers.IO) { com.hydro.reedance.install.PackInstaller(app).recover() }
-                        content.catalog()
+                    withTimeoutOrNull(StartupWaitMs) { settingsLoaded.first { it } }
+                } else {
+                    // Nothing slow may hold the splash. Pack clean-up waits for the process-wide install lock (a
+                    // download still running in this process, e.g. after clearing the cache, holds it), so it runs on
+                    // its own; the catalog (assets) and artists load beside it and fill in if they take longer.
+                    viewModelScope.launch {
+                        try { withContext(Dispatchers.IO) { com.hydro.reedance.install.PackInstaller(app).recover() } }
+                        catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
                     }
-                    val artistsTask = async { content.artists() }
-                    // The theme, language and onboarding state are read before the app is shown.
-                    settingsLoaded.first { it }
-                    catalog.value = catalogTask.await()
-                    artists.value = artistsTask.await()
+                    val catalogTask = viewModelScope.launch {
+                        try { catalog.value = content.catalog() }
+                        catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" }
+                    }
+                    val artistsTask = viewModelScope.launch {
+                        try { artists.value = content.artists() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
+                    }
+                    // The theme, language and onboarding state are read before the app is shown (never more than a few
+                    // seconds: then the defaults, and the real values follow).
+                    withTimeoutOrNull(StartupWaitMs) { settingsLoaded.first { it } }
+                    withTimeoutOrNull(StartupWaitMs) { catalogTask.join(); artistsTask.join() }
                 }
             } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" } finally { ready.value = true }
         }

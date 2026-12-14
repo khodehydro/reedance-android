@@ -577,7 +577,15 @@ class AssetTests(unittest.TestCase):
         model = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
         self.assertIn('private val settingsLoaded = MutableStateFlow(false)', model)
         self.assertIn('preferences.flow.onEach { settingsLoaded.value = true }', model)
-        self.assertEqual(2, model.count('settingsLoaded.first { it }'))
+        self.assertEqual(2, model.count('withTimeoutOrNull(StartupWaitMs) { settingsLoaded.first { it } }'))
+        # Pack clean-up waits for the global install lock (a download still running in the process holds it): never
+        # before the splash ends; the catalog and artists get a bounded wait.
+        self.assertIn('.catch { settingsLoaded.value = true }', model)
+        self.assertIn('withTimeoutOrNull(StartupWaitMs) { catalogTask.join(); artistsTask.join() }', model)
+        start = model[model.index('Nothing slow may hold the splash'):model.index('finally { ready.value = true }')]
+        self.assertNotIn('.await()', start)
+        app = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text()
+        self.assertIn('LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }', app)
         self.assertNotIn('settings.first { settingsLoaded }', model)
 
     def test_setup_logo_rises_from_the_splash_into_the_header(self):
@@ -3228,7 +3236,7 @@ class AssetTests(unittest.TestCase):
         for gone in ['requireSignIn', 'requestSignIn', 'AccountPrompt', 'fun finish(']:
             self.assertNotIn(gone, test)
         app = (java / 'ui/App.kt').read_text()
-        for token in ['val needsSetup = !settings.onboardingComplete || session == null', 'LaunchedEffect(ready, needsSetup) { if(ready && needsSetup) setupOpen = true }',
+        for token in ['val needsSetup = !settings.onboardingComplete || session == null', 'LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }',
                       'inSetup -> Setup(showWelcome = !settings.onboardingComplete) {', 'if(!settings.onboardingComplete) model.completeOnboarding()', 'AccountSync()']:
             self.assertIn(token, app)
         self.assertLess(app.index('inSetup -> Setup('), app.index('else -> MainShell('))
@@ -3678,11 +3686,11 @@ class AssetTests(unittest.TestCase):
 
     def test_coroutine_startup_and_observer_driven_playback(self):
         source = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
-        self.assertIn('coroutineScope {', source)
-        self.assertIn('val catalogTask = async {', source)
+        # Start-up reads run concurrently and none of them can hold the splash (bounded waits, clean-up on its own).
+        self.assertIn('val catalogTask = viewModelScope.launch {', source)
         self.assertIn('PackInstaller(app).recover()', source)
-        self.assertIn('content.catalog()', source)
-        self.assertIn('val artistsTask = async { content.artists() }', source)
+        self.assertIn('catalog.value = content.catalog()', source)
+        self.assertIn('try { artists.value = content.artists() }', source)
         self.assertIn('combine(playing, position.subscriptionCount)', source)
         self.assertIn('delay(5_000); checkpoint', source)
         self.assertIn('Channel.CONFLATED', source)

@@ -47,7 +47,9 @@ import com.hydro.reedance.domain.VocabBook
             val session by accounts.session.collectAsStateWithLifecycle()
             val needsSetup = !settings.onboardingComplete || session == null
             var setupOpen by rememberSaveable { mutableStateOf(false) }
-            LaunchedEffect(ready, needsSetup) { if(ready && needsSetup) setupOpen = true }
+            // Held open only for someone signing in here (not when late-loading settings merely said "not set up yet").
+            val signedOut = session == null
+            LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }
             val inSetup = needsSetup || setupOpen
             val lightBars = !inSetup && MaterialTheme.colorScheme.background.luminance() > .5f
             SideEffect {
