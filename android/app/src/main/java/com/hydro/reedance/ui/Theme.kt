@@ -12,7 +12,7 @@ import com.hydro.reedance.R
 import com.hydro.reedance.data.Settings
 import com.hydro.reedance.domain.usesCyrillic
 import androidx.compose.ui.text.TextStyle
-val Blue = Color(0xFF2E70DF)
+val Blue = Color(0xFF0090FF)
 val BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))
 /** The website's font (Estedad, OFL) for Persian and English text, in the landing page's weights 400/700/900. */
 internal val EstedadFamily = FontFamily(Font(R.font.estedad, FontWeight.Normal), Font(R.font.estedad_bold, FontWeight.Bold),
@@ -72,13 +72,13 @@ internal val CharcoalDarkColors = darkColorScheme(
     surfaceTint = Color.Transparent,
     outline = Color(0xFF737373), outlineVariant = Color(0xFF393939),
     inverseSurface = Color(0xFFE6E6E6), inverseOnSurface = Color(0xFF1C1C1C),
-    inversePrimary = Color(0xFF215AB0), scrim = Color.Black,
+    inversePrimary = Color(0xFF0090FF), scrim = Color.Black,
     error = Color(0xFFFFB4AB), onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6)
 )
 
 internal val GroupedLightColors = lightColorScheme(
-    primary = Color(0xFF215AB0), onPrimary = Color.White,
+    primary = Color(0xFF0090FF), onPrimary = Color.White,
     background = Paper, onBackground = Color(0xFF171719),
     surface = Color.White, onSurface = Color(0xFF171719),
     surfaceVariant = Color(0xFFE7E7ED), onSurfaceVariant = Color(0xFF55555F),

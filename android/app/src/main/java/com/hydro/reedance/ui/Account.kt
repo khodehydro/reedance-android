@@ -42,6 +42,11 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,12 +91,12 @@ import kotlinx.coroutines.launch
 private enum class AccountStep { PHONE, CODE, DONE }
 
 /**
- * Setup's account stage, required to enter the app: the mobile number (an Iranian SIM) with an optional invite code, the
- * SMS code, then a short welcome before [onSignedIn]. Brand blue header with the step progress over a rounded sheet
- * holding the step. [onExit] (back on the number step) returns to the welcome page; null when there is nothing before
- * it (after signing out), and then back leaves the app as usual.
+ * Setup, required to enter the app: on the brand blue the splash's logo (the same picture, size and place as the system
+ * splash, so the hand-over is seamless) rises into the header, then the sheet with the mobile number (an Iranian SIM)
+ * and an optional invite code slides up; next the SMS code, then a short welcome before [onSignedIn]. [intro] plays
+ * the rise (first launch); without it (signed out, reduced motion) everything is in place at once.
  */
-@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, onExit: (() -> Unit)?) {
+@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, intro: Boolean) {
     val context = LocalContext.current
     val repository = remember(context) { AccountServices.repository(context) }
     val scope = rememberCoroutineScope()
@@ -182,22 +187,36 @@ private enum class AccountStep { PHONE, CODE, DONE }
     fun back() {
         when(step) {
             AccountStep.CODE -> { step = AccountStep.PHONE; error = null; code = "" }
-            AccountStep.PHONE -> onExit?.invoke()
+            AccountStep.PHONE -> Unit
             AccountStep.DONE -> Unit
         }
     }
-    // Back on the number step with nothing before it is the system's (leaves the app); no way past the account.
-    BackHandler(enabled = step == AccountStep.CODE || step == AccountStep.PHONE && onExit != null) { back() }
-    val canGoBack = step == AccountStep.CODE || step == AccountStep.PHONE && onExit != null
+    // Back on the number step is the system's (leaves the app): there is no way past the account.
+    BackHandler(enabled = step == AccountStep.CODE) { back() }
 
+    val reduced = LocalReducedMotion.current
+    // 0: the logo where the splash left it; 2: it rises into the header; 3: the texts and the sheet appear.
+    var stage by rememberSaveable { mutableIntStateOf(if(intro && !reduced) 0 else 3) }
+    LaunchedEffect(Unit) {
+        if(stage < 3) { delay(450); stage = 2; delay(820); stage = 3 }
+    }
+    val rise by animateFloatAsState(if(stage >= 2) 1f else 0f, tween(if(reduced) 0 else 900, easing = FastOutSlowInEasing), label = "Setup logo rise")
+    val reveal by animateFloatAsState(if(stage >= 3) 1f else 0f, tween(if(reduced) 0 else 520, easing = LinearOutSlowInEasing), label = "Setup reveal")
+    var screenCenterY by remember { mutableFloatStateOf(Float.NaN) }
     val brand = colorResource(R.color.reedance_splash_background)
-    Column(Modifier.fillMaxSize().background(brand).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-        SetupHeader(step, canGoBack, onBack = { back() })
-        Surface(Modifier.weight(1f).fillMaxWidth(), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.background) {
+    // The system splash shows its icon in a 240dp box; the visible tile is 224/512 of it.
+    val splashTile = 240.dp * SplashTileFraction
+    Box(Modifier.fillMaxSize().background(brand).onGloballyPositioned { screenCenterY = it.positionInRoot().y + it.size.height / 2f }) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+        SetupHeader(step, canGoBack = step == AccountStep.CODE, onBack = { back() }, rise = rise, reveal = reveal,
+            screenCenterY = screenCenterY, startScale = splashTile / SetupLogoSize)
+        Surface(Modifier.weight(1f).fillMaxWidth().graphicsLayer {
+            translationY = (1f - reveal) * size.height
+            alpha = if(reveal == 0f) 0f else 1f
+        }, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))) {
-            val reduced = LocalReducedMotion.current
-            AnimatedContent(step, Modifier.weight(1f), label = "account-step", transitionSpec = {
+            // The step is composed once the sheet is coming up, so the keyboard opens with it, not under the logo.
+            if(stage >= 3) AnimatedContent(step, Modifier.weight(1f), label = "account-step", transitionSpec = {
                 if(reduced) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 else {
                     // Forward slides in from the reading end (left in Persian), like an iOS push.
@@ -226,41 +245,61 @@ private enum class AccountStep { PHONE, CODE, DONE }
         }
         }
     }
+    }
 }
 
+/** The splash artwork is a 512px canvas whose visible tile covers only 224px in the middle. */
+private const val SplashTileFraction = 224f / 512f
+private val SetupLogoSize = 64.dp
+
 /**
- * The blue band over the sheet: back (code → number, number → welcome), the brand, and three steps (number, code, ready)
- * as segments that fill as the user moves on, with "Step 1 of 3".
+ * The blue band over the sheet: back (code → number), the splash logo, which starts at the screen's centre at the
+ * splash's size and rises here ([rise]), the step's title, and three steps (number, code, ready) as segments that fill
+ * as the user moves on, with "Step 1 of 3"; the texts fade in with the sheet ([reveal]).
  */
-@Composable private fun SetupHeader(step: AccountStep, canGoBack: Boolean, onBack: () -> Unit) {
+@Composable private fun SetupHeader(step: AccountStep, canGoBack: Boolean, onBack: () -> Unit, rise: Float, reveal: Float,
+    screenCenterY: Float, startScale: Float) {
     val reduced = LocalReducedMotion.current
-    Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 22.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    var logoCenterY by remember { mutableFloatStateOf(Float.NaN) }
+    Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).graphicsLayer { alpha = reveal }, verticalAlignment = Alignment.CenterVertically) {
             if(canGoBack) PressIconButton(onBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back"), tint = Color.White) }
             else Spacer(Modifier.size(48.dp))
             Spacer(Modifier.weight(1f))
             Text(tr("مرحلهٔ ${JalaliText.digits(step.ordinal + 1, true)} از ۳", "Step ${step.ordinal + 1} of 3"),
-                style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = .85f))
+                Modifier.padding(end = 12.dp), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = .85f))
         }
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Image(painterResource(R.drawable.reedance_logo), null, Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(tr("حساب ری‌دنس", "Your Reedance account"), style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black, color = Color.White)
-                Text(when(step) {
-                    AccountStep.PHONE -> tr("شمارهٔ موبایل و کد دعوت", "Mobile number and invite code")
-                    AccountStep.CODE -> tr("تأیید شماره", "Confirm your number")
-                    AccountStep.DONE -> tr("همه‌چیز آماده است", "All set")
-                }, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .85f))
-            }
+        // Laid out at its final place; drawn from the screen's centre at the splash's size until it has risen.
+        Box(Modifier.size(SetupLogoSize).onGloballyPositioned { logoCenterY = it.positionInRoot().y + it.size.height / 2f }.graphicsLayer {
+            val measured = !logoCenterY.isNaN() && !screenCenterY.isNaN()
+            alpha = if(measured) 1f else 0f
+            if(measured) translationY = (screenCenterY - logoCenterY) * (1f - rise)
+            val scale = startScale + (1f - startScale) * rise
+            scaleX = scale; scaleY = scale
+        }, contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.reedance_splash_icon), null, Modifier.requiredSize(SetupLogoSize / SplashTileFraction))
         }
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 18.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AccountStep.entries.forEach { segment ->
-                val fill by animateFloatAsState(if(segment.ordinal <= step.ordinal) 1f else 0f,
-                    tween(if(reduced) 0 else 420), label = "Setup step $segment")
-                Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f))) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(fill).clip(CircleShape).background(Color.White))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer {
+            alpha = reveal
+            translationY = (1f - reveal) * 12.dp.toPx()
+        }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(14.dp))
+            Text(when(step) {
+                AccountStep.PHONE -> tr("به ری‌دنس خوش آمدی", "Welcome to Reedance")
+                AccountStep.CODE -> tr("تأیید شماره", "Confirm your number")
+                AccountStep.DONE -> tr("همه‌چیز آماده است", "All set")
+            }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Color.White, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(2.dp))
+            Text(tr("با آهنگ‌ها و فیلم‌های محبوب زبان یاد بگیر", "Learn a language with the songs and films you love"),
+                style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .85f), textAlign = TextAlign.Center)
+            Row(Modifier.widthIn(max = 280.dp).fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AccountStep.entries.forEach { segment ->
+                    val fill by animateFloatAsState(if(segment.ordinal <= step.ordinal) 1f else 0f,
+                        tween(if(reduced) 0 else 420), label = "Setup step $segment")
+                    Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(fill).clip(CircleShape).background(Color.White))
+                    }
                 }
             }
         }
@@ -302,7 +341,8 @@ private object PhoneGrouping : VisualTransformation {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { delay(350); runCatching { focus.requestFocus() }; keyboard?.show() }
+    // After the sheet has slid up.
+    LaunchedEffect(Unit) { delay(600); runCatching { focus.requestFocus() }; keyboard?.show() }
     Spacer(Modifier.height(20.dp))
     Text(tr("با شمارهٔ موبایل وارد شو", "Sign in with your mobile number"), Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)

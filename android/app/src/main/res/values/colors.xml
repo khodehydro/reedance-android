@@ -1,5 +1,5 @@
 <resources>
-    <color name="reedance_splash_background">#002AFC</color>
+    <color name="reedance_splash_background">#0090FF</color>
     <!-- Review widget: "_light"/"_dark" follow the app's forced theme; the plain names follow the system (values-night). -->
     <color name="widget_review_surface_light">#FFFFFF</color>
     <color name="widget_review_sidebar_light">#F2F2F7</color>

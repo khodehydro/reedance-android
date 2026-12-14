@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 
 /** The flat colours of the badges, the chart and the stat tiles. */
 internal object UiTint {
-    val Blue = Color(0xFF2E70DF)
+    val Blue = Color(0xFF0090FF)
     val Orange = Color(0xFFFF6A2B)
     val Purple = Color(0xFF6246D8)
     val Pink = Color(0xFFEE5F99)

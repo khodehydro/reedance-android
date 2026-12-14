@@ -571,15 +571,17 @@ class AssetTests(unittest.TestCase):
                       'var meaningMode by rememberSaveable { mutableIntStateOf(0) }', 'var speedIndex by rememberSaveable { mutableIntStateOf(1) }']:
             self.assertIn(token, story)
 
-    def test_welcome_starts_with_a_slide_to_start_capsule(self):
+    def test_setup_logo_rises_from_the_splash_into_the_header(self):
+        # No separate welcome page or slide-to-start: the splash's logo (same picture, size and place) rises into the
+        # header, then the sheet with the mobile number and the optional invite code slides up.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        setup = (ui / 'Setup.kt').read_text()
-        self.assertIn('SwipeToStart(tr("برای شروع بکشید", "Slide to start"), onComplete', setup)
-        self.assertNotIn('Text(tr("شروع", "Start")', setup)
-        swipe = (ui / 'SwipeToStart.kt').read_text()
-        for token in ['LocalLayoutDirection provides LayoutDirection.Ltr', '.draggable(dragState, Orientation.Horizontal',
-                      'drag >= maxOffset * .82f', 'onClick(label) { finish(); true }', 'SwipeChevrons(', 'if(completed) return']:
-            self.assertIn(token, swipe)
+        self.assertFalse((ui / 'SwipeToStart.kt').exists())
+        account = (ui / 'Account.kt').read_text()
+        for token in ['var stage by rememberSaveable { mutableIntStateOf(if(intro && !reduced) 0 else 3) }',
+                      'if(stage < 3) { delay(450); stage = 2; delay(820); stage = 3 }', 'val splashTile = 240.dp * SplashTileFraction',
+                      'translationY = (screenCenterY - logoCenterY) * (1f - rise)', 'Image(painterResource(R.drawable.reedance_splash_icon), null',
+                      'translationY = (1f - reveal) * size.height', 'if(stage >= 3) AnimatedContent(step']:
+            self.assertIn(token, account)
 
     def test_home_premium_banner_follows_first_two_song_rows(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -3222,13 +3224,13 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, app)
         self.assertLess(app.index('inSetup -> Setup('), app.index('else -> MainShell('))
         setup = (java / 'ui/Setup.kt').read_text()
-        for token in ['@Composable internal fun Setup(showWelcome: Boolean, onFinished: () -> Unit)', 'OnboardingScreen { stage = 1 }',
-                      'AccountSignIn(onSignedIn = onFinished, onExit = if(showWelcome) ({ stage = 0 }) else null)', 'welcomeFeatures.forEachIndexed']:
+        for token in ['@Composable internal fun Setup(showWelcome: Boolean, onFinished: () -> Unit)',
+                      'AccountSignIn(onSignedIn = onFinished, intro = showWelcome)']:
             self.assertIn(token, setup)
         ui = (java / 'ui/Account.kt').read_text()
-        for token in ['@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, onExit: (() -> Unit)?)', '@Composable internal fun AccountSync()',
-                      '@Composable private fun SetupHeader(step: AccountStep, canGoBack: Boolean, onBack: () -> Unit)',
-                      'BackHandler(enabled = step == AccountStep.CODE || step == AccountStep.PHONE && onExit != null)',
+        for token in ['@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, intro: Boolean)', '@Composable internal fun AccountSync()',
+                      '@Composable private fun SetupHeader(step: AccountStep, canGoBack: Boolean, onBack: () -> Unit, rise: Float, reveal: Float,',
+                      'BackHandler(enabled = step == AccountStep.CODE) { back() }',
                       'SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)',
                       'SetupFieldLabel(tr("کد دعوت", "Invite code"), tr("اختیاری", "Optional"), required = false)',
                       'Text("+98"', 'KeyboardType.Phone', 'KeyboardType.NumberPassword', 'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"',
