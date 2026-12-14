@@ -1102,7 +1102,16 @@ class AssetTests(unittest.TestCase):
         # Persian meaning + the word with only some letters blank (never the whole word, never all blanks), and any
         # handwriting is supported: handwritten forms + slant/tail variants + the learner's own letters.
         self.assertIn('val wanted = (letters * ratio).roundToInt().coerceIn(1, maxOf(1, letters - 1))', practice)
-        self.assertIn('spellingBlanks(word.word, Random.nextInt(), stats[word.key]?.level ?: 0)', ui)
+        self.assertIn('SpellingCard(word, Random.nextInt(), stats[word.key]?.level ?: 0)', ui)
+        self.assertIn('fun blanks(hard: Boolean): List<Int> = spellingBlanks(word.word, seed, level, hard)', ui)
+        # Easy (default) / hard switch on every SpellPad; hard shows only the first letter.
+        for token in ['getSharedPreferences("spelling_settings"', 'options.getBoolean("hard", false)',
+                      'SegmentOption(tr("آسان", "Easy")), SegmentOption(tr("سخت", "Hard"))',
+                      'val blanks = remember(card, hard) { card.blanks(hard) }', 'key(index, hard)']:
+            self.assertIn(token, ui)
+        practice = (java / 'domain/SpellingPractice.kt').read_text()
+        self.assertIn('fun spellingBlanks(word: String, seed: Int, level: Int = 0, hard: Boolean = false)', practice)
+        self.assertIn('return (spellable - firstLetter).ifEmpty { spellable }', practice)
         self.assertIn('val meaning = card.word.translationFa.ifBlank { card.word.translationEn }', ui)
         self.assertNotIn('card.word.translationEn.ifBlank', ui)
         for token in ['val handwritten: List<Pair<Char, List<LetterStroke>>>', 'fun variants()', 'slant(strokes, .28f)', 'withTail(strokes)']:
