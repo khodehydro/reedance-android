@@ -2,6 +2,9 @@
     <style name="Theme.Reedance.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/reedance_splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/reedance_splash_blank</item>
+        <!-- Set for the system directly as well, so the first layer is exactly the in-app splash's #0090FF. -->
+        <item name="android:windowSplashScreenBackground">@color/reedance_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/reedance_splash_blank</item>
         <item name="postSplashScreenTheme">@style/Theme.Reedance</item>
     </style>
 </resources>

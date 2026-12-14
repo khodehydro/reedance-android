@@ -606,7 +606,7 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         splash = (ui / 'BrandSplash.kt').read_text()
         for token in ['Image(painterResource(R.drawable.reedance_splash_mascot), null', 'tween(BrandSplashInMs, easing = BrandSplashEase)', 'CubicBezierEasing(.22f, 1f, .36f, 1f)', 'snapshotFlow { isReady }.first { it }',
-                      'awaitEvenFrames(2, BrandSplashStartWaitMs)', 'awaitEvenFrames(3, BrandSplashSettleWaitMs)', 'fillMaxWidth(BrandSplashMascotWidthFraction)',
+                      'awaitEvenFrames(1, BrandSplashStartWaitMs)', 'BrandSplashStartWaitMs = 100L', 'awaitEvenFrames(3, BrandSplashSettleWaitMs)', 'fillMaxWidth(BrandSplashMascotWidthFraction)',
                       'Text("Reedance"', 'fontFamily = BrandFont', 'alpha = 1f - exit.value',
                       'colorResource(R.color.reedance_splash_background)', 'WindowInsets.navigationBars']:
             self.assertIn(token, splash)
@@ -625,11 +625,18 @@ class AssetTests(unittest.TestCase):
         styles = (ASSETS / 'main/res/values-v31/styles.xml').read_text() + (ASSETS / 'main/res/values/styles.xml').read_text()
         self.assertNotIn('Theme.Reedance.Starting.Logo', styles)
         activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
-        self.assertNotIn('setSplashScreenTheme', activity)
+        # No logo theme for the system splash; only the reset of a stale one (below).
+        self.assertNotIn('Theme_Reedance_Starting_Logo', activity)
         # The first layer leaves with the first frame; the app draws the same blue under it. No exit-animation listener:
         # core-splashscreen then re-applies the splash theme's window settings and breaks edge-to-edge on Android 12+.
         self.assertIn('splash.setKeepOnScreenCondition { false }', activity)
         self.assertNotIn('setOnExitAnimationListener', activity)
+        # Both layers are exactly #0090FF: no stale persisted splash theme, the system attributes set directly.
+        self.assertIn('splashScreen.setSplashScreenTheme(android.content.res.Resources.ID_NULL)', activity)
+        self.assertIn('<item name="android:windowSplashScreenBackground">@color/reedance_splash_background</item>',
+            (ASSETS / 'main/res/values-v31/styles.xml').read_text())
+        self.assertIn('<color name="reedance_splash_background">#0090FF</color>', (ASSETS / 'main/res/values/colors.xml').read_text())
+        self.assertIn('colorResource(R.color.reedance_splash_background)', splash)
         self.assertIn('WindowCompat.setDecorFitsSystemWindows(window, false)', activity)
         self.assertIn('!ready || holdApp -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))', app)
 

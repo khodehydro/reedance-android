@@ -38,6 +38,10 @@ class MainActivity: ComponentActivity() {
         // splash over, which turned decorFitsSystemWindows back on and took the app out of edge-to-edge (the second
         // splash and Setup no longer reached behind the status and navigation bars).
         splash.setKeepOnScreenCondition { false }
+        // Android 13+ remembers a splash theme an app once chose (an earlier test build chose a logo theme that no
+        // longer exists, so its stale resource id could give the first layer another colour): always the manifest's
+        // plain #0090FF one. Takes effect from the next launch.
+        if(android.os.Build.VERSION.SDK_INT >= 33) runCatching { splashScreen.setSplashScreenTheme(android.content.res.Resources.ID_NULL) }
         pendingSong.value = if(savedInstanceState == null) SongShortcut.songId(intent)
             else savedInstanceState.getString("pendingShortcutSong")
         pendingReview.value = if(savedInstanceState == null) ReviewWidgets.reviewLanguage(intent)

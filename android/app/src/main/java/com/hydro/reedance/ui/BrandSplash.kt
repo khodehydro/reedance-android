@@ -63,7 +63,7 @@ import kotlinx.coroutines.withTimeoutOrNull
             mascot.snapTo(1f); name.snapTo(1f)
             entered()
         } else {
-            awaitEvenFrames(2, BrandSplashStartWaitMs)
+            awaitEvenFrames(1, BrandSplashStartWaitMs)
             coroutineScope {
                 launch { mascot.animateTo(1f, tween(BrandSplashInMs, easing = BrandSplashEase)) }
                 launch { delay(BrandSplashNameDelayMs); name.animateTo(1f, tween(BrandSplashInMs - BrandSplashNameDelayMs.toInt(), easing = BrandSplashEase)) }
@@ -89,7 +89,7 @@ import kotlinx.coroutines.withTimeoutOrNull
             Modifier.align(Alignment.Center).fillMaxWidth(BrandSplashMascotWidthFraction).aspectRatio(BrandSplashMascotAspect)
                 .graphicsLayer {
                     val shown = mascot.value
-                    alpha = (shown * 1.8f).coerceIn(0f, 1f)
+                    alpha = (shown * 2.2f).coerceIn(0f, 1f)
                     val scale = (.9f + .1f * shown) * (1f + .05f * exit.value)
                     scaleX = scale; scaleY = scale
                     translationY = (1f - shown) * 16.dp.toPx() - 24.dp.toPx()
@@ -119,7 +119,7 @@ private suspend fun awaitEvenFrames(count: Int, maxMs: Long) {
 private const val EvenFrameNanos = 24_000_000L
 private const val BrandSplashMascotWidthFraction = .38f
 private const val BrandSplashMascotAspect = 512f / 669f
-private const val BrandSplashStartWaitMs = 300L
+private const val BrandSplashStartWaitMs = 100L
 private const val BrandSplashInMs = 560
 private const val BrandSplashNameDelayMs = 120L
 private const val BrandSplashHoldMs = 180L
