@@ -23,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,6 +114,8 @@ import kotlinx.coroutines.flow.collectLatest
             val preparingEntries = prepared == null
             val entries = prepared?.entries.orEmpty()
 
+            // The page in its tab chip's colour (ColorTabs.kt).
+            TabTinted(libraryTabTint(page)) {
             androidx.compose.runtime.key(settings.targetLanguage, page) {
                 // A tab starts at the top on revisit, but the header belongs to the whole pager.
                 val listState = remember(requestKey) { androidx.compose.foundation.lazy.LazyListState() }
@@ -166,6 +169,7 @@ import kotlinx.coroutines.flow.collectLatest
                             preloadedContent = prepared?.initialWindow?.get(mark), audioEnabled = page == selectedPage)
                     }
                 }
+            }
             }
         }
     }
@@ -230,4 +234,13 @@ import kotlinx.coroutines.flow.collectLatest
         }
         Text("▾", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
     }
+}
+
+/** The colours of the library tabs, in their order (songs, words, notes, sentences, voices): the chips' and the pages'. */
+private fun libraryTabTint(page: Int): Color = when(page) {
+    1 -> TabTint.Words
+    2 -> TabTint.Notes
+    3 -> TabTint.Sentences
+    4 -> TabTint.Voices
+    else -> TabTint.Songs
 }

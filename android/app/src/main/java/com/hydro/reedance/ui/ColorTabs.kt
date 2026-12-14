@@ -12,7 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -35,16 +42,16 @@ import androidx.compose.ui.unit.dp
 /** The account area's colours, in the order tabs without a colour of their own take them. */
 internal val TabPalette = listOf(UiTint.Blue, UiTint.Orange, UiTint.Purple, UiTint.Pink, UiTint.Green, UiTint.Teal, UiTint.Amber, UiTint.Indigo)
 
-/** Fixed colours for the same content everywhere (the account chart's: words blue, notes purple, voices orange…). */
+/** Fixed colours for the same content everywhere (the account chart's: lyrics blue, words purple, notes teal, voices orange…). */
 internal object TabTint {
-    val Songs = UiTint.Indigo
-    val Words = UiTint.Blue
-    val Notes = UiTint.Purple
+    val Songs = UiTint.Blue
+    val Words = UiTint.Purple
+    val Notes = UiTint.Teal
     val Phrases = UiTint.Amber
     val Sentences = UiTint.Green
     val Voices = UiTint.Orange
     val Questions = UiTint.Pink
-    val Stories = UiTint.Teal
+    val Stories = UiTint.Indigo
     val Artists = UiTint.Pink
     val Free = UiTint.Green
     val Premium = UiTint.Amber
@@ -86,4 +93,46 @@ internal fun tabColor(option: PillOption, index: Int): Color = option.color ?: T
         if(!iconsOnly && count != null) Text(count, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = if(active) Color.White.copy(alpha = .85f) else colors.onSurfaceVariant, maxLines = 1)
     }
+}
+
+/**
+ * A tab's page in its chip's colour: buttons, seek bars, progress and the selected states take [tint] (primary), and
+ * the soft highlighted backgrounds that were light grey (surfaceContainer*, primary/secondaryContainer) become a light,
+ * see-through wash of it over the card. Text and the white cards stay as they are, so a voices page is orange, a
+ * words page purple, and so on.
+ */
+@Composable internal fun TabTinted(tint: Color?, content: @Composable () -> Unit) {
+    if(tint == null) { content(); return } // a page that keeps the app colours (the dialogue's chat)
+    val base = MaterialTheme.colorScheme
+    val dark = base.background.luminance() < .5f
+    val scheme = remember(base, tint, dark) { tintedScheme(base, tint, dark) }
+    MaterialTheme(colorScheme = scheme, content = content)
+}
+
+internal fun tintedScheme(base: ColorScheme, tint: Color, dark: Boolean): ColorScheme {
+    fun wash(light: Float, night: Float) = tint.copy(alpha = if(dark) night else light).compositeOver(base.surface)
+    val ink = if(dark) lerp(tint, Color.White, .55f) else lerp(tint, Color.Black, .42f)
+    return base.copy(
+        primary = tint, onPrimary = Color.White, inversePrimary = tint, surfaceTint = tint,
+        primaryContainer = wash(.16f, .26f), onPrimaryContainer = ink,
+        secondary = tint, onSecondary = Color.White,
+        secondaryContainer = wash(.12f, .22f), onSecondaryContainer = ink,
+        surfaceVariant = wash(.10f, .18f),
+        surfaceContainerLow = wash(.05f, .09f), surfaceContainer = wash(.08f, .14f),
+        surfaceContainerHigh = wash(.11f, .18f), surfaceContainerHighest = wash(.15f, .24f),
+        outlineVariant = tint.copy(alpha = if(dark) .38f else .28f).compositeOver(base.surface)
+    )
+}
+
+/**
+ * The items of one tab inside a shared LazyColumn (the song page), each drawn in [tint] (see [TabTinted]); the other
+ * items of the list (player, tabs) keep the app colours.
+ */
+internal class TintedLazyListScope(private val scope: LazyListScope, private val tint: Color) : LazyListScope by scope {
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) =
+        scope.item(key, contentType) { val itemScope = this; TabTinted(tint) { itemScope.content() } }
+
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?,
+        itemContent: @Composable LazyItemScope.(index: Int) -> Unit) =
+        scope.items(count, key, contentType) { index -> val itemScope = this; TabTinted(tint) { itemScope.itemContent(index) } }
 }

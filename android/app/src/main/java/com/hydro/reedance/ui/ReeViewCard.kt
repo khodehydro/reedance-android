@@ -394,7 +394,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
             }
             // Scene ⇄ the film's discussion: swipe between them like a song's playback page, or tap the switch (kept in sync).
             val scenePage: @Composable (Modifier) -> Unit = { modifier ->
-                if(practising) Box(modifier.fillMaxWidth()) {
+                if(practising) Box(modifier.fillMaxWidth()) { TabTinted(reeViewTabTint(TabPractice)) {
                     var round by remember(cardId) { mutableIntStateOf(0) }
                     var lastScore by remember(cardId) { mutableStateOf<Pair<Int, Int>?>(null) }
                     key(round) {
@@ -418,7 +418,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                             PressTextButton({ tab = TabLines }) { Text(tr("برگشت به جمله‌ها", "Back to sentences")) }
                         }
                     }
-                } else LazyColumn(modifier, state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                } } else LazyColumn(modifier, state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     item(key = "player", contentType = "player") {
                         ReeViewVideoCard(video, clipInfo, lines, speakers, subtitles, { subtitles = it; settings.subtitles = it },
                             cardTitle, "${tr(film.titleFa, film.titleEn)} · $sceneLabel", playVideo, next)
@@ -429,6 +429,8 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     item(key = "tabs") { if(!compact) LessonTabRow(tabOptions, tabs.indexOf(shownTab), selectTab) }
+                    // The open tab's items in its chip's colour (ColorTabs.kt).
+                    with(TintedLazyListScope(this, reeViewTabTint(shownTab))) {
                     when(shownTab) {
                         TabLines -> {
                             item(key = "lines-tools") {
@@ -495,6 +497,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                                 }
                             }
                         }
+                    }
                     }
                     if(next != null && nextCard != null) item(key = "next") {
                         ReeViewUpNext(nextCard, installed.clips[nextCard.s("id")], number + 1, next)
@@ -885,7 +888,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
             PersianText(learningFa(line, "translation"), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             ExpandedPillTabs(labels.zip(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target -> scope.launch { pager.animateScrollToPage(target) } }
-            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
+            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page -> TabTinted(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)[page]) { // each page in its tab chip's colour (ColorTabs.kt)
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                     when(page) {
                         0 -> items(learning.grammar, key = { "grammar:" + it.s("id") }) { item ->
@@ -920,7 +923,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            }
+            }}
         }
     }
 }
@@ -1009,3 +1012,11 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
  */
 internal fun learningFa(item: JsonObject, key: String): String =
     if(LearningLanguage.persian) item.s("${key}Fa").ifBlank { item.s("${key}En") } else item.s("${key}En").ifBlank { item.s("${key}Fa") }
+
+/** A scene tab's colour: its chip's, and its cards' (TabTinted). */
+private fun reeViewTabTint(tab: String): Color = when(tab) {
+    TabVocabulary -> TabTint.Words
+    TabNotes -> TabTint.Notes
+    TabPractice -> TabTint.Questions
+    else -> TabTint.Sentences
+}

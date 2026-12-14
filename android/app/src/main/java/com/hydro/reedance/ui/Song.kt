@@ -278,6 +278,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                         }
                     }
+                    // The open tab's items in its chip's colour (ColorTabs.kt): voices orange, words purple, …
+                    with(TintedLazyListScope(this, songTabTint(tab))) {
                     if(tab in 1..3 && highlights != null) item(key = "highlights-only") { HighlightsOnlyChip(onlyHighlights, setOnlyHighlights) }
                     val openWord: (JsonObject) -> Unit = { selectedWord = it }
                     val unlock = { subscriptionInfo = true }
@@ -382,6 +384,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             }
                             if(cards.size > access.limit(type)) item(key = "$type-preview") { PremiumPreview() }
                         }
+                    }
                     }
                     item(key = "telegram-channel") { SongTelegramCard() }
                 }

@@ -242,14 +242,14 @@ import kotlinx.coroutines.launch
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.padding(horizontal = 12.dp).then(highlight(DialogueGuideStep.Tabs))) {
                 val reduced = LocalReducedMotion.current
-                SlidingExpandedPillTabs(tabs.zip(listOf(UiTint.Green, TabTint.Words, TabTint.Notes, TabTint.Phrases, TabTint.Questions)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target ->
+                SlidingExpandedPillTabs(tabs.zip(DialogueTabTints) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target ->
                     scope.launch {
                         if(!reduced && adjacentTabMove(pager.currentPage, target)) pager.animateScrollToPage(target)
                         else pager.scrollToPage(target)
                     }
                 }
             }
-            HorizontalPager(pager, Modifier.weight(1f)) { page ->
+            HorizontalPager(pager, Modifier.weight(1f)) { page -> TabTinted(DialogueTabTints[page].takeIf { page > 0 }) { // each page in its tab chip's colour (ColorTabs.kt); the chat keeps its own
                 if(page == 0) {
                     val scheme = MaterialTheme.colorScheme
                     Column(Modifier.fillMaxSize()) {
@@ -342,7 +342,7 @@ import kotlinx.coroutines.launch
                         evidence = if(evidence == clip) null else clip
                     }
                 }
-            }
+            }}
         }
     }
     if(appearance) AlertDialog(onDismissRequest = { appearance = false }, title = { Text(tr("ظاهر چت", "Chat appearance")) }, text = {
@@ -689,3 +689,6 @@ private val RightSpeakerBubble = speakerBubbleShape(left = false)
         }
     }
 }
+
+/** The dialogue tabs' colours (chat, words, grammar, phrases, questions): the chips' and their pages'. */
+private val DialogueTabTints = listOf(UiTint.Green, TabTint.Words, TabTint.Notes, TabTint.Phrases, TabTint.Questions)

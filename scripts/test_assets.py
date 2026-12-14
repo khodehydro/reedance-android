@@ -620,8 +620,8 @@ class AssetTests(unittest.TestCase):
     def test_tabs_use_my_learning_colour_chips_everywhere(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         tabs = (ui / 'ColorTabs.kt').read_text(encoding='utf-8')
-        for token in ['internal val TabPalette = listOf(UiTint.Blue', 'internal object TabTint', 'val Words = UiTint.Blue',
-                      'val Notes = UiTint.Purple', 'val Voices = UiTint.Orange', 'fun tabColor(option: PillOption, index: Int)',
+        for token in ['internal val TabPalette = listOf(UiTint.Blue', 'internal object TabTint', 'val Songs = UiTint.Blue', 'val Words = UiTint.Purple',
+                      'val Notes = UiTint.Teal', 'val Voices = UiTint.Orange', 'fun tabColor(option: PillOption, index: Int)',
                       'if(active) tint else idle', 'if(active) Color.White else idle', 'tween(220)', 'snap()',
                       '@Composable internal fun ColorChip(', 'clip(CircleShape).background(fill)', 'tint = if(active) Color.White else tint']:
             self.assertIn(token, tabs)
@@ -648,6 +648,21 @@ class AssetTests(unittest.TestCase):
         self.assertIn('color = TabTint.Voices)', (ui / 'Library.kt').read_text(encoding='utf-8'))
         self.assertIn('color = TabTint.Sentences)', (ui / 'ReeViewCard.kt').read_text(encoding='utf-8'))
         self.assertIn('color = TabTint.Artists)', (ui / 'Catalog.kt').read_text(encoding='utf-8'))
+        # Each tab's page in its chip's colour: buttons, seek bars and highlights (TabTinted / TintedLazyListScope).
+        for token in ['@Composable internal fun TabTinted(tint: Color?, content: @Composable () -> Unit)', 'primary = tint, onPrimary = Color.White',
+                      'surfaceContainerHigh = wash(.11f, .18f)', 'tint.copy(alpha = if(dark) night else light).compositeOver(base.surface)',
+                      'internal class TintedLazyListScope(private val scope: LazyListScope, private val tint: Color) : LazyListScope by scope']:
+            self.assertIn(token, tabs)
+        self.assertIn('with(TintedLazyListScope(this, songTabTint(tab))) {', (ui / 'Song.kt').read_text(encoding='utf-8'))
+        self.assertIn('VOICES_TAB -> TabTint.Voices', lesson)
+        self.assertIn('TabTinted(libraryTabTint(page)) {', (ui / 'Library.kt').read_text(encoding='utf-8'))
+        account = (ui / 'AccountTab.kt').read_text(encoding='utf-8')
+        self.assertIn('TabTinted(kinds[page].color) { CollectionGrid(', account)
+        self.assertIn('TabTinted(item.kind.color) {', account)
+        self.assertIn('CollectionKind.Voices -> TabTint.Voices', account)
+        card = (ui / 'ReeViewCard.kt').read_text(encoding='utf-8')
+        self.assertIn('with(TintedLazyListScope(this, reeViewTabTint(shownTab))) {', card)
+        self.assertIn('TabTinted(reeViewTabTint(TabPractice)) {', card)
 
     def test_two_layer_splash_after_signing_in(self):
         # Layer 1: the system splash, plain blue. Layer 2 (launches after signing in): the same blue in Compose, the
@@ -3220,7 +3235,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Stories("stories", "داستان‌ها", "Stories")', domain)
         self.assertIn('lesson.storyObject()?.let { story -> item(CollectionKind.Stories, story, "story", story.s("title"), storyFirstMeaning(story)) }', domain)
         tab = (java / 'ui/AccountTab.kt').read_text()
-        for token in ['CollectionKind.Stories -> UiTint.Teal', 'CollectionKind.Stories -> UiIcons.BookOpenFilled',
+        for token in ['CollectionKind.Stories -> TabTint.Stories', 'CollectionKind.Stories -> UiIcons.BookOpenFilled',
                       'CollectionKind.Stories -> StoryPreview(item.json)', 'tr("خواندن داستان", "Read the story")', 'dismissSheet { openStory() }',
                       '@Composable private fun StoryPreview(story: JsonObject)', 'SpoilerText(meaning,']:
             self.assertIn(token, tab)
@@ -3256,7 +3271,7 @@ class AssetTests(unittest.TestCase):
         for token in ['GroupedPage {', 'PremiumCard(openPremium)', '@Composable private fun PremiumCard(openPremium: () -> Unit)',
                       'PremiumEntitlement.active.collectAsStateWithLifecycle()', 'tr("مدیریت اشتراک", "Manage subscription")', 'tr("تهیهٔ پریمیوم", "Get Premium")',
                       'GroupedRow(UiIcons.LockOpen, UiTint.Red, tr("خروج از حساب", "Sign out"), destructive = true)', 'StatTile(icon, label',
-                      'CollectionKind.Words -> UiTint.Blue']:
+                      'CollectionKind.Words -> TabTint.Words']:
             self.assertIn(token, tab)
         app = (ui / 'App.kt').read_text()
         self.assertIn('AccountTabScreen(model, targetLanguage, openCollection, openPremium)', app)

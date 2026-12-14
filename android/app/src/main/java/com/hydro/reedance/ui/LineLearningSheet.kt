@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
             ExpandedPillTabs(labels.zip(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target ->
                 scope.launch { pager.animateScrollToPage(target) }
             }
-            HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
+            HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f)) { page -> TabTinted(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)[page]) { // each page in its tab chip's colour (ColorTabs.kt)
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)) {
                     when(page) {
@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
                     if(empty) item { Text(tr("برای این خط در این بخش محتوایی در دسترس نیست.", "Nothing is available for this line in this section."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-            }
+            }}
         }
     }
 }

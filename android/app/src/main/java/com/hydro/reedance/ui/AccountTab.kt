@@ -92,13 +92,13 @@ internal const val CollectionRoute = "collection"
 
 /** Each kind's colour on the chart, its label pill, its legend row and its cards. */
 internal val CollectionKind.color: Color get() = when(this) {
-    CollectionKind.Words -> UiTint.Blue
-    CollectionKind.Voices -> UiTint.Orange
-    CollectionKind.Grammar -> UiTint.Purple
-    CollectionKind.Questions -> UiTint.Pink
-    CollectionKind.Sentences -> UiTint.Green
-    CollectionKind.Phrases -> UiTint.Amber
-    CollectionKind.Stories -> UiTint.Teal
+    CollectionKind.Words -> TabTint.Words
+    CollectionKind.Voices -> TabTint.Voices
+    CollectionKind.Grammar -> TabTint.Notes
+    CollectionKind.Questions -> TabTint.Questions
+    CollectionKind.Sentences -> TabTint.Sentences
+    CollectionKind.Phrases -> TabTint.Phrases
+    CollectionKind.Stories -> TabTint.Stories
 }
 
 internal val CollectionKind.icon: Int get() = when(this) {
@@ -603,7 +603,8 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
             }
         }
         HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), beyondViewportPageCount = 1, key = { kinds[it].key }) { page ->
-            CollectionGrid(kinds[page], collection, query) { opened = it }
+            // Each kind's page in its chip's colour (ColorTabs.kt).
+            TabTinted(kinds[page].color) { CollectionGrid(kinds[page], collection, query) { opened = it } }
         }
     }
     opened?.let { item -> CollectionItemSheet(model, item, { opened = null }, { openStory(item.songId) }) { openSong(item.songId) } }
@@ -663,6 +664,8 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
 @Composable private fun CollectionItemSheet(model: AppModel, item: CollectionItem, dismiss: () -> Unit, openStory: () -> Unit, openSong: () -> Unit) {
     ReedanceBottomSheet(onDismissRequest = dismiss) {
         val dismissSheet = LocalSheetDismiss.current
+        // The sheet's buttons, seek bar and highlights in the kind's colour (voices orange, …).
+        TabTinted(item.kind.color) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -684,6 +687,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
             Action(tr("رفتن به آهنگ «${BidiText.isolate(item.songTitle)}»", "Open “${item.songTitle}”"), Modifier.fillMaxWidth()) {
                 dismissSheet { openSong() }
             }
+        }
         }
     }
 }

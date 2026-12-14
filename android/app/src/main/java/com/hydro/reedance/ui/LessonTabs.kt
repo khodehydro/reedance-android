@@ -23,6 +23,15 @@ import androidx.compose.ui.unit.dp
 /** The teacher voices tab's index in the song page (after Phrases). */
 internal const val VOICES_TAB = 4
 
+/** The colour of a song page tab: its chip's, and its cards' (TabTinted). */
+internal fun songTabTint(tab: Int): Color = when(tab) {
+    1 -> TabTint.Notes
+    2 -> TabTint.Words
+    3 -> TabTint.Phrases
+    VOICES_TAB -> TabTint.Voices
+    else -> TabTint.Songs
+}
+
 /** Shared tile styling for playback tabs and their sibling actions. */
 @Composable internal fun LessonTabs(tab: Int, onTab: (Int) -> Unit, mode: Int, onMode: (Int) -> Unit,
     single: Boolean, onLayout: () -> Unit, onQuiz: () -> Unit, onStory: (() -> Unit)?, compact: Boolean = false,
