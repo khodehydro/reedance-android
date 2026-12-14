@@ -82,6 +82,9 @@ import kotlinx.coroutines.launch
     }
 }
 
+/** The account stage's steps, in order (the header's progress follows their ordinal). */
+private enum class AccountStep { PHONE, CODE, DONE }
+
 /**
  * Setup's account stage, required to enter the app: the mobile number (an Iranian SIM) with an optional invite code, the
  * SMS code, then a short welcome before [onSignedIn]. Brand blue header with the step progress over a rounded sheet
