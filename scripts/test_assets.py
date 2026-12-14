@@ -606,13 +606,16 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         splash = (ui / 'BrandSplash.kt').read_text()
         for token in ['Image(painterResource(R.drawable.reedance_splash_mascot), null', 'tween(BrandSplashInMs, easing = BrandSplashEase)', 'CubicBezierEasing(.22f, 1f, .36f, 1f)', 'snapshotFlow { isReady }.first { it }',
-                      'Text("Reedance"', 'fontFamily = BrandFont', 'delay(BrandSplashLeadMs)', 'alpha = 1f - exit.value',
+                      'awaitEvenFrames(2, BrandSplashStartWaitMs)', 'awaitEvenFrames(3, BrandSplashSettleWaitMs)', 'fillMaxWidth(BrandSplashMascotWidthFraction)',
+                      'Text("Reedance"', 'fontFamily = BrandFont', 'alpha = 1f - exit.value',
                       'colorResource(R.color.reedance_splash_background)', 'WindowInsets.navigationBars']:
             self.assertIn(token, splash)
         app = (ui / 'App.kt').read_text()
-        for token in ['var brandSplash by rememberSaveable { mutableStateOf(session != null) }',
-                      'val showBrandSplash = brandSplash && (!ready || !inSetup)',
-                      'if(showBrandSplash) BrandSplash(ready = ready) { brandSplash = false }']:
+        # Main screen only (games reuse ReedanceApp); the app composes underneath after the entrance has played.
+        for token in ['var brandSplash by rememberSaveable { mutableStateOf(destination == null && session != null) }',
+                      'val showBrandSplash = brandSplash && (!ready || !inSetup)', 'val holdApp = showBrandSplash && !brandSplashEntered',
+                      '!ready || holdApp -> Box(',
+                      'if(showBrandSplash) BrandSplash(ready = ready, onEntered = { brandSplashEntered = true }) { brandSplash = false }']:
             self.assertIn(token, app)
         from PIL import Image
         with Image.open(ASSETS / 'main/res/drawable-nodpi/reedance_splash_mascot.png') as mascot:
@@ -626,7 +629,7 @@ class AssetTests(unittest.TestCase):
         # The first layer leaves with the first frame and without its own fade; the app draws the same blue under it.
         self.assertIn('splash.setKeepOnScreenCondition { false }', activity)
         self.assertIn('splash.setOnExitAnimationListener { it.remove() }', activity)
-        self.assertIn('!ready -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))', app)
+        self.assertIn('!ready || holdApp -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))', app)
 
     def test_setup_logo_rises_from_the_splash_into_the_header(self):
         # No separate welcome page or slide-to-start: the splash's logo (same picture, size and place) rises into the
@@ -3380,7 +3383,7 @@ class AssetTests(unittest.TestCase):
     def test_only_one_splash_and_no_whole_page_transition(self):
         source = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text()
         # One system splash; the user asked for a second, in-app layer (BrandSplash) on launches after signing in.
-        self.assertEqual(1, source.count('BrandSplash(ready = ready)'))
+        self.assertEqual(1, source.count('BrandSplash(ready = ready,'))
         self.assertNotIn('AnimatedContent(page', source)
         activity = (ASSETS / 'main/java/com/hydro/reedance/MainActivity.kt').read_text()
         self.assertEqual(1, activity.count('= installSplashScreen()'))

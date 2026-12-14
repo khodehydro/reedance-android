@@ -54,8 +54,12 @@ import com.hydro.reedance.domain.VocabBook
             // Launches after signing in get the second splash layer once (BrandSplash: the mascot and the name over
             // the system splash's plain blue); a first launch goes straight to Setup, whose mascot is the first picture.
             // The session is read synchronously, so this is known on the first frame.
-            var brandSplash by rememberSaveable { mutableStateOf(session != null) }
+            // Only the main screen's launch: game activities reuse ReedanceApp with a [destination] and get no splash.
+            var brandSplash by rememberSaveable { mutableStateOf(destination == null && session != null) }
             val showBrandSplash = brandSplash && (!ready || !inSetup)
+            // The heavy app is composed only once the splash's entrance has played, so the motion stays smooth.
+            var brandSplashEntered by remember { mutableStateOf(false) }
+            val holdApp = showBrandSplash && !brandSplashEntered
             // White icons on the blue (splash, Setup's band); Setup's white sheet takes dark navigation icons.
             val lightBars = !inSetup && !showBrandSplash && MaterialTheme.colorScheme.background.luminance() > .5f
             val lightNavigation = if(inSetup && !showBrandSplash) true else lightBars
@@ -78,7 +82,7 @@ import com.hydro.reedance.domain.VocabBook
             HeartOverlay { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 when {
                     // The system splash's blue, while the local data loads (BrandSplash covers it after signing in).
-                    !ready -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))
+                    !ready || holdApp -> Box(Modifier.fillMaxSize().background(androidx.compose.ui.res.colorResource(com.hydro.reedance.R.color.reedance_splash_background)))
                     inSetup -> Setup(showWelcome = !settings.onboardingComplete) {
                         if(!settings.onboardingComplete) model.completeOnboarding()
                         setupOpen = false
@@ -86,7 +90,7 @@ import com.hydro.reedance.domain.VocabBook
                     destination != null -> destination()
                     else -> MainShell(model, shortcutSong, onShortcutHandled, reviewRequest, onReviewHandled)
                 }
-                if(showBrandSplash) BrandSplash(ready = ready) { brandSplash = false }
+                if(showBrandSplash) BrandSplash(ready = ready, onEntered = { brandSplashEntered = true }) { brandSplash = false }
             } }
         }
     }
