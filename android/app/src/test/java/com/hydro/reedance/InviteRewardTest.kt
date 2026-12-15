@@ -12,19 +12,19 @@ class InviteRewardTest {
     private val day = 86_400_000L
     private val now = 1_800_000_000_000L
 
-    @Test fun everySuccessfulInviteIsFiveDays() {
-        assertEquals(5, InviteRewardDays)
+    @Test fun everySuccessfulInviteIsThreeDays() {
+        assertEquals(3, InviteRewardDays)
         assertEquals(0, inviteRewardDays(0))
-        assertEquals(15, inviteRewardDays(3))
+        assertEquals(9, inviteRewardDays(3))
         assertEquals(0, inviteRewardDays(-2))
     }
 
     @Test fun invitesAddAfterWhatIsLeftAndRestartWhenOver() {
-        assertEquals(now + 5 * day, extendInviteReward(null, now))
-        // Two days left: the new five come after them.
-        assertEquals(now + 7 * day, extendInviteReward(now + 2 * day, now))
+        assertEquals(now + 3 * day, extendInviteReward(null, now))
+        // Two days left: the new three come after them.
+        assertEquals(now + 5 * day, extendInviteReward(now + 2 * day, now))
         // Over long ago: counts from now.
-        assertEquals(now + 10 * day, extendInviteReward(now - 30 * day, now, newInvites = 2))
+        assertEquals(now + 6 * day, extendInviteReward(now - 30 * day, now, newInvites = 2))
         assertEquals(now + day, extendInviteReward(now + day, now, newInvites = 0))
     }
 

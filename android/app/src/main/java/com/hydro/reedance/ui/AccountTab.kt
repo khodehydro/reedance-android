@@ -444,7 +444,7 @@ private const val SliceGrowMs = 650
     }
 }
 
-/** The rule, in a tinted strip: five days of Premium for every friend who installs Reedance and joins with the code. */
+/** The rule, in a tinted strip: three days of Premium for every friend who installs Reedance and joins with the code. */
 @Composable private fun InviteRewardBanner() {
     Row(Modifier.fillMaxWidth().clip(InsetControlShape).background(UiTint.Amber.copy(alpha = .12f)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -472,7 +472,7 @@ private const val SliceGrowMs = 650
     }
 }
 
-/** The text sent with Share: the code, the five-day reward and the app link (the account tab and the Premium sheet). */
+/** The text sent with Share: the code, the three-day reward and the app link (the account tab and the Premium sheet). */
 internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
     "با کد دعوت $code ری‌دنس رو نصب کن و با آهنگ زبان یاد بگیر؛ هر دعوت موفق $InviteRewardDays روز اشتراک پریمیوم هدیه داره: https://github.com/khodehydro/reedance-android"
     else "Join me on Reedance and learn languages through music. My invite code: $code (every successful invite gives $InviteRewardDays days of Premium) https://github.com/khodehydro/reedance-android"

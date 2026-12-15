@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Process-wide entitlement state, from two verified sources only: the purchase verifier ([updateFromVerifiedStore]) and
- * the account server's invite reward ([updateFromVerifiedInviteReward]: five days of Premium per successful invite).
+ * the account server's invite reward ([updateFromVerifiedInviteReward]: three days of Premium per successful invite).
  * No user-facing/debug switch may grant Premium. Both are refreshed after a purchase, on startup and when the account
  * tab reads the invite stats.
  */
@@ -41,7 +41,7 @@ object PremiumEntitlement {
 }
 
 /** Days of Premium a user gets for each successful invite (a friend installs Reedance and signs in with their code). */
-internal const val InviteRewardDays = 5
+internal const val InviteRewardDays = 3
 private const val DayMs = 86_400_000L
 
 /** All the Premium days earned with [confirmed] successful invites. */

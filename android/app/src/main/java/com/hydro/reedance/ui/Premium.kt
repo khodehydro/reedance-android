@@ -155,7 +155,7 @@ private const val PremiumMascotAspect = 480f / 465f
 }
 
 /**
- * Free Premium with invites: five days for every friend who installs Reedance and signs in with the user's code (the
+ * Free Premium with invites: three days for every friend who installs Reedance and signs in with the user's code (the
  * server grants them; see [extendInviteReward]). Shows the days still running and the code with Copy / Share.
  */
 @Composable private fun InviteRewardSection() {

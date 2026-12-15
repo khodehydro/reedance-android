@@ -2893,13 +2893,13 @@ class AssetTests(unittest.TestCase):
                       'if(comment.mine && name != null) comment.copy(authorName = name) else comment', 'myName = profile.name)']:
             self.assertIn(token, repo)
 
-    def test_every_successful_invite_gives_five_days_of_premium(self):
+    def test_every_successful_invite_gives_three_days_of_premium(self):
         # A friend who installs Reedance and signs in with the code is a successful invite: the server grants the inviter
-        # five days of Premium after what is left; the app shows the rule, the days and the code in the account tab and in
+        # three days of Premium after what is left; the app shows the rule, the days and the code in the account tab and in
         # the Premium sheet, and PremiumEntitlement turns on while the reward runs. Never granted on the device.
         java = ASSETS / 'main/java/com/hydro/reedance'
         sub = (java / 'domain/Subscription.kt').read_text()
-        for token in ['internal const val InviteRewardDays = 5', 'fun updateFromVerifiedInviteReward(untilMs: Long?',
+        for token in ['internal const val InviteRewardDays = 3', 'fun updateFromVerifiedInviteReward(untilMs: Long?',
                       'mutableActive.value = storeActive || reward != null', 'val start = maxOf(currentUntilMs ?: nowMs, nowMs)',
                       'internal fun inviteRewardDaysLeft(untilMs: Long?, nowMs: Long): Int']:
             self.assertIn(token, sub)
