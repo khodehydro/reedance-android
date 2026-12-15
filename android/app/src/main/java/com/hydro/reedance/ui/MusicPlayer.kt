@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -267,7 +269,23 @@ private val PhoneTabTint = UiTint.Orange
             MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }
         }
     }
-    if(fullPlayer && current != null) FullPlayerSheet(model, current, currentTrack, coverColor, { fullPlayer = false }, openSong)
+    // The full player's «بیشتر از …»: the playing singer's other songs.
+    LaunchedEffect(currentId) { if(currentId != null && isLocalTrackId(currentId)) phoneOpened = true }
+    val picks = remember(currentId, current?.artist, catalog, reedance, phone, targetLanguage) {
+        val song = current ?: return@remember emptyList()
+        val names = artistNames(song.artist)
+        if(names.isEmpty()) return@remember emptyList()
+        fun same(artist: String) = artistNames(artist).any { it in names }
+        if(isLocalTrackId(song.songId)) phone.orEmpty().filter { it.id != song.songId && same(it.artist) }.take(15)
+            .map { ArtistPick(it.id, it.title, it, "", false) }
+        else catalog.filter { it.s("language") == targetLanguage && it.s("id") != song.songId && same(it.s("artist")) }.take(15).map { item ->
+            val id = item.s("id")
+            ArtistPick(id, item.s("title"), reedance?.firstOrNull { it.id == id }, item.s("coverUrl"), item.s("access") == "paid")
+        }
+    }
+    if(fullPlayer && current != null) FullPlayerSheet(model, current, currentTrack, coverColor, { fullPlayer = false }, openSong, picks,
+        // A song already in the queue plays from there; another starts the singer's songs as the queue.
+        { next -> play(if(queue.any { it.id == next.id }) queue else picks.mapNotNull { it.track }, next) }, subscribed)
 }
 
 private val MusicBarHeight = 72.dp
@@ -632,9 +650,11 @@ private suspend fun loadPhoneArt(context: android.content.Context, id: String, u
  * previous / play / next / repeat in that colour, what plays next, and the song's lesson for a Reedance song.
  */
 @Composable private fun FullPlayerSheet(model: AppModel, song: ActivePlayback, track: MusicTrack?, color: Color, dismiss: () -> Unit,
-    openSong: (String) -> Unit) {
+    openSong: (String) -> Unit, picks: List<ArtistPick>, playPick: (MusicTrack) -> Unit, subscribed: Boolean) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < .5f
+    // The cover's colour from the very top (the drag handle's strip) fading into the sheet: one opaque tone, no white band.
+    val wash = lerp(sheetContainerColor(colors), color, if(dark) .5f else .32f)
     // On a dark sheet the controls take a lighter tone of the cover's colour.
     val accent = if(dark) lerp(color, Color.White, .35f) else color
     val position by model.position.collectAsStateWithLifecycle()
@@ -645,11 +665,13 @@ private suspend fun loadPhoneArt(context: android.content.Context, id: String, u
     val upNext by model.musicUpNext.collectAsStateWithLifecycle()
     var dragging by remember { mutableStateOf<Float?>(null) }
     val songId = track?.songId ?: song.songId.takeUnless { isLocalTrackId(it) }
-    ReedanceBottomSheet(onDismissRequest = dismiss) {
+    ReedanceBottomSheet(onDismissRequest = dismiss, topColor = wash) {
         val dismissSheet = LocalSheetDismiss.current
-        Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to color.copy(alpha = if(dark) .5f else .32f), .55f to Color.Transparent)))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 4.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        // Scrolls: the player, then the singer's other songs under it.
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+          Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(480.dp).background(Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)))))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 4.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(if(isLocalTrackId(song.songId)) tr("در حال پخش از گوشی", "Playing from your phone") else tr("در حال پخش از ری‌دنس", "Playing from Reedance"),
                     style = MaterialTheme.typography.labelLarge, color = colors.onSurface.copy(alpha = .7f), fontWeight = FontWeight.Bold)
@@ -711,6 +733,64 @@ private suspend fun loadPhoneArt(context: android.content.Context, id: String, u
                     AppIcon(UiIcons.BookOpen, null, Modifier.size(16.dp), tint = accent)
                     Spacer(Modifier.width(6.dp))
                     Text(tr("رفتن به درس این آهنگ", "Open this song's lesson"), color = accent, fontWeight = FontWeight.Bold)
+                }
+            }
+          }
+          if(picks.isNotEmpty()) MoreFromArtist(song.artist, picks, accent, subscribed, Modifier.padding(top = 4.dp, bottom = 24.dp)) { pick ->
+              val next = pick.track
+              if(next == null) dismissSheet { openSong(pick.id) } else playPick(next)
+          }
+        }
+    }
+}
+
+/** A song by the same singer: a downloaded or phone song plays (its [track]); a Reedance song not downloaded yet opens its page. */
+private data class ArtistPick(val id: String, val title: String, val track: MusicTrack?, val coverUrl: String, val premium: Boolean)
+
+/** The singer names in an artist line ("Kygo, Selena Gomez", "A feat. B", "A & B", "A x B"), lower-cased. */
+internal fun artistNames(artist: String): Set<String> =
+    artist.lowercase().split(Regex("\\s*(,|&|/|;|\\bfeat\\.?|\\bft\\.?|\\bwith\\b|\\sx\\s|\\sand\\s|،|\\sو\\s)\\s*"))
+        .map { it.trim(' ', '(', ')', '[', ']', '.') }.filter { it.length > 1 }.toSet()
+
+/**
+ * The full player's last part: «بیشتر از …» — the playing singer's other songs (a phone song: the phone's songs by them;
+ * a Reedance song: the catalog's, downloaded or not) as small covers in a row.
+ */
+@Composable private fun MoreFromArtist(artist: String, picks: List<ArtistPick>, tint: Color, subscribed: Boolean, modifier: Modifier,
+    onPick: (ArtistPick) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tint.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                AppIcon(UiIcons.UserFilled, null, Modifier.size(17.dp), tint = tint)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(tr("بیشتر از ${BidiText.isolate(artist)}", "More from $artist"), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr("${appNumber(picks.size)} آهنگ دیگه از همین خواننده", "${appNumber(picks.size)} more by this singer"),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(picks, key = { it.id }) { pick ->
+                    val track = pick.track
+                    Column(Modifier.width(118.dp).clip(RoundedCornerShape(18.dp)).clickable { onPick(pick) }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(118.dp)) {
+                            if(track != null) TrackArt(track.id, track.title, track.songId, track.coverPath, track.coverUrl, track.uri, track.artworkUri, tint,
+                                Modifier.fillMaxSize(), 18.dp)
+                            else CoverImage(pick.id, pick.title, Modifier.fillMaxSize(), coverUrl = pick.coverUrl, cornerRadius = 18.dp)
+                            Box(Modifier.align(Alignment.BottomEnd).padding(7.dp).size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = .82f)),
+                                contentAlignment = Alignment.Center) {
+                                if(track != null) AppIcon(UiIcons.PlayFilled, tr("پخش", "Play"), Modifier.size(13.dp), tint = tint)
+                                else AppIcon(UiIcons.CloudDownloadFilled, tr("دریافت", "Get"), Modifier.size(15.dp), tint = tint)
+                            }
+                            if(pick.premium && !subscribed) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(24.dp).clip(CircleShape).background(UiTint.Purple),
+                                contentAlignment = Alignment.Center) { AppIcon(UiIcons.CrownFilled, tr("با اشتراک", "Premium"), Modifier.size(12.dp), tint = Color.White) }
+                        }
+                        Text(pick.title, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

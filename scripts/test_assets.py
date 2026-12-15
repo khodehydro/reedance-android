@@ -2603,9 +2603,16 @@ class AssetTests(unittest.TestCase):
                       'HomeSectionHeader(tr("تازه‌های ری‌دنس"', 'internal fun coverTone(source: android.graphics.Bitmap): Int?',
                       'listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
                       'CatalogSearchField(query, { query = it }', 'val upNext by model.musicUpNext.collectAsStateWithLifecycle()',
-                      'Brush.verticalGradient(0f to color.copy(', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused',
+                      'Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)))', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused',
                       'if(track != null) play(reedance.orEmpty(), track) else openSong(id)']:
             self.assertIn(token, player)
+        # The full player: the cover's colour from the very top (the drag handle's strip), and the singer's other songs.
+        for token in ['ReedanceBottomSheet(onDismissRequest = dismiss, topColor = wash)', 'val wash = lerp(sheetContainerColor(colors), color,',
+                      '@Composable private fun MoreFromArtist(', 'internal fun artistNames(artist: String): Set<String>',
+                      'if(next == null) dismissSheet { openSong(pick.id) } else playPick(next)', 'verticalScroll(rememberScrollState())']:
+            self.assertIn(token, player)
+        sheet = (ui / 'ReedanceBottomSheet.kt').read_text()
+        self.assertIn('else Box(Modifier.fillMaxWidth().background(topColor), contentAlignment = Alignment.Center)', sheet)
         for token in ['val musicRecent = MutableStateFlow<List<MusicTrack>>(emptyList())', 'getSharedPreferences("music_player"', 'JsonParser.parseString(']:
             self.assertIn(token, model)
         for token in ['listOf(p.previousMediaItemIndex, p.nextMediaItemIndex)', 'private suspend fun warmTrack(track: MusicTrack)',
@@ -3731,7 +3738,7 @@ class AssetTests(unittest.TestCase):
     def test_all_sheets_follow_active_theme_palette(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         sheet = (ui / 'ReedanceBottomSheet.kt').read_text()
-        for token in ['val colors = MaterialTheme.colorScheme', 'containerColor = if(colors.background.luminance() < .5f) colors.surfaceContainerLow', 'lerp(colors.surfaceContainerLow, colors.surface, .6f)', 'contentColor = colors.onSurface', 'color = colors.onSurfaceVariant', 'tonalElevation = 0.dp']:
+        for token in ['val colors = MaterialTheme.colorScheme', 'if(colors.background.luminance() < .5f) colors.surfaceContainerLow else lerp(colors.surfaceContainerLow, colors.surface, .6f)', 'containerColor = sheetContainerColor(colors)', 'contentColor = colors.onSurface', 'color = colors.onSurfaceVariant', 'tonalElevation = 0.dp']:
             self.assertIn(token, sheet)
         for name in ['MainHeader.kt', 'LearningCards.kt']:
             source = (ui / name).read_text()
