@@ -121,7 +121,8 @@ import com.hydro.reedance.domain.VocabBook
         loadResourceBitmap(app, com.hydro.reedance.R.drawable.reedance_setup_mascot, PremiumMascotDecodeWidth)
     }
     var exploreArtistKey by rememberSaveable(settings.targetLanguage) { mutableStateOf<String?>(null) }
-    val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f
+    // ReeView is always dark: light status and navigation icons there, whatever the theme.
+    val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f && page != ReeViewRoute
     // Release build: no screenshots or screen recording on the song playback page (ScreenshotLock.kt); every other
     // page can be captured.
     SecureWindow(ScreenshotLockEnabled && page == "song-playback")
@@ -283,8 +284,11 @@ import com.hydro.reedance.domain.VocabBook
       // background fades out as the ReeView tab slides in, following the finger.
       val headerBackground = MaterialTheme.colorScheme.background
       val reeViewIndex = mainTabRoutes.indexOf(ReeViewRoute)
+      // Over ReeView (always dark) the header's flag, name and gear turn light once the tab is more than half in.
+      val headerOverReeView by remember(onMainTab) { derivedStateOf {
+          onMainTab && kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex) < .5f } }
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
+        if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) ReeViewDarkThemeIf(headerOverReeView) { Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.drawBehind {
                 val shown = if(!onMainTab) 0f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f)
                 drawRect(headerBackground.copy(alpha = headerBackground.alpha * (1f - shown)))
@@ -300,7 +304,7 @@ import com.hydro.reedance.domain.VocabBook
                 })
             }
         }
-        }
+        } }
     }, bottomBar = {
         if(!independent) {
             val started by model.started.collectAsStateWithLifecycle()
@@ -503,9 +507,12 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
         // ReeView (REEVIEW_ANDROID_FA.md §10.1), a main tab: its home (films), the full list, a film's page and a scene in
         // one screen with its own back handling. A scene's player pauses whenever the tab is not on screen.
-        ReeViewRoute -> key(targetLanguage) {
-            ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth, reeViewRequest, closeReeView, openPremium)
-        }
+        // Always dark (ReeViewDarkTheme), on its own dark page, even in the light theme.
+        ReeViewRoute -> key(targetLanguage) { ReeViewDarkTheme {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                ReeViewScreen(model, targetLanguage, reeViewTopInset, onReeViewDepth, reeViewRequest, closeReeView, openPremium)
+            }
+        } }
         "game" -> GameScreen(model, openPremium)
         "quiz" -> QuizScreen(model, { navigate("song-playback") }, { navigate("review") })
         "review" -> ReviewScreen(model, onBack = closeStudySection) // back to where Leitner was opened from

@@ -853,6 +853,24 @@ class AssetTests(unittest.TestCase):
                 if not prompt.endswith('؟'):
                     self.assertIsNone(ra.search(prompt), prompt)
 
+    def test_reeview_is_always_dark(self):
+        # The user's rule: every ReeView part (the tab, all films, a film's page, a scene, its discussion and sheets) is
+        # dark in both themes; the app header over the tab turns light-on-dark, the status/navigation icons go light,
+        # and the floating bar keeps the app theme (no dark menu on ReeView).
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        theme = (ui / 'Theme.kt').read_text(encoding='utf-8')
+        self.assertIn('@Composable internal fun ReeViewDarkTheme(content: @Composable () -> Unit) {\n'
+                      '    MaterialTheme(colorScheme = CharcoalDarkColors, ', theme)
+        self.assertIn('@Composable internal fun ReeViewDarkThemeIf(dark: Boolean, content: @Composable () -> Unit)', theme)
+        app = (ui / 'App.kt').read_text(encoding='utf-8')
+        self.assertIn('ReeViewRoute -> key(targetLanguage) { ReeViewDarkTheme {\n'
+                      '            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {\n'
+                      '                ReeViewScreen(', app)
+        self.assertIn('val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f && page != ReeViewRoute', app)
+        self.assertIn('ReeViewDarkThemeIf(headerOverReeView) { Surface(', app)
+        bar = app[app.index('bottomBar = {'):app.index('}) { padding ->')]
+        self.assertNotIn('ReeViewDarkTheme', bar)
+
     def test_whole_app_speaks_colloquial_persian(self):
         # The user's rule: the whole app, every section, is خودمونی. No formal verb endings or «است»/«را»/«کدام»… in
         # app strings or in book instructions/explanations. Sentence translations of book/film text stay as they are.
@@ -2550,7 +2568,7 @@ class AssetTests(unittest.TestCase):
         for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
             self.assertIn(token, buttons)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('!reeViewPage && !ownStudyHeader) Surface(', app)
+        self.assertIn('!reeViewPage && !ownStudyHeader) ReeViewDarkThemeIf(headerOverReeView) { Surface(', app)
         self.assertIn('val ownStudyHeader = page in studyStyledRoutes || page == "quiz"', app)
         self.assertIn('"review" -> ReviewScreen(model, onBack = closeStudySection)', app)
         self.assertIn('"gym" -> GymScreen(model, onBack = closeStudySection)', app)

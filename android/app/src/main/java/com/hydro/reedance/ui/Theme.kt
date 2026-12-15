@@ -90,6 +90,23 @@ internal val GroupedLightColors = lightColorScheme(
 )
 
 @Composable fun tr(fa: String, en: String) = if(LocalFa.current) fa else en
+/**
+ * ReeView is always dark, whatever the app theme (a cinema): its tab, the full film list, a film's page, a scene, the
+ * film's discussion and every sheet or dialog opened from them. Shapes, type and the rest of the locals stay the app's.
+ */
+@Composable internal fun ReeViewDarkTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = CharcoalDarkColors, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
+        CompositionLocalProvider(LocalContentColor provides CharcoalDarkColors.onBackground, content = content)
+    }
+}
+/** [ReeViewDarkTheme] only while [dark] (the app header over the ReeView tab); one structure, so nothing restarts on a switch. */
+@Composable internal fun ReeViewDarkThemeIf(dark: Boolean, content: @Composable () -> Unit) {
+    val contentColor = if(dark) CharcoalDarkColors.onBackground else LocalContentColor.current
+    MaterialTheme(colorScheme = if(dark) CharcoalDarkColors else MaterialTheme.colorScheme, shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography) {
+        CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+    }
+}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun ReedanceTheme(settings: Settings, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
