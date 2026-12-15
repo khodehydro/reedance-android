@@ -34,6 +34,19 @@ class BidiTextTest {
         assertEquals("You ___ me: گذشتهٔ find کدام است؟".replace("___", "${LRM}___${LRM}"), BidiText.anchorLatin("You ___ me: گذشتهٔ find کدام است؟"))
     }
 
+    /** The song quiz's "hear ___ calling: I یا me؟": the colon is Persian, so "I" isn't glued to the English sentence. */
+    @Test fun aPersianSeparatorBetweenTwoEnglishStretchesStaysPersian() {
+        val RLM = BidiText.RLM
+        assertEquals("hear ${LRM}___${LRM} calling:$RLM I یا me؟", BidiText.anchorLatin("hear ___ calling: I یا me؟"))
+        assertEquals("I'm missing you، I یا me؟".replace("،", "،$RLM"), BidiText.anchorLatin("I'm missing you، I یا me؟"))
+        // Inside a quote the colon belongs to the English sentence; next to Persian it's already Persian.
+        assertEquals("در «Note: this is it» چی می‌بینی؟", BidiText.anchorLatin("در «Note: this is it» چی می‌بینی؟"))
+        assertEquals("You ${LRM}___${LRM} me: گذشتهٔ find کدام است؟", BidiText.anchorLatin("You ___ me: گذشتهٔ find کدام است؟"))
+        // English-only lines are never touched.
+        assertEquals("Note: this is it", BidiText.anchorLatin("Note: this is it"))
+        assertEquals("hear ___ calling: I or me?", BidiText.display("hear ___ calling: I or me?"))
+    }
+
     @Test fun blanksNextToEnglishBelongToTheEnglishSentence() {
         assertEquals("کامل کن: make this desert ${LRM}___${LRM}", BidiText.anchorLatin("کامل کن: make this desert ___"))
         assertEquals("جای خالی: ${LRM}___${LRM} empty place", BidiText.anchorLatin("جای خالی: ___ empty place"))

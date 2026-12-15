@@ -11,9 +11,15 @@ package com.hydro.reedance.domain
  * phrase to the Persian side. That is right for Persian punctuation such as `:` or `«»`, but it separates
  * an English phrase from its own blank (`___`) and from the `?`, `!`, `.` or `…` that end it. Invisible
  * left-to-right marks (U+200E) keep those with the English words. The visible text is unchanged.
+ *
+ * The opposite also happens: a Persian separator between two English stretches ("hear ___ calling: I یا me؟") is given
+ * to the English side, so the two stretches merge into one left-to-right run ("hear ___ calling: I") and the Persian
+ * sentence reads out of order. An invisible right-to-left mark (U+200F) after such a separator keeps it Persian.
  */
 internal object BidiText {
     const val LRM = '\u200E'
+    const val RLM = '\u200F'
+    private const val PERSIAN_COMMA = '\u060C'
     private const val SENTENCE_END = "?!.…"
 
     private fun direction(ch: Char) = Character.getDirectionality(ch)
@@ -107,6 +113,14 @@ internal object BidiText {
         return null
     }
 
+    /** True when [index] is inside «…» or a pair of straight or curly double quotes. */
+    private fun insideQuote(text: String, index: Int): Boolean {
+        val before = text.substring(0, index)
+        val guillemets = before.count { it == '«' } > before.count { it == '»' }
+        val curly = before.count { it == '“' } > before.count { it == '”' }
+        return guillemets || curly || before.count { it == '"' } % 2 == 1
+    }
+
     /**
      * Anchor English-owned neutrals to their English phrase inside one RTL paragraph (no line breaks).
      * LTR paragraphs and text without English letters are returned unchanged.
@@ -125,6 +139,13 @@ internal object BidiText {
                     val english = strongBefore(line, i) == false || strongAfter(line, end) == false
                     if(english) out.append(LRM).append(line, i, end).append(LRM) else out.append(line, i, end)
                     i = end
+                }
+                // "hear ___ calling: I یا me؟": a colon (followed by a space) or a Persian comma between two English
+                // stretches separates them in the Persian sentence — unless it's inside a quote, where it's English.
+                (c == ':' && line.getOrNull(i + 1)?.isWhitespace() == true && !insideQuote(line, i)) || c == PERSIAN_COMMA -> {
+                    out.append(c)
+                    if(strongBefore(line, i) == false && strongAfter(line, i + 1) == false) out.append(RLM)
+                    i++
                 }
                 // "save me? …" / "found me. …": the English phrase keeps its own ending when Persian follows.
                 c in SENTENCE_END -> {

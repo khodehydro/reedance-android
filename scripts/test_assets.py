@@ -2575,6 +2575,11 @@ class AssetTests(unittest.TestCase):
         text = (ui / 'LearningText.kt').read_text()
         self.assertIn('val line = if(rtl) BidiText.anchorLatin(raw) else raw', text)
         self.assertIn('val paragraphs = remember(text, persian) { bidiParagraphs(text, persian) }', text)
+        # "hear ___ calling: I یا me؟" (the user's screenshot): a colon or Persian comma between two English stretches in a
+        # Persian line is Persian, kept apart from the English sentence with a right-to-left mark.
+        bidi = (ASSETS / 'main/java/com/hydro/reedance/domain/BidiText.kt').read_text(encoding='utf-8')
+        self.assertIn("const val RLM = '\\u200F'", bidi)
+        self.assertIn('if(strongBefore(line, i) == false && strongAfter(line, i + 1) == false) out.append(RLM)', bidi)
         self.assertNotIn('if(!LocalOwnTextAlignment.current) {\n        Text(text, width', text)
         self.assertIn('Text(if(rtl) BidiText.anchorLatin(text) else text', text)
         self.assertIn('if(LocalOwnTextAlignment.current || learningCellRtl(text))', (ui / 'Components.kt').read_text())
