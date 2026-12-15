@@ -848,11 +848,7 @@ class AssetTests(unittest.TestCase):
                         bad.append(f'{path.name}:{number}: {text}')
         self.assertEqual([], bad)
         self.assertIn('نظرت رو بنویس یا سؤالت رو بپرس…', (ASSETS / 'main/java/com/hydro/reedance/ui/Comments.kt').read_text(encoding='utf-8'))
-        # Book exercise instructions follow the same rule.
-        for name in ['vocab504.json', 'vocab1100/en-1100-words-w01-d1.json', 'vocab4000/book1/en-4000-book1-u01.json']:
-            for prompt in re.findall(r'"promptFa":"((?:[^"\\]|\\.)*)"', (ASSETS / 'main/assets' / name).read_text(encoding='utf-8')):
-                if not prompt.endswith('؟'):
-                    self.assertIsNone(ra.search(prompt), prompt)
+        # Only the app's own strings: pack content (book exercises, songs, films) keeps the pack's wording.
 
     def test_film_download_page_matches_the_song_page(self):
         # A film's page: the title follows the page's direction (right in Persian, not always left), a portrait 2:3
@@ -897,7 +893,7 @@ class AssetTests(unittest.TestCase):
 
     def test_whole_app_speaks_colloquial_persian(self):
         # The user's rule: the whole app, every section, is خودمونی. No formal verb endings or «است»/«را»/«کدام»… in
-        # app strings or in book instructions/explanations. Sentence translations of book/film text stay as they are.
+        # the app's own strings. Pack content (songs, films, books) is never touched: it shows as the pack has it.
         formal = re.compile(r'(?<![\w\u200c])(است|را|کدام|چیست|چگونه|می‌شود|می‌کند|می‌دهد|می‌آید|می‌خواهی|دارد|ندارد|هستند'
                             r'|باشد|باشند|کنید|نکنید|بزنید|ببینید|بنویسید|بدانید|برایت|آن‌ها|دیگر|یک)(?![\w\u200c])')
         persian = re.compile('[\u0600-\u06FF]')
@@ -913,20 +909,15 @@ class AssetTests(unittest.TestCase):
                     if persian.search(text) and formal.search(text):
                         bad.append(f'{path.name}:{number}: {text}')
         self.assertEqual([], bad)
-        books = list((ASSETS / 'main/assets/vocab4000').rglob('*.json')) + list((ASSETS / 'main/assets/vocab1100').glob('*.json'))
-        books.append(ASSETS / 'main/assets/vocab504.json')
-        translation = re.compile(r'^«[^»]+»\s*—')
-        for path in books:
-            text = path.read_text(encoding='utf-8')
-            for key, value in re.findall(r'"(promptFa|introFa|noticeFa|explanationFa|contextFa)":"((?:[^"\\]|\\.)*)"', text):
-                if key == 'explanationFa' and translation.match(value): continue
-                value = re.sub(r'«[^»]*»', '«»', value)  # quoted meanings are dictionary text
-                self.assertIsNone(formal.search(value), f'{path.name}: {key}: {value}')
-        self.assertIn('"promptFa":"معنی «', (ASSETS / 'main/assets/vocab4000/book1/en-4000-book1-u01.json').read_text(encoding='utf-8'))
-        self.assertIn('کدومه؟', (ASSETS / 'main/assets/vocab4000/book1/en-4000-book1-u01.json').read_text(encoding='utf-8'))
+        # Song, film and book content is read from the packs exactly as published (the user's rule): its style is the
+        # pack's own, never rewritten to colloquial here. The bundled books and the film catalog keep their text.
+        book = (ASSETS / 'main/assets/vocab4000/book1/en-4000-book1-u01.json').read_text(encoding='utf-8')
+        self.assertIn('کدام است؟', book)
+        self.assertNotIn('کدومه؟', book)
         importer = (ROOT / 'scripts/import_4000_words.py').read_text(encoding='utf-8')
-        self.assertIn("f'معنی «{card[\"lemma\"]}» کدومه؟'", importer)
-        self.assertNotIn('کدام', importer)
+        self.assertIn('f\'معنی «{card["lemma"]}» کدام است؟\'', importer)
+        catalog = (ASSETS / 'main/assets/reeview_catalog.json').read_text(encoding='utf-8')
+        self.assertIn('دفترچهٔ خاطرات بوجو را باز می‌کند', catalog)
 
     def test_persian_interface_shows_persian_digits_everywhere(self):
         main = ROOT / 'android/app/src/main/java/com/hydro/reedance'

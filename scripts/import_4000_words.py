@@ -273,7 +273,7 @@ def repair(lesson, unit, reading, glosses, report, translations, rewrite, names=
             choices.insert(slot, choices.pop(0))
             q['options'] = [{'id': f'o-{i + 1}', 'fa': w['lemma'], 'en': w['lemma']} for i, w in enumerate(choices)]
             q['correctId'] = f'o-{slot + 1}'
-            q['promptFa'] = f'کدوم واژهٔ انگلیسی یعنی «{target["translationFa"]}»؟'
+            q['promptFa'] = f'کدام واژهٔ انگلیسی به معنی «{target["translationFa"]}» است؟'
             q['promptEn'] = f'Which word means “{target.get("translationEn", target["translationFa"]).rstrip(".")}”?'
             q['explanationFa'] = f'«{target["lemma"]}» یعنی «{target["translationFa"]}».'
             report['contextQuestion'] += 1
@@ -410,7 +410,7 @@ def mixed_questions(lesson, words):
                   'en': w.get('translationEn', ''), 'lexemeId': w['lexemeId']} for w in group]
         return {
             'id': f'q-{11 + len(out)}', 'type': 'match', 'skillFa': 'تطبیق واژه', 'skillEn': 'Word matching',
-            'promptFa': 'هر واژه رو به معنی فارسیش وصل کن.', 'promptEn': 'Match each word to its Persian meaning.',
+            'promptFa': 'هر واژه را به معنی فارسی‌اش وصل کن.', 'promptEn': 'Match each word to its Persian meaning.',
             'explanationFa': '، '.join(f'{p["text"]}={p["fa"]}' for p in pairs),
             'explanationEn': '; '.join(f'{p["text"]}={p["en"]}' for p in pairs),
             'lineId': f'line-{words.index(group[0]) + 1}', 'pairs': pairs,
@@ -425,7 +425,7 @@ def mixed_questions(lesson, words):
         context = ' '.join(surface.replace(word, '____', 1) if i == hit else t['surface'] for i, t in enumerate(line['tokens']))
         return {
             'id': f'q-{11 + len(out)}', 'type': 'typing', 'skillFa': 'تکمیل جمله', 'skillEn': 'Fill in the blank',
-            'promptFa': f'جای خالی رو با واژهٔ درس به معنی «{card["translationFa"]}» پر کن.',
+            'promptFa': f'جای خالی را با واژهٔ درس به معنی «{card["translationFa"]}» پر کن.',
             'promptEn': 'Type the missing lesson word.', 'context': context, 'accepted': [word],
             'translationFa': line['translationFa'],
             'explanationFa': f'«{word}» — {line["translationFa"]}', 'explanationEn': f'“{word}”: {line["text"]}',
@@ -442,7 +442,7 @@ def mixed_questions(lesson, words):
     cut = [0, len(tokens) // 3, 2 * len(tokens) // 3, len(tokens)]
     out.append({
         'id': 'q-15', 'type': 'order', 'skillFa': 'ترتیب جمله', 'skillEn': 'Sentence order',
-        'promptFa': 'تکه‌ها رو مرتب کن تا جملهٔ درست ساخته بشه.', 'promptEn': 'Put the chunks in order to rebuild the sentence.',
+        'promptFa': 'تکه‌ها را مرتب کن تا جملهٔ درست ساخته شود.', 'promptEn': 'Put the chunks in order to rebuild the sentence.',
         'explanationFa': f'ترتیب درست: {line["text"]}', 'explanationEn': f'Correct order: {line["text"]}',
         'translationFa': line['translationFa'], 'lineId': line['id'],
         'chunks': [{'id': f'c-{i + 1}', 'text': ' '.join(tokens[cut[i]:cut[i + 1]])} for i in range(3)],
@@ -566,10 +566,10 @@ def lesson_from_book(book, unit, flashcard, meanings, translations, level):
         choices.insert(slot, choices.pop(0))
         questions.append({
             'id': f'q-{number}', 'type': 'choice', 'skillFa': 'معنی واژه', 'skillEn': 'Word meaning',
-            'promptFa': f'معنی «{card["lemma"]}» کدومه؟', 'promptEn': f'What does “{card["lemma"]}” mean?',
+            'promptFa': f'معنی «{card["lemma"]}» کدام است؟', 'promptEn': f'What does “{card["lemma"]}” mean?',
             'options': [{'id': f'o-{i + 1}', 'fa': w['translationFa'], 'en': w['translationEn']} for i, w in enumerate(choices)],
             'correctId': f'o-{slot + 1}',
-            'explanationFa': f'«{card["lemma"]}» یعنی «{card["translationFa"]}».',
+            'explanationFa': f'«{card["lemma"]}» به معنی «{card["translationFa"]}» است.',
             'explanationEn': f'“{card["lemma"]}” means: {card["translationEn"]}',
             'relatedLexemeIds': [card['lexemeId']],
         })
@@ -638,8 +638,8 @@ PART_FIXES = {(2, 'also'): 'adv.', (2, 'write'): 'v.', (3, 'inhabit'): 'v.', (3,
               (4, 'integral'): 'adj.', (4, 'latter'): 'adj.', (4, 'quantum'): 'adj.',
               (6, 'relevant'): 'adj.'}
 BOOK_NOTICE = {
-    'noticeFa': 'فهرست سرواژه‌ها، تعریف‌ها، جمله‌های مثال و داستان هر واحد از خود کتاب 4000 واژهٔ ضروری انگلیسی، جلد {n} گرفته شده؛ '
-                'معنی و تلفظ فارسی، ترجمه‌ها و تمرین‌ها برای ریدنس آماده شدن.',
+    'noticeFa': 'فهرست سرواژه‌ها، تعریف‌ها، جمله‌های مثال و داستان هر واحد از خود کتاب 4000 واژهٔ ضروری انگلیسی، جلد {n} است؛ '
+                'معنی و تلفظ فارسی، ترجمه‌ها و تمرین‌ها برای ریدنس آماده شده‌اند.',
     'noticeEn': 'Headwords, definitions, example sentences and each unit\'s story come from 4000 Essential English Words '
                 'Book {n}. Persian meanings and readings, translations and practice are prepared for Reedance.',
 }
