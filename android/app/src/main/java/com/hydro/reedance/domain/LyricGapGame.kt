@@ -17,9 +17,10 @@ import kotlin.math.roundToInt
  */
 enum class GapLevel(val key: String, val ratio: Double, val typing: Boolean, val labelFa: String, val labelEn: String,
     val noteFa: String, val noteEn: String) {
-    Easy("easy", .15, false, "آسون", "Easy", "یه واژه از هر خط، از بین چهار گزینه", "One word a line, from four choices"),
-    Medium("medium", .3, false, "متوسط", "Medium", "حدود یه سوم واژه‌ها، از بین چهار گزینه", "About a third of the words, from four choices"),
-    Hard("hard", .5, true, "سخت", "Hard", "نصف واژه‌ها رو خودت تایپ کن", "Type half of the words yourself");
+    // The notes compare the levels only: a pack's own gapFill decides the exact gaps, and the level card shows their count.
+    Easy("easy", .15, false, "آسون", "Easy", "کم‌ترین جای خالی؛ جواب رو از بین گزینه‌ها انتخاب کن", "Fewest gaps; pick the answer from the choices"),
+    Medium("medium", .3, false, "متوسط", "Medium", "جای خالی بیشتر؛ جواب رو از بین گزینه‌ها انتخاب کن", "More gaps; pick the answer from the choices"),
+    Hard("hard", .5, true, "سخت", "Hard", "بیشترین جای خالی؛ جواب رو خودت تایپ کن", "Most gaps; type the answer yourself");
 
     companion object { fun of(key: String): GapLevel? = entries.firstOrNull { it.key == key } }
 }

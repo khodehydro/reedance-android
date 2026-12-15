@@ -1427,6 +1427,10 @@ class AssetTests(unittest.TestCase):
         # The user's wording: «گوش بده و کامل کن» (listen first), on the entry and the sheet's title.
         self.assertEqual(gap.count('tr("گوش بده و کامل کن", "Listen and fill in")'), 2)
         self.assertNotIn('کامل کن و گوش بده', gap)
+        # Accurate descriptions: the song pauses at the END of a line with gaps, never at the gap itself.
+        self.assertNotIn('سر جاهای خالی', gap)
+        self.assertIn('آخر هر خطی که جای خالی داره صبر می‌کنه تا کاملش کنی', gap)
+        self.assertNotIn('waits at each gap', gap)
         self.assertIn('Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))', gap)
         self.assertIn('AppIcon(UiIcons.ChevronDown, tr("بستن", "Close")', gap)
         # Inside a level, back (top button or system) goes one step back to the levels instead of closing the sheet.

@@ -56,7 +56,8 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
 @Composable internal fun GapGameEntry(onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val title = tr("گوش بده و کامل کن", "Listen and fill in")
-    val note = tr("آهنگ پخش می‌شه و سر جاهای خالی صبر می‌کنه", "The song plays and waits at each gap")
+    val note = tr("آهنگ پخش می‌شه و آخر هر خطی که جای خالی داره صبر می‌کنه تا کاملش کنی",
+        "The song plays and pauses at the end of each line with a gap until you complete it")
     Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$title، $note" },
         shape = InsetControlShape, color = GapTint.copy(alpha = .12f), contentColor = colors.onSurface) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
@@ -157,15 +158,15 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
                 }
                 Text(tr("کلمه‌های جاافتاده رو پیدا کن", "Find the missing words"), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black, color = Color.White)
-                Text(tr("آهنگ پخش می‌شه و آخر هر خطی که جای خالی داره صبر می‌کنه تا کاملش کنی.",
-                    "The song plays and waits at the end of each line with a gap until you fill it."),
+                Text(tr("آهنگ پخش می‌شه و آخر هر خطی که جای خالی داره صبر می‌کنه تا کاملش کنی. وقتی همهٔ جاهای خالی اون خط پر شد، آهنگ ادامه پیدا می‌کنه.",
+                    "The song plays and pauses at the end of each line with a gap until you complete it. Once every gap in that line is filled, the song goes on."),
                     style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .88f))
             }
         }
         // How it goes, in three steps.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GapStep(UiIcons.HeadphonesFilled, tr("گوش بده", "Listen"), Modifier.weight(1f))
-            GapStep(UiIcons.PauseFilled, tr("آخر خط صبر می‌کنه", "It waits"), Modifier.weight(1f))
+            GapStep(UiIcons.PauseFilled, tr("آخر خط صبر می‌کنه", "Pauses at the line's end"), Modifier.weight(1f))
             GapStep(UiIcons.PencilFilled, tr("جای خالی رو پر کن", "Fill the gap"), Modifier.weight(1f))
         }
         Text(tr("سطح رو انتخاب کن", "Pick a level"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -262,7 +263,7 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
                     Text(tr("سطح ${level.labelFa}", "${level.labelEn} level"), style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold, color = tint, maxLines = 1)
                 }
-                GapCount(UiIcons.CheckFilled, right, ReviewGreen, tr("درست", "Right"))
+                GapCount(UiIcons.CheckFilled, right, ReviewGreen, tr("درست از بار اول", "Right first time"))
                 GapCount(UiIcons.Bulb, game.missed.size, UiTint.Orange, tr("با کمک یا اشتباه", "Missed or helped"))
                 Spacer(Modifier.weight(1f))
                 PressTextButton(onLevels) { Text(tr("تغییر سطح", "Change level"), fontWeight = FontWeight.Bold, color = GapTint) }
@@ -353,8 +354,8 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
         }
         Text(when {
             wrong != null -> tr("«${BidiText.isolate(wrong)}» نبود؛ یه بار دیگه گوش بده.", "Not “$wrong”. Listen once more.")
-            playing -> tr("گوش بده… آخر همین خط صبر می‌کنم.", "Listen… I'll wait at the end of this line.")
-            else -> tr("نوبت توئه! جای خالی رو پر کن.", "Your turn! Fill in the gap.")
+            playing -> tr("گوش بده… آهنگ آخر خطِ مشخص‌شده صبر می‌کنه.", "Listen… the song pauses at the end of the highlighted line.")
+            else -> tr("جای خالیِ مشخص‌شده رو پر کن.", "Fill in the highlighted gap.")
         }, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
             color = if(wrong != null) UiTint.Red else colors.onSurface)
     }
@@ -462,7 +463,7 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
             else -> tr("تموم شد! یه بار دیگه امتحانش کن", "Done! Give it another go") },
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GapStat(appNumber(right), tr("درست", "Right"), ReviewGreen, Modifier.weight(1f))
+            GapStat(appNumber(right), tr("درست از بار اول", "Right first time"), ReviewGreen, Modifier.weight(1f))
             GapStat(appNumber(game.missed.size), tr("با کمک یا اشتباه", "Missed or helped"), UiTint.Orange, Modifier.weight(1f))
             GapStat(appNumber(game.totalGaps), tr("جای خالی", "Gaps"), GapTint, Modifier.weight(1f))
         }
