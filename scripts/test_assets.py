@@ -2562,40 +2562,44 @@ class AssetTests(unittest.TestCase):
         # The Leitner card is white (dark grey in dark mode): its speaker is the tonal round button.
         self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)', (ui / 'ReviewScreen.kt').read_text())
 
-    def test_leitner_and_gym_share_the_pastel_card_look_washed_in_their_tile_colour(self):
-        # The flash-card mockup look (wash behind a big title, white cards, tinted pill, dark counter strip, accent pill)
-        # is shared by Leitner and Gym; each washes in its own Study-hub tile colour, in light and dark mode.
+    def test_leitner_and_gym_wear_the_app_grouped_look(self):
+        # Leitner and Gym follow the app's current look: the app header (back + «لایتنر»/«باشگاه») instead of their own
+        # big gradient title, the plain background without a colour wash, flat cards without shadows, and the Learn
+        # tiles' colours (UiTint.Blue / UiTint.Green) on a status card with a badge and progress ring.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         style = (ui / 'StudySectionStyle.kt').read_text()
-        for token in ['internal class StudyPalette(val dark: Boolean, val tile: Color)', 'val partner = washPartner(tile)',
-                      'hsv[0] = ((hsv[0] - 40f) % 360f + 360f) % 360f', 'MaterialTheme.colorScheme.background.luminance() < .5f',
-                      'Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd)', 'brush = Brush.verticalGradient(palette.title)',
-                      '@Composable internal fun StudySectionHeader(', '@Composable internal fun StudyCounterBar(', 'PressIconButton(onBack',
-                      'internal val GymGreen = Color(0xFF12A150)', 'internal fun Modifier.tuckedUnder(tuck: Dp): Modifier',
-                      '@Composable internal fun StudyTuckedSheet(']:
+        for token in ['internal class StudyPalette(val dark: Boolean, val tile: Color)', 'MaterialTheme.colorScheme.background.luminance() < .5f',
+                      'val card = if(dark) Color(0xFF1C1C1C) else Color.White', 'val bar = card', 'val ask = if(dark) lerp(tile, Color.White, .15f) else tile',
+                      'Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), content = content)',
+                      'progressDescription: String, icon: Int, onBack: (() -> Unit)?)', 'if(onBack != null) Row(', 'IconBadge(icon, palette.tile, size = 40.dp)',
+                      'Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = palette.card', '@Composable internal fun StudyCounterBar(',
+                      'internal val GymGreen = UiTint.Green', 'internal fun Modifier.tuckedUnder(tuck: Dp): Modifier', '@Composable internal fun StudyTuckedSheet(']:
             self.assertIn(token, style)
-        palette = style.split('internal class StudyPalette')[1].split('@Composable internal fun studyPalette')[0]
-        for line in [l for l in palette.splitlines() if l.strip().startswith('val ') and '= if(dark)' in l]:
-            self.assertRegex(line, r'if\(dark\) (?:listOf\(|lerp\()?(?:Color|tile|partner)')
-        review = (ui / 'ReviewScreen.kt').read_text()
-        for token in ['studyPalette(ReviewBlue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")',
-                      'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', 'tr("کاربرد واژه", "Word in use")',
+        for gone in ['glowStart', 'washPartner', 'StudyBackdrop', 'displayMedium', 'Brush.verticalGradient(palette.title)']:
+            self.assertNotIn(gone, style)
+        sources = {name: (ui / name).read_text() for name in ['StudySectionStyle.kt', 'ReviewScreen.kt', 'Quiz.kt', 'ReviewAnswerButtons.kt']}
+        for name, text in sources.items():
+            self.assertNotIn('shadowElevation = if(palette.dark)', text, name)
+        self.assertNotIn('.shadow(', sources['ReviewAnswerButtons.kt'])
+        review = sources['ReviewScreen.kt']
+        for token in ['studyPalette(UiTint.Blue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")', 'UiIcons.ReviewFilled, null)',
+                      'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())\n            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),',
+                      'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', 'tr("کاربرد واژه", "Word in use")', 'val highlight = palette.accent',
                       'LeitnerDeckBar(palette, card.stage, reviewedThisSession, due.size)', 'LeitnerAskBar(palette) { reveal = true; details = true }',
                       'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)']:
             self.assertIn(token, review)
-        quiz = (ui / 'Quiz.kt').read_text()
-        # The song quiz wears the same look as Gym (PracticeLook): its header, question stack, counter strip and score ring.
+        self.assertNotIn('statusBarsPadding', review)
+        quiz = sources['Quiz.kt']
+        # The song quiz keeps its own back row (it has no app header) in the same flat look.
         for token in ['val palette = look?.let { studyPalette(it.tile) }', 'PracticeHeading(palette, look, index.toFloat() / questionCount.coerceAtLeast(1), onBack)',
-                      'PracticeLook(GymGreen, tr("باشگاه", "Gym")', 'PracticeLook(GymGreen, tr("آزمون", "Quiz")',
-                      'StudySectionHeader(palette, look.title, look.subtitle, progress, look.progressText(percent), look.icon, onBack)',
+                      'PracticeLook(GymGreen, tr("باشگاه", "Gym")', 'UiIcons.DumbbellFilled, appHeader = true)', 'PracticeLook(GymGreen, tr("آزمون", "Quiz")',
+                      'look.icon, onBack.takeUnless { look.appHeader })', 'val edges = if(look != null && !look.appHeader) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier',
                       'PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done,', 'Panel(cardModifier, tone = cardTone)',
-                      'Deck(questionIndex, sheetColor = Color.Transparent)',
-                      'StudyCounterBar(palette, JalaliText.digits(', 'GymQuestionStack(palette, skill, q.questionText("prompt", wording),',
-                      'SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)',
-                      'if(hasContext) StudyTuckedSheet(palette, contextLabel, tuck, content = context)', 'val answerArea: @Composable () -> Unit = {',
+                      'val cardModifier: Modifier = Modifier', 'StudyCounterBar(palette, JalaliText.digits(', 'GymQuestionStack(palette, skill, q.questionText("prompt", wording),',
+                      'if(hasContext) StudyTuckedSheet(palette, contextLabel, tuck, content = context)',
                       'GymRoundSummary(palette, title, correctCount, questionCount)', 'PracticeSession(model, current, 0, look = look, onBack = onBack']:
             self.assertIn(token, quiz)
-        buttons = (ui / 'ReviewAnswerButtons.kt').read_text()
+        buttons = sources['ReviewAnswerButtons.kt']
         for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
             self.assertIn(token, buttons)
         app = (ui / 'App.kt').read_text()
@@ -2604,8 +2608,9 @@ class AssetTests(unittest.TestCase):
         self.assertIn('"review" -> ReviewScreen(model, onBack = closeStudySection)', app)
         self.assertIn('"gym" -> GymScreen(model, onBack = closeStudySection)', app)
         hub = (ui / 'StudyHub.kt').read_text()
-        self.assertIn('internal val studyStyledRoutes = setOf("review", "gym")', hub)
+        self.assertIn('internal val studyStyledRoutes = emptySet<String>()', hub)
         self.assertIn('StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, UiTint.Green)', hub)
+        self.assertIn('StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, UiTint.Blue)', hub)
         self.assertIn('val idle = leitnerChip()', (ui / 'EssentialWords.kt').read_text())
 
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):

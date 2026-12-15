@@ -146,12 +146,14 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
  * A practice in the study-section look (StudySectionStyle.kt): the wash colour, and the header's title, subtitle,
  * icon and progress wording. Gym and the song quiz use it; word-book practice keeps its own cards.
  */
-internal class PracticeLook(val tile: Color, val title: String, val subtitle: String, val icon: Int, val progressText: (Int) -> String)
+/** [appHeader]: the page sits under the app header (back + title), as Gym does; the song quiz draws its own back row. */
+internal class PracticeLook(val tile: Color, val title: String, val subtitle: String, val icon: Int, val appHeader: Boolean = false,
+    val progressText: (Int) -> String)
 
 @Composable private fun gymLook(): PracticeLook {
     val fa = LocalFa.current
     return PracticeLook(GymGreen, tr("باشگاه", "Gym"), tr("سؤال‌هایی از آهنگ‌های نصب‌شده", "Mixed questions from your installed songs"),
-        UiIcons.DumbbellFilled) { percent -> if(fa) "${JalaliText.digits(percent, true)}٪ از این دور" else "$percent% of this round" }
+        UiIcons.DumbbellFilled, appHeader = true) { percent -> if(fa) "${JalaliText.digits(percent, true)}٪ از این دور" else "$percent% of this round" }
 }
 
 /** The song quiz: the Gym's look and green, titled «آزمون» with the song's name under it. */
@@ -208,8 +210,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     val palette = studyPalette(look.tile)
     when {
         failed || current?.isEmpty() == true -> StudyPage(palette) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 PracticeHeading(palette, look, 0f, onBack)
                 StudyMessageCard(palette, if(failed) "⚠️" else "🏋️", if(failed) tr("بارگیری سؤال‌ها ممکن نبود.", "Could not load questions.") else
                     tr("برای تمرین، یه بستهٔ آهنگِ دارای سؤال برای زبان فعلی نصب کن.", "Install a song lesson with questions for your current language to get started.")) {
@@ -219,7 +221,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             }
         }
         current == null -> StudyPage(palette) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 4.dp)) {
+            Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
                 PracticeHeading(palette, look, 0f, onBack)
                 if(active) QuizLoading()
             }
@@ -294,12 +296,13 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     val gym = look != null
     val palette = look?.let { studyPalette(it.tile) }
     val cardTone = palette?.card ?: MaterialTheme.colorScheme.surface
-    val cardModifier = if(palette != null && !palette.dark) Modifier.shadow(8.dp, GroupedCardShape) else Modifier
+    val cardModifier: Modifier = Modifier // flat cards, like the rest of the app
     val correctCount = grades.count { it.second.correct }
-    if(palette != null) StudyBackdrop(palette)
-    val edges = if(gym) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier
+    if(palette != null) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+    // Gym sits under the app header; only the song quiz (its own back row) runs edge to edge.
+    val edges = if(look != null && !look.appHeader) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier
     val side = 20.dp // the same margins as the song page's other tabs
-    val top = if(gym) 4.dp else 16.dp
+    val top = if(look?.appHeader == true) 8.dp else if(gym) 4.dp else 16.dp
     if(index >= questionCount) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().then(edges),
@@ -626,7 +629,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.fillMaxWidth()) {
             Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = palette.word,
-                shadowElevation = if(palette.dark) 0.dp else 8.dp) {
+                shadowElevation = 0.dp) {
                 Column(Modifier.fillMaxWidth().heightIn(min = 168.dp).padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -643,16 +646,16 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             if(hasContext) StudyTuckedSheet(palette, contextLabel, tuck, content = context)
         }
         Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = colors.onSurface,
-            shadowElevation = if(palette.dark) 0.dp else 4.dp) {
+            shadowElevation = 0.dp) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { answers() }
         }
     }
 }
 
-/** The practice header in the shared study look: back, big title, progress ring with the section icon (Gym, song quiz). */
+/** The practice status card (badge, line, progress ring); the song quiz adds its back and title row (Gym has the app header). */
 @Composable private fun PracticeHeading(palette: StudyPalette, look: PracticeLook, progress: Float, onBack: () -> Unit) {
     val percent = (progress.coerceIn(0f, 1f) * 100).toInt()
-    StudySectionHeader(palette, look.title, look.subtitle, progress, look.progressText(percent), look.icon, onBack)
+    StudySectionHeader(palette, look.title, look.subtitle, progress, look.progressText(percent), look.icon, onBack.takeUnless { look.appHeader })
 }
 
 /** End of a Gym round or a song quiz: the score in a white card with a ring in the section colour. */

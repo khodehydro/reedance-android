@@ -161,9 +161,10 @@ internal val ReviewBlue = Color(0xFF3557F5)
             { id: String -> details = false; openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
         }, showTables = !access.preview)
     }
+    // Under the app header (back + «لایتنر»), like the other Learn sections.
     StudyPage(palette) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LeitnerHeader(palette, card?.stage, reviewedThisSession, due.size, onBack)
             if(card != null && word != null) {
@@ -212,13 +213,13 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }
 }
 
-/** Leitner's palette: the shared study look washed in the Leitner tile's blue. */
-@Composable internal fun leitnerColors(): StudyPalette = studyPalette(ReviewBlue)
+/** Leitner's palette: the shared study look in the Leitner tile's blue (Learn). */
+@Composable internal fun leitnerColors(): StudyPalette = studyPalette(UiTint.Blue)
 
 /** The idle speaker circle on Leitner cards. */
 @Composable internal fun leitnerChip(): Color = leitnerColors().chip
 
-/** Back, the big title and the round progress badge. */
+/** The status card: the stage, the words ready and the session's progress ring (the app header has back and title). */
 @Composable private fun LeitnerHeader(palette: StudyPalette, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit) {
     val fa = LocalFa.current
     val total = reviewed + remaining
@@ -229,7 +230,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
         else -> tr("جعبه‌های مرور هوشمند", "Your spaced-repetition boxes")
     }, if(total == 0) 0f else reviewed.toFloat() / total,
         if(fa) "${JalaliText.digits(reviewed, true)} از ${JalaliText.digits(total, true)} مرور شده" else "$reviewed of $total reviewed",
-        UiIcons.ReviewFilled, onBack)
+        UiIcons.ReviewFilled, null)
 }
 
 /**
@@ -292,7 +293,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val state = if(revealed) tr("معنی نمایانه", "Meaning shown") else tr("معنی پنهانه", "Meaning hidden")
     val size = when { lemma.length <= 8 -> 50.sp; lemma.length <= 12 -> 40.sp; lemma.length <= 18 -> 32.sp; else -> 26.sp }
     Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = palette.word,
-        shadowElevation = if(palette.dark) 0.dp else 8.dp) {
+        shadowElevation = 0.dp) {
         Column(Modifier.fillMaxWidth().heightIn(min = 196.dp)
             .clickable(enabled = LocalDeckInteractive.current, role = Role.Button,
                 onClickLabel = if(revealed) tr("پنهان کردن معنی", "Hide meaning") else tr("نمایش معنی", "Reveal meaning"),
@@ -344,10 +345,9 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val original = example.s("text")
     val translation = example.tr("translation", LearningLanguage.persian)
     if(original.isBlank()) return
-    val highlight = if(palette.dark) Color(0xFF9DB0FF) else ReviewBlue
+    val highlight = palette.accent
     Surface(modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.sheet,
-        border = BorderStroke(1.dp, if(palette.dark) Color.White.copy(alpha = .06f) else Color.White.copy(alpha = .9f)),
-        shadowElevation = if(palette.dark) 0.dp else 3.dp) {
+        shadowElevation = 0.dp) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = topInset + 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("کاربرد واژه", "Word in use"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
@@ -363,7 +363,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }
 }
 
-/** The dark strip: five stage dots, the "12/30" counter, cards left. */
+/** The counter strip: five stage dots, the "12/30" counter, cards left. */
 @Composable private fun LeitnerDeckBar(palette: StudyPalette, stage: Int, reviewed: Int, remaining: Int) {
     val fa = LocalFa.current
     val total = reviewed + remaining
@@ -383,7 +383,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
 /** "Need to know more?" with the yellow Ask pill: the word's meaning, example, related words and tables. */
 @Composable private fun LeitnerAskBar(palette: StudyPalette, onAsk: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, shadowElevation = if(palette.dark) 0.dp else 2.dp) {
+    Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, shadowElevation = 0.dp) {
         Row(Modifier.fillMaxWidth().clickable(enabled = LocalDeckInteractive.current, role = Role.Button, onClick = onAsk)
             .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = CircleShape, color = palette.chip, contentColor = colors.onSurfaceVariant) {

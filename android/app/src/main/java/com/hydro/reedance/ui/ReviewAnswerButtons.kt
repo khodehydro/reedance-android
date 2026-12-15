@@ -58,7 +58,6 @@ private val AnswerShape = RoundedCornerShape(18.dp)
     val label = tr(option.fa, option.en)
     val source = remember { MutableInteractionSource() }
     Row(modifier.heightIn(min = 56.dp).alpha(if(enabled || selected) 1f else .5f)
-        .shadow(if(palette.dark || !(enabled || selected)) 0.dp else 3.dp, AnswerShape, clip = false)
         .clip(AnswerShape).background(container).border(2.dp, ring, AnswerShape)
         .clickable(source, rememberPressFeedback(), enabled = active, role = Role.Button, onClickLabel = label, onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 12.dp),

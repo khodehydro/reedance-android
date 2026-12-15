@@ -24,8 +24,9 @@ import kotlinx.coroutines.withContext
 internal const val StudyHubRoute = "study"
 /** Language learning with film scenes (REEVIEW_ANDROID_FA.md §10.1): its own main tab, between Explore and Learn. */
 internal const val ReeViewRoute = "reeview"
-/** Sections in the shared study look (StudySectionStyle.kt), each washed in its tile colour; they draw their own header. */
-internal val studyStyledRoutes = setOf("review", "gym")
+/** Sections that draw their own header instead of the app's. None now: Leitner and Gym use the app header like the other
+ * Learn sections (StudySectionStyle.kt gives them the flat grouped look). */
+internal val studyStyledRoutes = emptySet<String>()
 internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library",
     Words4000Route, Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
     Words4000Book6Route)

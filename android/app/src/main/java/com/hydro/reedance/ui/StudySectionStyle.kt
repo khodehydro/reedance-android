@@ -27,44 +27,35 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
+import com.hydro.reedance.comments.JalaliText
 
-/** The Gym tile's green (Study hub), also the Gym page's wash. */
-internal val GymGreen = Color(0xFF12A150)
-
-/** The second colour of a section's wash: the tile's hue turned 40° (blue → sky, green → lime). */
-internal fun washPartner(tile: Color): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.colorToHSV(tile.toArgb(), hsv)
-    hsv[0] = ((hsv[0] - 40f) % 360f + 360f) % 360f
-    return Color(android.graphics.Color.HSVToColor(hsv))
-}
+/** The Gym tile's green (Learn), also the Gym page's badge and rings. */
+internal val GymGreen = UiTint.Green
 
 /**
- * The look shared by the study sections (Leitner, Gym), after the pastel flash-card mockup: a wash in the section's
- * tile colour behind a big title, white cards on light grey (deep grey on near-black in dark mode), a tinted primary
- * pill, a dark counter strip and an accent pill. Every colour has a light and a dark value; the tinted ones come from
- * [tile].
+ * The look shared by the study sections (Leitner, Gym, the song quiz), in the app's grouped style (GroupedUi.kt): the
+ * plain page background, flat white cards (deep grey in dark mode) without shadows or a colour wash, the section's
+ * colour only on its badge, rings, dots and accent pills. The app header names the page (back + «لایتنر»/«باشگاه»).
  */
 internal class StudyPalette(val dark: Boolean, val tile: Color) {
-    val partner = washPartner(tile)
-    val glowStart = if(dark) lerp(tile, Color.Black, .45f) else lerp(tile, Color.White, .55f)
-    val glowEnd = if(dark) lerp(partner, Color.Black, .5f) else lerp(partner, Color.White, .5f)
-    val card = if(dark) Color(0xFF1E1E21) else Color.White
-    val sheet = if(dark) Color(0xFF2A2A2F).copy(alpha = .88f) else Color.White.copy(alpha = .66f)
-    val chip = if(dark) Color(0xFF2E2E33) else Color(0xFFF0F0F4)
-    val repeat = if(dark) Color(0xFF1E1E21) else Color.White
-    val repeatInk = if(dark) Color(0xFFF2F2F2) else Color(0xFF17171A)
-    val know = if(dark) lerp(tile, Color.Black, .55f) else lerp(tile, Color.White, .74f)
-    val knowInk = if(dark) lerp(tile, Color.White, .74f) else lerp(tile, Color.Black, .62f)
-    val bar = if(dark) Color(0xFF2A2A2F) else Color(0xFF1B1B1E)
-    val barInk = if(dark) Color(0xFFF2F2F2) else Color.White
-    val ask = if(dark) lerp(partner, Color.White, .15f) else lerp(partner, Color.White, .45f)
-    val askInk = lerp(partner, Color.Black, .72f)
-    val dot = lerp(tile, Color.White, if(dark) .35f else .3f)
+    val card = if(dark) Color(0xFF1C1C1C) else Color.White
+    /** The panel tucked under a card ("Word in use", a Gym question's context): one step off the card. */
+    val sheet = if(dark) Color(0xFF242424) else Color(0xFFF0F0F4)
+    val chip = if(dark) Color(0xFF282828) else Color(0xFFEDEDF2)
+    val repeat = if(dark) Color(0xFF1C1C1C) else Color.White
+    val repeatInk = if(dark) Color(0xFFF2F2F2) else Color(0xFF171719)
+    val know = if(dark) lerp(tile, Color.Black, .55f) else lerp(tile, Color.White, .84f)
+    val knowInk = if(dark) lerp(tile, Color.White, .74f) else lerp(tile, Color.Black, .35f)
+    /** The counter strip: a flat card like the rest, not a dark band. */
+    val bar = card
+    val barInk = if(dark) Color(0xFFF2F2F2) else Color(0xFF171719)
+    /** The Ask pill: filled in the section colour, like the Get pill. */
+    val ask = if(dark) lerp(tile, Color.White, .15f) else tile
+    val askInk = Color.White
     /** Icons and rings in the section colour, lifted in dark mode so they stay readable. */
     val accent = if(dark) lerp(tile, Color.White, .3f) else tile
-    val word = if(dark) Color(0xFFF7F7F7) else Color(0xFF111113)
-    val title = if(dark) listOf(Color(0xFFF5F5F5), Color(0xFFB9B9C0)) else listOf(Color(0xFF1C1C1F), Color(0xFF5C5C66))
+    val dot = accent
+    val word = if(dark) Color(0xFFF2F2F2) else Color(0xFF171719)
 }
 
 @Composable internal fun studyPalette(tile: Color): StudyPalette {
@@ -72,49 +63,45 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
     return remember(dark, tile) { StudyPalette(dark, tile) }
 }
 
-/** The section's wash at the top of the page, melting into the background. */
-@Composable internal fun StudyBackdrop(palette: StudyPalette) {
-    val background = MaterialTheme.colorScheme.background
-    Box(Modifier.fillMaxWidth().height(440.dp)
-        .background(Brush.linearGradient(listOf(palette.glowStart, palette.glowEnd), start = Offset.Zero, end = Offset(Float.POSITIVE_INFINITY, 0f)))
-        .background(Brush.verticalGradient(0f to background.copy(alpha = 0f), .45f to background.copy(alpha = .25f), 1f to background)))
-}
-
-/** A study page: the wash behind edge-to-edge content (the page draws its own header under the status bar). */
+/** A study page on the app's plain background. */
 @Composable internal fun StudyPage(palette: StudyPalette, content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        StudyBackdrop(palette)
-        content()
-    }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), content = content)
 }
 
-/** Back, the big two-tone title with a subtitle, and a round progress badge with the section icon. */
+/**
+ * The section's status card: its badge, the status line («خانهٔ ۲ از ۵ · ۱۲ واژه آمادهٔ مرور») and a progress ring.
+ * Pages under the app header (Leitner, Gym) pass no [onBack]; the song quiz, which has no app header, gets a back and
+ * title row in the header's style above it.
+ */
 @Composable internal fun StudySectionHeader(palette: StudyPalette, title: String, subtitle: String, progress: Float,
-    progressDescription: String, icon: Int, onBack: () -> Unit) {
+    progressDescription: String, icon: Int, onBack: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
+    val fa = LocalFa.current
     val shown by animateFloatAsState(progress.coerceIn(0f, 1f), tween(if(reduced) 0 else 420), label = "Section progress")
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Surface(shape = CircleShape, color = palette.card.copy(alpha = if(palette.dark) .55f else .7f), contentColor = colors.onSurface) {
-            PressIconButton(onBack, Modifier.size(40.dp)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back"), Modifier.size(20.dp)) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if(onBack != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PressIconButton(onBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.displayMedium.copy(
-                    brush = Brush.verticalGradient(palette.title), fontWeight = FontWeight.Black, letterSpacing = (-1).sp))
-                if(subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            }
-            Box(Modifier.padding(top = 6.dp).size(56.dp).semantics { contentDescription = progressDescription }, contentAlignment = Alignment.Center) {
-                Surface(Modifier.matchParentSize(), shape = CircleShape, color = palette.card, shadowElevation = 3.dp) {}
-                CircularProgressIndicator(progress = { shown }, modifier = Modifier.size(48.dp), color = ReviewGreen,
-                    trackColor = palette.chip, strokeWidth = 4.dp, strokeCap = StrokeCap.Round, gapSize = 0.dp)
-                AppIcon(icon, null, Modifier.size(20.dp), tint = palette.accent)
+        Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = palette.card, contentColor = colors.onSurface) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconBadge(icon, palette.tile, size = 40.dp)
+                Text(subtitle.ifBlank { title }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                Box(Modifier.size(48.dp).semantics { contentDescription = progressDescription }, contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxSize(), color = palette.accent,
+                        trackColor = palette.chip, strokeWidth = 4.dp, strokeCap = StrokeCap.Round, gapSize = 0.dp)
+                    val percent = (shown * 100).toInt()
+                    Text(if(fa) "${JalaliText.digits(percent, true)}٪" else "$percent%", style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
+                }
             }
         }
     }
 }
 
-/** The dark strip under the card: something at the start, the "3/10" counter in the middle, a note at the end. */
+/** The counter strip under the card: something at the start, the "3/10" counter in the middle, a note at the end. */
 @Composable internal fun StudyCounterBar(palette: StudyPalette, counter: String, trailing: String,
     leading: @Composable RowScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = InsetControlShape, color = palette.bar, contentColor = palette.barInk) {
@@ -127,10 +114,10 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
     }
 }
 
-/** A white (dark grey) card with the soft shadow of the mockup. */
+/** A flat white (dark grey) card. */
 @Composable internal fun StudyCard(palette: StudyPalette, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = if(palette.dark) 0.dp else 8.dp) {
+        shadowElevation = 0.dp) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
@@ -138,7 +125,7 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
 /** A message card (empty, done, failed) with a big emoji. */
 @Composable internal fun StudyMessageCard(palette: StudyPalette, emoji: String, message: String, action: (@Composable () -> Unit)? = null) {
     Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = LargePanelShape, color = palette.card,
-        shadowElevation = if(palette.dark) 0.dp else 8.dp) {
+        shadowElevation = 0.dp) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 36.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(emoji, fontSize = 44.sp)
@@ -161,8 +148,7 @@ internal fun Modifier.tuckedUnder(tuck: Dp): Modifier = layout { measurable, con
  */
 @Composable internal fun StudyTuckedSheet(palette: StudyPalette, label: String, tuck: Dp, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.padding(horizontal = 8.dp).tuckedUnder(tuck).fillMaxWidth(), shape = LargePanelShape, color = palette.sheet,
-        border = BorderStroke(1.dp, if(palette.dark) Color.White.copy(alpha = .06f) else Color.White.copy(alpha = .9f)),
-        shadowElevation = if(palette.dark) 0.dp else 3.dp) {
+        shadowElevation = 0.dp) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = tuck + 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
