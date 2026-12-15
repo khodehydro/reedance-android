@@ -2650,6 +2650,27 @@ class AssetTests(unittest.TestCase):
             self.assertTrue((ASSETS / f'main/res/drawable/{name}.xml').exists(), name)
             self.assertIn(name, drawables)
 
+    def test_floating_lyrics_has_its_own_page_under_the_equalizer(self):
+        # The user's call: floating lyrics sits under the equalizer in «تنظیمات برنامه», opens a page of its own like the
+        # equalizer, and the «پخش» section is gone.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        profile = (ui / 'Profile.kt').read_text(encoding='utf-8')
+        self.assertNotIn('tr("پخش", "Playback")', profile)
+        self.assertNotIn('LyricsOverlayControls', profile)
+        self.assertFalse((ui / 'LyricsOverlayControls.kt').exists())
+        eq = profile.index('tr("اکولایزر", "Equalizer")')
+        lyrics = profile.index('tr("متن شناور آهنگ", "Floating lyrics"), floatingLyricsSummary(model)')
+        self.assertLess(eq, lyrics)
+        self.assertLess(lyrics, profile.index('SettingsSection(tr("اعضای ری‌دنس"'))
+        app = (ui / 'App.kt').read_text(encoding='utf-8')
+        for token in ['EqualizerRoute, FloatingLyricsRoute -> "profile"', 'FloatingLyricsRoute -> FloatingLyricsScreen(model, openPremium)',
+                      'if(page == FloatingLyricsRoute) Text(tr("متن شناور آهنگ", "Floating lyrics")']:
+            self.assertIn(token, app)
+        page = (ui / 'FloatingLyricsScreen.kt').read_text(encoding='utf-8')
+        for token in ['Settings.ACTION_MANAGE_OVERLAY_PERMISSION', 'LifecycleEventEffect(Lifecycle.Event.ON_RESUME)', 'model.lyricsOverlayMode(index)',
+                      'backgroundPlaybackAllowed(subscribed)', 'onClick = premium']:
+            self.assertIn(token, page)
+
     def test_settings_end_with_an_accordion_faq(self):
         # The user's call: an FAQ at the bottom of Settings answering what a learner can ask, as an accordion.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -3035,7 +3056,7 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('premiumReturnPage', app)
         for token in ['var premiumSheet by rememberSaveable { mutableStateOf(false) }', 'model.premiumRequired.collect { premiumSheet = true }',
                       'val openPremiumAction = remember { { premiumSheet = true } }', 'if(premiumSheet) PremiumSheet { premiumSheet = false }',
-                      'openPremium: () -> Unit,', '"game" -> GameScreen(model, openPremium)', '"profile" -> ProfileScreen(model, openPremium)']:
+                      'openPremium: () -> Unit,', '"game" -> GameScreen(model, openPremium)', '"profile" -> ProfileScreen(model, openPremium,']:
             self.assertIn(token, app)
         premium = (ui / 'Premium.kt').read_text()
         self.assertNotIn('fun PremiumScreen', premium)
@@ -3089,7 +3110,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('GroupedRow(icon, color, title, subtitle = subtitle, value = value, onClick = onClick)', components)
         self.assertIn('@Composable fun Heading(title: String, subtitle: String = "") = PageTitle(title, subtitle)', (ui / 'Components.kt').read_text())
         profile = (ui / 'Profile.kt').read_text()
-        self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {})', profile)
+        self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {})', profile)
         for gone in ['tr("فضای من", "My space")', 'UiIcons.Library', 'tr("عضویت پریمیوم"', 'StarterActivity', 'library: () -> Unit']:
             self.assertNotIn(gone, profile)
         # Settings names itself in the middle of the header (App.kt), not as a big title in the page.
@@ -3097,7 +3118,7 @@ class AssetTests(unittest.TestCase):
         app_source = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text(encoding='utf-8')
         self.assertIn('if(page == "profile") {\n                // Settings: back at the start, its name in the middle of the header', app_source)
         self.assertIn('Text(tr("تنظیمات", "Settings"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,', app_source)
-        for token in ['GroupedPage(', 'UiTint.Purple', 'UiTint.Sky', 'IconBadge(UiIcons.LyricsFilled, UiTint.Pink)', 'GroupedDivider()']:
+        for token in ['GroupedPage(', 'UiTint.Purple', 'UiTint.Sky', 'UiIcons.LyricsFilled', 'GroupedDivider()']:
             self.assertIn(token, profile)
         tab = (ui / 'AccountTab.kt').read_text()
         for token in ['GroupedPage {', 'PremiumCard(openPremium)', '@Composable private fun PremiumCard(openPremium: () -> Unit)',
@@ -3107,7 +3128,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, tab)
         app = (ui / 'App.kt').read_text()
         self.assertIn('AccountTabScreen(model, targetLanguage, openCollection, openPremium)', app)
-        self.assertIn('"profile" -> ProfileScreen(model, openPremium)', app)
+        self.assertIn('"profile" -> ProfileScreen(model, openPremium,', app)
         hub = (ui / 'StudyHub.kt').read_text()
         for token in ['GroupedPage {', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
             self.assertIn(token, hub)
@@ -3127,7 +3148,7 @@ class AssetTests(unittest.TestCase):
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).is_file(), name)
         app = (ui / 'App.kt').read_text()
         for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)', 'CollectionRoute -> AccountRoute',
-                      'page in listOf("quiz", "profile", EqualizerRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
+                      'page in listOf("quiz", "profile", EqualizerRoute, FloatingLyricsRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
             self.assertIn(token, app)
         tab = (ui / 'AccountTab.kt').read_text()
         # The chart: rounded slices that grow in one after the other (once on screen), pills around, songs in the middle.

@@ -428,6 +428,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }
     }
     fun lyricsOverlay(enabled: Boolean) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.lyricsOverlay(enabled) } }
+    fun lyricsOverlayMode(value: Int) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.lyricsOverlayMode(value) } }
     fun completeOnboarding() { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.completeOnboarding() } }
     fun targetLanguage(value: String) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.targetLanguage(value) } }
     fun language(value: String) { operation("ذخیره تنظیمات ناموفق / Settings save failed") { preferences.language(value) } }

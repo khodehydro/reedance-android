@@ -26,7 +26,7 @@ import com.hydro.reedance.data.*
  * Settings, in the account tab's grouped look (GroupedUi.kt): appearance, the app's language and text size, playback,
  * the team and support. The account and Premium live in the account tab; the library is on Home.
  */
-@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}) {
+@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {}) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf("") }
@@ -49,12 +49,10 @@ import com.hydro.reedance.data.*
             GroupedDivider()
             // The song equalizer (songs only): ten bands, bass and depth, on its own page.
             SettingsAction(UiIcons.EqualizerFilled, tr("اکولایزر", "Equalizer"), equalizerSummary(), UiTint.Orange, onClick = openEqualizer)
-        }
-        SettingsSection(tr("پخش", "Playback")) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                IconBadge(UiIcons.LyricsFilled, UiTint.Pink)
-                Column(Modifier.weight(1f)) { LyricsOverlayControls(model, premium) }
-            }
+            GroupedDivider()
+            // Floating lyrics (Premium): its own page like the equalizer; the old «پخش» section is gone.
+            SettingsAction(UiIcons.LyricsFilled, tr("متن شناور آهنگ", "Floating lyrics"), floatingLyricsSummary(model), UiTint.Pink,
+                onClick = openFloatingLyrics)
         }
         SettingsSection(tr("اعضای ری‌دنس", "Reedance team")) {
             ReedanceMember("حمید رضا سلیم وند", "Hamidreza Salimvand", "HS",

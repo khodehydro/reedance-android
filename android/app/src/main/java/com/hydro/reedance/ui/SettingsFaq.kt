@@ -172,8 +172,8 @@ internal val FaqTopics: List<FaqTopic> = listOf(
             "فقط صدای آهنگ‌ها. ده باند رو بالا و پایین بکش و «بیس» و «عمق» رو بچرخون؛ تغییرها همون لحظه شنیده می‌شن. فیلم‌های ری‌ویو، تلفظ واژه‌ها و تمرین‌ها دست نمی‌خورن.",
             "Songs only. Drag the ten bands and turn Bass and Depth; you hear changes right away. ReeView films, word sounds and practice stay as they are."),
         Faq("متن شناور آهنگ چیه و چطوری روشنش کنم؟", "What is floating lyrics and how do I turn it on?",
-            "یه کارت کوچیک که متن آهنگ در حال پخش رو روی برنامه‌های دیگه نشون می‌ده. از تنظیمات ← «پخش» روشنش کن و اجازهٔ «نمایش روی برنامه‌های دیگه» رو بده. کارت رو می‌شه جابه‌جا کرد و قفلش کرد. این امکان مخصوص اشتراک پریمیومه.",
-            "A small card that shows the playing song’s lyrics over other apps. Turn it on in Settings → Playback and allow “Display over other apps”. You can move and lock the card. It’s a Premium feature."),
+            "یه کارت کوچیک که متن آهنگ در حال پخش رو روی برنامه‌های دیگه نشون می‌ده. توی تنظیمات «متن شناور آهنگ» رو بزن، روشنش کن و اجازهٔ «نمایش روی برنامه‌های دیگه» رو بده. حالت متن و طرز کار با کارت (جابه‌جایی، قفل، بستن) هم توی همون صفحه‌ست. این امکان مخصوص اشتراک پریمیومه.",
+            "A small card that shows the playing song’s lyrics over other apps. Tap Floating lyrics in Settings, turn it on and allow “Display over other apps”. The lyric mode and how to use the card (move, lock, close) are on that page too. It’s a Premium feature."),
         Faq("چرا وقتی از برنامه بیرون می‌رم آهنگ قطع می‌شه؟", "Why does the song stop when I leave the app?",
             "پخش آهنگ وقتی بیرون از برنامه‌ای یا صفحه خاموشه، مخصوص اشتراک پریمیومه.",
             "Playback outside the app or with the screen off is a Premium feature.")

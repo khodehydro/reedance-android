@@ -143,7 +143,7 @@ import com.hydro.reedance.domain.VocabBook
     val explorePager = rememberPagerState { 2 }
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
-    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", EqualizerRoute, "quiz") + studySectionRoutes }
+    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", EqualizerRoute, FloatingLyricsRoute, "quiz") + studySectionRoutes }
     val songPageTypes = remember { setOf("song-download", "song-playback", "song-story", "song-class") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
@@ -225,7 +225,7 @@ import com.hydro.reedance.domain.VocabBook
     // The next main-tab change jumps instead of sliding (Home ⇄ a film page: no slide through Explore).
     val mainJump = remember { booleanArrayOf(false) }
     val reeViewPage = page == ReeViewRoute && reeViewDeep
-    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "profile", EqualizerRoute, CollectionRoute)
+    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "profile", EqualizerRoute, FloatingLyricsRoute, CollectionRoute)
     fun goBack() {
         if(artistDetail) exploreArtistKey = null
         else navigate(when(page) {
@@ -234,7 +234,7 @@ import com.hydro.reedance.domain.VocabBook
             "song-download", "song-playback" -> songReturnPage
             "quiz" -> "song-playback"
             "profile" -> profileReturnPage
-            EqualizerRoute -> "profile"
+            EqualizerRoute, FloatingLyricsRoute -> "profile"
             CollectionRoute -> AccountRoute
             Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
             Words4000Book6Route -> Words4000Route // a 4000 book goes back to the six-book shelf
@@ -310,9 +310,10 @@ import com.hydro.reedance.domain.VocabBook
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.size(48.dp))
-            } else if(studySection || page == CollectionRoute || page == EqualizerRoute) {
+            } else if(studySection || page == CollectionRoute || page == EqualizerRoute || page == FloatingLyricsRoute) {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                 if(page == EqualizerRoute) Text(tr("اکولایزر", "Equalizer"), style = MaterialTheme.typography.titleLarge)
+                if(page == FloatingLyricsRoute) Text(tr("متن شناور آهنگ", "Floating lyrics"), style = MaterialTheme.typography.titleLarge)
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
                 if(page == CollectionRoute) Text(tr("یادگیری من", "My learning"), style = MaterialTheme.typography.titleLarge)
             } else {
@@ -548,8 +549,10 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Words4000Book5Route -> EssentialWordsScreen(model, VocabBook.E4000B5)
         Words4000Book6Route -> EssentialWordsScreen(model, VocabBook.E4000B6)
         "library" -> LibraryScreen(model, openSong)
-        "profile" -> ProfileScreen(model, openPremium) { navigate(EqualizerRoute) }
+        "profile" -> ProfileScreen(model, openPremium, openEqualizer = { navigate(EqualizerRoute) },
+            openFloatingLyrics = { navigate(FloatingLyricsRoute) })
         EqualizerRoute -> EqualizerScreen()
+        FloatingLyricsRoute -> FloatingLyricsScreen(model, openPremium)
         // The account tab (after Learn) and one kind's list from its chart.
         AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)
         CollectionRoute -> key(collectionVisit) {
