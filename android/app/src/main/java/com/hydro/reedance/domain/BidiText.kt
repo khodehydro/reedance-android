@@ -58,6 +58,16 @@ internal object BidiText {
     }
 
     /**
+     * Paragraph direction of one line whose language is known — a question card's wording or an answer option:
+     * - [persian] wording hosts English words and phrases: any Persian letter makes the line RTL (as [lineRtl]),
+     *   so «quiet در متن یعنی چی؟» stays a right-to-left sentence that starts with an English word;
+     * - English wording that quotes a Persian word stays LTR ("Which word means «آرام»?" keeps its "?" at its
+     *   end); only a line of Persian letters alone (a meaning on its own line) is RTL.
+     */
+    fun paragraphRtl(line: CharSequence, persian: Boolean = true): Boolean =
+        if(persian) hasRtl(line) else hasRtl(line) && line.none(::isLtr)
+
+    /**
      * Wraps a value (a name, a title) that is placed into a sentence: the value is laid out in its own direction
      * and does not decide or disturb the direction of the sentence around it.
      */

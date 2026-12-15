@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
+import com.hydro.reedance.domain.BidiText
 import com.hydro.reedance.domain.matchCorrectness
 
 /** One-to-one assignment: moving a meaning disconnects its previous word. */
@@ -136,10 +137,14 @@ private val MatchRed = Color(0xFFA82232)
         .selectable(selected, enabled = enabled && LocalDeckInteractive.current, role = Role.Button, onClick = onClick),
         shape = InsetControlShape, color = background, contentColor = foreground,
         border = BorderStroke(if(selected) 2.dp else 1.dp, link ?: if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)) {
+        // Each box reads in its own text's direction (a Persian meaning that quotes an English word stays RTL, an
+        // English word stays LTR), with the ✓/✕ leading on its reading side and English end marks kept in place.
+        val ownRtl = learningCellRtl(text, persian = rtl)
+        val marker = if(checked && link == MatchGreen) "✓ " else if(checked && link == MatchRed) "✕ " else ""
         Box(Modifier.heightIn(min = 72.dp).padding(12.dp), contentAlignment = Alignment.Center) {
-            Text((if(checked && link == MatchGreen) "✓ " else if(checked && link == MatchRed) "✕ " else "") + text,
+            Text(marker + (if(ownRtl) BidiText.anchorLatin(text) else text),
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium.copy(
-                    textDirection = if(rtl) TextDirection.Rtl else TextDirection.Ltr))
+                    textDirection = if(ownRtl) TextDirection.Rtl else TextDirection.Ltr))
         }
     }
 }

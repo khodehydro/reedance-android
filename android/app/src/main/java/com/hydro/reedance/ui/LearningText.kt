@@ -27,11 +27,12 @@ private val ltrParagraph = ParagraphStyle(textDirection = TextDirection.Ltr, tex
  * Teaching text that may mix Persian and English, even within one line. Each paragraph takes its direction
  * from its own letters (any Persian letter: RTL, right-aligned; otherwise LTR, left-aligned), and English
  * phrases inside Persian lines keep their own blanks and end punctuation ([BidiText.anchorLatin]).
+ * [persian] = false: the text is English wording that may quote a Persian word ([BidiText.paragraphRtl]).
  */
-internal fun bidiParagraphs(text: String): AnnotatedString = buildAnnotatedString {
+internal fun bidiParagraphs(text: String, persian: Boolean = true): AnnotatedString = buildAnnotatedString {
     val lines = text.split('\n')
     lines.forEachIndexed { index, raw ->
-        val rtl = BidiText.hasRtl(raw)
+        val rtl = BidiText.paragraphRtl(raw, persian)
         val line = if(rtl) BidiText.anchorLatin(raw) else raw
         val start = length
         append(line)
@@ -41,18 +42,19 @@ internal fun bidiParagraphs(text: String): AnnotatedString = buildAnnotatedStrin
     }
 }
 
+/** [persian]: the wording's language when it's known (a question in English may quote a Persian word). */
 @Composable internal fun PersianText(text: String, modifier: Modifier = Modifier,
-    style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, fillWidth: Boolean = true) {
+    style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified, fillWidth: Boolean = true, persian: Boolean = true) {
     val width = if(fillWidth) modifier.fillMaxWidth() else modifier
-    val paragraphs = remember(text) { bidiParagraphs(text) }
+    val paragraphs = remember(text, persian) { bidiParagraphs(text, persian) }
     Text(paragraphs, width, color = color, style = style)
 }
 
 /** Direction for mixed table cells: explicit exporter direction wins; otherwise inspect actual text. */
-internal fun learningCellRtl(text: String, explicit: String = ""): Boolean = when(explicit) {
+internal fun learningCellRtl(text: String, explicit: String = "", persian: Boolean = true): Boolean = when(explicit) {
     "rtl" -> true
     "ltr" -> false
-    else -> BidiText.hasRtl(text)
+    else -> BidiText.paragraphRtl(text, persian)
 }
 
 @Composable internal fun LearningCell(text: String, explicit: String, style: TextStyle, modifier: Modifier = Modifier.width(152.dp)) {

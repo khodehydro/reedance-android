@@ -250,7 +250,9 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
         plays++
         sentence = ReeViewSentence(line.s("id"), clipFile, line.n("startMs"), line.n("endMs"), speed, plays)
     }
-    fun toggle(line: JsonObject) { if(sentence?.lineId == line.s("id")) sentence = null else hear(line) }
+    fun toggle(line: JsonObject) { if(sentence?.lineId == line.s("id") && sentence?.speed == 1f) sentence = null else hear(line) }
+    // The turtle (like a song's lyric line): once at three quarters of the speed; tapping it again stops it.
+    fun slow(line: JsonObject) { if(sentence?.lineId == line.s("id") && sentence?.speed != 1f) sentence = null else hear(line, .75f) }
     var focusLine by remember(cardId) { mutableStateOf<String?>(null) }
     val videoLine = if(video.playing) reeViewLineAt(lines, video.position)?.s("id") else null
     val highlighted = sentence?.lineId ?: videoLine ?: focusLine
@@ -407,7 +409,8 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                             // «بشنو و پر کن» and every question tied to a sentence: that sentence from the scene's clip.
                             questionAudio = { entry ->
                                 val line = lines.firstOrNull { it.s("id") == entry.question.s("lineId") }
-                                if(line != null) ReeViewQuestionAudio(sentence?.lineId == line.s("id"), { toggle(line) }) { hear(line, .75f) }
+                                if(line != null) ReeViewQuestionAudio(sentence?.lineId == line.s("id") && sentence?.speed == 1f,
+                                    sentence?.lineId == line.s("id") && sentence?.speed != 1f, { toggle(line) }) { slow(line) }
                             }) {
                             lastScore?.let { (correct, total) ->
                                 Text(tr("نتیجهٔ این صحنه: ${reeViewNumber(correct)} از ${reeViewNumber(total)}", "This scene: $correct of $total"),
@@ -436,8 +439,8 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                             item(key = "lines-tools") {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ReeViewLinesModes(linesMode) { linesMode = it; settings.lines = it }
-                                    Text(tr("روی هر کلمه برای معنی، روی کارت برای نکته‌های جمله و روی دکمهٔ پخش برای شنیدن جمله بزن.",
-                                        "Tap a word for its meaning, the card for the sentence's notes, or play to hear it."),
+                                    Text(tr("روی هر کلمه برای معنی، روی کارت برای نکته‌های جمله، روی دکمهٔ پخش برای شنیدن جمله و روی لاک‌پشت برای پخش آهسته بزن.",
+                                        "Tap a word for its meaning, the card for the sentence's notes, play to hear it, or the turtle to hear it slowly."),
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if(audioFailed) ClipPlaybackError()
                                 }
@@ -446,8 +449,9 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                                 val lineId = line.s("id")
                                 val teaches = lineLearning[lineId]?.isEmpty == false
                                 ReeViewLineCard(index + 1, lines.size, line, speakerName(speakers[line.s("speakerId")]), linesMode, wordsById,
-                                    highlighted = highlighted == lineId, playing = sentence?.lineId == lineId,
-                                    onPlay = { toggle(line) }, onSlow = { hear(line, .75f) }, onToken = { openToken(line, it) },
+                                    highlighted = highlighted == lineId, playing = sentence?.lineId == lineId && sentence?.speed == 1f,
+                                    slowPlaying = sentence?.lineId == lineId && sentence?.speed != 1f,
+                                    onPlay = { toggle(line) }, onSlow = { slow(line) }, onToken = { openToken(line, it) },
                                     onLine = if(teaches) ({ sheetLineId = lineId }) else ({ toggle(line) }))
                             }
                         }
@@ -457,7 +461,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                                 Panel {
                                     WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
                                     val hearLine: @Composable () -> Unit = {
-                                        if(line != null) HearSentenceButton(sentence?.lineId == line.s("id")) { toggle(line) }
+                                        if(line != null) HearSentenceButton(sentence?.lineId == line.s("id") && sentence?.speed == 1f) { toggle(line) }
                                     }
                                     val hearSentence = hearLine.takeIf { line != null }
                                     CardFooter(audio = hearSentence) {
@@ -514,7 +518,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     sheetLineId?.let { id ->
         val line = lines.firstOrNull { it.s("id") == id }
         val learning = lineLearning[id]
-        if(line != null && learning != null) ReeViewLineSheet(line, learning, playing = sentence?.lineId == id, play = { toggle(line) },
+        if(line != null && learning != null) ReeViewLineSheet(line, learning, playing = sentence?.lineId == id && sentence?.speed == 1f, play = { toggle(line) },
             dismiss = { sheetLineId = null },
             save = { type, item -> ReeViewSave(model, bookmarks, filmId, type, item) },
             itemKey = { item -> reeViewBookmarkItem(cardId, item) })
@@ -526,7 +530,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                 WordLearningContent(word, onRelatedWord = { id -> wordsById[id]?.let { sheetWord = it } })
                 val line = sheetWordLine
                 val hearLine: @Composable () -> Unit = {
-                    if(line != null) HearSentenceButton(sentence?.lineId == line.s("id")) { toggle(line) }
+                    if(line != null) HearSentenceButton(sentence?.lineId == line.s("id") && sentence?.speed == 1f) { toggle(line) }
                 }
                 CardFooter(audio = hearLine.takeIf { line != null }) {
                     if(word.s("lexemeId").isNotBlank()) ReeViewSave(model, bookmarks, filmId, "vocabulary", word.s("lexemeId"))
@@ -776,11 +780,11 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
 /**
  * One sentence (§10.5 tab 1), like a song's lyric line: the play button at the start, the speaker, the film line as
  * words (a word opens its sheet; a card word is bold and blue), and — by the view — the translation or each word's
- * meaning under it. Tapping the card opens the sentence's sheet; «آهسته» plays it at 0.75.
+ * meaning under it. Tapping the card opens the sentence's sheet; the turtle (as on a song's lyric line) plays it at 0.75.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ReeViewLineCard(number: Int, total: Int, line: JsonObject, speaker: Pair<String, String>, mode: Int,
-    words: Map<String, JsonObject>, highlighted: Boolean, playing: Boolean, onPlay: () -> Unit, onSlow: () -> Unit,
+    words: Map<String, JsonObject>, highlighted: Boolean, playing: Boolean, slowPlaying: Boolean, onPlay: () -> Unit, onSlow: () -> Unit,
     onToken: (JsonObject) -> Unit, onLine: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val name = speaker.first
@@ -789,7 +793,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
     val tokens = remember(line) { line.a("tokens").filter { it.s("surface").isNotBlank() } }
     val playLabel = if(playing) tr("توقف جملهٔ ${reeViewNumber(number)}: $text", "Stop sentence $number: $text")
         else tr("پخش جملهٔ ${reeViewNumber(number)}: $text", "Play sentence $number: $text")
-    val slowLabel = tr("پخش آهسته", "Play slowly")
+    val slowLabel = if(slowPlaying) tr("توقف پخش آهسته: $text", "Stop slow play: $text") else tr("پخش آهستهٔ این جمله: $text", "Play this sentence slowly: $text")
     val wordLabel = tr("معنی واژه", "Word meaning")
     val keyLabel = tr("واژهٔ مهم", "Key word")
     // tr() and reeViewNumber() are composable: resolved here, outside the semantics block.
@@ -802,7 +806,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
         color = if(highlighted) androidx.compose.ui.graphics.lerp(colors.surface, ReeViewRed, .08f) else colors.surface,
         border = if(highlighted) BorderStroke(1.5.dp, ReeViewRed.copy(alpha = .55f)) else null) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The card's header: the speaker at the start, «آهسته» and «پخش» together at the end (one toolbar, like the
+            // The card's header: the speaker at the start, the turtle and «پخش» together at the end (one toolbar, like the
             // actions under a song's lyric line), so the film line keeps the card's full width.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -811,12 +815,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
                     if(name.isNotBlank()) Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                         color = if(highlighted) ReeViewRed else colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Surface(onClick = onSlow, shape = CircleShape, color = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant,
-                    modifier = Modifier.heightIn(min = 36.dp).semantics { contentDescription = slowLabel }) {
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                        Text(tr("آهسته", "Slow"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
-                }
+                ReeViewSlowButton(slowPlaying, slowLabel, 36.dp, onSlow)
                 // «پخش جمله»: the sentence's own sound from the clip, filled red while it plays.
                 Surface(onClick = onPlay, shape = CircleShape, color = if(playing) ReeViewRed else ReeViewRed.copy(alpha = .12f),
                     contentColor = if(playing) Color.White else ReeViewRed,
@@ -928,10 +927,22 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
     }
 }
 
-/** A practice question's sound: «شنیدن جمله» (red while it plays) and «آهسته» beside it. */
-@Composable private fun ReeViewQuestionAudio(playing: Boolean, play: () -> Unit, slow: () -> Unit) {
+/**
+ * The turtle of a sentence: the same Uicons turtle as under a song's lyric line, in a round button; red while the
+ * sentence plays slowly (tapping again stops it).
+ */
+@Composable private fun ReeViewSlowButton(running: Boolean, label: String, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val slowLabel = tr("پخش آهسته", "Play slowly")
+    Surface(onClick = onClick, shape = CircleShape, color = if(running) ReeViewRed else colors.surfaceContainerHigh,
+        contentColor = if(running) Color.White else colors.onSurfaceVariant,
+        modifier = Modifier.size(size).semantics { contentDescription = label }) {
+        Box(contentAlignment = Alignment.Center) { AppIcon(UiIcons.Turtle, null, Modifier.size(if(size >= 44.dp) 20.dp else 18.dp)) }
+    }
+}
+
+/** A practice question's sound: «شنیدن جمله» (red while it plays) and the turtle beside it. */
+@Composable private fun ReeViewQuestionAudio(playing: Boolean, slowPlaying: Boolean, play: () -> Unit, slow: () -> Unit) {
+    val slowLabel = if(slowPlaying) tr("توقف پخش آهسته", "Stop slow play") else tr("پخش آهسته", "Play slowly")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(onClick = play, shape = CircleShape, color = if(playing) ReeViewRed else ReeViewRed.copy(alpha = .12f),
             contentColor = if(playing) Color.White else ReeViewRed, modifier = Modifier.heightIn(min = 44.dp)) {
@@ -942,12 +953,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
                     fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
-        Surface(onClick = slow, shape = CircleShape, color = colors.surfaceContainerHigh, contentColor = colors.onSurfaceVariant,
-            modifier = Modifier.heightIn(min = 44.dp).semantics { contentDescription = slowLabel }) {
-            Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-                Text(tr("آهسته", "Slow"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-        }
+        ReeViewSlowButton(slowPlaying, slowLabel, 44.dp, slow)
     }
 }
 

@@ -58,6 +58,19 @@ class BidiTextTest {
         assertNull(BidiText.lineRtl(""))
     }
 
+    /** Question cards know their wording's language: Persian hosts English words, English may quote a Persian word. */
+    @Test fun paragraphDirectionFollowsTheKnownWordingLanguage() {
+        assertTrue(BidiText.paragraphRtl("quiet در متن یعنی چی؟", persian = true))
+        assertTrue(BidiText.paragraphRtl("منظور پدربزرگ از You'll get used to it چیه؟", persian = true))
+        assertFalse(BidiText.paragraphRtl("What does quiet mean here?", persian = true))
+        assertFalse(BidiText.paragraphRtl("Which word means «آرام»?", persian = false))
+        assertFalse(BidiText.paragraphRtl("calm, like «آرام»", persian = false))
+        assertTrue(BidiText.paragraphRtl("آرام و بی‌صدا", persian = false)) // a Persian meaning on its own
+        assertFalse(BidiText.paragraphRtl("I keep ____ alive.", persian = false))
+        assertFalse(BidiText.paragraphRtl("", persian = true))
+        assertFalse(BidiText.paragraphRtl("", persian = false))
+    }
+
     @Test fun isolatedValuesDoNotDecideTheSentence() {
         val name = BidiText.isolate("سارا")
         assertEquals("${BidiText.RLI}سارا${BidiText.PDI}", name)

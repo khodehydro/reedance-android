@@ -32,18 +32,28 @@ import kotlinx.coroutines.*
 
 /** Question wording in the requested language, falling back to the other one when a lesson lacks it. */
 private fun JsonObject.questionText(key: String, persian: Boolean): String = tr(key, persian).ifBlank { tr(key, !persian) }
-/** Questions follow the app language unless the learner switches the card; meanings in match/order stay Persian. */
-private fun questionPersian(q: JsonObject, chosen: Boolean): Boolean = when {
-    q.s("promptFa").isNotBlank() && q.s("promptEn").isNotBlank() -> chosen
+/** Questions follow the app language (no per-card switch); meanings in match/order stay Persian. */
+private fun questionPersian(q: JsonObject, appPersian: Boolean): Boolean = when {
+    q.s("promptFa").isNotBlank() && q.s("promptEn").isNotBlank() -> appPersian
     q.s("promptEn").isNotBlank() -> false
     else -> true
 }
+/**
+ * Whether the shown wording of [key] (questionText) is Persian: false only when it's the English wording, so an
+ * English question that quotes a Persian word keeps reading left to right. Unlabelled text keeps the Persian rule.
+ */
+private fun JsonObject.wordingPersian(key: String, persian: Boolean): Boolean {
+    val english = s("${key}En")
+    return (persian && s("${key}Fa").isNotEmpty()) || english.isEmpty() || questionText(key, persian) != english
+}
+/** Whether a chosen option is shown in its Persian wording (choiceOptionText). */
+private fun choiceAnswerPersian(q: JsonObject, answer: List<String>, persian: Boolean): Boolean =
+    q.a("options").find { it.s("id") == answer.firstOrNull() }?.let { choiceOptionText(it, persian).second } ?: persian
 /** A word–meaning match isn't about one sung line: it gets no play button (its line would be an unrelated clip). */
 private fun JsonObject.hasNoQuestionAudio(): Boolean = s("type") == "match"
-private fun bilingualQuestion(q: JsonObject) = q.s("promptFa").isNotBlank() && q.s("promptEn").isNotBlank()
 
 private fun formattedAnswer(q: JsonObject, answer: List<String>, fa: Boolean, extras: Map<String, String> = emptyMap()): String = when(q.s("type")) {
-    "choice" -> q.a("options").find { it.s("id") == answer.firstOrNull() }?.let { it.s(if(fa) "fa" else "en").ifBlank { it.s("fa") } } ?: "—"
+    "choice" -> q.a("options").find { it.s("id") == answer.firstOrNull() }?.let { choiceOptionText(it, fa).first }?.ifBlank { null } ?: "—"
     "order" -> answer.joinToString(" ") { id -> q.a("chunks").find { it.s("id") == id }?.s("text") ?: extras[id] ?: "—" }
     // In a Persian (RTL) line the arrow must point from the English word to its meaning: use ←.
     "match" -> q.a("pairs").mapIndexed { i, pair ->
@@ -270,9 +280,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     var saveFailed by remember(index) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val fa = LearningLanguage.persian
-    // Wording follows the app language, with a per-card Fa/En switch.
+    // Wording follows the app language (Persian or English when a lesson has only one of them).
     val appPersian = LocalFa.current
-    var languageOverride by remember(index, appPersian) { mutableStateOf<Boolean?>(null) }
     val order = remember(entries) { entries.map { it.question.s("id") } }
     val saveProgress by rememberUpdatedState(onProgress)
     // Save after every graded answer and every step; a finished session is cleared so the next visit starts anew.
@@ -329,12 +338,13 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                 val choiceLanguage = if(q.s("type") == "choice") wording else fa
                 Panel(cardModifier, tone = cardTone) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PersianText(q.questionText("prompt", wording), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        PersianText(q.questionText("prompt", wording), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, persian = q.wordingPersian("prompt", wording))
                         AnswerStatePill(g.correct)
                     }
                     Text(tr("پاسخ تو", "Your answer"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val renderedAnswer = formattedAnswer(q, userAnswer, choiceLanguage, entry.listening?.distractors.orEmpty())
-                    if(meaning != null || q.s("type") in listOf("choice", "match")) PersianText(renderedAnswer)
+                    if(q.s("type") == "choice") PersianText(renderedAnswer, persian = choiceAnswerPersian(q, userAnswer, choiceLanguage))
+                    else if(meaning != null || q.s("type") == "match") PersianText(renderedAnswer)
                     else Foreign(renderedAnswer)
                     Text(tr("پاسخ درست", "Correct answer"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if(q.s("type") == "match") MatchBoard(q, correctAnswer(q), true, false, onAnswer = {}, solution = true)
@@ -342,9 +352,11 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         Foreign(meaning)
                         PersianText(formattedAnswer(q, correctAnswer(q), fa))
                     }
-                    else if(q.s("type") == "choice") PersianText(formattedAnswer(q, correctAnswer(q), choiceLanguage))
+                    else if(q.s("type") == "choice") PersianText(formattedAnswer(q, correctAnswer(q), choiceLanguage),
+                        persian = choiceAnswerPersian(q, correctAnswer(q), choiceLanguage))
                     else Foreign(formattedAnswer(q, correctAnswer(q), fa))
-                    q.questionText("explanation", if(q.s("type") == "match") fa else wording).takeIf { it.isNotBlank() }?.let { PersianText(it) }
+                    val explanationPersian = if(q.s("type") == "match") fa else wording
+                    q.questionText("explanation", explanationPersian).takeIf { it.isNotBlank() }?.let { PersianText(it, persian = q.wordingPersian("explanation", explanationPersian)) }
                     if(entry.listening == null && !q.hasNoQuestionAudio()) {
                         if(questionAudio != null) questionAudio(entry)
                         else SongCardAudio(model, entry.source, q, "questions", audioAccess(entry), { subscriptionInfo = true })
@@ -363,7 +375,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             val data = entry.source
             val clip = entry.listening
             val meaning = clip?.originalForMeaning
-            val wording = questionPersian(q, languageOverride ?: appPersian)
+            val wording = questionPersian(q, appPersian)
             val optionOrder = remember(index, entry) {
                 val options = practiceOptionOrder(q)
                 if (clip == null) options else (options + clip.distractors.keys).shuffled()
@@ -403,6 +415,9 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             if(saveFailed) Text(tr("پاسخ ذخیره نشد؛ دوباره امتحان کن.", "Could not save your answer. Try again."), color = MaterialTheme.colorScheme.error)
             val access = audioAccess(entry)
             val skill = q.questionText("skill", wording)
+            // The reading direction of each piece follows the language it's actually shown in.
+            val skillPersian = q.wordingPersian("skill", wording)
+            val promptPersian = q.wordingPersian("prompt", wording)
             val sentenceMeaning = if(q.s("type") == "typing") typingSentenceMeaning(q, data, fa) else ""
             // The answer controls, the check and the feedback: the same for every look.
             val answerArea: @Composable () -> Unit = {
@@ -423,7 +438,10 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     } else {
                         QuestionFeedback(checked!!.correct)
                         if(q.s("type") == "speak") SpeakResult(q, answer, data.s("locale"))
-                        q.questionText("explanation", if(q.s("type") == "match") fa else wording).takeIf { it.isNotBlank() }?.let { PersianText(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        val explanationPersian = if(q.s("type") == "match") fa else wording
+                        q.questionText("explanation", explanationPersian).takeIf { it.isNotBlank() }?.let {
+                            PersianText(it, color = MaterialTheme.colorScheme.onSurfaceVariant, persian = q.wordingPersian("explanation", explanationPersian))
+                        }
                         if(q.s("type") == "match" && !checked!!.correct) {
                             Text(tr("پاسخ صحیح", "Correct matches"), style = MaterialTheme.typography.titleMedium)
                             MatchBoard(q, correctAnswer(q), true, false, onAnswer = {}, solution = true, meaningIds = optionOrder)
@@ -447,14 +465,13 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             // The question itself (it slides in for each new question). Gym: its own stacked cards. Plain look: one card
             // whose top is the road-line progress (QuestionSegments) and stays put while only the question changes.
             val questionCard: @Composable () -> Unit = {
-                // English and Persian wording each align by their own direction.
+                // English and Persian wording each align by their own direction; no Persian/English switch on any card —
+                // the wording follows the app language.
                 CompositionLocalProvider(LocalOwnTextAlignment provides true) {
                 if(palette != null) {
                     // Gym: laid out like the Leitner word card — label and speaker on top, the prompt large, the
                     // context on a sheet tucked beneath, then the answers on their own card.
-                    // No Persian/English switch in Gym: the wording follows the app language.
-                    GymQuestionStack(palette, skill, q.questionText("prompt", wording),
-                        bilingual = false, wording = wording, onLanguage = { languageOverride = it },
+                    GymQuestionStack(palette, skill, q.questionText("prompt", wording), skillPersian = skillPersian, promptPersian = promptPersian,
                         speaker = {
                             // Matching words to meanings spans several lines: no song clip to play for it.
                             if(clip == null && index == questionIndex && !q.hasNoQuestionAudio()) {
@@ -476,8 +493,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         contextLabel = if(entry.orderMeaningFa != null || sentenceMeaning.isNotBlank()) tr("معنی جمله", "Sentence meaning") else tr("در جمله", "In context"),
                         answers = answerArea)
                 } else PlainQuestionCard(
-                    skill = skill, prompt = q.questionText("prompt", wording), bilingual = bilingualQuestion(q), wording = wording,
-                    onLanguage = { languageOverride = it },
+                    skill = skill, prompt = q.questionText("prompt", wording), skillPersian = skillPersian, promptPersian = promptPersian,
                     audio = {
                         if (clip != null && index == questionIndex && checked == null && !busy) {
                             key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
@@ -552,23 +568,18 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
 }
 
 /**
- * The question inside the plain card (below its road-line progress): the skill in the page colour (and the Fa/En
- * switch), the prompt large and bold, the sound, the context on a soft inset of the page colour, then the answers —
+ * The question inside the plain card (below its road-line progress): the skill in the page colour, the prompt large and bold, the sound, the context on a soft inset of the page colour, then the answers —
  * no extra chips, labels or dividers.
  */
-@Composable private fun PlainQuestionCard(skill: String, prompt: String, bilingual: Boolean, wording: Boolean, onLanguage: (Boolean) -> Unit,
+@Composable private fun PlainQuestionCard(skill: String, prompt: String, skillPersian: Boolean, promptPersian: Boolean,
     audio: @Composable () -> Unit, hasContext: Boolean, contextLabel: String, context: @Composable ColumnScope.() -> Unit,
     answers: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if(skill.isNotBlank() || bilingual) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.labelLarge, color = colors.primary, fillWidth = false)
-            }
-            if(bilingual) QuestionLanguageSwitch(wording, onLanguage)
-        }
+        // The skill and the prompt each align by their own reading direction (Persian right, English left).
+        if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.labelLarge, color = colors.primary, persian = skillPersian)
         PersianText(prompt, style = (if(prompt.length <= 60) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)
-            .copy(fontWeight = FontWeight.Bold))
+            .copy(fontWeight = FontWeight.Bold), persian = promptPersian)
         audio()
         if(hasContext) Column(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainer).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -625,8 +636,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
  * top, the prompt large and heavy, any listening player under it; the context or sentence meaning on the translucent
  * sheet tucked beneath (as "Word in use"); the answers on a card of their own.
  */
-@Composable private fun GymQuestionStack(palette: StudyPalette, skill: String, prompt: String, bilingual: Boolean, wording: Boolean,
-    onLanguage: (Boolean) -> Unit, speaker: @Composable () -> Unit, listening: @Composable () -> Unit, hasContext: Boolean,
+@Composable private fun GymQuestionStack(palette: StudyPalette, skill: String, prompt: String, skillPersian: Boolean, promptPersian: Boolean,
+    speaker: @Composable () -> Unit, listening: @Composable () -> Unit, hasContext: Boolean,
     context: @Composable ColumnScope.() -> Unit, contextLabel: String, answers: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val promptStyle = when {
@@ -643,12 +654,11 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, fillWidth = false)
+                            if(skill.isNotBlank()) PersianText(skill, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, persian = skillPersian)
                         }
-                        if(bilingual) QuestionLanguageSwitch(wording, onLanguage)
                         speaker()
                     }
-                    PersianText(prompt, style = promptStyle, color = palette.word)
+                    PersianText(prompt, style = promptStyle, color = palette.word, persian = promptPersian)
                     listening()
                 }
             }

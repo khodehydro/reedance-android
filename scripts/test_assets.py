@@ -478,17 +478,23 @@ class AssetTests(unittest.TestCase):
         self.assertIn('PersianText(q.questionText("prompt", wording)', quiz)
         self.assertIn('q.questionText("explanation", if(q.s("type") == "match") fa else wording)', quiz)
         self.assertIn('"typing" -> PracticeTypingField(', quiz)
-        self.assertIn('PersianText(text, Modifier.weight(1f), color = foreground)', (ui / 'PracticeChoices.kt').read_text())
+        self.assertIn('PersianText(text, Modifier.weight(1f), color = foreground, persian = persianText)', (ui / 'PracticeChoices.kt').read_text())
 
-    def test_song_question_cards_follow_app_language_with_a_switch(self):
+    def test_song_question_cards_follow_app_language_without_a_switch(self):
+        # The user's call: no Persian/English switch on any question card; the wording follows the app language and
+        # each piece reads in the direction of the language it's shown in.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         quiz = (ui / 'Quiz.kt').read_text()
+        self.assertFalse((ui / 'QuestionLanguageSwitch.kt').exists())
+        for gone in ['QuestionLanguageSwitch', 'languageOverride', 'bilingual', 'onLanguage']:
+            self.assertNotIn(gone, quiz)
         for token in ['val appPersian = LocalFa.current',
-                      'var languageOverride by remember(index, appPersian) { mutableStateOf<Boolean?>(null) }',
-                      'val wording = questionPersian(q, languageOverride ?: appPersian)',
-                      'if(bilingual) QuestionLanguageSwitch(wording, onLanguage)', 'bilingual = bilingualQuestion(q), wording = wording,',
+                      'val wording = questionPersian(q, appPersian)',
                       'q.questionText("skill", wording)',
+                      'val skillPersian = q.wordingPersian("skill", wording)', 'val promptPersian = q.wordingPersian("prompt", wording)',
                       'prompt = q.questionText("prompt", wording)', 'PersianText(prompt, style = (if(prompt.length <= 60) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)',
+                      '.copy(fontWeight = FontWeight.Bold), persian = promptPersian)',
+                      'PersianText(prompt, style = promptStyle, color = palette.word, persian = promptPersian)',
                       'PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording)',
                       'CompositionLocalProvider(LocalOwnTextAlignment provides true)']:
             self.assertIn(token, quiz)
@@ -496,8 +502,13 @@ class AssetTests(unittest.TestCase):
         self.assertIn('grade(q, submitted, data.s("locale"), if(fa) "fa" else "en")', quiz)
         choices = (ui / 'PracticeChoices.kt').read_text()
         self.assertIn('persian: Boolean = LearningLanguage.persian', choices)
-        self.assertIn('option.s(if(fa) "fa" else "en").ifBlank { option.s("fa") }', choices)
-        self.assertIn('learningCellRtl(text)', choices)
+        self.assertIn('val (text, persianText) = choiceOptionText(option, fa)', choices)
+        self.assertIn("learningCellRtl(text.substringBefore('\\n'), persian = persianText)", choices)
+        # Match boxes read in their own text's direction; the order hint sits centred over a left-to-right sentence.
+        match = (ui / 'MatchBoard.kt').read_text()
+        self.assertIn('val ownRtl = learningCellRtl(text, persian = rtl)', match)
+        self.assertIn('BidiText.anchorLatin(text)', match)
+        self.assertIn('Modifier.fillMaxWidth().padding(12.dp),', (ui / 'SentencePractice.kt').read_text())
 
     def test_learning_cards_have_theme_aware_sections_and_shared_word_sheet(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -1410,6 +1421,11 @@ class AssetTests(unittest.TestCase):
         self.assertIn('"speak" -> speakScore(q, answer, locale).passed', (java / 'domain/Learning.kt').read_text())
         song = (ui / 'Song.kt').read_text()
         self.assertIn('LyricGapGameSheet(model, lesson, access.limit("lyrics")) { showGapGame = false }', song)
+        # The full-screen game keeps clear of the status bar (and the navigation bar / keyboard), with a close button.
+        gap = (ui / 'LyricGapGameSheet.kt').read_text(encoding='utf-8')
+        self.assertIn('ReedanceBottomSheet(onDismiss, fullScreen = true)', gap)
+        self.assertIn('Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))', gap)
+        self.assertIn('AppIcon(UiIcons.ChevronDown, tr("بستن", "Close")', gap)
         game = (java / 'domain/LyricGapGame.kt').read_text()
         self.assertIn('lesson.obj("gapFill").obj("levels")', game)
         self.assertIn('val gapStop = MutableStateFlow<Long?>(null)', (java / 'data/AppModel.kt').read_text())
@@ -2547,7 +2563,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, bidi)
         text = (ui / 'LearningText.kt').read_text()
         self.assertIn('val line = if(rtl) BidiText.anchorLatin(raw) else raw', text)
-        self.assertIn('val paragraphs = remember(text) { bidiParagraphs(text) }', text)
+        self.assertIn('val paragraphs = remember(text, persian) { bidiParagraphs(text, persian) }', text)
         self.assertNotIn('if(!LocalOwnTextAlignment.current) {\n        Text(text, width', text)
         self.assertIn('Text(if(rtl) BidiText.anchorLatin(text) else text', text)
         self.assertIn('if(LocalOwnTextAlignment.current || learningCellRtl(text))', (ui / 'Components.kt').read_text())
@@ -2777,7 +2793,8 @@ class AssetTests(unittest.TestCase):
     def test_gym_has_no_language_switch_and_match_has_no_audio(self):
         # The user's calls: no Persian/English switch on Gym questions; a word–meaning match has no play button.
         quiz = (ASSETS / 'main/java/com/hydro/reedance/ui/Quiz.kt').read_text(encoding='utf-8')
-        self.assertIn('GymQuestionStack(palette, skill, q.questionText("prompt", wording),\n                        bilingual = false,', quiz)
+        self.assertIn('GymQuestionStack(palette, skill, q.questionText("prompt", wording), skillPersian = skillPersian, promptPersian = promptPersian,', quiz)
+        self.assertNotIn('QuestionLanguageSwitch', quiz)
         self.assertIn('private fun JsonObject.hasNoQuestionAudio(): Boolean = s("type") == "match"', quiz)
         self.assertEqual(quiz.count('!q.hasNoQuestionAudio()'), 3)
 
@@ -4007,7 +4024,11 @@ class ReeViewAssetTests(unittest.TestCase):
         quiz = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/Quiz.kt').read_text(encoding='utf-8')
         self.assertEqual(3, quiz.count('if(questionAudio != null) questionAudio(entry)'))
         self.assertIn('questionAudio = { entry ->', card)
-        self.assertIn('ReeViewQuestionAudio(sentence?.lineId == line.s("id"), { toggle(line) }) { hear(line, .75f) }', card)
+        # The sentence's slow play is the turtle (as on a song's lyric line), never a «آهسته» text button.
+        self.assertIn('{ toggle(line) }) { slow(line) }', card)
+        self.assertIn('onSlow = { slow(line) }', card)
+        self.assertIn('AppIcon(UiIcons.Turtle, null', card)
+        self.assertNotIn('tr("آهسته", "Slow")', card)
 
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its

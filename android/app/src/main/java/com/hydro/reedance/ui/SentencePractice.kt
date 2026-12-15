@@ -29,7 +29,9 @@ import com.hydro.reedance.domain.normalizeAnswer
     CompositionLocalProvider(LocalLayoutDirection provides if(persianAnswer) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = background, contentColor = foreground) {
             FlowRow(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if(answer.isEmpty()) Text(tr("جمله رو اینجا بساز", "Build your sentence here"), Modifier.padding(12.dp))
+                // The hint sits centred: the box may be laid out left to right (an English sentence) under a Persian hint.
+                if(answer.isEmpty()) Text(tr("جمله رو اینجا بساز", "Build your sentence here"), Modifier.fillMaxWidth().padding(12.dp),
+                    color = foreground.copy(alpha = .6f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 answer.forEachIndexed { index, id ->
                     PressOutlinedButton({ onAnswer(answer.filterIndexed { i, _ -> i != index }) }, enabled = editable,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = foreground, disabledContentColor = foreground),

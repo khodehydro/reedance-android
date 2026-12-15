@@ -11,12 +11,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.Grade
+
+/**
+ * An option's wording in the requested language (Persian when the English one is missing) and whether that wording
+ * is Persian: an English option that quotes a Persian word ("calm, like «آرام»") still reads left to right.
+ */
+internal fun choiceOptionText(option: JsonObject, persian: Boolean): Pair<String, Boolean> {
+    val english = option.s("en")
+    return if(persian || english.isBlank()) option.s("fa").ifBlank { english } to option.s("fa").isNotBlank()
+    else english to false
+}
 
 /** Explicit disabled colors keep submitted answers readable instead of fading feedback away. */
 @Composable internal fun PracticeChoices(question: JsonObject, optionIds: List<String>, selected: String?, result: Grade?, busy: Boolean,
@@ -46,15 +57,16 @@ import com.hydro.reedance.domain.Grade
             enabled = result == null && !busy, shape = InsetControlShape, border = null,
             colors = ButtonDefaults.outlinedButtonColors(containerColor = background, contentColor = foreground,
                 disabledContainerColor = background, disabledContentColor = foreground)) {
-            // The marker leads in the reading direction of the option text.
-            val text = option.s(if(fa) "fa" else "en").ifBlank { option.s("fa") }
+            // The marker leads in the reading direction of the option text (its first line's, for a two-line option).
+            val (text, persianText) = choiceOptionText(option, fa)
             val marker = if(correct) "✓" else if(wrong) "✕" else if(selected == id) "●" else null
-            val direction = if(learningCellRtl(text)) LayoutDirection.Rtl else LayoutDirection.Ltr
+            val rtl = learningCellRtl(text.substringBefore('\n'), persian = persianText)
+            val direction = if(rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    marker?.let { Text(it, color = markColor, fontWeight = FontWeight.Black) }
-                    PersianText(text, Modifier.weight(1f), color = foreground)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    marker?.let { Text(it, Modifier.widthIn(min = 14.dp), color = markColor, fontWeight = FontWeight.Black, textAlign = TextAlign.Center) }
+                    PersianText(text, Modifier.weight(1f), color = foreground, persian = persianText)
                 }
             }
         }
