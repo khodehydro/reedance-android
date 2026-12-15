@@ -4126,13 +4126,29 @@ class ReeViewAssetTests(unittest.TestCase):
         # at its end (a hair before it) and the breath between rounds is silence.
         model = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
         practice = model[model.index('fun practiceLine('):model.index('fun seek(ms: Long)')]
-        for token in ['val stopAt = (end - LineStopLeadMs).coerceAtLeast(start + 250)', 'if(!playUntil(player, stopAt)) break',
-                      'player.pause()\n                    if(slow) break\n                    delay(LineLoopGapMs)',
-                      'delay((left / speed).toLong().coerceIn(4, 40))']:
+        for token in ['val stopAt = (end - LineStopLeadMs).coerceAtLeast(start + 250)', 'val precise = setLineStop(player, stopAt)',
+                      'if(!playUntil(player, stopAt, precise)) break', 'if(slow) break\n                    delay(LineLoopGapMs)',
+                      'setLineStop(player, LineStop.NONE)', 'delay((left / speed).toLong().coerceIn(4, 40))',
+                      'player.sendCustomCommand(LineStop.command, LineStop.args(atMs))']:
             self.assertIn(token, practice)
         self.assertNotIn('delay(LineLoopGapMs); player.seekTo(start)', model)
         self.assertIn('const val LineStopLeadMs = 40L', model)
-        # The gap game's stop is timed the same way.
-        self.assertIn('at - LineStopLeadMs - player.currentPosition', model)
+        # Then still not exact: the controller's position is an IPC estimate and its pause arrives late. The song's own
+        # ExoPlayer now pauses itself at the stop (a PlayerMessage that stays armed for every round), and MP3 seeks
+        # through an index so the line starts (and the position matches the sound) to the millisecond.
+        media = ASSETS / 'main/java/com/hydro/reedance/media'
+        stop = (media / 'LineStop.kt').read_text()
+        for token in ['player.createMessage { _, _ -> player.pause() }', '.setLooper(player.applicationLooper)',
+                      '.setPosition(player.currentMediaItemIndex, atMs)', '.setDeleteAfterDelivery(false)', 'message?.cancel()']:
+            self.assertIn(token, stop)
+        service = (media / 'PlaybackService.kt').read_text()
+        for token in ['setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)', 'setMediaSourceFactory(DefaultMediaSourceFactory(this, extractors))',
+                      'if(controller.packageName != packageName) return super.onConnect(session, controller)',
+                      'DEFAULT_SESSION_COMMANDS.buildUpon().add(LineStop.command).build()',
+                      'stopper.set(args.getLong(LineStop.KEY_AT, LineStop.NONE))',
+                      'override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { stopper.clear() }']:
+            self.assertIn(token, service)
+        # The gap game's stop goes the same way.
+        self.assertIn('if(at != armed) { precise = setLineStop(player, at ?: LineStop.NONE); armed = at }', model)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

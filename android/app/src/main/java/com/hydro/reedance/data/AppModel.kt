@@ -473,15 +473,19 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             started.value = true
             player.play()
             try {
+                // The player pauses itself at the line's end (LineStop.kt), moved on whenever the game moves the stop.
+                var armed: Long? = null
+                var precise = false
                 while(player.playWhenReady) {
-                    val at = gapStop.value
-                    val left = if(at == null) Long.MAX_VALUE else at - LineStopLeadMs - player.currentPosition
-                    if(left <= 0) { player.pause(); break }
-                    // Timed from what's left of the line, so the stop lands on the line's end, not up to a poll later.
+                    val at = gapStop.value?.let { it - LineStopLeadMs }
+                    if(at != armed) { precise = setLineStop(player, at ?: LineStop.NONE); armed = at }
+                    val left = if(at == null) Long.MAX_VALUE else at - player.currentPosition
+                    if(left <= -(if(precise) LineStopFallbackMs else 0L)) { player.pause(); break }
+                    // Timed from what's left of the line, so a check lands on the line's end, not up to a poll later.
                     val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
                     delay((left / speed).toLong().coerceIn(4, 40))
                 }
-            } finally { updateProgress(); checkpoint(force = true) }
+            } finally { setLineStop(player, LineStop.NONE); updateProgress(); checkpoint(force = true) }
         }
     }
     /** The speed of whatever plays now (0.5–2×); media3 keeps the pitch. */
@@ -510,20 +514,21 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             linePractice.value = mode
             try {
                 player.setPlaybackSpeed(if(slow) SlowLineSpeed else normal)
-                // Stopped a hair before the end: the pause itself takes a moment, and the next line must never be heard.
+                // Stopped a hair before the end, and by the player itself (LineStop.kt): the next line is never heard.
                 val stopAt = (end - LineStopLeadMs).coerceAtLeast(start + 250)
+                val precise = setLineStop(player, stopAt)
                 while(true) {
                     player.seekTo(start)
                     started.value = true
                     player.play()
                     // Stopped by anything else (pause, the notification, a headset): the practice ends.
-                    if(!playUntil(player, stopAt)) break
+                    if(!playUntil(player, stopAt, precise)) break
                     // The line's end: paused right there, so the breath between two rounds is silence, not the next line.
-                    player.pause()
                     if(slow) break
                     delay(LineLoopGapMs)
                 }
             } finally {
+                setLineStop(player, LineStop.NONE)
                 player.setPlaybackSpeed(normal)
                 if(linePractice.value == mode) linePractice.value = null
                 updateProgress(); checkpoint(force = true)
@@ -531,18 +536,29 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }
     }
     /**
-     * Waits while [player] plays until it reaches [stopAt] (true), or false once it stops playing on its own. The wait
-     * is timed from the position left, so it wakes within a few milliseconds of [stopAt] instead of up to a whole poll late.
+     * Arms (or with [LineStop.NONE] clears) the song player's own pause at [atMs] (LineStop.kt). False when the service
+     * doesn't offer it (never expected): then [playUntil] pauses from here, a little less exactly.
      */
-    private suspend fun playUntil(player: MediaController, stopAt: Long): Boolean {
+    private fun setLineStop(player: MediaController, atMs: Long): Boolean {
+        if(!player.isSessionCommandAvailable(LineStop.command)) return false
+        player.sendCustomCommand(LineStop.command, LineStop.args(atMs))
+        return true
+    }
+    /**
+     * Waits while [player] plays until the line's end at [stopAt]: true when it stopped there, false when something
+     * else stopped it earlier (a pause, the notification, a headset). With [precise] the player pauses itself exactly
+     * at [stopAt]; this only watches (and pauses anyway if it ever ran on). Without it, the wait is timed from the
+     * position left, so this pause comes within a few milliseconds of [stopAt].
+     */
+    private suspend fun playUntil(player: MediaController, stopAt: Long, precise: Boolean): Boolean {
         while(player.playWhenReady) {
             val left = stopAt - player.currentPosition
-            if(left <= 0) return true
+            if(left <= -(if(precise) LineStopFallbackMs else 0L)) { player.pause(); return true }
             // Real time to go at the current speed; short sleeps near the end.
             val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
             delay((left / speed).toLong().coerceIn(4, 40))
         }
-        return false
+        return player.currentPosition >= stopAt - LineEndToleranceMs
     }
     fun seek(ms: Long) { controller?.seekTo(ms.coerceIn(0, duration.value)); position.value = ms.coerceIn(0, duration.value); checkpoint(force = true) }
     fun toggleRepeat() { repeat.value = !repeat.value; controller?.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
@@ -1112,6 +1128,10 @@ const val SlowLineSpeed = .75f
 const val LineLoopGapMs = 350L
 /** A repeated or slow line pauses this long before its end, so not even the start of the next line slips out. */
 const val LineStopLeadMs = 40L
+/** Only if the player ever ran this far past its own stop does the app pause it itself. */
+const val LineStopFallbackMs = 150L
+/** A pause this close to the line's end is the line's end (the player's own stop), not the user. */
+const val LineEndToleranceMs = 250L
 
 /** Where a lyric line ends: its own endMs, else the next line's start, else [fallbackLengthMs] after its start. */
 fun lyricLineEndMs(lines: List<com.google.gson.JsonObject>, index: Int, fallbackLengthMs: Long = 6_000L): Long {
