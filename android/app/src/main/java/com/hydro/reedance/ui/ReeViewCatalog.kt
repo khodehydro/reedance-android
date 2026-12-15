@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.gson.JsonObject
@@ -398,6 +399,8 @@ private fun firstFrame(clip: java.io.File): Bitmap? {
 }
 
 internal val ReeViewRed = Color(0xFFDC2626)
+/** A film's poster on its page: portrait 2:3 (a song's cover is square). */
+internal val FilmPosterSize = DpSize(100.dp, 150.dp)
 
 /** «فارسی / English» installer and validation messages: the half in the app language. */
 @Composable private fun localizedFailure(message: String?): String? {
@@ -468,9 +471,12 @@ internal val ReeViewRed = Color(0xFFDC2626)
             val subtitle = listOf(kindName(work?.s("kind") ?: film.kind),
                 (work?.get("year")?.takeIf { it.isJsonPrimitive }?.asInt ?: film.year)?.let { reeViewNumber(it) }.orEmpty())
                 .filter { it.isNotBlank() }.joinToString(" · ")
+            // Like a song's page, but the film keeps the page's direction (its title right-aligned in Persian) and a
+            // portrait 2:3 poster instead of a square cover.
             StoreHeroLayout(
-                cover = { modifier -> ReeViewCover(film, installed, modifier, cornerRadius = 26.dp) },
+                cover = { modifier -> ReeViewCover(film, installed, modifier, cornerRadius = 18.dp) },
                 title = tr(film.titleFa, film.titleEn), premium = film.premium, subtitle = subtitle,
+                coverSize = FilmPosterSize, titleFollowsDirection = true,
                 button = {
                     when {
                         busy -> CancelRing(fraction) { job?.cancel() }
@@ -485,25 +491,24 @@ internal val ReeViewRed = Color(0xFFDC2626)
                         else -> ComingSoonPill()
                     }
                 },
+                // Only the download progress (or a failure) beside the button: free / premium is in the facts row below.
                 caption = when {
                     busy -> {
                         val name = steps[stepIndex].second
                         if(phase == "download") fraction?.let { "${JalaliText.digits((it * 100f).roundToInt(), fa)}٪ · $name" } ?: name else name
                     }
                     failed -> tr("دریافت ناموفق بود", "Couldn't get it")
-                    button == ReeViewButton.DOWNLOAD && sizeText != null -> listOf(if(!film.premium) tr("رایگان", "Free") else tr("پریمیوم", "Premium"), sizeText).joinToString(" · ")
-                    !film.premium -> tr("رایگان", "Free")
-                    subscribed -> tr("پریمیوم · باز برای تو", "Premium · Unlocked")
-                    installed != null -> tr("پریمیوم · صحنهٔ اول رایگان", "Premium · First scene free")
-                    else -> tr("پریمیوم", "Premium")
+                    else -> null
                 },
-                captionColor = when { busy -> colors.primary; failed -> colors.error; film.premium -> PremiumGold; else -> FreeGreen }
+                captionColor = if(failed && !busy) colors.error else colors.primary
             )
+            // The VPN tip right under the Get button, as on a song's page.
+            if(spec != null && !busy && button == ReeViewButton.DOWNLOAD) VpnTip()
         }
         if(busy) item(key = "steps") { ReeViewInstallSteps(steps.map { it.second }, stepIndex) }
         item(key = "facts") {
             StoreSectionDivider()
-            ReeViewFacts(film, installed, subscribed)
+            ReeViewFacts(film, installed, subscribed, sizeText.takeIf { installed == null })
             StoreSectionDivider()
         }
         if(upToDate && !busy && !failed) item(key = "up-to-date") {
@@ -556,9 +561,6 @@ internal val ReeViewRed = Color(0xFFDC2626)
                     if(locked) openPremium() else openCard(id)
                 }
             }
-        } else if(spec != null && !busy && button == ReeViewButton.DOWNLOAD) item(key = "vpn") {
-            Text(tr("برای دانلود بهتر، VPN رو خاموش کن.", "For a smoother download, turn off your VPN."),
-                Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -589,7 +591,7 @@ private fun formatPackSize(bytes: Long, fa: Boolean): String {
     }
 }
 
-@Composable private fun ReeViewFacts(film: ReeViewFilm, installed: InstalledReeView?, subscribed: Boolean) {
+@Composable private fun ReeViewFacts(film: ReeViewFilm, installed: InstalledReeView?, subscribed: Boolean, size: String? = null) {
     val accessName = if(film.premium) tr("پریمیوم", "Premium") else tr("رایگان", "Free")
     val accessSub = when { !film.premium -> tr("همهٔ صحنه‌ها", "All scenes"); subscribed -> tr("باز برای تو", "Unlocked"); else -> tr("با اشتراک", "With Premium") }
     val cards = installed?.film?.a("cards")
@@ -620,6 +622,8 @@ private fun formatPackSize(bytes: Long, fa: Boolean): String {
             val value = reeViewNumber(words)
             FactCell(true, tr("لغت", "Words"), tr("واژهٔ آموزشی", "to learn"), tr("$value واژه", "$words words")) { FactValue(value) }
         }
+        // The download size (it used to sit beside the Get button), before the film is downloaded.
+        if(size != null) FactCell(true, tr("حجم", "Size"), size.substringAfterLast(' '), size) { FactValue(size.substringBeforeLast(' ')) }
     }
 }
 

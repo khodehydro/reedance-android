@@ -229,12 +229,21 @@ internal val LikeRed = Color(0xFFE5484D)
 
 /** The App Store product header: a 118 dp cover beside the title (crown when premium), a subtitle, the action pill and a caption. */
 @Composable internal fun StoreHeroLayout(cover: @Composable (Modifier) -> Unit, title: String, premium: Boolean, subtitle: String,
-    button: @Composable () -> Unit, caption: String?, captionColor: Color) {
+    button: @Composable () -> Unit, caption: String?, captionColor: Color,
+    coverSize: DpSize = DpSize(118.dp, 118.dp), titleFollowsDirection: Boolean = false) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            cover(Modifier.size(118.dp))
-            Column(Modifier.weight(1f).heightIn(min = 118.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SongTitle(title, premium, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+            cover(Modifier.size(coverSize))
+            Column(Modifier.weight(1f).heightIn(min = coverSize.height), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                // Song titles are always left-aligned (SongTitle); a film's title follows the page (right in Persian).
+                if(titleFollowsDirection) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if(premium) AppIcon(UiIcons.CrownFilled, tr("پریمیوم", "Premium"),
+                        Modifier.size(with(LocalDensity.current) { titleStyle.fontSize.toDp() * .9f }), tint = PremiumGold)
+                    Text(title, Modifier.weight(1f, fill = false), style = titleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                else SongTitle(title, premium, titleStyle)
                 if(subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.weight(1f))
@@ -474,8 +483,8 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
 
 private data class IncludedPart(val icon: Int, val tint: Color, val label: String, val value: String)
 
-/** The download tip under the store hero's Get button; follows the app's direction like the rest of the page. */
-@Composable private fun VpnTip() {
+/** The download tip under the store hero's Get button (songs and films); follows the app's direction like the rest of the page. */
+@Composable internal fun VpnTip() {
     Text(tr("برای دانلود بهتر، VPN رو خاموش کن.", "For a smoother download, turn off your VPN."),
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

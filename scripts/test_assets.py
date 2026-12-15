@@ -854,6 +854,25 @@ class AssetTests(unittest.TestCase):
                 if not prompt.endswith('؟'):
                     self.assertIsNone(ra.search(prompt), prompt)
 
+    def test_film_download_page_matches_the_song_page(self):
+        # A film's page: the title follows the page's direction (right in Persian, not always left), a portrait 2:3
+        # poster, no free/premium caption beside Get (the facts row has it, and the size moved there), the VPN tip
+        # right under the button.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        catalog = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
+        page = catalog[catalog.index('@Composable private fun ColumnScope.ReeViewFilmPage('):catalog.index('/** «۲۰۷ کیلوبایت» / «12.4 MB». */')]
+        for token in ['coverSize = FilmPosterSize, titleFollowsDirection = true,', 'failed -> tr("دریافت ناموفق بود", "Couldn\'t get it")\n                    else -> null',
+                      'if(spec != null && !busy && button == ReeViewButton.DOWNLOAD) VpnTip()', 'ReeViewFacts(film, installed, subscribed, sizeText.takeIf { installed == null })']:
+            self.assertIn(token, page)
+        for gone in ['tr("پریمیوم · باز برای تو"', 'tr("پریمیوم · صحنهٔ اول رایگان"', 'item(key = "vpn")', 'LayoutDirection.Ltr']:
+            self.assertNotIn(gone, page)
+        self.assertIn('internal val FilmPosterSize = DpSize(100.dp, 150.dp)', catalog)
+        self.assertIn('if(size != null) FactCell(true, tr("حجم", "Size")', catalog)
+        store = (ui / 'SongDownloadScreen.kt').read_text(encoding='utf-8')
+        for token in ['coverSize: DpSize = DpSize(118.dp, 118.dp), titleFollowsDirection: Boolean = false', 'cover(Modifier.size(coverSize))',
+                      'else SongTitle(title, premium, titleStyle)', '@Composable internal fun VpnTip()']:
+            self.assertIn(token, store)
+
     def test_reeview_is_always_dark(self):
         # The user's rule: every ReeView part (the tab, all films, a film's page, a scene, its discussion and sheets) is
         # dark in both themes; the app header over the tab turns light-on-dark, the status/navigation icons go light,
