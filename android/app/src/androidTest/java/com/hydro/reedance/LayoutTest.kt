@@ -109,15 +109,15 @@ class LayoutTest {
         compose.onNodeWithContentDescription("Home").assertIsSelected()
         // Every slot shows its name (the bar's five equal slots); compact hides them.
         compose.onNodeWithText("Home").assertIsDisplayed()
-        compose.onNodeWithText("Explore").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Explore").performClick().assertIsSelected()
+        compose.onNodeWithText("Player").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Player").performClick().assertIsSelected()
         compose.onNodeWithText("Toggle size").performClick()
-        compose.onNodeWithText("Explore").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Explore").assertIsSelected()
-        val compactTab = compose.onNodeWithContentDescription("Explore").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("Player").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Player").assertIsSelected()
+        val compactTab = compose.onNodeWithContentDescription("Player").fetchSemanticsNode().boundsInRoot
         check(kotlin.math.abs(compactTab.width - compactTab.height) <= 1f) { "Compact tab must be square: $compactTab" }
         compose.onNodeWithText("Toggle size").performClick()
-        compose.onNodeWithText("Explore").assertIsDisplayed()
+        compose.onNodeWithText("Player").assertIsDisplayed()
         compose.onNodeWithContentDescription("Learn").performClick().assertIsSelected()
         compose.onNodeWithText("Learn").assertIsDisplayed()
     }

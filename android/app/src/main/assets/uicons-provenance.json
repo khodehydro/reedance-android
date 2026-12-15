@@ -627,6 +627,54 @@
       "codepoint": "0xf812",
       "drawable": "uicon_question_filled",
       "style": "Solid Rounded"
+    },
+    "MusicNote": {
+      "glyph": "music-note",
+      "codepoint": "0xf997",
+      "drawable": "uicon_music_note",
+      "style": "Regular Rounded"
+    },
+    "Shuffle": {
+      "glyph": "shuffle",
+      "codepoint": "0xfc03",
+      "drawable": "uicon_shuffle",
+      "style": "Regular Rounded"
+    },
+    "RepeatOne": {
+      "glyph": "arrows-repeat-1",
+      "codepoint": "0xf1c3",
+      "drawable": "uicon_repeat_one",
+      "style": "Regular Rounded"
+    },
+    "NextFilled": {
+      "glyph": "step-forward",
+      "codepoint": "0xfcca",
+      "drawable": "uicon_next_filled",
+      "style": "Solid Rounded"
+    },
+    "PreviousFilled": {
+      "glyph": "step-backward",
+      "codepoint": "0xfcc9",
+      "drawable": "uicon_previous_filled",
+      "style": "Solid Rounded"
+    },
+    "Phone": {
+      "glyph": "smartphone",
+      "codepoint": "0xfc44",
+      "drawable": "uicon_phone",
+      "style": "Regular Rounded"
+    },
+    "PhoneFilled": {
+      "glyph": "smartphone",
+      "codepoint": "0xfc1e",
+      "drawable": "uicon_phone_filled",
+      "style": "Solid Rounded"
+    },
+    "ListMusic": {
+      "glyph": "list-music",
+      "codepoint": "0xf8c2",
+      "drawable": "uicon_list_music",
+      "style": "Regular Rounded"
     }
   }
 }

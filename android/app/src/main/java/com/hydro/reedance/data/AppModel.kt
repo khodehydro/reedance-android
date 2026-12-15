@@ -213,6 +213,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     active && observed -> {
                         val boundaries = LyricClock.boundaries(lines.map { it.first })
                         while(isActive) {
+                            // Another song playing (the Player tab's queue): this lesson's lines stay still.
+                            if(controller?.currentMediaItem?.mediaId.let { it != null && it != data?.s("songId") }) { delay(500); continue }
                             val clock = controller?.takeIf { it.mediaItemCount > 0 }?.currentPosition?.coerceAtLeast(0) ?: position.value
                             val ahead = clock + LyricClock.LeadMs
                             activeLine.value = lineAt(ahead)
@@ -264,12 +266,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** Premium songs are downloaded, opened and played only with a subscription; without one the Premium sheet opens. */
     fun songLocked(songId: String, lessonData: JsonObject? = null): Boolean =
         !PremiumEntitlement.active.value && isPaidSong(songId, lessonData)
-    private suspend fun prepareMedia(): MediaController? = mediaMutex.withLock {
-        val data = lesson.value ?: return@withLock null
-        if(songLocked(data.s("songId"), data)) { premiumRequired.tryEmit(Unit); return@withLock null }
-        val coverPath = content.coverPath(data.s("songId"), data)
-        val audioUri = content.audioFile(data.s("songId"), data).toURI().toString()
-        val player = controller ?: run {
+    /** The app's one Media3 controller (PlaybackService), connected on first use. Callers hold [mediaMutex]. */
+    private suspend fun connect(): MediaController = controller ?: run {
             val app = getApplication<Application>()
             val future = controllerFuture ?: MediaController.Builder(app,
                 SessionToken(app, ComponentName(app, PlaybackService::class.java))).buildAsync().also { controllerFuture = it }
@@ -295,12 +293,25 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                         updateProgress(); checkpoint(force = true)
                     }
                     override fun onPlayerError(error: PlaybackException) { message.value = "پخش ناموفق / Playback failed" }
+                    // The Player tab's queue moved on (next, previous, the end of a song, the notification).
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { onTrackChanged(mediaItem); updateProgress() }
+                    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { if(musicQueue.value.isNotEmpty()) shuffle.value = shuffleModeEnabled }
                 })
             }
         }
+    private suspend fun prepareMedia(): MediaController? = mediaMutex.withLock {
+        val data = lesson.value ?: return@withLock null
+        if(songLocked(data.s("songId"), data)) { premiumRequired.tryEmit(Unit); return@withLock null }
+        val coverPath = content.coverPath(data.s("songId"), data)
+        val audioUri = content.audioFile(data.s("songId"), data).toURI().toString()
+        val player = connect()
         if(player.currentMediaItem?.mediaId != data.s("songId") || player.currentMediaItem?.localConfiguration?.uri.toString() != audioUri) {
             checkpoint(force = true)
             val saved = dao.playback(data.s("songId"))?.positionMs ?: 0L
+            // A song page plays its song alone: the Player tab's queue, shuffle and repeat-all end here.
+            musicQueue.value = emptyList()
+            player.shuffleModeEnabled = false
+            player.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             player.setMediaItem(MediaItem.Builder().setMediaId(data.s("songId")).setUri(audioUri)
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(data.s("title")).setArtist(data.s("artist")).build()).build(), saved)
             player.prepare(); updateProgress()
@@ -331,7 +342,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         val p = controller ?: return
         if(!started.value || p.mediaItemCount == 0) return
         val ms = p.currentPosition.coerceAtLeast(0)
-        if(checkpointPolicy.shouldSave(ms, SystemClock.elapsedRealtime(), force)) checkpoints.trySend(SongPlayback(p.currentMediaItem?.mediaId ?: return, ms))
+        val id = p.currentMediaItem?.mediaId ?: return
+        if(isLocalTrackId(id)) return // a phone song: no saved position in the learning database
+        if(checkpointPolicy.shouldSave(ms, SystemClock.elapsedRealtime(), force)) checkpoints.trySend(SongPlayback(id, ms))
     }
     fun onBackground() {
         updateProgress()
@@ -427,6 +440,70 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     fun seek(ms: Long) { controller?.seekTo(ms.coerceIn(0, duration.value)); position.value = ms.coerceIn(0, duration.value); checkpoint(force = true) }
     fun toggleRepeat() { repeat.value = !repeat.value; controller?.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
     fun toggleMute() { muted.value = !muted.value; controller?.volume = if(muted.value) 0f else 1f }
+
+    // ---- The Player tab (MusicPlayer.kt): downloaded Reedance songs and the phone's songs in one queue. ----
+    /** The queue the Player tab started (empty once a song page plays its own song). */
+    val musicQueue = MutableStateFlow<List<MusicTrack>>(emptyList())
+    val shuffle = MutableStateFlow(false)
+    /** 0 off, 1 the whole list, 2 this song. */
+    val musicRepeat = MutableStateFlow(0)
+    private fun musicRepeatMode(mode: Int) = when(mode) { 1 -> Player.REPEAT_MODE_ALL; 2 -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
+    private fun onTrackChanged(item: MediaItem?) {
+        val track = item?.mediaId?.let { id -> musicQueue.value.firstOrNull { it.id == id } } ?: return
+        activePlayback.value = ActivePlayback(track.id, track.title, track.artist, track.coverPath, track.coverUrl)
+    }
+    /**
+     * The downloaded Reedance songs of [targetLanguage] (newest catalog order), each from its installed package. A
+     * Premium song without a subscription is listed locked.
+     */
+    internal suspend fun reedanceTracks(targetLanguage: String): List<MusicTrack> {
+        val installed = installedIds.value.toSet().ifEmpty { withContext(Dispatchers.IO) { dao.installedIds().first() }.toSet() }
+        return catalog.value.filter { it.s("language") == targetLanguage && it.s("id") in installed }.mapNotNull { song ->
+            val id = song.s("id")
+            try {
+                val data = content.installedLesson(id) ?: return@mapNotNull null
+                MusicTrack(id = id, title = data.s("title").ifBlank { song.s("title") }, artist = data.s("artist").ifBlank { song.s("artist") },
+                    uri = content.audioFile(id, data).toURI().toString(), durationMs = data.obj("media").obj("audio").n("durationMs"),
+                    songId = id, coverPath = content.coverPath(id, data), coverUrl = song.s("coverUrl"), locked = songLocked(id, data))
+            } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+        }
+    }
+    /** Plays [tracks] from [start] as one queue (locked songs left out), with the tab's shuffle and repeat. */
+    fun playMusic(tracks: List<MusicTrack>, start: MusicTrack) {
+        if(start.locked) { premiumRequired.tryEmit(Unit); return }
+        playCommand?.cancel()
+        playCommand = operation("پخش ناموفق / Playback failed") {
+            mediaMutex.withLock {
+                val player = connect()
+                checkpoint(force = true)
+                val queue = tracks.filterNot { it.locked }
+                val index = queue.indexOfFirst { it.id == start.id }.coerceAtLeast(0)
+                musicQueue.value = queue
+                player.setMediaItems(queue.map { track ->
+                    MediaItem.Builder().setMediaId(track.id).setUri(track.uri).setMediaMetadata(MediaMetadata.Builder()
+                        .setTitle(track.title).setArtist(track.artist)
+                        .setArtworkUri((track.artworkUri ?: track.coverPath?.let { File(it).toURI().toString() } ?: track.coverUrl.ifBlank { null })
+                            ?.let { android.net.Uri.parse(it) })
+                        .build()).build()
+                }, index, 0L)
+                player.shuffleModeEnabled = shuffle.value
+                player.repeatMode = musicRepeatMode(musicRepeat.value)
+                player.prepare()
+                started.value = true
+                player.play()
+                onTrackChanged(player.currentMediaItem)
+                updateProgress()
+            }
+        }
+    }
+    fun musicNext() { controller?.takeIf { it.hasNextMediaItem() }?.seekToNextMediaItem(); updateProgress() }
+    /** Back to the start of the song, or (in its first 3 seconds) the previous one. */
+    fun musicPrevious() { controller?.seekToPrevious(); updateProgress() }
+    fun toggleShuffle() { shuffle.value = !shuffle.value; if(musicQueue.value.isNotEmpty()) controller?.shuffleModeEnabled = shuffle.value }
+    fun cycleMusicRepeat() {
+        musicRepeat.value = (musicRepeat.value + 1) % 3
+        if(musicQueue.value.isNotEmpty()) controller?.repeatMode = musicRepeatMode(musicRepeat.value)
+    }
     private val speakingNow = MutableStateFlow<String?>(null)
     private val speakRequests = java.util.concurrent.atomic.AtomicLong()
     /** The [speak] key being pronounced right now (buttons light up while it plays), or null. */

@@ -96,6 +96,7 @@ private val songLanguages = TARGET_LANGUAGES
 
 /** The header's middle on a main tab: null (the brand) on Home, else the tab's name as on the bottom bar. */
 @Composable internal fun mainHeaderTitle(route: String): String? = when(route) {
+    PlayerRoute -> tr("پلیر", "Player")
     "explore" -> tr("کشف", "Explore")
     ReeViewRoute -> tr("ری‌ویو", "ReeView")
     StudyHubRoute -> studySectionTitle(StudyHubRoute)

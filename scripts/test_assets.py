@@ -722,12 +722,12 @@ class AssetTests(unittest.TestCase):
                       'if(active) destination.filled else destination.outline', 'animateColorAsState(if(active) tint else theme.onSurfaceVariant']:
             self.assertIn(token, bar)
         self.assertNotIn('capsule', bar)
-        # Explore and ReeView together on one side, Learn and Account on the other; the pager has the same order.
-        self.assertLess(bar.index('Destination("explore"'), bar.index('Destination(ReeViewRoute'))
+        # Player and ReeView together on one side, Learn and Account on the other; the pager has the same order.
+        self.assertLess(bar.index('Destination(PlayerRoute'), bar.index('Destination(ReeViewRoute'))
         self.assertLess(bar.index('val end = listOf('), bar.index('Destination(StudyHubRoute'))
         self.assertLess(bar.index('Destination(StudyHubRoute'), bar.index('Destination(AccountRoute'))
         swipe = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/MainTabSwipe.kt').read_text(encoding='utf-8')
-        self.assertIn('listOf("explore", ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
+        self.assertIn('listOf(PlayerRoute, ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
 
     def test_song_player_seek_bar_in_the_app_look(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
@@ -2553,6 +2553,44 @@ class AssetTests(unittest.TestCase):
         for path in (ASSETS / 'main/java').rglob('*.kt'):
             self.assertNotIn('gulum', path.read_text().lower(), path.name)
 
+    def test_player_tab_replaces_explore_with_downloaded_and_phone_songs(self):
+        # Explore is not a tab any more: a page of its own from Home's «همه ›»; the Player tab takes its place in the bar.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        swipe = (ui / 'MainTabSwipe.kt').read_text()
+        self.assertIn('listOf(PlayerRoute, ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
+        self.assertNotIn('"explore"', swipe.split('internal val mainTabRoutes')[1])
+        nav = (ui / 'FloatingNavigation.kt').read_text()
+        self.assertIn('Destination(PlayerRoute, tr("پلیر", "Player"), UiIcons.MusicNote, UiIcons.MusicNoteFilled)', nav)
+        self.assertNotIn('Destination("explore"', nav)
+        app = (ui / 'App.kt').read_text()
+        for token in ['PlayerRoute -> MusicPlayerScreen(model, targetLanguage, openSong, openPremium) { navigate("explore") }',
+                      '"explore" -> exploreReturnPage', 'if(to == "explore" && page != "explore") { exploreReturnPage = page;',
+                      'if(page == "explore") Text(tr("کشف", "Explore")', 'if(started && barPage != PlayerRoute) activePlayback?.let',
+                      'if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)']:
+            self.assertIn(token, app)
+        self.assertNotIn('explorePager.requestScrollToPage(segment)', app)
+        player = (ui / 'MusicPlayer.kt').read_text()
+        for token in ['internal const val PlayerRoute = "player"', 'PillOption(tr("ری‌دنس", "Reedance")', 'PillOption(tr("گوشی", "Phone")',
+                      'ActivityResultContracts.RequestPermission()', 'model.playMusic(tracks, track)', 'model::musicPrevious', 'model::musicNext',
+                      'model::toggleShuffle', 'model::cycleMusicRepeat', 'WaveSeekBar(', 'tr("رفتن به درس این آهنگ"',
+                      'Settings.ACTION_APPLICATION_DETAILS_SETTINGS', 'LocalOverlayTopInset.current', 'LocalOverlayBottomInset.current']:
+            self.assertIn(token, player)
+        library = (ASSETS / 'main/java/com/hydro/reedance/data/MusicLibrary.kt').read_text()
+        for token in ['Manifest.permission.READ_MEDIA_AUDIO', 'Manifest.permission.READ_EXTERNAL_STORAGE', 'MediaStore.Audio.Media.IS_MUSIC',
+                      'internal const val LocalTrackPrefix = "local:"']:
+            self.assertIn(token, library)
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        self.assertIn('android.permission.READ_MEDIA_AUDIO', manifest)
+        self.assertIn('android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"', manifest)
+        model = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
+        for token in ['fun playMusic(tracks: List<MusicTrack>, start: MusicTrack)', 'player.setMediaItems(', 'val queue = tracks.filterNot { it.locked }',
+                      'override fun onMediaItemTransition(', 'musicQueue.value = emptyList()', 'if(isLocalTrackId(id)) return',
+                      'internal suspend fun reedanceTracks(targetLanguage: String)']:
+            self.assertIn(token, model)
+        provenance = json.loads((ASSETS / 'main/assets/uicons-provenance.json').read_text())['icons']
+        for name in ['MusicNote', 'Phone', 'PhoneFilled', 'ListMusic', 'Shuffle', 'RepeatOne', 'PreviousFilled', 'NextFilled']:
+            self.assertTrue((ASSETS / 'main/res/drawable' / (provenance[name]['drawable'] + '.xml')).exists(), name)
+
     def test_main_header_floats_like_the_navigation_and_pages_run_behind_it(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         header = (ui / 'FloatingHeader.kt').read_text()
@@ -3184,7 +3222,7 @@ class AssetTests(unittest.TestCase):
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).is_file(), name)
         app = (ui / 'App.kt').read_text()
         for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)', 'CollectionRoute -> AccountRoute',
-                      'page in listOf("quiz", "profile", EqualizerRoute, FloatingLyricsRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
+                      'page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
             self.assertIn(token, app)
         tab = (ui / 'AccountTab.kt').read_text()
         # The chart: rounded slices that grow in one after the other (once on screen), pills around, songs in the middle.
@@ -3799,8 +3837,8 @@ class ReeViewAssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         home = (ui / 'ReeViewHome.kt').read_text(encoding='utf-8')
         catalog = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
-        # Beside Explore, out of Learn; Home in the middle of the bar (the account tab follows Learn).
-        self.assertIn('listOf("explore", ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
+        # Beside the Player tab, out of Learn; Home in the middle of the bar (the account tab follows Learn).
+        self.assertIn('listOf(PlayerRoute, ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
         self.assertIn('Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)', nav)
         self.assertNotIn('ReeViewRoute,', study.split('studySectionRoutes =')[1].split('\n\n')[0])
         self.assertNotIn('loadReeViewFilms', study)

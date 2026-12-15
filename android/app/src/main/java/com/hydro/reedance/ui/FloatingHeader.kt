@@ -35,7 +35,7 @@ internal const val FloatingHeaderTest = true
 val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }
 
 /** Pages whose scroll content runs behind the floating header (their containers add [LocalOverlayTopInset]). */
-internal val behindHeaderRoutes = setOf("home", StudyHubRoute, AccountRoute, "profile", EqualizerRoute, FloatingLyricsRoute)
+internal val behindHeaderRoutes = setOf("home", PlayerRoute, StudyHubRoute, AccountRoute, "profile", EqualizerRoute, FloatingLyricsRoute)
 
 private val FloatingHeaderShape = RoundedCornerShape(28.dp)
 internal val FloatingHeaderHeight: Dp = 56.dp

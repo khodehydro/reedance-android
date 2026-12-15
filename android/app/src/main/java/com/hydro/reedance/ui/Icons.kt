@@ -126,6 +126,16 @@ object UiIcons {
     // Settings → FAQ: the section badge and the accordion arrow (angle-small-down, turns up when open).
     val QuestionFilled = R.drawable.uicon_question_filled
     val ChevronDown = R.drawable.uicon_chevron_down
+    // The Player tab (MusicPlayer.kt): music-note (the bar), smartphone (the phone's songs), list-music (empty lists),
+    // shuffle, arrows-repeat-1 (repeat this song), step-backward / step-forward (previous / next song).
+    val MusicNote = R.drawable.uicon_music_note
+    val Phone = R.drawable.uicon_phone
+    val PhoneFilled = R.drawable.uicon_phone_filled
+    val ListMusic = R.drawable.uicon_list_music
+    val Shuffle = R.drawable.uicon_shuffle
+    val RepeatOne = R.drawable.uicon_repeat_one
+    val PreviousFilled = R.drawable.uicon_previous_filled
+    val NextFilled = R.drawable.uicon_next_filled
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)

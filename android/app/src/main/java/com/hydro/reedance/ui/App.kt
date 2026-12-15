@@ -114,6 +114,10 @@ import com.hydro.reedance.domain.VocabBook
     var collectionKind by rememberSaveable { mutableStateOf(com.hydro.reedance.domain.CollectionKind.Words.key) }
     var collectionVisit by rememberSaveable { mutableIntStateOf(0) }
     var studyReturnPage by rememberSaveable { mutableStateOf(StudyHubRoute) }
+    // Explore is a page of its own (not a tab): back returns where it was opened from (Home's «همه ›», an artist card,
+    // Gym or SpellPad). An artist opened straight from Home goes back to Home, not to Explore's list.
+    var exploreReturnPage by rememberSaveable { mutableStateOf("home") }
+    var exploreArtistDirect by rememberSaveable { mutableStateOf(false) }
     val currentPage by rememberUpdatedState(page)
     val snackbar = remember { SnackbarHostState() }
     val message by model.message.collectAsStateWithLifecycle()
@@ -144,7 +148,7 @@ import com.hydro.reedance.domain.VocabBook
     val explorePager = rememberPagerState { 2 }
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
-    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", EqualizerRoute, FloatingLyricsRoute, "quiz") + studySectionRoutes }
+    val mainPageTypes = remember { setOf("home", "explore", PlayerRoute, ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", EqualizerRoute, FloatingLyricsRoute, "quiz") + studySectionRoutes }
     val songPageTypes = remember { setOf("song-download", "song-playback", "song-story", "song-class") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
@@ -159,6 +163,7 @@ import com.hydro.reedance.domain.VocabBook
     fun navigate(to: String) {
         if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz", "song-class", "song-playback")) studyReturnPage = page
         if(to == "song-story" && page != to) storyReturnPage = page
+        if(to == "explore" && page != "explore") { exploreReturnPage = page; exploreArtistDirect = exploreArtistKey != null }
         if(to == "quiz" || to == "song-story" || to == "song-class") model.pause()
         if(to in mainPageTypes && to !in mountedPages) mountedPages += to
         if(to in songPageTypes) {
@@ -235,10 +240,12 @@ import com.hydro.reedance.domain.VocabBook
     // The next main-tab change jumps instead of sliding (Home ⇄ a film page: no slide through Explore).
     val mainJump = remember { booleanArrayOf(false) }
     val reeViewPage = page == ReeViewRoute && reeViewDeep
-    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "profile", EqualizerRoute, FloatingLyricsRoute, CollectionRoute)
+    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, CollectionRoute)
     fun goBack() {
-        if(artistDetail) exploreArtistKey = null
+        if(artistDetail && !exploreArtistDirect) exploreArtistKey = null
+        else if(artistDetail) { exploreArtistKey = null; exploreArtistDirect = false; navigate(exploreReturnPage) }
         else navigate(when(page) {
+            "explore" -> exploreReturnPage
             "song-story" -> storyReturnPage
             "song-class" -> "song-playback" // the class opens only from its song page
             "song-download", "song-playback" -> songReturnPage
@@ -253,8 +260,8 @@ import com.hydro.reedance.domain.VocabBook
         })
     }
     BackHandler(page != "home") { goBack() }
-    // Explore ⇄ ReeView ⇄ Home ⇄ Learn ⇄ Account (the bar's order): one pager that follows the finger (like Playback ⇄ Discussion). The bar or a link
-    // slides it; a swipe that settles navigates. Explore's Songs/Artists pager scrolls first (nested scrolling).
+    // Player ⇄ ReeView ⇄ Home ⇄ Learn ⇄ Account (the bar's order): one pager that follows the finger (like Playback ⇄ Discussion). The bar or a link
+    // slides it; a swipe that settles navigates.
     val onMainTab = page in mainTabRoutes
     val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }
     var lastShellPage by remember { mutableStateOf(page) }
@@ -279,15 +286,6 @@ import com.hydro.reedance.domain.VocabBook
         snapshotFlow { mainPager.settledPage }.collect { index ->
             val route = mainTabRoutes[index]
             if(currentPage in mainTabRoutes && route != currentPage) navigateAction(route)
-        }
-    }
-    // Entering Explore from Home (the bar) shows Songs; from ReeView, its neighbour, and the tabs beyond it, Artists
-    // (the segment that meets ReeView).
-    // Set only once a neighbour has settled: during a drag Explore is on screen and must not jump.
-    LaunchedEffect(mainPager) {
-        snapshotFlow { mainPager.settledPage }.collect { index ->
-            val segment = when(mainTabRoutes[index]) { "home" -> 0; ReeViewRoute, StudyHubRoute, AccountRoute -> 1; else -> null }
-            if(segment != null && explorePager.currentPage != segment) explorePager.requestScrollToPage(segment)
         }
     }
     SearchDismissHost {
@@ -318,8 +316,9 @@ import com.hydro.reedance.domain.VocabBook
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.size(48.dp))
-            } else if(studySection || page == CollectionRoute || page == EqualizerRoute || page == FloatingLyricsRoute) {
+            } else if(studySection || page == CollectionRoute || page == EqualizerRoute || page == FloatingLyricsRoute || page == "explore") {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+                if(page == "explore") Text(tr("کشف", "Explore"), style = MaterialTheme.typography.titleLarge)
                 if(page == EqualizerRoute) Text(tr("اکولایزر", "Equalizer"), style = MaterialTheme.typography.titleLarge)
                 if(page == FloatingLyricsRoute) Text(tr("متن شناور آهنگ", "Floating lyrics"), style = MaterialTheme.typography.titleLarge)
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
@@ -356,12 +355,15 @@ import com.hydro.reedance.domain.VocabBook
                     .padding(top = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if(started) activePlayback?.let { active ->
-                    MiniPlayer(active, playing, model::toggleActivePlayback, { openSongAction(active.songId) })
-                }
                 // While swiping, the bar's highlight follows the page under the finger.
                 // On ReeView (always dark) the bar fades to dark as well, following the tab under the finger.
                 val barPage = if(onMainTab) mainTabRoutes[mainPager.targetPage] else page
+                // The Player tab has its own, fuller player card; a phone song opens the Player tab, not a song page.
+                if(started && barPage != PlayerRoute) activePlayback?.let { active ->
+                    MiniPlayer(active, playing, model::toggleActivePlayback, {
+                        if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)
+                    })
+                }
                 FloatingNavigation(barPage, compact = false, onNavigate = navigateAction, overReeView = barPage == ReeViewRoute)
             }
         }
@@ -555,6 +557,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             { navigate("review") }, { navigate("song-story") }, { navigate("song-class") }, openPremium
         )
         StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
+        // The Player tab (where Explore was): downloaded Reedance songs and the phone's songs, with a player.
+        PlayerRoute -> MusicPlayerScreen(model, targetLanguage, openSong, openPremium) { navigate("explore") }
         // ReeView (REEVIEW_ANDROID_FA.md §10.1), a main tab: its home (films), the full list, a film's page and a scene in
         // one screen with its own back handling. A scene's player pauses whenever the tab is not on screen.
         // Always dark (ReeViewDarkTheme), on its own dark page, even in the light theme.

@@ -1,5 +1,6 @@
 package com.hydro.reedance.media
 
+import com.hydro.reedance.data.isLocalTrackId
 import com.hydro.reedance.domain.LyricClock
 import android.app.KeyguardManager
 import android.content.Context
@@ -70,7 +71,8 @@ internal fun timedOverlayLyric(lines: List<OverlayLyric>, position: Long): Overl
 /** A paused song stays eligible, but a prepared-only, finished or replaced track does not. */
 internal fun overlaySongForPlayback(song: String?, previous: String?, playing: Boolean, state: Int): String? =
     song?.takeIf {
-        it.isNotBlank() && (state == Player.STATE_READY || state == Player.STATE_BUFFERING) &&
+        // A phone song (the Player tab, "local:<id>") has no Reedance lyrics to float.
+        it.isNotBlank() && !isLocalTrackId(it) && (state == Player.STATE_READY || state == Player.STATE_BUFFERING) &&
             (playing || it == previous)
     }
 

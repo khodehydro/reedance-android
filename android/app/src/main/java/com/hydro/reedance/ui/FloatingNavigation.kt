@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 private data class Destination(val id: String, val label: String, val outline: Int, val filled: Int)
 
 internal val navigationMenuHorizontalInset = 12.dp
-// Five equal slots (Explore, ReeView, Home in the middle, Learn, Account), each with its icon and name; the mini player matches it.
+// Five equal slots (Player, ReeView, Home in the middle, Learn, Account), each with its icon and name; the mini player matches it.
 internal fun navigationMenuWidth(compact: Boolean) = if(compact) 228.dp else 372.dp
 
 // Clamp the requested floating bar width to the available space.
@@ -51,7 +51,7 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
 /** Each main tab's own colour (the colour-chip look, ColorTabs.kt): its filled icon and its name. */
 internal fun navigationTint(id: String): Color = when(id) {
     "home" -> UiTint.Blue
-    "explore" -> UiTint.Orange
+    PlayerRoute, "explore" -> UiTint.Orange
     ReeViewRoute -> UiTint.Red
     StudyHubRoute -> UiTint.Green
     AccountRoute -> UiTint.Purple
@@ -92,7 +92,7 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
 /**
  * The main bar, floating and detached: a white card with large rounded corners on a soft shadow (no border on white),
  * five equal slots with an icon and a small name. Home is in the middle as a raised round button in its blue, sitting
- * in a soft bump of the bar's top edge; Explore and ReeView are together on one side, Learn and Account on the other
+ * in a soft bump of the bar's top edge; Player and ReeView are together on one side, Learn and Account on the other
  * (the pager follows the same order, MainTabSwipe.kt). The open tab's icon is filled and, with its name, in the tab's
  * own colour. Slots never change width, so nothing jumps when the tab changes. [compact]: icons only.
  */
@@ -114,7 +114,7 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
     val dark = surface.luminance() < .5f
     val home = Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled)
     val start = listOf(
-        Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled),
+        Destination(PlayerRoute, tr("پلیر", "Player"), UiIcons.MusicNote, UiIcons.MusicNoteFilled),
         Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)
     )
     val end = listOf(
