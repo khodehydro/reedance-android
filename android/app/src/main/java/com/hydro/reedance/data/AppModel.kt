@@ -460,6 +460,42 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         updateNeighbours()
         val track = item?.mediaId?.let { id -> musicQueue.value.firstOrNull { it.id == id } } ?: return
         activePlayback.value = ActivePlayback(track.id, track.title, track.artist, track.coverPath, track.coverUrl)
+        rememberRecent(track)
+    }
+    /** The Player tab's «اخیراً گوش دادی»: the last 8 songs played from it, newest first (kept on the phone). */
+    private val musicPrefs by lazy { getApplication<Application>().getSharedPreferences("music_player", android.content.Context.MODE_PRIVATE) }
+    val musicRecent = MutableStateFlow<List<MusicTrack>>(emptyList())
+    private var recentLoaded = false
+    fun loadMusicRecent() {
+        if(recentLoaded) return
+        recentLoaded = true
+        // Written by hand as a JSON tree (no reflection, so a shrunk release build reads it the same).
+        musicRecent.value = try {
+            JsonParser.parseString(musicPrefs.getString("recent", null) ?: "[]").asJsonArray.mapNotNull { element ->
+                val o = element.asJsonObject
+                fun text(key: String) = o.get(key)?.takeIf { !it.isJsonNull }?.asString
+                val id = text("id") ?: return@mapNotNull null
+                val uri = text("uri") ?: return@mapNotNull null
+                MusicTrack(id, text("title").orEmpty(), text("artist").orEmpty(), uri, o.get("durationMs")?.asLong ?: 0L, text("songId"),
+                    text("coverPath"), text("coverUrl").orEmpty(), text("artworkUri"))
+            }
+        } catch(_: Exception) { emptyList() }
+    }
+    private fun rememberRecent(track: MusicTrack) {
+        loadMusicRecent()
+        if(musicRecent.value.firstOrNull()?.id == track.id) return
+        val list = (listOf(track.copy(locked = false)) + musicRecent.value.filterNot { it.id == track.id }).take(8)
+        musicRecent.value = list
+        val json = JsonArray().apply {
+            list.forEach { t ->
+                add(JsonObject().apply {
+                    addProperty("id", t.id); addProperty("title", t.title); addProperty("artist", t.artist); addProperty("uri", t.uri)
+                    addProperty("durationMs", t.durationMs); addProperty("songId", t.songId); addProperty("coverPath", t.coverPath)
+                    addProperty("coverUrl", t.coverUrl); addProperty("artworkUri", t.artworkUri)
+                })
+            }
+        }
+        musicPrefs.edit().putString("recent", json.toString()).apply()
     }
     /**
      * The songs «قبلی» and «بعدی» would play (the player's own order: shuffle and repeat included). The next one is

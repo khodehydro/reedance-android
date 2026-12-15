@@ -9,6 +9,14 @@ import android.util.LruCache
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import com.google.gson.JsonObject
+import com.hydro.reedance.comments.CommentServices
+import com.hydro.reedance.data.s
+import com.hydro.reedance.domain.BidiText
+import com.hydro.reedance.domain.latestSongs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -22,7 +30,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
@@ -75,11 +82,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The Player tab (in the bar where Explore was; Explore opens from Home's «همه ›»): a music player for just listening.
- * A "now playing" card at the top (in the colour of the song's cover), two colour tabs — «ری‌دنس» (the downloaded
- * Reedance songs of the song language) and «گوشی» (the phone's own songs, after the audio permission) — a search, and
- * the list as one rounded card. Once the top card scrolls away a player card rises above the bar; either opens the full
- * player (big cover, seek bar, shuffle and repeat, what plays next, and «رفتن به درس» for a Reedance song).
+ * The Player tab (in the bar where Explore was; Explore opens from Home's «همه ›»): a music player for just listening,
+ * laid out like a music app's home. A greeting; «اخیراً گوش دادی» (the last songs played here, two per row);
+ * «تازه‌های ری‌دنس» (the newest songs of the song language as big covers: a downloaded one plays here, another opens its
+ * download page); and the songs — two colour tabs, «ری‌دنس» (the downloaded Reedance songs) and «گوشی» (the phone's own
+ * songs, after the audio permission), a search, and one card per song; the playing one opens up with its progress.
+ * When the playing song isn't on screen a player card rises above the bar; it and the songs open the full player.
  * Both lists play through the app's one Media3 player (PlaybackService: notification, headset, the song equalizer, and
  * floating lyrics for Reedance songs).
  */
@@ -117,6 +125,15 @@ private val PhoneTabTint = UiTint.Teal
     val phone by produceState<List<MusicTrack>?>(null, granted, phoneOpened) {
         if(phoneOpened) value = if(granted) phoneTracks(context) else emptyList()
     }
+    LaunchedEffect(Unit) { model.loadMusicRecent() }
+    val storedRecent by model.musicRecent.collectAsStateWithLifecycle()
+    // A Reedance song still downloaded (fresh: its lock follows the subscription), a phone song while the access lasts.
+    val recent = remember(storedRecent, reedance, granted) {
+        storedRecent.mapNotNull { track ->
+            if(track.songId != null) reedance?.firstOrNull { it.id == track.id } else track.takeIf { granted }
+        }.filterNot { it.locked }.take(4)
+    }
+    val newest = remember(catalog, targetLanguage) { latestSongs(catalog.filter { it.s("language") == targetLanguage }).take(10) }
     val active by model.activePlayback.collectAsStateWithLifecycle()
     val started by model.started.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
@@ -137,8 +154,9 @@ private val PhoneTabTint = UiTint.Teal
     val headerInset = LocalOverlayTopInset.current
     val bottomInset = LocalOverlayBottomInset.current
     val listState = rememberLazyListState()
-    // The player card above the bar shows once the top card has scrolled away (never both at once).
-    val heroGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    // The player card above the bar shows while the playing song's own card isn't on screen (never both at once).
+    val currentId = current?.songId
+    val currentOnScreen by remember(currentId) { derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == currentId } } }
     val requestPhone = {
         val activity = context as? android.app.Activity
         val blocked = refusedOnce && activity != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, audioReadPermission())
@@ -149,69 +167,100 @@ private val PhoneTabTint = UiTint.Teal
     val playable = tracks.orEmpty().filterNot { it.locked }
     val shuffleAll = { playable.randomOrNull()?.let { if(!model.shuffle.value) model.toggleShuffle(); model.playMusic(tracks.orEmpty(), it) }; Unit }
     val playAll = { playable.firstOrNull()?.let { if(model.shuffle.value) model.toggleShuffle(); model.playMusic(tracks.orEmpty(), it) }; Unit }
+    // A song that is already playing opens the full player; another starts with its list after it.
+    fun play(list: List<MusicTrack>, track: MusicTrack) {
+        when {
+            track.locked -> openPremium()
+            current?.songId == track.id && queue.any { it.id == track.id } -> fullPlayer = true
+            else -> model.playMusic(list, track)
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         TabTinted(tint) {
-            LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerInset + 8.dp,
+            LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerInset + 12.dp,
                 bottom = bottomInset + (if(current != null) MusicBarHeight + 16.dp else 0.dp) + 24.dp)) {
-                item(key = "hero") {
-                    if(current != null) NowPlayingCard(model, current, currentTrack, playing, coverColor) { fullPlayer = true }
-                    else StartListeningCard(tint, playable.isNotEmpty(), shuffleAll)
+                item(key = "player:greeting") { Greeting(tint, playable.isNotEmpty(), shuffleAll) }
+                if(recent.isNotEmpty()) item(key = "player:recent") {
+                    Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        HomeSectionHeader(tr("اخیراً گوش دادی", "Recently played"), null, UiIcons.RotateLeft, UiTint.Blue)
+                        recent.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                pair.forEach { track ->
+                                    RecentCard(track, current?.songId == track.id, playing, Modifier.weight(1f).fillMaxHeight()) { play(recent, track) }
+                                }
+                                if(pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
-                item(key = "tabs") {
-                    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ColorChip(PillOption(tr("ری‌دنس", "Reedance"), UiIcons.MusicNote, filledIcon = UiIcons.MusicNoteFilled),
-                            ReedanceTabTint, tab == 0, { tab = 0 }, count = reedance?.size?.let { appNumber(it) })
-                        ColorChip(PillOption(tr("گوشی", "Phone"), UiIcons.Phone, filledIcon = UiIcons.PhoneFilled),
-                            PhoneTabTint, tab == 1, { tab = 1 }, count = phone?.takeIf { granted }?.size?.let { appNumber(it) })
+                if(newest.isNotEmpty()) item(key = "player:newest") {
+                    Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        HomeSectionHeader(tr("تازه‌های ری‌دنس", "New on Reedance"), tr("دانلودشده‌ها همین‌جا پخش می‌شن", "Downloaded ones play right here"),
+                            UiIcons.SparklesFilled, UiTint.Purple, tr("همه", "All"), openExplore)
+                        LazyRow(Modifier.fillMaxWidth().padding(horizontal = 0.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(newest, key = { it.s("id") }) { song ->
+                                val id = song.s("id")
+                                val track = reedance?.firstOrNull { it.id == id }
+                                NewSongCard(song, track, current?.songId == id && playing, subscribed, ReedanceTabTint) {
+                                    if(track != null) play(reedance.orEmpty(), track) else openSong(id)
+                                }
+                            }
+                        }
+                    }
+                }
+                item(key = "player:songs") {
+                    Column(Modifier.padding(top = 26.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        HomeSectionHeader(tr("آهنگ‌هات", "Your songs"), tr("آهنگ‌های دانلودی و آهنگ‌های گوشیت", "Your downloads and your phone's songs"),
+                            UiIcons.HeadphonesFilled, tint)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ColorChip(PillOption(tr("ری‌دنس", "Reedance"), UiIcons.MusicNote, filledIcon = UiIcons.MusicNoteFilled),
+                                ReedanceTabTint, tab == 0, { tab = 0 }, count = reedance?.size?.let { appNumber(it) })
+                            ColorChip(PillOption(tr("گوشی", "Phone"), UiIcons.Phone, filledIcon = UiIcons.PhoneFilled),
+                                PhoneTabTint, tab == 1, { tab = 1 }, count = phone?.takeIf { granted }?.size?.let { appNumber(it) })
+                        }
                     }
                 }
                 when {
-                    tab == 1 && !granted -> item(key = "permission") {
+                    tab == 1 && !granted -> item(key = "player:permission") {
                         PlayerNote(UiIcons.PhoneFilled, PhoneTabTint, tr("آهنگ‌های گوشیت رو اینجا گوش بده", "Listen to your phone's songs here"),
                             tr("برای اینکه آهنگ‌های گوشیت اینجا بیان، ری‌دنس باید به فایل‌های صوتی گوشی دسترسی داشته باشه. فقط می‌خونه‌شون، چیزی رو عوض نمی‌کنه.",
                                 "To list your phone's songs here, Reedance needs access to your audio files. It only reads them and never changes anything."),
                             tr("اجازه بده", "Allow access"), requestPhone)
                     }
-                    tracks == null || shown == null -> item(key = "loading") {
+                    tracks == null || shown == null -> item(key = "player:loading") {
                         Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = tint) }
                     }
-                    tracks.isEmpty() && tab == 0 -> item(key = "empty-reedance") {
+                    tracks.isEmpty() && tab == 0 -> item(key = "player:empty-reedance") {
                         PlayerNote(UiIcons.ListMusic, ReedanceTabTint, tr("هنوز آهنگی دانلود نکردی", "No downloaded songs yet"),
                             tr("آهنگ‌هایی که از ری‌دنس می‌گیری اینجا جمع می‌شن تا هر وقت خواستی فقط گوششون بدی.",
                                 "The songs you get from Reedance gather here, ready whenever you just want to listen."),
                             tr("رفتن به کشف", "Go to Explore"), openExplore)
                     }
-                    tracks.isEmpty() -> item(key = "empty-phone") {
+                    tracks.isEmpty() -> item(key = "player:empty-phone") {
                         PlayerNote(UiIcons.ListMusic, PhoneTabTint, tr("آهنگی توی گوشیت پیدا نشد", "No songs found on your phone"),
                             tr("فایل‌های موسیقی‌ای که روی گوشیت باشن خودکار اینجا میان.", "Music files on your phone show up here by themselves."))
                     }
                     else -> {
-                        if(tracks.size > 8) item(key = "search") {
+                        if(tracks.size > 8) item(key = "player:search") {
                             Box(Modifier.padding(bottom = 12.dp)) {
                                 CatalogSearchField(query, { query = it }, tr("جست‌وجوی آهنگ یا خواننده", "Search songs or artists"))
                             }
                         }
-                        item(key = "actions") { ListHeader(shown, tint, playable.isNotEmpty(), playAll, shuffleAll) }
-                        if(shown.isEmpty()) item(key = "no-match") {
+                        item(key = "player:actions") { ListHeader(shown, tint, playable.isNotEmpty(), playAll, shuffleAll) }
+                        if(shown.isEmpty()) item(key = "player:no-match") {
                             Text(tr("آهنگی با این اسم پیدا نشد.", "No song by that name."), Modifier.fillMaxWidth().padding(32.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         }
-                        itemsIndexed(shown, key = { _, track -> track.id }) { index, track ->
+                        items(shown, key = { it.id }) { track ->
                             val isCurrent = current?.songId == track.id
-                            TrackRow(track, index, index == 0, index == shown.lastIndex, isCurrent, isCurrent && playing, tint) {
-                                when {
-                                    track.locked -> openPremium()
-                                    isCurrent && queue.any { it.id == track.id } -> fullPlayer = true
-                                    else -> model.playMusic(tracks, track)
-                                }
-                            }
+                            TrackCard(model, track, isCurrent, isCurrent && playing, tint) { play(tracks, track) }
                         }
                     }
                 }
             }
         }
         if(current != null) PrefetchNeighbourArt(model)
-        AnimatedVisibility(current != null && heroGone, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 8.dp),
+        AnimatedVisibility(current != null && !currentOnScreen, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 8.dp),
             enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             val song = current ?: return@AnimatedVisibility
             MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }
@@ -240,96 +289,90 @@ private val MusicBarHeight = 72.dp
 }
 
 
-/** The top card before anything plays: the tab's colour, a big note and «تصادفی» to start right away. */
-@Composable private fun StartListeningCard(tint: Color, canPlay: Boolean, shuffleAll: () -> Unit) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-        .background(Brush.linearGradient(listOf(tint, lerp(tint, Color.Black, .28f))))) {
-        // Two soft rings and notes in the corner, like the Home subscription card's floating icons.
-        Box(Modifier.align(Alignment.TopEnd).offset(x = 40.dp, y = (-40).dp).size(170.dp).border(26.dp, Color.White.copy(alpha = .08f), CircleShape))
-        AppIcon(UiIcons.MusicNoteFilled, null, Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 26.dp).size(34.dp).rotate(12f),
-            tint = Color.White.copy(alpha = .34f))
-        AppIcon(UiIcons.MusicNoteFilled, null, Modifier.align(Alignment.TopEnd).padding(top = 72.dp, end = 78.dp).size(18.dp).rotate(-14f),
-            tint = Color.White.copy(alpha = .22f))
-        Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(52.dp).background(Color.White.copy(alpha = .18f), CircleShape), contentAlignment = Alignment.Center) {
-                AppIcon(UiIcons.WaveformFilled, null, Modifier.size(24.dp), tint = Color.White)
+/** The top of the tab: a round avatar, «سلام …!» with the user's display name, and a shuffle shortcut. */
+@Composable private fun Greeting(tint: Color, canPlay: Boolean, shuffleAll: () -> Unit) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val profile = remember(context) { CommentServices.profile(context) }
+    val name by profile.name.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(UiTint.Blue, UiTint.Purple))),
+            contentAlignment = Alignment.Center) {
+            val initial = name?.trim()?.firstOrNull()?.uppercase()
+            if(initial != null) Text(initial, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
+            else AppIcon(UiIcons.UserFilled, null, Modifier.size(22.dp), tint = Color.White)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(name?.trim()?.takeIf { it.isNotEmpty() }?.let { tr("سلام ${BidiText.isolate(it)}!", "Hi, $it!") } ?: tr("سلام!", "Hi there!"),
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tr("امروز چی گوش بدیم؟", "What shall we play today?"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        PressIconButton(shuffleAll, Modifier.size(44.dp).clip(CircleShape).background(colors.surface), enabled = canPlay) {
+            AppIcon(UiIcons.Shuffle, tr("پخش تصادفی", "Shuffle play"), Modifier.size(18.dp), tint = if(canPlay) tint else colors.onSurfaceVariant)
+        }
+    }
+}
+
+/** «اخیراً گوش دادی»: a small card — cover, singer over the name (bold); the playing one in its colour with the moving bars. */
+@Composable private fun RecentCard(track: MusicTrack, current: Boolean, playing: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if(track.songId == null) PhoneTabTint else ReedanceTabTint
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier.clip(RoundedCornerShape(18.dp)).background(colors.surface).clickable(onClick = onClick).padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box {
+                TrackArt(track.id, track.title, track.songId, track.coverPath, track.coverUrl, track.uri, track.artworkUri, tint, Modifier.size(44.dp), 12.dp)
+                if(current) Box(Modifier.matchParentSize().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = .35f)),
+                    contentAlignment = Alignment.Center) { EqualizerBars(playing, Color.White, Modifier.size(16.dp)) }
             }
-            Spacer(Modifier.height(2.dp))
-            Text(tr("امروز چی گوش بدیم؟", "What shall we play?"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = Color.White)
-            Text(tr("یه آهنگ از لیست انتخاب کن، یا بذار شانسی پخش کنیم.", "Pick a song from the list, or let us shuffle."),
-                style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .82f))
-            if(canPlay) PressButton(shuffleAll, Modifier.padding(top = 6.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = tint)) {
-                AppIcon(UiIcons.Shuffle, null, Modifier.size(16.dp), tint = tint)
-                Spacer(Modifier.width(8.dp))
-                Text(tr("پخش تصادفی", "Shuffle play"), fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(track.artist.ifBlank { tr("خوانندهٔ ناشناس", "Unknown artist") }, style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = if(current) tint else colors.onSurface,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
 /**
- * The top card while a song plays: painted in its cover's colour, with the cover, name and singer, a moving
- * "playing" mark, previous / play / next and the progress. Tap: the full player.
+ * «تازه‌های ری‌دنس»: a tall cover with a frosted round button in the middle — play for a downloaded song (the moving
+ * bars while it plays), download for the others — a crown on a Premium song without a subscription, the name and singer.
  */
-@Composable private fun NowPlayingCard(model: AppModel, song: ActivePlayback, track: MusicTrack?, playing: Boolean, color: Color, open: () -> Unit) {
-    val position by model.position.collectAsStateWithLifecycle()
-    val duration by model.duration.collectAsStateWithLifecycle()
-    val fraction = if(duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    Box(Modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = color, spotColor = color)
-        .clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(lerp(color, Color.White, .08f), lerp(color, Color.Black, .38f))))
-        .clickable(onClick = open)) {
-        Box(Modifier.align(Alignment.TopEnd).offset(x = 50.dp, y = (-50).dp).size(190.dp).border(30.dp, Color.White.copy(alpha = .07f), CircleShape))
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                EqualizerBars(playing, Color.White, Modifier.size(14.dp))
-                Text(if(playing) tr("در حال پخش", "Now playing") else tr("مکث شده", "Paused"), style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = .9f), fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.background(Color.White.copy(alpha = .16f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                    Text(if(isLocalTrackId(song.songId)) tr("گوشی", "Phone") else tr("ری‌دنس", "Reedance"),
-                        style = MaterialTheme.typography.labelSmall, color = Color.White)
+@Composable private fun NewSongCard(song: JsonObject, track: MusicTrack?, playing: Boolean, subscribed: Boolean, tint: Color, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val id = song.s("id")
+    val premium = song.s("access") == "paid" && !subscribed
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(Modifier.width(140.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.fillMaxWidth().height(170.dp).shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = tint.copy(alpha = .5f), spotColor = tint.copy(alpha = .5f))) {
+                CoverImage(id, song.s("title"), Modifier.fillMaxSize(), coverUrl = song.s("coverUrl"), cornerRadius = 22.dp)
+                Box(Modifier.matchParentSize().clip(RoundedCornerShape(22.dp))
+                    .background(Brush.verticalGradient(.55f to Color.Transparent, 1f to Color.Black.copy(alpha = .28f))))
+                Box(Modifier.align(Alignment.Center).size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = .78f))
+                    .border(1.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                    when {
+                        playing -> EqualizerBars(true, tint, Modifier.size(18.dp))
+                        track != null -> AppIcon(UiIcons.PlayFilled, tr("پخش", "Play"), Modifier.size(18.dp), tint = tint)
+                        else -> AppIcon(UiIcons.CloudDownloadFilled, tr("دریافت", "Get"), Modifier.size(20.dp), tint = tint)
+                    }
+                }
+                if(premium) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(UiTint.Purple),
+                    contentAlignment = Alignment.Center) { AppIcon(UiIcons.CrownFilled, tr("با اشتراک", "Premium"), Modifier.size(14.dp), tint = Color.White) }
+                if(track != null && !playing) Box(Modifier.align(Alignment.BottomStart).padding(8.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = .45f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                    Text(tr("دانلودشده", "Downloaded"), style = MaterialTheme.typography.labelSmall, color = Color.White)
                 }
             }
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    TrackArt(song.songId, song.title, track?.songId ?: song.songId.takeUnless { isLocalTrackId(it) }, song.coverPath, song.coverUrl,
-                        track?.uri, track?.artworkUri, Color.White, Modifier.size(96.dp).shadow(10.dp, RoundedCornerShape(20.dp)), 20.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(song.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(song.artist.ifBlank { tr("خوانندهٔ ناشناس", "Unknown artist") }, style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = .78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(clock(position), fontSize = 11.sp, color = Color.White.copy(alpha = .78f))
-                    Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = .24f))) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(Color.White, CircleShape))
-                    }
-                    Text(clock(duration), fontSize = 11.sp, color = Color.White.copy(alpha = .78f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    PressIconButton(model::musicPrevious, Modifier.size(52.dp)) {
-                        AppIcon(UiIcons.PreviousFilled, tr("آهنگ قبلی", "Previous song"), Modifier.size(20.dp), tint = Color.White)
-                    }
-                    Spacer(Modifier.width(18.dp))
-                    PressIconButton(model::toggleActivePlayback, Modifier.size(60.dp).background(Color.White, CircleShape)) {
-                        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) tr("مکث", "Pause") else tr("پخش", "Play"),
-                            Modifier.size(22.dp), tint = lerp(color, Color.Black, .2f))
-                    }
-                    Spacer(Modifier.width(18.dp))
-                    PressIconButton(model::musicNext, Modifier.size(52.dp)) {
-                        AppIcon(UiIcons.NextFilled, tr("آهنگ بعدی", "Next song"), Modifier.size(20.dp), tint = Color.White)
-                    }
-                }
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(song.s("title"), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.s("artist"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-/** Over the list: how many songs and how long, «تصادفی» and a big round «پخش همه». */
+/** Over the songs: how many and how long, «تصادفی» and a big round «پخش همه». */
 @Composable private fun ListHeader(tracks: List<MusicTrack>, tint: Color, canPlay: Boolean, playAll: () -> Unit, shuffleAll: () -> Unit) {
     val minutes = (tracks.sumOf { it.durationMs } / 60_000).toInt()
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -351,42 +394,54 @@ private val MusicBarHeight = 72.dp
 }
 
 /**
- * One song of the list, which reads as one rounded card ([first] / [last] round its ends): its number (or the moving
- * "playing" mark), cover, name and singer (left-aligned like every song list), and its length or a lock.
+ * One song as its own card: cover, singer over the name (left-aligned like every song list), and its length in a soft
+ * pill (or «اشتراک» on a locked song). The playing song's card opens up: its name in colour, a round pause / play
+ * button, and the progress with both times under it.
  */
-@Composable private fun TrackRow(track: MusicTrack, index: Int, first: Boolean, last: Boolean, current: Boolean, playing: Boolean, tint: Color,
-    onClick: () -> Unit) {
+@Composable private fun TrackCard(model: AppModel, track: MusicTrack, current: Boolean, playing: Boolean, tint: Color, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val radius = GroupedCardRadius
-    val shape = RoundedCornerShape(if(first) radius else 0.dp, if(first) radius else 0.dp, if(last) radius else 0.dp, if(last) radius else 0.dp)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.fillMaxWidth().clip(shape).background(colors.surface)) {
-            Row(Modifier.fillMaxWidth().background(if(current) tint.copy(alpha = .1f) else Color.Transparent).clickable(onClick = onClick)
-                .padding(start = 8.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-                    if(current) EqualizerBars(playing, tint, Modifier.size(16.dp))
-                    else Text(appNumber(index + 1), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
-                }
+        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp))
+            .background(if(current) lerp(colors.surface, tint, .07f) else colors.surface).clickable(onClick = onClick)
+            .padding(10.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box {
-                    TrackArt(track.id, track.title, track.songId, track.coverPath, track.coverUrl, track.uri, track.artworkUri, tint, Modifier.size(50.dp), 14.dp)
+                    TrackArt(track.id, track.title, track.songId, track.coverPath, track.coverUrl, track.uri, track.artworkUri, tint,
+                        Modifier.size(52.dp).then(if(current) Modifier.shadow(8.dp, RoundedCornerShape(14.dp), ambientColor = tint, spotColor = tint) else Modifier), 14.dp)
                     if(track.locked) Box(Modifier.matchParentSize().clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = .38f)),
                         contentAlignment = Alignment.Center) { AppIcon(UiIcons.Lock, null, Modifier.size(18.dp), tint = Color.White) }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(track.title, style = MaterialTheme.typography.bodyLarge, fontWeight = if(current) FontWeight.Bold else FontWeight.Medium,
-                        color = if(current) tint else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(track.artist.ifBlank { tr("خوانندهٔ ناشناس", "Unknown artist") }, style = MaterialTheme.typography.bodySmall,
+                    Text(track.artist.ifBlank { tr("خوانندهٔ ناشناس", "Unknown artist") }, style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+                        color = if(current) tint else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 when {
-                    track.locked -> Box(Modifier.background(UiTint.Purple.copy(alpha = .12f), CircleShape).padding(horizontal = 8.dp, vertical = 3.dp)) {
+                    current -> PressIconButton(model::toggleActivePlayback, Modifier.size(42.dp).background(tint.copy(alpha = .14f), CircleShape)) {
+                        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) tr("مکث", "Pause") else tr("پخش", "Play"),
+                            Modifier.size(16.dp), tint = tint)
+                    }
+                    track.locked -> Box(Modifier.background(UiTint.Purple.copy(alpha = .12f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
                         Text(tr("اشتراک", "Premium"), style = MaterialTheme.typography.labelSmall, color = UiTint.Purple, fontWeight = FontWeight.Bold)
                     }
-                    track.durationMs > 0 -> Text(clock(track.durationMs), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, fontSize = 11.sp)
+                    track.durationMs > 0 -> Box(Modifier.background(tint.copy(alpha = .1f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text(clock(track.durationMs), style = MaterialTheme.typography.labelSmall, color = tint, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            if(!last) HorizontalDivider(Modifier.padding(start = 106.dp), color = colors.outlineVariant.copy(alpha = .45f))
+            if(current) {
+                val position by model.position.collectAsStateWithLifecycle()
+                val duration by model.duration.collectAsStateWithLifecycle()
+                val fraction = if(duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(clock(position), fontSize = 11.sp, color = tint, fontWeight = FontWeight.Bold)
+                    Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(tint.copy(alpha = .16f))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(tint, CircleShape))
+                    }
+                    Text(clock(duration), fontSize = 11.sp, color = colors.onSurfaceVariant)
+                }
+            }
         }
     }
 }

@@ -2571,7 +2571,7 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('explorePager.requestScrollToPage(segment)', app)
         player = (ui / 'MusicPlayer.kt').read_text()
         for token in ['internal const val PlayerRoute = "player"', 'PillOption(tr("ری‌دنس", "Reedance")', 'PillOption(tr("گوشی", "Phone")',
-                      'ActivityResultContracts.RequestPermission()', 'model.playMusic(tracks, track)', 'model::musicPrevious', 'model::musicNext',
+                      'ActivityResultContracts.RequestPermission()', 'model.playMusic(list, track)', 'model::musicPrevious', 'model::musicNext',
                       'model::toggleShuffle', 'model::cycleMusicRepeat', 'WaveSeekBar(', 'tr("رفتن به درس این آهنگ"',
                       'Settings.ACTION_APPLICATION_DETAILS_SETTINGS', 'LocalOverlayTopInset.current', 'LocalOverlayBottomInset.current']:
             self.assertIn(token, player)
@@ -2593,13 +2593,19 @@ class AssetTests(unittest.TestCase):
                       'model.musicNeighbours.collectAsStateWithLifecycle()']:
             self.assertIn(token, player)
         self.assertNotIn('produceState<ImageBitmap?>(phoneArtCache.get(id), id)', player)
-        # The look: a top card in the cover's colour (or a start card), one rounded list with numbers and dancing bars,
-        # a search on long lists, the bar only once the top card has scrolled away, and a cover-coloured full player.
-        for token in ['@Composable private fun NowPlayingCard(', '@Composable private fun StartListeningCard(', '@Composable private fun EqualizerBars(',
-                      'internal fun coverTone(source: android.graphics.Bitmap): Int?', 'val heroGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }',
-                      'AnimatedVisibility(current != null && heroGone', 'CatalogSearchField(query, { query = it }', 'val upNext by model.musicUpNext.collectAsStateWithLifecycle()',
-                      'Brush.verticalGradient(0f to color.copy(', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused']:
+        # The look (like a music app's home): a greeting, «اخیراً گوش دادی» two per row, «تازه‌های ری‌دنس» as big covers with a
+        # frosted button, the songs as one card each (the playing one opens up with its progress), a search on long lists,
+        # the bar only while the playing song's card is off screen, and a cover-coloured full player with «بعدی».
+        for token in ['@Composable private fun Greeting(', '@Composable private fun RecentCard(', '@Composable private fun NewSongCard(',
+                      '@Composable private fun TrackCard(', '@Composable private fun EqualizerBars(', 'HomeSectionHeader(tr("اخیراً گوش دادی"',
+                      'HomeSectionHeader(tr("تازه‌های ری‌دنس"', 'internal fun coverTone(source: android.graphics.Bitmap): Int?',
+                      'listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
+                      'CatalogSearchField(query, { query = it }', 'val upNext by model.musicUpNext.collectAsStateWithLifecycle()',
+                      'Brush.verticalGradient(0f to color.copy(', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused',
+                      'if(track != null) play(reedance.orEmpty(), track) else openSong(id)']:
             self.assertIn(token, player)
+        for token in ['val musicRecent = MutableStateFlow<List<MusicTrack>>(emptyList())', 'getSharedPreferences("music_player"', 'JsonParser.parseString(']:
+            self.assertIn(token, model)
         for token in ['listOf(p.previousMediaItemIndex, p.nextMediaItemIndex)', 'private suspend fun warmTrack(track: MusicTrack)',
                       'override fun onTimelineChanged(timeline: Timeline, reason: Int) = updateNeighbours()']:
             self.assertIn(token, model)

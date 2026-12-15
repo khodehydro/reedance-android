@@ -37,8 +37,9 @@ class MainNavigationTest {
         repeat(2) {
             // The Player tab (where Explore was): its two lists, downloaded Reedance songs and the phone's songs.
             compose.onNodeWithContentDescription("Player").performClick()
-            compose.onNodeWithText("Reedance").assertIsDisplayed()
-            compose.onNodeWithText("Phone").assertIsDisplayed()
+            compose.onNodeWithText("What shall we play today?").assertIsDisplayed()
+            compose.onNodeWithText("Reedance").assertExists()
+            compose.onNodeWithText("Phone").assertExists()
             compose.onNodeWithText("Every song.\nOne step further.").assertDoesNotExist()
             compose.onNodeWithContentDescription("Review").performClick()
             compose.onNodeWithText("I know it: next stage", substring = true).assertExists()
