@@ -910,11 +910,12 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, catalog)
         banner = (ui / 'HomePremiumBanner.kt').read_text()
         self.assertIn('Surface(onClick = openPremium', banner)
-        # The Premium sheet in a row: a white grouped card, the brand blue panel with the floating sky and the setup
-        # mascot, the crown, the name and the sheet's blue button. No more gold card or crowned character.
-        for token in ['shape = GroupedCardShape, color = colors.surface', 'val brand = colorResource(R.color.reedance_splash_background)',
+        # The whole card in the Premium sheet's brand blue with the floating sky, white texts, the setup mascot and a
+        # white pill; it says subscription (اشتراک), not Premium. No more gold card or crowned character.
+        self.assertNotIn('پریمیوم', banner)
+        for token in ['shape = GroupedCardShape, color = brand, contentColor = Color.White', 'val brand = colorResource(R.color.reedance_splash_background)',
                       'FloatingSky(Modifier.matchParentSize())', 'rememberResourceBitmap(R.drawable.reedance_setup_mascot, PremiumMascotDecodeWidth)',
-                      'AppIcon(UiIcons.CrownFilled', 'tr("با موسیقی، بی‌مرز یاد بگیر"', '.background(brand)']:
+                      'AppIcon(UiIcons.CrownFilled', 'tr("خرید اشتراک ری‌دنس"', 'tr("با موسیقی، بی‌مرز یاد بگیر"', '.background(Color.White)']:
             self.assertIn(token, banner)
         for old in ['Gold', 'premium_char', 'Brush']:
             self.assertNotIn(old, banner)
