@@ -36,8 +36,8 @@ import com.hydro.reedance.data.*
     val sizeIndex = settings.textSize.coerceIn(sizes.indices)
     val unavailable = tr("لینک تلگرام باز نشد.", "Could not open the Telegram link.")
     val scheme = MaterialTheme.colorScheme
-    GroupedPage(Modifier.background(scheme.background), top = 28.dp) {
-        PageTitle(tr("تنظیمات", "Settings"), tr("ظاهر، زبان و پخش ری‌دنس رو این‌جا تنظیم کن.", "Set Reedance's look, language and playback here."))
+    // The title is in the middle of the header (App.kt), not repeated here.
+    GroupedPage(Modifier.background(scheme.background), top = 8.dp) {
         // The account, the invite code and Premium live in their own tab now (AccountTab.kt).
         SettingsSection(tr("ظاهر", "Appearance")) {
             AppearancePicker(settings.theme, model::theme)

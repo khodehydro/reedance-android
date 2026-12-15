@@ -3076,7 +3076,12 @@ class AssetTests(unittest.TestCase):
         self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {})', profile)
         for gone in ['tr("فضای من", "My space")', 'UiIcons.Library', 'tr("عضویت پریمیوم"', 'StarterActivity', 'library: () -> Unit']:
             self.assertNotIn(gone, profile)
-        for token in ['GroupedPage(', 'PageTitle(tr("تنظیمات", "Settings")', 'UiTint.Purple', 'UiTint.Sky', 'IconBadge(UiIcons.LyricsFilled, UiTint.Pink)', 'GroupedDivider()']:
+        # Settings names itself in the middle of the header (App.kt), not as a big title in the page.
+        self.assertNotIn('PageTitle(', profile_source := (ASSETS / 'main/java/com/hydro/reedance/ui/Profile.kt').read_text(encoding='utf-8'))
+        app_source = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text(encoding='utf-8')
+        self.assertIn('if(page == "profile") {\n                // Settings: back at the start, its name in the middle of the header', app_source)
+        self.assertIn('Text(tr("تنظیمات", "Settings"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,', app_source)
+        for token in ['GroupedPage(', 'UiTint.Purple', 'UiTint.Sky', 'IconBadge(UiIcons.LyricsFilled, UiTint.Pink)', 'GroupedDivider()']:
             self.assertIn(token, profile)
         tab = (ui / 'AccountTab.kt').read_text()
         for token in ['GroupedPage {', 'PremiumCard(openPremium)', '@Composable private fun PremiumCard(openPremium: () -> Unit)',
