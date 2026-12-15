@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import kotlin.math.roundToInt
 import android.util.DisplayMetrics
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
@@ -287,6 +288,9 @@ import com.hydro.reedance.domain.VocabBook
       // Over ReeView (always dark) the header's flag, name and gear turn light once the tab is more than half in.
       val headerOverReeView by remember(onMainTab) { derivedStateOf {
           onMainTab && kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex) < .5f } }
+      // The tab whose name the header shows: the one mostly on screen while swiping, so the title changes at the halfway point.
+      val headerRoute by remember(onMainTab, page) { derivedStateOf {
+          if(!onMainTab) page else mainTabRoutes[(mainPager.currentPage + mainPager.currentPageOffsetFraction).roundToInt().coerceIn(0, mainTabRoutes.lastIndex)] } }
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) ReeViewDarkThemeIf(headerOverReeView) { Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.drawBehind {
@@ -301,7 +305,7 @@ import com.hydro.reedance.domain.VocabBook
                 MainHeader(settings.targetLanguage, model::targetLanguage, {
                     profileReturnPage = page
                     navigate("profile")
-                })
+                }, route = headerRoute)
             }
         }
         } }

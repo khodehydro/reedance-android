@@ -22,6 +22,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,7 +38,7 @@ import kotlinx.coroutines.isActive
 private val songLanguages = TARGET_LANGUAGES
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun MainHeader(targetLanguage: String, onLanguage: (String) -> Unit, settings: () -> Unit) {
+@Composable fun MainHeader(targetLanguage: String, onLanguage: (String) -> Unit, settings: () -> Unit, route: String = "home") {
     var choosingLanguage by rememberSaveable { mutableStateOf(false) }
     val selected = songLanguages.firstOrNull { it.code == targetLanguage } ?: songLanguages.first()
     val selectedName = languageDisplayName(selected.code)
@@ -44,7 +46,15 @@ private val songLanguages = TARGET_LANGUAGES
         PressIconButton({ choosingLanguage = true }, Modifier.size(48.dp)) {
             Image(painterResource(selected.flag), tr("انتخاب زبان آهنگ: $selectedName", "Choose song language: $selectedName"), Modifier.size(32.dp).clip(CircleShape))
         }
-        CyclingBrand(Modifier.weight(1f))
+        // Home shows the brand (the two typographic logos); every other tab names itself in the middle («یادگیری»…).
+        val title = mainHeaderTitle(route)
+        AnimatedContent(targetState = title, modifier = Modifier.weight(1f), contentAlignment = Alignment.Center,
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(220)) using null }, label = "header-title") { name ->
+            if(name == null) CyclingBrand(Modifier.fillMaxWidth())
+            else Box(Modifier.fillMaxWidth().height(48.dp).semantics { heading() }, contentAlignment = Alignment.Center) {
+                Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         // Settings only (a gear): the account has its own tab after Learn.
         PressIconButton(settings, Modifier.size(48.dp)) {
             Surface(Modifier.size(36.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -81,6 +91,15 @@ private val songLanguages = TARGET_LANGUAGES
             }
         }
     }
+}
+
+/** The header's middle on a main tab: null (the brand) on Home, else the tab's name as on the bottom bar. */
+@Composable internal fun mainHeaderTitle(route: String): String? = when(route) {
+    "explore" -> tr("کشف", "Explore")
+    ReeViewRoute -> tr("ری‌ویو", "ReeView")
+    StudyHubRoute -> studySectionTitle(StudyHubRoute)
+    AccountRoute -> tr("حساب", "Account")
+    else -> null
 }
 
 // The timer and animation state are isolated here: no periodic catalog recomposition.

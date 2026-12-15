@@ -850,6 +850,19 @@ class AssetTests(unittest.TestCase):
         self.assertIn('نظرت رو بنویس یا سؤالت رو بپرس…', (ASSETS / 'main/java/com/hydro/reedance/ui/Comments.kt').read_text(encoding='utf-8'))
         # Only the app's own strings: pack content (book exercises, songs, films) keeps the pack's wording.
 
+    def test_header_names_the_tab_outside_home(self):
+        # Home keeps the brand logos in the header's middle; Explore, ReeView, Learn and Account show their name there,
+        # switching at the swipe's halfway point.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        header = (ui / 'MainHeader.kt').read_text(encoding='utf-8')
+        for token in ['settings: () -> Unit, route: String = "home")', 'val title = mainHeaderTitle(route)', 'if(name == null) CyclingBrand(Modifier.fillMaxWidth())',
+                      'StudyHubRoute -> studySectionTitle(StudyHubRoute)', 'AccountRoute -> tr("حساب", "Account")', '"explore" -> tr("کشف", "Explore")',
+                      'ReeViewRoute -> tr("ری‌ویو", "ReeView")', 'else -> null']:
+            self.assertIn(token, header)
+        app = (ui / 'App.kt').read_text(encoding='utf-8')
+        self.assertIn('(mainPager.currentPage + mainPager.currentPageOffsetFraction).roundToInt()', app)
+        self.assertIn('}, route = headerRoute)', app)
+
     def test_film_download_page_matches_the_song_page(self):
         # A film's page: the title follows the page's direction (right in Persian, not always left), a portrait 2:3
         # poster, no free/premium caption beside Get (the facts row has it, and the size moved there), the VPN tip
