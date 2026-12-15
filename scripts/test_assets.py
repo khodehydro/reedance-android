@@ -2567,7 +2567,8 @@ class AssetTests(unittest.TestCase):
         header = (ui / 'FloatingHeader.kt').read_text()
         for token in ['internal const val FloatingHeaderTest = true', 'val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }',
                       '.navigationBarWidth { navigationMenuWidth(false) }', '.shadow(8.dp, FloatingHeaderShape, clip = false)',
-                      'lerp(surface, CharcoalDarkColors.surface, night())', 'RoundedCornerShape(28.dp)',
+                      'lerp(FloatingHeaderBlue, CharcoalDarkColors.surface, night())', 'internal val FloatingHeaderBlue = UiTint.Blue',
+                      'scheme.copy(onSurface = Color.White', 'RoundedCornerShape(28.dp)',
                       'padding(horizontal = navigationMenuHorizontalInset)']:
             self.assertIn(token, header)
         app = (ui / 'App.kt').read_text()

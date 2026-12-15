@@ -335,10 +335,8 @@ import com.hydro.reedance.domain.VocabBook
         if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {
             // Test (FloatingHeader.kt): a floating card like the bottom bar; content runs behind it on some pages.
             if(FloatingHeaderTest) FloatingHeaderBar(reeViewShown) {
-                ReeViewDarkThemeIf(headerOverReeView) {
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, content = headerContent)
-                    }
+                FloatingHeaderContent(headerOverReeView) {
+                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, content = headerContent)
                 }
             }
             else ReeViewDarkThemeIf(headerOverReeView) { Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,

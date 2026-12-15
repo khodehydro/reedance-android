@@ -64,7 +64,8 @@ private val songLanguages = TARGET_LANGUAGES
             }
         }
     }
-    if(choosingLanguage) ReedanceBottomSheet(onDismissRequest = { choosingLanguage = false }) {
+    // The sheet in the page's colours, not the floating header's white-on-blue (FloatingHeader.kt).
+    if(choosingLanguage) HeaderSheetTheme { ReedanceBottomSheet(onDismissRequest = { choosingLanguage = false }) {
         val dismissSheet = LocalSheetDismiss.current
         // Seven languages: the list scrolls so the last row stays reachable on small screens and large fonts.
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,7 +91,7 @@ private val songLanguages = TARGET_LANGUAGES
                 }
             }
         }
-    }
+    } }
 }
 
 /** The header's middle on a main tab: null (the brand) on Home, else the tab's name as on the bottom bar. */
