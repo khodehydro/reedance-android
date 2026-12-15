@@ -2650,6 +2650,33 @@ class AssetTests(unittest.TestCase):
             self.assertTrue((ASSETS / f'main/res/drawable/{name}.xml').exists(), name)
             self.assertIn(name, drawables)
 
+    def test_premium_songs_and_films_have_no_free_part(self):
+        # The user's rule: Premium songs and films are Premium as a whole; downloading them needs a subscription.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        model = (java / 'data/AppModel.kt').read_text(encoding='utf-8')
+        for token in ['fun songLocked(songId: String, lessonData: JsonObject? = null): Boolean =',
+                      'fun installPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else',
+                      'fun installBundledPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else',
+                      'if(songLocked(data.s("songId"), data)) { premiumRequired.tryEmit(Unit); return@withLock null }',
+                      'else if(songLocked(current.mediaId)) premiumRequired.tryEmit(Unit)',
+                      'if(isPlaying && current != null && songLocked(current)) { p.pause(); premiumRequired.tryEmit(Unit); return }',
+                      'if(!subscribed && current != null && isPaidSong(current)) pause()',
+                      'if(row.songId in paid && !subscribed) continue', 'if (!subscribed && isPaidSong(row.songId, source)) continue']:
+            self.assertIn(token, model)
+        app = (java / 'ui/App.kt').read_text(encoding='utf-8')
+        self.assertIn('navigate(if(id in installedIds && !model.songLocked(id)) "song-playback" else "song-download")', app)
+        self.assertIn('if(page in setOf("song-playback", "song-class", "song-story", "quiz") && songId.isNotBlank() && model.songLocked(songId))', app)
+        store = (java / 'ui/SongDownloadScreen.kt').read_text(encoding='utf-8')
+        self.assertNotIn('پیش‌نمایش رایگان', store)
+        self.assertNotIn('دریافتش رایگانه', store)
+        self.assertIn('"reeview" -> 0', (java / 'domain/ContentAccess.kt').read_text(encoding='utf-8'))
+        films = (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8')
+        self.assertNotIn('صحنهٔ اول بازه', films)
+        self.assertIn('installed != null && cards.isNotEmpty() && film.premium && !subscribed ->', films)
+        faq = (java / 'ui/SettingsFaq.kt').read_text(encoding='utf-8')
+        self.assertNotIn('صحنهٔ اول بازه', faq)
+        self.assertNotIn('حالت پیش‌نمایش', faq)
+
     def test_floating_lyrics_has_its_own_page_under_the_equalizer(self):
         # The user's call: floating lyrics sits under the equalizer in «تنظیمات برنامه», opens a page of its own like the
         # equalizer, and the «پخش» section is gone.
@@ -3241,7 +3268,8 @@ class AssetTests(unittest.TestCase):
             text = (java / 'ui' / name).read_text()
             self.assertNotIn('requireSignIn', text, name)
             self.assertNotIn('requestSignIn', text, name)
-        self.assertIn('val onGet: () -> Unit = { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }',
+        # Getting a song just starts (no sign-in step); a Premium song without a subscription opens the Premium sheet.
+        self.assertIn('premium && !subscribed -> openPremium()\n            bundled -> model.installBundledPackage(songId)\n            else -> model.installPackage(songId)',
                       (java / 'ui/SongDownloadScreen.kt').read_text())
 
     def test_playback_pages_can_like_downloaded_content_with_its_count(self):

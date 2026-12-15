@@ -226,6 +226,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 }
             }
         }
+        // A paid song is Premium as a whole: when the subscription ends, its playback stops (no free part).
+        viewModelScope.launch {
+            PremiumEntitlement.active.collect { subscribed ->
+                val current = controller?.currentMediaItem?.mediaId
+                if(!subscribed && current != null && isPaidSong(current)) pause()
+            }
+        }
         viewModelScope.launch {
             playing.collectLatest { active ->
                 if(active) while(isActive) { delay(5_000); checkpoint(force = false) }
@@ -250,8 +257,16 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }, ContextCompat.getMainExecutor(getApplication<Application>()))
         // The future belongs to the ViewModel, not one request; onCleared releases even a late result.
     }
+    /** A song whose access is `paid` (catalog or lesson): wholly Premium, nothing of it is free. */
+    fun isPaidSong(songId: String, lessonData: JsonObject? = null): Boolean =
+        catalog.value.any { it.s("id") == songId && it.s("access") == "paid" } || lessonData?.s("access") == "paid" ||
+            lesson.value?.takeIf { it.s("songId") == songId }?.s("access") == "paid"
+    /** Premium songs are downloaded, opened and played only with a subscription; without one the Premium sheet opens. */
+    fun songLocked(songId: String, lessonData: JsonObject? = null): Boolean =
+        !PremiumEntitlement.active.value && isPaidSong(songId, lessonData)
     private suspend fun prepareMedia(): MediaController? = mediaMutex.withLock {
         val data = lesson.value ?: return@withLock null
+        if(songLocked(data.s("songId"), data)) { premiumRequired.tryEmit(Unit); return@withLock null }
         val coverPath = content.coverPath(data.s("songId"), data)
         val audioUri = content.audioFile(data.s("songId"), data).toURI().toString()
         val player = controller ?: run {
@@ -269,6 +284,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 }
                 p.addListener(object: Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        // Play from the notification or a headset on a Premium song without a subscription: stopped.
+                        val current = p.currentMediaItem?.mediaId
+                        if(isPlaying && current != null && songLocked(current)) { p.pause(); premiumRequired.tryEmit(Unit); return }
                         playing.value = isPlaying; updateProgress()
                         if(!isPlaying) checkpoint(force = true)
                     }
@@ -294,8 +312,10 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** Mini controls operate on the current Media3 item, never the browsed lesson. */
     fun toggleActivePlayback() {
         val player = controller ?: return
-        if(player.currentMediaItem == null) return
-        if(player.isPlaying) player.pause() else { started.value = true; player.play() }
+        val current = player.currentMediaItem ?: return
+        if(player.isPlaying) player.pause()
+        else if(songLocked(current.mediaId)) premiumRequired.tryEmit(Unit)
+        else { started.value = true; player.play() }
     }
     fun preparePlayback() {
         if(prepareJob?.isActive == true) return
@@ -328,8 +348,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         lesson.value = content.installedLesson(id)
     }
     suspend fun songCoverPath(id: String, data: JsonObject): String? = content.coverPath(id, data)
-    fun installBundledPackage(id: String) = enqueuePackWork(workDataOf("bundledSong" to id))
-    fun installPackage(id: String) = enqueuePackWork(workDataOf("songId" to id))
+    // A Premium song is downloaded only with a subscription (no free preview to get).
+    fun installBundledPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("bundledSong" to id)) }
+    fun installPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("songId" to id)) }
     private fun enqueuePackWork(input: Data) {
         if(busy.value) return
         busy.value = true
@@ -581,6 +602,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             catch(cancelled: CancellationException) { throw cancelled }
             catch(_: Exception) { null }
             if(source == null || source.s("targetLanguage") != targetLanguage || source.s("songId") != row.songId) continue
+            if(row.songId in paid && !subscribed) continue // a Premium song has no free words
             words += withContext(Dispatchers.Default) {
                 source.spellingWords(row.songId, LessonAccess(premium = row.songId in paid, subscribed = subscribed))
             }
@@ -626,11 +648,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     internal suspend fun gymRound(targetLanguage: String): List<GymQuestion> {
         val history = dao.questionHistory().associate { PracticeKey(it.songId, it.questionId) to it.lastAnswered }
         val candidates = mutableListOf<GymQuestion>()
+        val subscribed = PremiumEntitlement.active.value
         for (row in dao.installedPackages()) {
             val source = try { content.installedLesson(row.songId) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { null }
             if (source == null || source.s("targetLanguage") != targetLanguage || source.s("songId") != row.songId) continue
+            if (!subscribed && isPaidSong(row.songId, source)) continue // a Premium song has no free questions
             candidates += withContext(Dispatchers.Default) {
                 preparePracticeQuestions(source) + prepareListeningQuestions(source)
             }

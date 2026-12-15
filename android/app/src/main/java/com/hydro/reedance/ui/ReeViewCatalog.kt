@@ -162,7 +162,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     if(film != null && active != null && card != null) {
         val index = active.film.a("cards").indexOf(card)
         val access = LessonAccess(premium = film.premium, subscribed = subscribed)
-        // After the subscription ends, a paid film keeps its first card only (D5).
+        // A paid film is Premium as a whole: without a subscription no scene opens (limit 0), the Premium sheet does.
         if(index >= access.limit("reeview")) {
             LaunchedEffect(card) { cardId = null; openPremium() }
             return
@@ -311,7 +311,7 @@ private val FilmDigits = "۰۱۲۳۴۵۶۷۸۹"
             val watched = remember(film.movieId, revision) { progress.watched(film.movieId).size }
             val cards = local?.film?.a("cards")?.size ?: film.cardCount
             val duration = local?.film?.a("cards")?.sumOf { it.obj("clip").n("durationMs") } ?: film.durationMs
-            // A paid film opens with Premium; one downloaded before the subscription ended keeps its first card (D5).
+            // A paid film opens with Premium; one downloaded before the subscription ended opens its page, every scene locked.
             val locked = film.premium && !subscribed && local == null
             ReeViewFilmTile(film, local, locked, filmLength(cards, duration), if(cards > 0) (watched.toFloat() / cards).coerceIn(0f, 1f) else 0f) {
                 if(locked) openPremium() else open(film.movieId)
@@ -482,6 +482,9 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
                         busy -> CancelRing(fraction) { job?.cancel() }
                         button == ReeViewButton.DOWNLOAD -> if(failed) GetPill({ startInstall() }, tr("تلاش دوباره", "Try again"), UiIcons.Repeat)
                             else GetPill({ startInstall() })
+                        // A paid film without a subscription: nothing of it is free, so Start opens the Premium sheet.
+                        installed != null && cards.isNotEmpty() && film.premium && !subscribed ->
+                            GetPill(openPremium, tr("شروع", "Start"), UiIcons.PlayFilled)
                         installed != null && cards.isNotEmpty() -> {
                             // Downloaded: continue from the last opened scene, or start at the first.
                             val target = progress.last?.takeIf { id -> cards.any { it.s("id") == id } }
@@ -531,8 +534,8 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
         }
         if(film.premium && !subscribed) item(key = "premium") {
             PremiumNote(openPremium, tr("فیلم پریمیوم", "Premium film"),
-                if(installed != null) tr("صحنهٔ اول بازه؛ بقیهٔ صحنه‌ها با اشتراک پریمیوم باز می‌شن.", "The first scene is open; the rest unlock with Premium.")
-                else tr("این فیلم با اشتراک پریمیوم باز می‌شه.", "This film unlocks with Premium."))
+                tr("این فیلم کامل پریمیومه و بخش رایگان نداره؛ برای دریافت و تماشاش اشتراک لازمه.",
+                    "This film is Premium as a whole, with no free part; you need a subscription to get and watch it."))
         }
         // The film's story is learning content: Persian whatever the app language (English only fills a missing one).
         val summary = film.summaryFa.ifBlank { installed?.film?.let { learningFa(it, "summary") }.orEmpty() }.ifBlank { film.summaryEn }

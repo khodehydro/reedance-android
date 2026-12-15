@@ -132,8 +132,13 @@ internal val LikeRed = Color(0xFFE5484D)
         val bundledReady = song.get("bundledPackReady")?.asBoolean == true
         val available = if(bundled) bundledReady else song.get("remotePackReady")?.asBoolean == true
         val premium = song.s("access") == "paid"
-        // The account was made in Setup (the app is not entered without one): getting a song just starts.
-        val onGet: () -> Unit = { if(bundled) model.installBundledPackage(songId) else model.installPackage(songId) }
+        // The account was made in Setup (the app is not entered without one): getting a song just starts. A Premium song
+        // is Premium as a whole: without a subscription Get opens the Premium sheet instead of downloading.
+        val onGet: () -> Unit = { when {
+            premium && !subscribed -> openPremium()
+            bundled -> model.installBundledPackage(songId)
+            else -> model.installPackage(songId)
+        } }
         val transfer by model.installTransfer.collectAsStateWithLifecycle()
         val publishedLikes = song.get("likeCount")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
         val store = rememberStoreSocial(thread, publishedLikes, commentsOn)
@@ -326,7 +331,7 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
     val fa = LocalFa.current
     val colors = MaterialTheme.colorScheme
     val accessName = if(premium) tr("پریمیوم", "Premium") else tr("رایگان", "Free")
-    val accessSub = when { !premium -> tr("همهٔ محتوا", "Full lesson"); subscribed -> tr("باز برای تو", "Unlocked"); else -> tr("پیش‌نمایش رایگان", "Free preview") }
+    val accessSub = when { !premium -> tr("همهٔ محتوا", "Full lesson"); subscribed -> tr("باز برای تو", "Unlocked"); else -> tr("با اشتراک", "With Premium") }
     val level = song.s("level")
     val language = song.s("language")
     val duration = song.s("duration")
@@ -372,10 +377,10 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
     }
 }
 
-/** Premium songs for non-subscribers: what the free preview covers and the way to Premium. */
+/** Premium songs for non-subscribers: the song is Premium as a whole (no free part) and the way to Premium. */
 @Composable internal fun PremiumNote(openPremium: () -> Unit, title: String = tr("آهنگ پریمیوم", "Premium song"),
-    body: String = tr("دریافتش رایگانه و بخشی از درس رو می‌بینی؛ همهٔ لغت‌ها، نکته‌ها و سؤال‌ها با پریمیوم باز می‌شن.",
-        "Getting it is free and shows part of the lesson; Premium unlocks every word, note and question.")) {
+    body: String = tr("این آهنگ کامل پریمیومه و بخش رایگان نداره؛ برای دریافت و یادگیری‌اش اشتراک لازمه.",
+        "This song is Premium as a whole, with no free part; you need a subscription to get it and learn it.")) {
     Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), shape = GroupedCardShape, color = PremiumGold.copy(alpha = .12f)) {
         Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

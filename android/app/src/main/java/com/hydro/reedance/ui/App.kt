@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.account.AccountServices
 import com.hydro.reedance.data.*
+import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.VocabBook
 
 // [destination] must stay the last parameter: GameActivity passes it as a trailing lambda.
@@ -170,10 +171,19 @@ import com.hydro.reedance.domain.VocabBook
     LaunchedEffect(model) {
         model.premiumRequired.collect { premiumSheet = true }
     }
+    // A Premium song is Premium as a whole: without a subscription it opens on its store page (Get → Premium sheet),
+    // never on its lesson, even when it was downloaded before the subscription ended.
+    val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     fun openSong(id: String) {
         if(page !in songPageTypes) songReturnPage = page
         songId = id
-        navigate(if(id in installedIds) "song-playback" else "song-download")
+        navigate(if(id in installedIds && !model.songLocked(id)) "song-playback" else "song-download")
+    }
+    LaunchedEffect(page, songId, subscribed) {
+        if(page in setOf("song-playback", "song-class", "song-story", "quiz") && songId.isNotBlank() && model.songLocked(songId)) {
+            model.pause()
+            navigate("song-download")
+        }
     }
     val shortcutUnavailable = tr("این آهنگ دیگه در دسترس نیست.", "This song is no longer available.")
     LaunchedEffect(shortcutSong) {
@@ -186,7 +196,7 @@ import com.hydro.reedance.domain.VocabBook
             songReturnPage = "home"
             if(songId != id || page != "song-playback") songTab = 0
             songId = id
-            navigate(if(installed) "song-playback" else "song-download")
+            navigate(if(installed && !model.songLocked(id)) "song-playback" else "song-download")
         } else model.message.value = shortcutUnavailable
         onShortcutHandled(id)
     }
