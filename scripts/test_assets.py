@@ -627,10 +627,10 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, tabs)
         components = (ui / 'Components.kt').read_text(encoding='utf-8')
         self.assertIn('val color: Color? = null)', components)
-        row = components[components.index('@Composable private fun PillTabRow('):components.index('fun Modifier.slidingTabIndicator(')]
+        row = components[components.index('@Composable private fun PillTabRow('):components.index('internal val LocalDeckInteractive')]
         self.assertIn('ColorChip(option, tint, active', row)
         self.assertNotIn('surfaceBright', row)
-        self.assertIn('animateColorAsState(tint', components)
+        self.assertIn('animatedTabFill(active, tint, Color.Transparent)', row)  # the open cell fills with its colour
         collapsing = (ui / 'CollapsingPillTabs.kt').read_text(encoding='utf-8')
         strip = collapsing[collapsing.index('private fun LibraryTabStrip('):]
         self.assertIn('ColorChip(item, tabColor(item, index), active', strip)
@@ -910,13 +910,15 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, catalog)
         banner = (ui / 'HomePremiumBanner.kt').read_text()
         self.assertIn('Surface(onClick = openPremium', banner)
-        # Gold card; the crowned mascot (fetched from khodehydro/Drop) stands in the bottom-right corner.
-        for token in ['rememberResourceBitmap(R.drawable.premium_char, PremiumCharacterDecodeWidth)', 'AbsoluteAlignment.BottomRight', 'listOf(GoldLight, Gold, GoldDeep)']:
+        # The Premium sheet in a row: a white grouped card, the brand blue panel with the floating sky and the setup
+        # mascot, the crown, the name and the sheet's blue button. No more gold card or crowned character.
+        for token in ['shape = GroupedCardShape, color = colors.surface', 'val brand = colorResource(R.color.reedance_splash_background)',
+                      'FloatingSky(Modifier.matchParentSize())', 'rememberResourceBitmap(R.drawable.reedance_setup_mascot, PremiumMascotDecodeWidth)',
+                      'AppIcon(UiIcons.CrownFilled', 'tr("با موسیقی، بی‌مرز یاد بگیر"', '.background(brand)']:
             self.assertIn(token, banner)
-        art = (ASSETS / 'main/res/drawable-nodpi/premium_char.png').read_bytes()
-        self.assertEqual(b'\x89PNG', art[:4])
-        self.assertEqual((1003, 898), struct.unpack('>II', art[16:24]))
-        self.assertIn(b'tRNS', art[:200])
+        for old in ['Gold', 'premium_char', 'Brush']:
+            self.assertNotIn(old, banner)
+        self.assertFalse((ASSETS / 'main/res/drawable-nodpi/premium_char.png').exists())
         app = (ui / 'App.kt').read_text()
         self.assertIn('openPremium, openReeView) { navigate("explore") }', app)
 
@@ -2345,7 +2347,7 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         # 1089x1361 banners, the Premium mascot and hero are decoded once on IO and cached, never by painterResource
         # (which decodes on the main thread each time the pager page or grid item is composed again).
-        for name in ['home_banner_songs', 'premium_char', 'premium_placeholder']:
+        for name in ['home_banner_songs', 'premium_placeholder']:
             for path in ui.glob('*.kt'):
                 self.assertNotIn(f'painterResource(R.drawable.{name})', path.read_text(), path)
         self.assertNotIn('painterResource(banner.artwork)', (ui / 'HomePager.kt').read_text())
@@ -2353,7 +2355,7 @@ class AssetTests(unittest.TestCase):
         bitmaps = (ui / 'ResourceBitmaps.kt').read_text()
         for token in ['withContext(Dispatchers.IO)', 'inSampleSize = sample', 'Bitmap::prepareToDraw', 'LruCache<Int, ImageBitmap>']:
             self.assertIn(token, bitmaps)
-        self.assertIn('loadResourceBitmap(app, com.hydro.reedance.R.drawable.premium_char, PremiumCharacterDecodeWidth)', (ui / 'App.kt').read_text())
+        self.assertIn('loadResourceBitmap(app, com.hydro.reedance.R.drawable.reedance_setup_mascot, PremiumMascotDecodeWidth)', (ui / 'App.kt').read_text())
         # Typography and shapes are built once, not on every theme recomposition.
         self.assertIn('val typography = remember { appTypography(EstedadFamily) }', (ui / 'Theme.kt').read_text())
         # Layout callbacks that run every scroll frame don't write snapshot state needlessly.
