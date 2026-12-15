@@ -2939,6 +2939,10 @@ class AssetTests(unittest.TestCase):
                       '"خرید اشتراک $period · $price تومان"', 'PremiumEntitlement.active.collectAsStateWithLifecycle()', 'if(!active) {',
                       'امکان خرید قسطی با اسنپ‌پی']:
             self.assertIn(token, sheet)
+        # SnappPay installments are only for the three-month plan: the monthly plan says so and drops the logo.
+        self.assertIn('if(quarterly) "امکان خرید قسطی با اسنپ‌پی', sheet)
+        self.assertIn('"خرید قسطی فقط برای طرح سه‌ماهه‌ست', sheet)
+        self.assertIn('if(quarterly) {\n                        Image(painterResource(R.drawable.snapppay_wordmark)', sheet)
         for english in ['Subscribe', 'Monthly', 'Three months', 'toman', 'Reedance Premium', 'SnappPay', 'Got it', 'Payments']:
             self.assertNotIn(f'"{english}', sheet)
         tab = (ui / 'AccountTab.kt').read_text()

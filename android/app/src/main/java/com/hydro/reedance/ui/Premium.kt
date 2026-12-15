@@ -114,11 +114,14 @@ private const val PremiumMascotAspect = 480f / 465f
                     colors = ButtonDefaults.buttonColors(containerColor = brand, contentColor = Color.White)) {
                     Text("خرید اشتراک $period · $price تومان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
-                // Payment isn't live; SnappPay installments are only mentioned.
+                // Payment isn't live; SnappPay installments are only mentioned, and only the three-month plan has them.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Image(painterResource(R.drawable.snapppay_wordmark), null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("امکان خرید قسطی با اسنپ‌پی · پرداخت در این نسخه فعال نیست.", style = MaterialTheme.typography.bodySmall,
+                    if(quarterly) {
+                        Image(painterResource(R.drawable.snapppay_wordmark), null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(if(quarterly) "امکان خرید قسطی با اسنپ‌پی · پرداخت در این نسخه فعال نیست."
+                        else "خرید قسطی فقط برای طرح سه‌ماهه‌ست · پرداخت در این نسخه فعال نیست.", style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
