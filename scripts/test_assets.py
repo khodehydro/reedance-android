@@ -723,15 +723,25 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, tints)
         bar = nav[nav.index('@Composable fun FloatingNavigation('):]
         # Floating and detached: a white card with big rounded corners and a bump in its top edge, on a soft shadow,
-        # no border on white; Home in the middle as a raised blue circle in the bump.
-        for token in ['NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp)', '.shadow(8.dp, shape, clip = false).background(surface, shape)',
-                      'if(dark) Modifier.border(', 'start.forEach { Slot(it) }', 'end.forEach { Slot(it) }',
-                      '.background(homeBlue, CircleShape)', 'AppIcon(UiIcons.HomeFilled, null',
+        # no border on white. The open tab is a raised circle in its colour sitting in the bump; the user's call: when
+        # another tab opens, the circle and the bump slide over to it (not a static Home circle).
+        for token in ['NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp, position = position)',
+                      '.shadow(8.dp, shape, clip = false).background(surface, shape)',
+                      'if(dark) Modifier.border(', 'start.forEachIndexed { i, destination -> Slot(destination, i) }', 'Slot(home, start.size)',
+                      'end.forEachIndexed { i, destination -> Slot(destination, start.size + 1 + i) }',
+                      'val positionState = animateFloatAsState(target.toFloat(),', 'if(reduced) snap() else spring(dampingRatio = .78f, stiffness = 380f)',
+                      'placeable.placeRelative((pad + slot * positionState.value).roundToInt(), 0)',
+                      'val circleColor by animateColorAsState(lifted(navigationTint(open.id))', '.background(circleColor, CircleShape)',
+                      'AppIcon(shown.filled, null',
                       # five equal slots, each with its icon and name (no width jump)
                       'Modifier.weight(1f).fillMaxHeight()', 'style = MaterialTheme.typography.labelSmall',
                       # the open tab: filled icon and name in its colour
-                      'if(active) destination.filled else destination.outline', 'animateColorAsState(if(active) tint else theme.onSurfaceVariant']:
+                      'if(active) destination.filled else destination.outline',
+                      'animateColorAsState(if(active) lifted(navigationTint(destination.id)) else theme.onSurfaceVariant']:
             self.assertIn(token, bar)
+        self.assertNotIn('homeBlue', bar)
+        # The bump follows the slot in the reading direction (Persian: the first slot is on the right).
+        self.assertIn('val cx = if(layoutDirection == LayoutDirection.Rtl) w - fromStart else fromStart', nav)
         self.assertNotIn('capsule', bar)
         # Player and ReeView together on one side, Learn and Account on the other; the pager has the same order.
         self.assertLess(bar.index('Destination(PlayerRoute'), bar.index('Destination(ReeViewRoute'))

@@ -99,7 +99,7 @@ private val MiniPlayerTabColor = UiTint.Blue
 private val MiniPlayerTabShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
 /** How much narrower the tab is than the bar on each side (the bar's rounded corners show around it). */
 private val MiniPlayerTabInset = 14.dp
-/** The visible row of controls, close above the bar: the bar's middle bump rises just into the empty space under the name. */
+/** The visible row of controls, close above the bar: the bar's bump (over the open tab) rises just under it. */
 private val MiniPlayerTabContent = 44.dp
 /** Below the controls: a thin strip, then the part hidden under the bar's flat top. */
 private val MiniPlayerTabTucked = 4.dp + 22.dp

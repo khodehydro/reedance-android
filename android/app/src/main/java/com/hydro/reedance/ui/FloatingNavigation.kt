@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.*
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -28,12 +30,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private data class Destination(val id: String, val label: String, val outline: Int, val filled: Int)
 
@@ -58,27 +64,41 @@ internal fun navigationTint(id: String): Color = when(id) {
     else -> UiTint.Blue
 }
 
+/** Slots of the main bar and its side padding: the bump and the circle sit over slot [position] (0 = the first, at the start). */
+internal const val NavigationSlotCount = 5
+internal val NavigationSidePadding = 6.dp
+
 /**
- * The floating bar's outline: a rounded card whose top edge rises in a soft bump in the middle, where Home's raised
+ * The floating bar's outline: a rounded card whose top edge rises in a soft bump over the open tab, where its raised
  * circle sits. [rise] is the bump's height above the flat top (the shape's bounds include it), [bumpHalfWidth] half its
- * width at the base; both ends of the bump and its peak are flat, so the edge has no corner.
+ * width at the base; both ends of the bump and its peak are flat, so the edge has no corner. [position] is the slot under
+ * the bump (fractional while it slides; in the reading direction, so the first slot is on the right in Persian). Near
+ * an end the bump narrows a little and the top corner on that side tightens, so the bump never runs into the corner.
  */
-internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, private val bumpHalfWidth: Dp) : Shape {
+internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, private val bumpHalfWidth: Dp,
+    private val position: Float = (NavigationSlotCount - 1) / 2f, private val minHalfWidth: Dp = 34.dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
         val top = rise.toPx()
         val w = size.width
         val h = size.height
         val r = minOf(corner.toPx(), (h - top) / 2f, w / 2f)
-        val cx = w / 2f
-        val half = minOf(bumpHalfWidth.toPx(), cx - r)
+        val pad = NavigationSidePadding.toPx()
+        val slot = (w - 2 * pad) / NavigationSlotCount
+        val fromStart = pad + slot * (position + .5f)
+        val cx = if(layoutDirection == LayoutDirection.Rtl) w - fromStart else fromStart
+        // As wide as asked, but not into a corner (down to minHalfWidth, then the corner itself gets smaller).
+        val room = minOf(cx, w - cx)
+        val half = minOf(bumpHalfWidth.toPx(), maxOf(minHalfWidth.toPx(), room - r), room - 1f).coerceAtLeast(1f)
+        val leftR = (cx - half).coerceIn(0f, r)
+        val rightR = (w - cx - half).coerceIn(0f, r)
         val path = Path().apply {
-            moveTo(0f, top + r)
-            arcTo(Rect(0f, top, 2 * r, top + 2 * r), 180f, 90f, false)
+            moveTo(0f, top + leftR)
+            if(leftR > .5f) arcTo(Rect(0f, top, 2 * leftR, top + 2 * leftR), 180f, 90f, false)
             lineTo(cx - half, top)
             cubicTo(cx - half * .55f, top, cx - half * .5f, 0f, cx, 0f)
             cubicTo(cx + half * .5f, 0f, cx + half * .55f, top, cx + half, top)
-            lineTo(w - r, top)
-            arcTo(Rect(w - 2 * r, top, w, top + 2 * r), 270f, 90f, false)
+            lineTo(w - rightR, top)
+            if(rightR > .5f) arcTo(Rect(w - 2 * rightR, top, w, top + 2 * rightR), 270f, 90f, false)
             lineTo(w, h - r)
             arcTo(Rect(w - 2 * r, h - 2 * r, w, h), 0f, 90f, false)
             lineTo(r, h)
@@ -91,10 +111,11 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
 
 /**
  * The main bar, floating and detached: a white card with large rounded corners on a soft shadow (no border on white),
- * five equal slots with an icon and a small name. Home is in the middle as a raised round button in its blue, sitting
- * in a soft bump of the bar's top edge; Player and ReeView are together on one side, Learn and Account on the other
- * (the pager follows the same order, MainTabSwipe.kt). The open tab's icon is filled and, with its name, in the tab's
- * own colour. Slots never change width, so nothing jumps when the tab changes. [compact]: icons only.
+ * five equal slots with an icon and a small name: Player and ReeView on one side, Home in the middle, Learn and Account
+ * on the other (the pager follows the same order, MainTabSwipe.kt). The open tab is a raised round button in its own
+ * colour, sitting in a soft bump of the bar's top edge; when another tab opens, the circle and the bump slide over to
+ * it together (a soft spring; instant with reduced motion) and the circle's colour and icon change on the way. The open
+ * tab's name is in its colour. Slots never change width, so nothing jumps. [compact]: icons only.
  */
 @Composable fun FloatingNavigation(
     page: String,
@@ -121,24 +142,31 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
         Destination(StudyHubRoute, studySectionTitle(StudyHubRoute), UiIcons.Library, UiIcons.LibraryFilled),
         Destination(AccountRoute, tr("حساب", "Account"), UiIcons.User, UiIcons.UserFilled)
     )
+    val destinations = start + home + end
+    // The circle stays on the last open tab while a page outside the five is shown (a song, a study section…).
+    val lastTab = remember { intArrayOf(destinations.indexOf(home)) }
+    destinations.indexOfFirst { it.id == page }.takeIf { it >= 0 }?.let { lastTab[0] = it }
+    val target = lastTab[0]
+    val positionState = animateFloatAsState(target.toFloat(),
+        if(reduced) snap() else spring(dampingRatio = .78f, stiffness = 380f), label = "nav-bump")
     val rise = if(compact) 12.dp else 16.dp
     val barHeight = if(compact) 52.dp else 64.dp
     val circle = if(compact) 40.dp else 48.dp
-    val shape = remember(rise) { NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp) }
+
+    // In dark mode (or over ReeView) a tab's colour is lifted toward white so the red and purple stay readable.
+    fun lifted(color: Color): Color = lerp(color, Color.White, if(theme.surface.luminance() < .5f) .3f else .3f * night)
 
     @Composable fun inkOf(destination: Destination, active: Boolean): Color {
-        // In dark mode the colour is lifted toward white so the red and purple stay readable.
-        val base = navigationTint(destination.id)
-        val lift = if(theme.surface.luminance() < .5f) .3f else .3f * night
-        val tint = lerp(base, Color.White, lift)
-        val ink by animateColorAsState(if(active) tint else theme.onSurfaceVariant, if(reduced) snap() else tween(220), label = "nav-ink")
+        val ink by animateColorAsState(if(active) lifted(navigationTint(destination.id)) else theme.onSurfaceVariant,
+            if(reduced) snap() else tween(220), label = "nav-ink")
         // The inactive grey follows the bar's own fade (ink only animates the active switch).
         return if(active) ink else lerp(ink, onSurfaceVariant, night)
     }
 
-    @Composable fun Label(destination: Destination, active: Boolean, ink: Color) {
+    @Composable fun Label(destination: Destination, active: Boolean, ink: Color, modifier: Modifier = Modifier) {
         if(!compact) Text(
             destination.label,
+            modifier,
             style = MaterialTheme.typography.labelSmall,
             color = ink,
             fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
@@ -147,49 +175,65 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
         )
     }
 
-    @Composable fun RowScope.Slot(destination: Destination) {
-        val active = page == destination.id
+    @Composable fun RowScope.Slot(destination: Destination, index: Int) {
+        val active = index == target
         val ink = inkOf(destination, active)
         Column(
             Modifier.weight(1f).fillMaxHeight().padding(top = rise + 4.dp, bottom = if(compact) 4.dp else 10.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .selectable(active, role = Role.Tab, onClick = { onNavigate(destination.id) })
+                .selectable(page == destination.id, role = Role.Tab, onClick = { onNavigate(destination.id) })
                 .semantics { contentDescription = destination.label },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = if(compact) Arrangement.Center else Arrangement.spacedBy(3.dp, Alignment.Bottom)
         ) {
-            AppIcon(if(active) destination.filled else destination.outline, null, Modifier.size(22.dp), ink)
+            // The slot's own icon gives way to the circle: it fades out as the circle arrives and back as it leaves.
+            AppIcon(if(active) destination.filled else destination.outline, null,
+                Modifier.size(22.dp).graphicsLayer { alpha = abs(positionState.value - index).coerceIn(0f, 1f) }, ink)
             Label(destination, active, ink)
         }
     }
 
     Box(Modifier.fillMaxWidth().padding(horizontal = navigationMenuHorizontalInset), contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.navigationBarWidth(menuWidth).height(rise + barHeight)) {
-            // The card: white, the bump in the middle of its top edge, on a soft shadow; a faint edge in dark mode only.
-            Box(Modifier.matchParentSize().shadow(8.dp, shape, clip = false).background(surface, shape)
-                .then(if(dark) Modifier.border(1.dp, outlineVariant.copy(alpha = .35f), shape) else Modifier))
-            Row(Modifier.fillMaxSize().padding(horizontal = 6.dp).selectableGroup(), verticalAlignment = Alignment.Bottom) {
-                start.forEach { Slot(it) }
-                // Home: the raised round button in the bump, its name under it like the other slots.
-                val active = page == home.id
-                val ink = inkOf(home, active)
-                val homeBlue = navigationTint(home.id)
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().padding(top = 3.dp, bottom = if(compact) 3.dp else 10.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .selectable(active, role = Role.Tab, onClick = { onNavigate(home.id) })
-                        .semantics { contentDescription = home.label },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = if(compact) Arrangement.Center else Arrangement.spacedBy(3.dp, Alignment.Bottom)
-                ) {
-                    Box(Modifier.size(circle).shadow(6.dp, CircleShape, ambientColor = homeBlue, spotColor = homeBlue)
-                        .background(homeBlue, CircleShape), contentAlignment = Alignment.Center) {
-                        AppIcon(UiIcons.HomeFilled, null, Modifier.size(if(compact) 20.dp else 22.dp), Color.White)
+            // The card: white, the bump over the open tab, on a soft shadow; a faint edge in dark mode only.
+            NavigationCard(positionState, rise, surface, outlineVariant, dark)
+            Row(Modifier.fillMaxSize().padding(horizontal = NavigationSidePadding).selectableGroup(), verticalAlignment = Alignment.Bottom) {
+                start.forEachIndexed { i, destination -> Slot(destination, i) }
+                Slot(home, start.size)
+                end.forEachIndexed { i, destination -> Slot(destination, start.size + 1 + i) }
+            }
+            // The raised circle of the open tab, in its colour, laid out like a slot (circle, then room for the name)
+            // and slid over the slots: only its placement follows the spring, nothing is recomposed for it.
+            val open = destinations[target]
+            val circleColor by animateColorAsState(lifted(navigationTint(open.id)), if(reduced) snap() else tween(260), label = "nav-circle")
+            Column(
+                Modifier.fillMaxHeight().layout { measurable, constraints ->
+                    val pad = NavigationSidePadding.roundToPx()
+                    val slot = (constraints.maxWidth - 2 * pad) / NavigationSlotCount.toFloat()
+                    val placeable = measurable.measure(Constraints.fixed(slot.roundToInt(), constraints.maxHeight))
+                    // placeRelative mirrors it in Persian, the same way the Row mirrors the slots.
+                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative((pad + slot * positionState.value).roundToInt(), 0) }
+                }.padding(top = 3.dp, bottom = if(compact) 3.dp else 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = if(compact) Arrangement.Center else Arrangement.spacedBy(3.dp, Alignment.Bottom)
+            ) {
+                Box(Modifier.size(circle).shadow(6.dp, CircleShape, ambientColor = circleColor, spotColor = circleColor)
+                    .background(circleColor, CircleShape), contentAlignment = Alignment.Center) {
+                    Crossfade(open, animationSpec = if(reduced) snap() else tween(180), label = "nav-circle-icon") { shown ->
+                        AppIcon(shown.filled, null, Modifier.size(if(compact) 20.dp else 22.dp), Color.White)
                     }
-                    Label(home, active, ink)
                 }
-                end.forEach { Slot(it) }
+                // Room for the slot's name under the circle (the name itself is drawn by the slot).
+                Label(open, true, Color.Transparent, Modifier.clearAndSetSemantics { })
             }
         }
     }
+}
+
+/** The bar's card; only this part redraws its outline while the bump slides. */
+@Composable private fun BoxScope.NavigationCard(positionState: State<Float>, rise: Dp, surface: Color, outlineVariant: Color, dark: Boolean) {
+    val position = positionState.value
+    val shape = remember(rise, position) { NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp, position = position) }
+    Box(Modifier.matchParentSize().shadow(8.dp, shape, clip = false).background(surface, shape)
+        .then(if(dark) Modifier.border(1.dp, outlineVariant.copy(alpha = .35f), shape) else Modifier))
 }
