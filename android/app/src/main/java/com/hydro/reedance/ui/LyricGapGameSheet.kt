@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
@@ -75,14 +76,18 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
  * The game (LyricGapGame.kt): choose a level, then the song plays and stops at the end of each line that still has a
  * gap; fill it (choices or typing) and the song goes on. [lineLimit] keeps a preview to its free lines.
  * A full-screen sheet: its wash runs behind the status bar while everything else keeps clear of the system bars
- * (and of the keyboard when typing on the hard level).
+ * (and of the keyboard when typing on the hard level). Inside a level, «بازگشت» (the top button or the system back)
+ * goes one step back to the levels; only on the levels does it close the sheet.
  */
 @Composable internal fun LyricGapGameSheet(model: AppModel, lesson: JsonObject, lineLimit: Int, onDismiss: () -> Unit) {
     val songId = lesson.s("songId")
     val locale = lesson.s("locale")
     var level by remember(songId) { mutableStateOf<GapLevel?>(null) }
     DisposableEffect(songId) { onDispose { model.gapStop.value = null; model.pause() } }
+    val toLevels: () -> Unit = { model.pause(); model.gapStop.value = null; level = null }
     ReedanceBottomSheet(onDismiss, fullScreen = true) {
+        // Registered after the sheet's own back callback, so it comes first while a level is open.
+        BackHandler(enabled = level != null, onBack = toLevels)
         val dismissSheet = LocalSheetDismiss.current
         val colors = MaterialTheme.colorScheme
         val dark = colors.background.luminance() < .5f
@@ -93,28 +98,33 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
                 listOf(GapTint.copy(alpha = if(dark) .30f else .16f), GapTint.copy(alpha = 0f)))))
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val chosen = level
-                GapTopBar(lesson, playing = playing, showPlay = chosen != null,
-                    onClose = { dismissSheet {} },
+                GapTopBar(lesson, playing = playing, inLevel = chosen != null,
+                    onClose = { dismissSheet {} }, onBack = toLevels,
                     onPlay = { if(playing) model.pause() else model.playGapGame(songId, null) })
                 Crossfade(chosen, Modifier.weight(1f).fillMaxWidth(), animationSpec = if(reduced) snap() else tween(220), label = "gap-level") { shown ->
                     if(shown == null) GapLevelPicker(lesson, lineLimit) { level = it }
-                    else GapGamePlay(model, lesson, songId, locale, shown, lineLimit, playing,
-                        onLevels = { model.pause(); model.gapStop.value = null; level = null })
+                    // While it fades out after «بازگشت», the old level must not start the song again.
+                    else GapGamePlay(model, lesson, songId, locale, shown, lineLimit, playing, active = level == shown, onLevels = toLevels)
                 }
             }
         }
     }
 }
 
-/** The sheet's top: a drag handle, «بستن», the game and the song's name, and (while playing) a play/pause button. */
-@Composable private fun GapTopBar(lesson: JsonObject, playing: Boolean, showPlay: Boolean, onClose: () -> Unit, onPlay: () -> Unit) {
+/**
+ * The sheet's top: a drag handle, the game and the song's name. On the levels: «بستن». Inside a level: «بازگشت» to
+ * the levels (one step back, the sheet stays open) and a play/pause button.
+ */
+@Composable private fun GapTopBar(lesson: JsonObject, playing: Boolean, inLevel: Boolean, onClose: () -> Unit, onBack: () -> Unit, onPlay: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.size(36.dp, 4.dp).clip(CircleShape).background(colors.onSurface.copy(alpha = .25f)))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            PressIconButton(onClose, Modifier.size(48.dp)) {
+            if(inLevel) PressIconButton(onBack, Modifier.size(48.dp)) {
+                AppIcon(UiIcons.Back, tr("بازگشت به انتخاب سطح", "Back to levels"), Modifier.size(22.dp), tint = colors.onSurface)
+            } else PressIconButton(onClose, Modifier.size(48.dp)) {
                 AppIcon(UiIcons.ChevronDown, tr("بستن", "Close"), Modifier.size(22.dp), tint = colors.onSurface)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -123,7 +133,7 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
                 val song = lesson.s("title")
                 if(song.isNotBlank()) MarqueeText(song, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
-            if(showPlay) PressIconButton(onPlay, Modifier.size(48.dp)) {
+            if(inLevel) PressIconButton(onPlay, Modifier.size(48.dp)) {
                 Box(Modifier.size(38.dp).clip(CircleShape).background(GapTint), contentAlignment = Alignment.Center) {
                     AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) tr("توقف", "Pause") else tr("پخش", "Play"),
                         Modifier.size(16.dp), tint = Color.White)
@@ -214,7 +224,8 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
 }
 
 @Composable private fun GapGamePlay(model: AppModel, lesson: JsonObject, songId: String, locale: String, level: GapLevel, lineLimit: Int,
-    playing: Boolean, onLevels: () -> Unit) {
+    playing: Boolean, active: Boolean, onLevels: () -> Unit) {
+    val stillActive by rememberUpdatedState(active)
     val colors = MaterialTheme.colorScheme
     val lines = remember(lesson, level, lineLimit) { gapLines(lesson, level, lineLimit) }
     var game by remember(lines) { mutableStateOf(GapGame.start(lines)) }
@@ -234,7 +245,7 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
         if(game.currentGap == null && game.lineIndex < lines.size) {
             delay(250)
             game = game.advance()
-            model.playGapGame(songId, null)
+            if(stillActive) model.playGapGame(songId, null)
         }
     }
     LaunchedEffect(game.lineIndex) { if(game.lineIndex < lines.size) listState.animateScrollToItem(game.lineIndex.coerceAtLeast(0)) }

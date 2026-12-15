@@ -1426,6 +1426,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('ReedanceBottomSheet(onDismiss, fullScreen = true)', gap)
         self.assertIn('Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))', gap)
         self.assertIn('AppIcon(UiIcons.ChevronDown, tr("بستن", "Close")', gap)
+        # Inside a level, back (top button or system) goes one step back to the levels instead of closing the sheet.
+        self.assertIn('BackHandler(enabled = level != null, onBack = toLevels)', gap)
+        self.assertIn('AppIcon(UiIcons.Back, tr("بازگشت به انتخاب سطح", "Back to levels")', gap)
+        self.assertIn('val toLevels: () -> Unit = { model.pause(); model.gapStop.value = null; level = null }', gap)
         game = (java / 'domain/LyricGapGame.kt').read_text()
         self.assertIn('lesson.obj("gapFill").obj("levels")', game)
         self.assertIn('val gapStop = MutableStateFlow<Long?>(null)', (java / 'data/AppModel.kt').read_text())
