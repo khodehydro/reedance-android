@@ -68,34 +68,6 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('rememberSaveable', ui.split('@Composable fun PackControls')[1])
         self.assertIn('PasswordVisualTransformation()', ui)
 
-    def test_bundled_gulum_export_matches_pinned_index_and_manifest(self):
-        index = load(ASSETS / 'main/assets/bundled_packs.json')['gulum-2']
-        root = ASSETS / 'main/assets/packs/gulum-2'
-        envelope = load(root / 'latest.json')
-        payload = json.loads(b64(envelope['payload']))
-        spec = payload['package']
-        self.assertEqual((payload['songId'], payload['targetLanguage'], payload['contentVersionCode']), ('gulum-2', 'tr', 2))
-        self.assertEqual(spec['encryptionKeyId'], 'enc-main')
-        self.assertEqual(index['fileName'], spec['fileName'])
-        pack = (root / spec['fileName']).read_bytes()
-        self.assertEqual(len(pack), spec['sizeBytes'])
-        self.assertEqual(len(pack), index['sizeBytes'])
-        self.assertEqual(hashlib.sha256(pack).hexdigest(), spec['sha256'])
-        self.assertEqual(index['sha256'], spec['sha256'])
-        self.assertEqual(pack[:8], b'RDPACK1\0')
-        key_len = pack[8]
-        self.assertEqual(pack[9:9+key_len], b'enc-main')
-        plain_len = struct.unpack('>Q', pack[21+key_len:29+key_len])[0]
-        self.assertEqual(len(pack), 29 + key_len + plain_len + 16)
-        self.assertEqual((root / 'latest.json').read_bytes(), (root / 'manifests' / spec['fileName'].replace('.rdpack', '.json')).read_bytes())
-        self.assertEqual(len(b64(envelope['signature'])), 64)  # Shape only, not signature verification.
-        song = next(s for s in load(ASSETS / 'main/assets/catalog_preview.json') if s['id'] == 'gulum-2')
-        self.assertTrue(song['bundledPack'])
-        self.assertEqual(song['language'], 'tr')
-        installer = (ASSETS / 'main/java/com/hydro/reedance/install/PackInstaller.kt').read_text()
-        self.assertIn('context.assets.open("packs/$song/$name")', installer)
-        self.assertIn('song, language, progress)', installer)
-
     def test_mini_player_tracks_active_media_and_uses_solid_white_controls(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         shell = (ui / 'App.kt').read_text()
@@ -279,7 +251,7 @@ class AssetTests(unittest.TestCase):
     def test_no_demo_or_mock_catalog_ships_in_any_app_variant(self):
         catalog = load(ASSETS / 'main/assets/catalog_preview.json')
         distribution = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs']
-        self.assertEqual({'gulum-2', 'leke', 'selena-gomez-a-year-without-rain', 'selena-gomez-come-get-it', 'selena-gomez-it-ain-t-me-with-selena-gomez', 'selena-gomez-kill-em-with-kindness', 'selena-gomez-let-me-get-me', 'selena-gomez-look-at-her-now'}, {song['id'] for song in catalog})
+        self.assertEqual({'selena-gomez-a-year-without-rain', 'selena-gomez-come-get-it', 'selena-gomez-it-ain-t-me-with-selena-gomez', 'selena-gomez-kill-em-with-kindness', 'selena-gomez-let-me-get-me', 'selena-gomez-look-at-her-now'}, {song['id'] for song in catalog})
         self.assertTrue(all(not song.get('demo') and not song.get('bundledPack') for song in catalog))
         for song in catalog:
             source = distribution[song['id']]
@@ -288,7 +260,6 @@ class AssetTests(unittest.TestCase):
                 self.assertTrue(source['manifestUrl'].startswith('https://'))
             else:
                 self.assertTrue(source['packageUrl'].startswith('https://'))
-        self.assertTrue(next(song for song in catalog if song['id'] == 'leke')['coverUrl'].startswith('https://'))
         for variant in ['main', 'debug', 'release']:
             assets = ASSETS / variant / 'assets'
             self.assertFalse((assets / 'demo_lesson.json').exists())
@@ -1231,7 +1202,7 @@ class AssetTests(unittest.TestCase):
         codes = re.findall(r'TargetLanguage\("([a-z]{2})"', languages)
         self.assertEqual(['en', 'tr', 'es', 'ko', 'de', 'fr', 'ru'], codes)
         self.assertEqual(set(enum), set(codes))
-        self.assertEqual(['en', 'tr'], re.findall(r'TargetLanguage\("([a-z]{2})"[^\n]*\n[^\n]*launched = true', languages))
+        self.assertEqual(['en'], re.findall(r'TargetLanguage\("([a-z]{2})"[^\n]*\n[^\n]*launched = true', languages))
         for path in (ASSETS / 'main/java').rglob('*.kt'):
             text = path.read_text()
             self.assertNotIn('listOf("en", "es", "ko", "tr")', text, path)
@@ -1241,8 +1212,10 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(b'\x89PNG\r\n\x1a\n', png[:8])
             self.assertEqual((192, 192), struct.unpack('>II', png[16:24]))
             self.assertEqual(6, png[25])
-        for path in ['install/PackInstaller.kt', 'data/Settings.kt']:
-            self.assertIn('TARGET_LANGUAGE_CODES', (ASSETS / 'main/java/com/hydro/reedance' / path).read_text())
+        self.assertIn('TARGET_LANGUAGE_CODES', (ASSETS / 'main/java/com/hydro/reedance/install/PackInstaller.kt').read_text())
+        # The saved song language: only the launched ones (derived from the same list).
+        self.assertIn('LAUNCHED_LANGUAGE_CODES', (ASSETS / 'main/java/com/hydro/reedance/data/Settings.kt').read_text())
+        self.assertIn('TARGET_LANGUAGES.filter { it.launched }', languages)
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         self.assertIn('LocalTargetFont provides targetFontFor(settings.targetLanguage)', (ui / 'Theme.kt').read_text())
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
@@ -2561,6 +2534,24 @@ class AssetTests(unittest.TestCase):
         self.assertIn('CardFooter(audio, remove)', library)
         # The Leitner card is white (dark grey in dark mode): its speaker is the tonal round button.
         self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)', (ui / 'ReviewScreen.kt').read_text())
+
+    def test_turkish_is_removed_and_shown_as_coming_soon(self):
+        # This version teaches English only: no Turkish songs anywhere, Turkish is «به‌زودی» in the language sheet.
+        catalog = load(ASSETS / 'main/assets/catalog_preview.json')
+        distribution = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs']
+        self.assertEqual({'en'}, {song['language'] for song in catalog})
+        self.assertEqual({'en'}, {source['language'] for source in distribution.values()})
+        self.assertFalse(list((ASSETS / 'main/res').glob('drawable*/gulum_ii.*')))
+        languages = (ASSETS / 'main/java/com/hydro/reedance/domain/TargetLanguages.kt').read_text()
+        self.assertIn('"abcçdefgğhıijklmnoöprsştuüvyzqwx", launched = false),', languages)
+        self.assertEqual(1, languages.count('launched = true'))
+        settings = (ASSETS / 'main/java/com/hydro/reedance/data/Settings.kt').read_text()
+        self.assertIn('code?.takeIf { it in LAUNCHED_LANGUAGE_CODES } ?: "en"', settings)
+        self.assertIn('require(value in LAUNCHED_LANGUAGE_CODES)', settings)
+        header = (ASSETS / 'main/java/com/hydro/reedance/ui/MainHeader.kt').read_text()
+        self.assertIn('val comingSoon = !language.launched', header)
+        for path in (ASSETS / 'main/java').rglob('*.kt'):
+            self.assertNotIn('gulum', path.read_text().lower(), path.name)
 
     def test_main_header_floats_like_the_navigation_and_pages_run_behind_it(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'

@@ -14,7 +14,7 @@ class MiniPlayerTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun activeSongControlsNavigationAndCoffeeOpensShareDialog() {
-        var active by mutableStateOf(ActivePlayback("gulum-2", "Gülüm II", "Ayaz Erdoğan", null))
+        var active by mutableStateOf(ActivePlayback("selena-gomez-come-get-it", "Come & Get It", "Selena Gomez", null))
         var playing by mutableStateOf(true)
         var opened: String? = null
         compose.setContent {
@@ -24,8 +24,8 @@ class MiniPlayerTest {
                 }
             }
         }
-        compose.onNodeWithText("Gülüm II").performClick()
-        compose.runOnIdle { assertEquals("gulum-2", opened) }
+        compose.onNodeWithText("Come & Get It").performClick()
+        compose.runOnIdle { assertEquals("selena-gomez-come-get-it", opened) }
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.onNodeWithContentDescription("Play").assertIsDisplayed()
         compose.onNodeWithContentDescription("Invite friends").performClick()

@@ -28,9 +28,11 @@ class LayoutTest {
             }
         }
         compose.onNodeWithContentDescription("Choose song language: English").performClick()
-        compose.onNodeWithText("Turkish").performClick()
-        compose.onNodeWithContentDescription("Choose song language: Turkish").assertIsDisplayed()
-        compose.runOnIdle { org.junit.Assert.assertEquals("tr", selected) }
+        // Turkish is «coming soon»: it can't be chosen, the song language stays English.
+        compose.onNodeWithText("Turkish").assertIsNotEnabled()
+        compose.runOnIdle { org.junit.Assert.assertEquals("en", selected) }
+        compose.onNodeWithText("English").performClick()
+        compose.onNodeWithContentDescription("Choose song language: English").assertIsDisplayed()
         compose.onNodeWithContentDescription("My space and settings").performClick()
         compose.runOnIdle { org.junit.Assert.assertTrue(openedProfile) }
     }
@@ -49,8 +51,7 @@ class LayoutTest {
             compose.onNodeWithText(name).performScrollTo().assertIsDisplayed()
         }
         compose.onNodeWithText("English").performScrollTo().assertIsEnabled()
-        compose.onNodeWithText("Turkish").performScrollTo().assertIsEnabled()
-        for(name in listOf("Spanish", "Korean", "German", "French", "Russian")) {
+        for(name in listOf("Turkish", "Spanish", "Korean", "German", "French", "Russian")) {
             compose.onNodeWithText(name).performScrollTo().assertIsNotEnabled()
         }
         compose.onNodeWithText("Russian").performClick()

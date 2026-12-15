@@ -14,16 +14,16 @@ class ReviewQuestionsTest {
         add("example", JsonObject().apply { addProperty("text", sentence); addProperty("translationFa", "معنی کامل جمله") })
     }
     @Test fun literalBoundaryRegexActuallyCreatesOneBlank() {
-        val w = word("almak", "Bir kitap almak istiyorum.")
+        val w = word("buy", "I want to buy a book.")
         val q = reviewQuestion(w, listOf(w), 1)!!
-        assertEquals("Bir kitap ____ istiyorum.", q.s("context"))
-        assertEquals(listOf("almak"), q.strings("accepted"))
+        assertEquals("I want to ____ a book.", q.s("context"))
+        assertEquals(listOf("buy"), q.strings("accepted"))
         assertTrue(usablePracticeQuestion(q))
-        assertTrue(grade(q, listOf("almak"), "tr-TR").correct)
+        assertTrue(grade(q, listOf("buy"), "en-US").correct)
     }
     @Test fun inflectedMissingRepeatedAndSubstringOnlyWordsUseHonestRecallPrompt() {
-        for(sentence in listOf("Onu aldım.", "almak almak", "almaklar", "")) {
-            val w = word("almak", sentence)
+        for(sentence in listOf("I bought it.", "buy buy", "buyers", "")) {
+            val w = word("buy", sentence)
             val q = reviewQuestion(w, listOf(w), 1)!!
             assertTrue(q.s("context").isEmpty())
             assertEquals("واژهٔ مربوط به این معنی رو بنویس.", q.s("promptFa"))
@@ -32,15 +32,15 @@ class ReviewQuestionsTest {
         }
     }
     @Test fun noTranslationDoesNotCreateUnhelpfulCloze() {
-        val w = word("almak", "almak")
+        val w = word("buy", "buy")
         w.obj("example").remove("translationFa")
         assertEquals("", reviewQuestion(w, listOf(w), 1)!!.s("context"))
     }
     @Test fun choicesRequireDistinctMeaningfulDistractorsOtherwiseFallBack() {
-        val w = word("almak", "almak")
-        val sameMeaning = word("tutmak", "").apply { addProperty("lexemeId", "other") }
+        val w = word("buy", "buy")
+        val sameMeaning = word("get", "").apply { addProperty("lexemeId", "other") }
         assertEquals("typing", reviewQuestion(w, listOf(w, sameMeaning), 0)!!.s("type"))
-        val other = word("ev", "").apply { addProperty("lexemeId", "house"); addProperty("translationFa", "خانه") }
+        val other = word("house", "").apply { addProperty("lexemeId", "house"); addProperty("translationFa", "خانه") }
         val q = reviewQuestion(w, listOf(w, other, other), 0)!!
         assertEquals("choice", q.s("type"))
         assertEquals(2, q.a("options").size)

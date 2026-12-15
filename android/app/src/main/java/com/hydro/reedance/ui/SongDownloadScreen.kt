@@ -215,7 +215,7 @@ internal val LikeRed = Color(0xFFE5484D)
         else -> tr("در حال آماده‌سازی", "Preparing")
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { StoreHeroLayout(
-        cover = { modifier -> CoverImage(if(song.s("distributionRef") == "gulum-ii") "pending-gulum-ii" else songId, song.s("title"),
+        cover = { modifier -> CoverImage(songId, song.s("title"),
             modifier, coverUrl = song.s("coverUrl"), cornerRadius = 26.dp) },
         title = song.s("title"), premium = premium, subtitle = song.s("artist"),
         button = {

@@ -6,8 +6,10 @@ import com.hydro.reedance.R
  * The one list of song (target) languages. Must equal `$defs.language.enum` in
  * `assets/lesson.schema.json` (TargetLanguagesTest checks this).
  *
- * [launched] only decides whether the language picker offers it or shows "coming soon";
- * packages of every listed language are always accepted and installed.
+ * [launched]: the language picker offers it, else shows it as «به‌زودی» (coming soon) and it can't be chosen.
+ * This version teaches English only (Turkish was removed: no Turkish songs, it is «به‌زودی» like the others).
+ * Packages of every listed language still pass the shared schema (the desktop contract), but a language that isn't
+ * launched can't be the song language, so its songs never show.
  */
 internal data class TargetLanguage(
     val code: String,
@@ -25,7 +27,7 @@ internal val TARGET_LANGUAGES: List<TargetLanguage> = listOf(
     TargetLanguage("en", "انگلیسی", "English", "en-GB", R.drawable.flag_gb_circle, "🇬🇧",
         "abcdefghijklmnopqrstuvwxyz", launched = true),
     TargetLanguage("tr", "ترکی", "Turkish", "tr-TR", R.drawable.flag_tr_circle, "🇹🇷",
-        "abcçdefgğhıijklmnoöprsştuüvyzqwx", launched = true),
+        "abcçdefgğhıijklmnoöprsştuüvyzqwx", launched = false),
     TargetLanguage("es", "اسپانیایی", "Spanish", "es-ES", R.drawable.flag_es_circle, "🇪🇸",
         "abcdefghijklmnñopqrstuvwxyzáéíóúü", launched = false),
     TargetLanguage("ko", "کره‌ای", "Korean", "ko-KR", R.drawable.flag_kr_circle, "🇰🇷",
@@ -41,6 +43,9 @@ internal val TARGET_LANGUAGES: List<TargetLanguage> = listOf(
 internal val TARGET_LANGUAGE_CODES: Set<String> = TARGET_LANGUAGES.mapTo(linkedSetOf()) { it.code }
 
 internal fun targetLanguageOf(code: String): TargetLanguage? = TARGET_LANGUAGES.firstOrNull { it.code == code }
+
+/** The song languages that can be chosen in this version (English only for now). */
+internal val LAUNCHED_LANGUAGE_CODES: Set<String> = TARGET_LANGUAGES.filter { it.launched }.mapTo(linkedSetOf()) { it.code }
 
 /** Languages written in Cyrillic; their text needs a font with Cyrillic glyphs (Estedad has none). */
 internal fun usesCyrillic(code: String): Boolean = code == "ru"

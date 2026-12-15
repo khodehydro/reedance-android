@@ -9,11 +9,11 @@ import org.junit.Test
 
 class StoryPaginationTest {
     @Test fun onlyTheRequestedLessonCanSupplyItsStory() {
-        val lesson = JsonParser.parseString("""{"songId":"gulum-2","locale":"tr-TR"}""").asJsonObject
-        assertNull(lessonStory(lesson, "gulum-2"))
+        val lesson = JsonParser.parseString("""{"songId":"selena-gomez-come-get-it","locale":"en-US"}""").asJsonObject
+        assertNull(lessonStory(lesson, "selena-gomez-come-get-it"))
         lesson.add("story", JsonParser.parseString("""{"title":"A story","text":"A short story."}"""))
         assertNull(lessonStory(lesson, "other-song"))
-        assertEquals("A story", lessonStory(lesson, "gulum-2")?.title)
+        assertEquals("A story", lessonStory(lesson, "selena-gomez-come-get-it")?.title)
     }
 
     @Test fun largerTextOrTranslationsMoveLinesForwardAndSmallerTextMovesThemBack() {

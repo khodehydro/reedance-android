@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import com.hydro.reedance.data.storedTargetLanguage
 import com.hydro.reedance.domain.TARGET_LANGUAGES
 import com.hydro.reedance.domain.TARGET_LANGUAGE_CODES
+import com.hydro.reedance.domain.LAUNCHED_LANGUAGE_CODES
 import com.hydro.reedance.domain.targetLanguageOf
 import org.junit.Assert.*
 import org.junit.Test
@@ -38,8 +39,10 @@ class TargetLanguagesTest {
         assertFalse(lexeme.matches("ru:любовь"))
     }
 
-    @Test fun pickerKeepsOnlyEnglishAndTurkishOpen() {
-        assertEquals(listOf("en", "tr"), TARGET_LANGUAGES.filter { it.launched }.map { it.code })
+    @Test fun pickerKeepsOnlyEnglishOpenAndTurkishIsComingSoon() {
+        assertEquals(listOf("en"), TARGET_LANGUAGES.filter { it.launched }.map { it.code })
+        assertEquals(setOf("en"), LAUNCHED_LANGUAGE_CODES)
+        assertFalse(targetLanguageOf("tr")!!.launched)
     }
 
     @Test fun schemaIsTheStudio1017CopyInBothPlaces() {
@@ -49,8 +52,10 @@ class TargetLanguagesTest {
         assertArrayEquals(bytes, File("../../contracts/v1/lesson.schema.json").readBytes())
     }
 
-    @Test fun savedNewLanguagesSurviveReload() {
-        for(code in listOf("ru", "de", "fr", "tr", "es", "ko", "en")) assertEquals(code, storedTargetLanguage(code))
+    @Test fun onlyTheLaunchedLanguageSurvivesReload() {
+        assertEquals("en", storedTargetLanguage("en"))
+        // Turkish (chosen in an older version) and the coming-soon languages fall back to English.
+        for(code in listOf("tr", "ru", "de", "fr", "es", "ko")) assertEquals("en", storedTargetLanguage(code))
         assertEquals("en", storedTargetLanguage("it"))
         assertEquals("en", storedTargetLanguage(null))
     }

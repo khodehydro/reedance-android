@@ -56,8 +56,8 @@ internal val FaqTopics: List<FaqTopic> = listOf(
     )),
     FaqTopic("songs", UiIcons.MusicNoteFilled, UiTint.Orange, "آهنگ‌ها", "Songs", listOf(
         Faq("زبان آهنگ‌ها رو چطوری عوض کنم؟", "How do I change the song language?",
-            "پرچم گوشهٔ هدر رو بزن و زبانی که می‌خوای باهاش یاد بگیری رو انتخاب کن. فعلاً انگلیسی و ترکی آماده‌ن و بقیهٔ زبان‌ها به‌زودی میان.",
-            "Tap the flag in the corner of the header and pick the language you want to learn. English and Turkish are ready; more are coming soon."),
+            "پرچم گوشهٔ هدر رو بزن و زبانی که می‌خوای باهاش یاد بگیری رو انتخاب کن. فعلاً فقط انگلیسی آماده‌ست و بقیهٔ زبان‌ها، مثل ترکی، به‌زودی میان.",
+            "Tap the flag in the corner of the header and pick the language you want to learn. For now only English is ready; the others, like Turkish, are coming soon."),
         Faq("چطوری آهنگ دانلود کنم؟", "How do I download a song?",
             "از «خانه» یا «کشف» آهنگ رو باز کن و «دریافت» رو بزن. بعد از دانلود، صفحهٔ پخش و درس آهنگ باز می‌شه. آهنگ‌های پریمیوم فقط با اشتراک دانلود می‌شن؛ بدون اشتراک «دریافت» صفحهٔ خرید اشتراک رو باز می‌کنه.",
             "Open the song from Home or Explore and tap “Get”. After the download, the song’s playback and lesson page opens. Premium songs download only with a subscription; without one, Get opens the subscription sheet."),

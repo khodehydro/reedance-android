@@ -5,14 +5,6 @@
   ],
   "publicKeys": {},
   "songs": {
-    "gulum-2": {
-      "manifestUrl": "https://raw.githubusercontent.com/khodehydro/Drop/main/gulum-2/latest.json",
-      "language": "tr"
-    },
-    "leke": {
-      "manifestUrl": "https://raw.githubusercontent.com/khodehydro/Drop/main/leke/latest.json",
-      "language": "tr"
-    },
     "selena-gomez-a-year-without-rain": {
       "language": "en",
       "packageUrl": "https://dl.reedance.ir/songs/en/01/01/01.rdpack"

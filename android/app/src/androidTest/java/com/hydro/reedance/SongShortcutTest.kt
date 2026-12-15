@@ -13,11 +13,11 @@ import org.junit.runner.RunWith
 class SongShortcutTest {
     @Test fun shortcutOpensExplicitActivityWithOnlyTheSongId() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val intent = SongShortcut.launchIntent(context, "gulum-2")
+        val intent = SongShortcut.launchIntent(context, "selena-gomez-come-get-it")
         assertEquals(MainActivity::class.java.name, intent.component?.className)
-        assertEquals("gulum-2", SongShortcut.songId(intent))
+        assertEquals("selena-gomez-come-get-it", SongShortcut.songId(intent))
         assertNull(SongShortcut.songId(Intent(Intent.ACTION_MAIN).setData(intent.data)))
-        for(path in listOf("/gulum-2/other", "/%2E%2E", "/gulum-2?autoplay=true", "/gulum-2/")) {
+        for(path in listOf("/selena-gomez-come-get-it/other", "/%2E%2E", "/selena-gomez-come-get-it?autoplay=true", "/selena-gomez-come-get-it/")) {
             assertNull(SongShortcut.songId(Intent(intent).setData(Uri.parse("reedance://song$path"))))
         }
     }

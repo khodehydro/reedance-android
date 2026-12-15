@@ -8,11 +8,11 @@ import org.junit.Test
 
 class ExploreArtistsTest {
     @Test fun groupsCatalogSongsByNormalizedArtistName() {
-        val first = song("one", "Ayaz Erdoğan")
-        val second = song("two", " ayaz   erdoğan ")
+        val first = song("one", "Ed Sheeran")
+        val second = song("two", " ed   sheeran ")
         val other = song("three", "Zara")
         val artists = exploreArtists(listOf(other, first, second, song("unknown", " ")))
-        assertEquals(listOf("Ayaz Erdoğan", "Zara"), artists.map { it.name })
+        assertEquals(listOf("Ed Sheeran", "Zara"), artists.map { it.name })
         assertEquals(listOf(first, second), artists.first().songs)
         assertEquals(listOf(other), artists.last().songs)
     }

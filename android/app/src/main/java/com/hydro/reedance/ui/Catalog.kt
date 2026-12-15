@@ -64,10 +64,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-fun cover(id: String): Int? = when(id) {
-    "pending-gulum-ii", "gulum-2" -> R.drawable.gulum_ii
-    else -> null
-}
+/** Covers bundled in the app (none now: the Turkish test song's cover was removed); others load from coverUrl. */
+@Suppress("UNUSED_PARAMETER") fun cover(id: String): Int? = null
 // Approx. 6MB maximum, shared across Home/Explore; no image decode on the UI thread.
 private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     override fun sizeOf(key: Int, value: Bitmap) = value.allocationByteCount
@@ -455,8 +453,7 @@ private val HomeArtistPhotoSize = 74.dp
     }
 }
 
-internal fun songCoverId(song: JsonObject): String =
-    if(song.s("distributionRef") == "gulum-ii") "pending-gulum-ii" else song.s("id")
+internal fun songCoverId(song: JsonObject): String = song.s("id")
 
 @Composable private fun SongTile(song: JsonObject, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
