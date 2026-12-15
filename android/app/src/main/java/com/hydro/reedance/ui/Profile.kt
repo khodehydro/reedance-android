@@ -30,6 +30,7 @@ import com.hydro.reedance.data.*
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf("") }
+    var legalSheet by rememberSaveable { mutableStateOf(false) }
     val languages = listOf("English", "فارسی")
     val sizes = listOf(tr("کوچک", "Small"), tr("معمولی", "Default"), tr("بزرگ", "Large"))
     val languageIndex = if(settings.language == "en") 0 else 1
@@ -93,9 +94,16 @@ import com.hydro.reedance.data.*
             GroupedDivider()
             Box(Modifier.padding(start = GroupedRowInset, end = 16.dp, top = 8.dp, bottom = 14.dp)) { DeveloperCredit() }
         }
+        // Above the FAQ: the privacy policy and terms of use, in full (LegalSheet), as accepted in setup.
+        SettingsSection(tr("قوانین و حریم خصوصی", "Terms & privacy")) {
+            GroupedRow(UiIcons.ShieldCheckFilled, UiTint.Teal, tr("سیاست حریم خصوصی و شرایط استفاده", "Privacy policy & terms of use"),
+                subtitle = tr("اطلاعاتت، حق نشر و نکته‌های فرهنگی محتوا", "Your data, copyright and cultural notes on the content"),
+                onClick = { legalSheet = true })
+        }
         // The bottom of the list: frequently asked questions, an accordion by topic (SettingsFaq.kt).
         SettingsFaqSection()
     }
+    if(legalSheet) LegalSheet { legalSheet = false }
     if(picker.isNotEmpty()) {
         val language = picker == "language"
         SettingsChoiceDialog(if(language) tr("زبان رابط", "App language") else tr("اندازهٔ نوشته", "Text size"),

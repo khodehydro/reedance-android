@@ -6,8 +6,11 @@
     <!-- The Player tab lists the phone's own songs (asked for only when its «گوشی» tab is opened). -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Speaking practice only: asked when the learner taps the microphone; offline recognition, no audio is stored or sent. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
     <application android:theme="@style/Theme.Reedance.Starting" android:label="Reedance" android:icon="${appIcon}" android:roundIcon="${appIcon}" android:supportsRtl="true" android:allowBackup="false" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security_config">
         <provider android:name="androidx.core.content.FileProvider"

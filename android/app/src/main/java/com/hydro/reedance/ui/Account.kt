@@ -108,6 +108,9 @@ private enum class AccountStep { PHONE, CODE, DONE }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var welcome by remember { mutableStateOf<AccountSession?>(null) }
+    // The terms and privacy policy: ticked once (kept on the device with its version), read in LegalSheet.
+    var agreed by rememberSaveable { mutableStateOf(com.hydro.reedance.domain.LegalConsent.accepted(context)) }
+    var legal by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val fa = LocalFa.current
     val phone = normalizeIranMobile(digits)
@@ -130,6 +133,8 @@ private enum class AccountStep { PHONE, CODE, DONE }
 
     fun requestCode() {
         val number = phone ?: return
+        if(!agreed) return
+        com.hydro.reedance.domain.LegalConsent.accept(context)
         if(inviteCode == null) { error = message(AccountException(AccountError.INVALID_INVITE)); return }
         val current = challenge
         // Back from "Edit number" with the same number: the code already sent is still good.
@@ -231,7 +236,8 @@ private enum class AccountStep { PHONE, CODE, DONE }
                     when(current) {
                         AccountStep.PHONE -> PhoneStep(digits, { digits = phoneFieldDigits(it); error = null }, phone, invite,
                             { invite = it.take(24); error = null }, inviteCode, error, loading,
-                            repository.isTest, onContinue = { requestCode() })
+                            repository.isTest, agreed = agreed, onAgreed = { agreed = it }, onReadTerms = { legal = true },
+                            onContinue = { requestCode() })
                         AccountStep.CODE -> challenge?.let { sent ->
                             CodeStep(sent, code, { entered ->
                                 code = asciiDigits(entered).filter { it.isDigit() }.take(sent.codeLength); error = null
@@ -246,6 +252,7 @@ private enum class AccountStep { PHONE, CODE, DONE }
         }
     }
     }
+    if(legal) LegalSheet { legal = false }
 }
 
 /** `logo3_setup` (khodehydro/Drop): the white mascot, cut flat at the bottom so it peeks over the sheet. */
@@ -339,7 +346,7 @@ private object PhoneGrouping : VisualTransformation {
 
 @Composable private fun PhoneStep(digits: String, onDigits: (String) -> Unit, phone: String?, invite: String,
     onInvite: (String) -> Unit, inviteCode: String?, error: String?, loading: Boolean,
-    test: Boolean, onContinue: () -> Unit) {
+    test: Boolean, agreed: Boolean, onAgreed: (Boolean) -> Unit, onReadTerms: () -> Unit, onContinue: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -418,16 +425,42 @@ private object PhoneGrouping : VisualTransformation {
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.error)
     error?.let { Text(it, Modifier.fillMaxWidth().padding(top = 14.dp), style = MaterialTheme.typography.bodyMedium, color = colors.error, textAlign = TextAlign.Center) }
     Spacer(Modifier.height(24.dp))
-    AccountButton(tr("دریافت کد تأیید", "Send code"), enabled = phone != null && inviteCode != null, loading = loading, onClick = onContinue)
+    LegalAgreement(agreed, onAgreed, onReadTerms)
+    Spacer(Modifier.height(16.dp))
+    AccountButton(tr("دریافت کد تأیید", "Send code"), enabled = phone != null && inviteCode != null && agreed, loading = loading, onClick = onContinue)
     if(test) {
         Spacer(Modifier.height(16.dp))
         TestNotice(tr("نسخهٔ آزمایشی: تا آماده شدن سرور پیامکی فرستاده نمی‌شه و کد تأیید در صفحهٔ بعد نشون داده می‌شه.",
             "Test version: no SMS is sent until the server is ready; the code is shown on the next page."))
     }
-    Spacer(Modifier.height(16.dp))
-    Text(tr("با ادامه، شرایط استفاده و سیاست حریم خصوصی ری‌دنس رو می‌پذیری.", "By continuing you accept Reedance's terms and privacy policy."),
-        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
     Spacer(Modifier.height(24.dp))
+}
+
+/**
+ * Setup's consent: a tick box («قوانین رو خوندم و می‌پذیرم») that the code button waits for, and the link that opens
+ * the whole privacy policy and terms (LegalSheet), including the note on alcohol, cigarettes and the like in songs.
+ */
+@Composable private fun LegalAgreement(agreed: Boolean, onAgreed: (Boolean) -> Unit, onReadTerms: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val label = tr("سیاست حریم خصوصی و شرایط استفاده رو خوندم و می‌پذیرم", "I have read and accept the privacy policy and terms of use")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(colors.surfaceContainerLow)) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Checkbox, onClickLabel = label) { onAgreed(!agreed) }
+            .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp))
+                .background(if(agreed) UiTint.Blue else Color.Transparent)
+                .border(BorderStroke(1.6.dp, if(agreed) UiTint.Blue else colors.outline), RoundedCornerShape(7.dp)),
+                contentAlignment = Alignment.Center) {
+                if(agreed) AppIcon(UiIcons.Check, null, Modifier.size(14.dp), tint = Color.White)
+            }
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        }
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onReadTerms).padding(start = 50.dp, end = 14.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AppIcon(UiIcons.ShieldCheck, null, Modifier.size(16.dp), tint = UiTint.Blue)
+            Text(tr("خوندن متن کامل", "Read the full text"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = UiTint.Blue)
+        }
+    }
 }
 
 @Composable private fun CodeStep(challenge: OtpChallenge, code: String, onCode: (String) -> Unit, error: String?, loading: Boolean,

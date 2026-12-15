@@ -162,6 +162,13 @@ class LessonValidation(private val root: JsonObject) {
                 "choice" -> { val ids = q.a("options").map { it.s("id") }; require(ids.toSet().size == ids.size && q.s("correctId") in ids) }
                 "match" -> { val ids = q.a("pairs").map { it.s("id") }; require(ids.toSet().size == ids.size && (!q.has("meaningOrder") || q.strings("meaningOrder").toSet() == ids.toSet())) }
                 "order" -> { val ids = q.a("chunks").map { it.s("id") }; require(ids.toSet().size == ids.size && (!q.has("presentationOrder") || q.strings("presentationOrder").toSet() == ids.toSet())) }
+                // Offline speaking (docs/interop/PRACTICE_GAMES_FA.md §2): something to say, no repeated alternatives,
+                // a line to model it that is sung in the song's language.
+                "speak" -> {
+                    val texts = (listOf(q.s("text")) + q.strings("accepted")).map { com.hydro.reedance.domain.speechWords(it, lesson.s("locale")).joinToString(" ") }
+                    require(texts.none { it.isBlank() } && texts.toSet().size == texts.size) { "Invalid speak question" }
+                    if(q.has("lineId")) require(q.s("lineId") !in foreignIds) { "Speak line in another language" }
+                }
             }
         }
         // Studio 1.0.30 song words in the story: a story word may link only a card that is heard in the song,
@@ -196,6 +203,26 @@ class LessonValidation(private val root: JsonObject) {
                 val refs = highlights.a(list).map { it.s(field) }
                 require(refs.distinct().size == refs.size) { "Repeated $list highlight" }
                 require(refs.all { it in known }) { "Unknown $list highlight" }
+            }
+        }
+        // "Complete while playing" (PRACTICE_GAMES_FA.md §3): each level names existing lines of the song's language once,
+        // and every hidden index is a real token of its line that has a word in it.
+        if(lesson.has("gapFill")) {
+            val lyrics = lesson.a("lyrics").associateBy { it.s("id") }
+            val levels = lesson.obj("gapFill").obj("levels")
+            require(levels.keySet().isNotEmpty()) { "Empty gapFill" }
+            levels.keySet().forEach { level ->
+                val rows = levels.getAsJsonArray(level).map { it.asJsonObject }
+                require(rows.map { it.s("lineId") }.distinct().size == rows.size) { "Repeated gapFill line" }
+                rows.forEach { row ->
+                    val line = lyrics[row.s("lineId")]
+                    require(line != null && row.s("lineId") !in foreignIds) { "Unknown gapFill line" }
+                    val tokens = line.a("tokens")
+                    row.getAsJsonArray("tokens").forEach { index ->
+                        val i = index.asInt
+                        require(i in tokens.indices && tokens[i].s("surface").any(Char::isLetterOrDigit)) { "Invalid gapFill token" }
+                    }
+                }
             }
         }
         // Studio 1.0.46 song class (docs/interop/SONG_CLASS_FA.md §10): S1–S16 and L1–L2; a lesson without it is unchanged.

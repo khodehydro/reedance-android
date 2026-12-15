@@ -115,9 +115,11 @@ internal val ReviewBlue = Color(0xFF3557F5)
         }
     }
     val due = remember(teachableReviews, now) { teachableReviews.filter { it.dueAt <= now } }
+    // A word shared by several songs, films or books is one card here (its cards share one memory, ReviewGrading.kt).
+    val dueWords = remember(due) { due.distinctWords().size }
     // 504 Essential Words cards are bundled, so they never need an install.
     // ReeView films are not in Room's installed packages: lessonForReview reads the film (null while it is removed).
-    val candidates = remember(due, installed) { due.filter { it.songId in installed || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) } }
+    val candidates = remember(due, installed) { due.filter { it.songId in installed || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }.distinctWords() }
     // Keep the answered card on screen until the next one is loaded, so the deck animates
     // between them instead of collapsing to the empty state and rebuilding the page.
     var loadedFor by remember { mutableStateOf<List<ReviewCard>?>(null) }
@@ -130,7 +132,20 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { null }
             }
             val source = lessons[candidate.songId] ?: continue
-            val word = source.teachingVocabulary().find { it.s("lexemeId") == candidate.lexemeId } ?: continue
+            val found = source.teachingVocabulary().find { it.s("lexemeId") == candidate.lexemeId } ?: continue
+            // The same word in another song: its example (taking turns with each review), so the word is met in a new
+            // sentence instead of the one already seen.
+            val others = try { model.sharedWordExamples(candidate.wordKey, candidate.songId) }
+                catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { emptyList() }
+            val word = others.takeIf { it.isNotEmpty() }?.let { list ->
+                val other = list[candidate.reps.coerceAtLeast(0) % list.size]
+                found.deepCopy().apply {
+                    add("example", JsonObject().apply {
+                        addProperty("text", other.text); addProperty("translationFa", other.translationFa); addProperty("translationEn", other.translationEn)
+                    })
+                    addProperty("exampleSource", listOf(other.title, other.artist).filter { it.isNotBlank() }.joinToString(" · "))
+                }
+            } ?: found
             next = Triple(candidate, source, word)
             break
         }
@@ -166,7 +181,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            LeitnerHeader(palette, card?.stage, reviewedThisSession, due.size, onBack)
+            LeitnerHeader(palette, card?.stage, reviewedThisSession, dueWords, onBack)
             if(card != null && word != null) {
                 ReviewDeck("${card.songId}:${card.lexemeId}") {
                     LeitnerCardStack(palette, word, reveal, { reveal = !reveal }) {
@@ -176,7 +191,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
                         }
                     }
                 }
-                ReviewAnswerButtons(enabled = reveal && chosen == null, selected = chosen) { grade ->
+                val intervals = remember(card, now) { model.reviewIntervals(card, now) }
+                ReviewAnswerButtons(enabled = reveal && chosen == null, selected = chosen, intervals = intervals) { grade ->
                     if(chosen == null) {
                         chosen = grade
                         scope.launch {
@@ -189,7 +205,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
                         }
                     }
                 }
-                LeitnerDeckBar(palette, card.stage, reviewedThisSession, due.size)
+                LeitnerDeckBar(palette, card.stage, reviewedThisSession, dueWords)
                 LeitnerAskBar(palette) { reveal = true; details = true }
                 if(!reveal) Text(tr("اول روی کارت بزن و معنی رو ببین، بعد بگو بلد بودی یا نه.", "Tap the card to see the meaning, then say whether you knew it."),
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
@@ -203,8 +219,10 @@ internal val ReviewBlue = Color(0xFF3557F5)
             }, celebrate = reviews.isNotEmpty() && due.isEmpty())
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
-                    tr("بلد نیستم: از هر خانه‌ای که باشه به خانهٔ اول برمی‌گرده و فردا دوباره میاد.", "Don't know: back to stage one from any stage, due again tomorrow."),
-                    tr("بلدم: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "I know it: next stage in 2, 4, 8 or 16 days.")
+                    tr("بلد نیستم: به خانهٔ اول برمی‌گرده، فردا دوباره میاد و از این به بعد زودتر تکرار می‌شه.", "Don't know: back to stage one, due again tomorrow, and repeated more often from now on."),
+                    tr("سخت بود، بلدم و خیلی راحت: فاصلهٔ مرور هر واژه با جواب‌های خودت بلندتر می‌شه؛ واژه‌ای که خوب بلدی بعد از یه ماه، دو ماه، چهار ماه و بیشتر برمی‌گرده.",
+                        "Hard, I know it and Easy: each word's gap grows with your own answers; a word you know well comes back after a month, two, four and more."),
+                    tr("یه واژهٔ مشترک بین چند آهنگ یا فیلم فقط یه بار اینجا میاد، گاهی با مثالی از یه آهنگ دیگه.", "A word shared by several songs or films comes up once here, sometimes with an example from another song.")
                 ).forEach { line ->
                     Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -351,6 +369,10 @@ internal val ReviewBlue = Color(0xFF3557F5)
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = topInset + 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("کاربرد واژه", "Word in use"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 fontStyle = FontStyle.Italic, color = colors.onSurfaceVariant)
+            // A shared word's example from another song or film (ReviewScreen picks it): where it comes from.
+            word.s("exampleSource").takeIf { it.isNotBlank() }?.let { source ->
+                Text(tr("از «$source»", "From “$source”"), style = MaterialTheme.typography.labelSmall, color = palette.accent)
+            }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(highlightedExample(original, word.s("lemma"), highlight), Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),

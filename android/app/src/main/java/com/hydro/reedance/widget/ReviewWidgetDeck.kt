@@ -1,6 +1,7 @@
 package com.hydro.reedance.widget
 
 import com.hydro.reedance.data.ReviewCard
+import com.hydro.reedance.data.reviewKey
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -40,11 +41,12 @@ internal data class ReviewWidgetDeck(
  */
 internal fun buildReviewWidgetDeck(cards: List<ReviewCard>, songs: Map<String, WidgetSong>, preferred: String?,
     appLanguage: String, now: Long, languageOrder: List<String>): ReviewWidgetDeck {
+    // A word shared by several songs (same wordKey) is one card, as in the app's Leitner (its cards share one memory).
     val usable = cards.mapNotNull { card ->
         val song = songs[card.songId] ?: return@mapNotNull null
         val word = song.words[card.lexemeId] ?: return@mapNotNull null
-        song.language to WidgetCard(card.songId, card.lexemeId, card.stage.coerceIn(1, 5), card.dueAt, word)
-    }
+        Triple(song.language, WidgetCard(card.songId, card.lexemeId, card.stage.coerceIn(1, 5), card.dueAt, word), card.reviewKey)
+    }.distinctBy { it.third }.map { it.first to it.second }
     val languages = usable.map { it.first }.distinct()
         .sortedBy { code -> languageOrder.indexOf(code).let { if(it < 0) Int.MAX_VALUE else it } }
     val language = when {

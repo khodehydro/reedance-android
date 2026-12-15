@@ -50,12 +50,14 @@ private fun formattedAnswer(q: JsonObject, answer: List<String>, fa: Boolean, ex
         val meaning = q.a("pairs").find { it.s("id") == answer.getOrNull(i) }?.s(if(fa) "fa" else "en") ?: "—"
         pair.s("text") + (if(BidiText.hasRtl(meaning)) " ← " else " → ") + meaning
     }.joinToString("\n")
+    "speak" -> answer.firstOrNull().orEmpty().ifBlank { "—" }
     else -> answer.joinToString(" ")
 }
 private fun correctAnswer(q: JsonObject): List<String> = when(q.s("type")) {
     "choice" -> listOf(q.s("correctId"))
     "order" -> q.a("chunks").map { it.s("id") }
     "match" -> q.a("pairs").map { it.s("id") }
+    "speak" -> listOf(q.s("text"))
     else -> listOf(q.strings("accepted").firstOrNull() ?: "")
 }
 private data class QuizSessionData(val questions: List<GymQuestion>, val skipped: Int, val source: JsonObject,
@@ -410,14 +412,17 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         "order" -> SentenceOrder(q, optionOrder, answer, checked, busy,
                             distractors = clip?.distractors.orEmpty(), persianAnswer = meaning != null) { answer = it }
                         "match" -> MatchBoard(q, answer, checked != null, !busy, onAnswer = { answer = it }, meaningIds = optionOrder)
+                        // Offline speaking (SpeakPractice.kt): graded as soon as the recogniser answers (or the typed fallback).
+                        "speak" -> if(checked == null) PracticeSpeakField(q, data.s("locale"), !busy, onListen = model::pause) { submit(it) }
 
                     }
                     if(checked == null) {
-                        if(q.s("type") != "choice") Action(tr("بررسی پاسخ", "Check answer"), Modifier.fillMaxWidth(), enabled = complete(q, answer) && !busy) {
+                        if(q.s("type") != "choice" && q.s("type") != "speak") Action(tr("بررسی پاسخ", "Check answer"), Modifier.fillMaxWidth(), enabled = complete(q, answer) && !busy) {
                             submit(answer.toList())
                         }
                     } else {
                         QuestionFeedback(checked!!.correct)
+                        if(q.s("type") == "speak") SpeakResult(q, answer, data.s("locale"))
                         q.questionText("explanation", if(q.s("type") == "match") fa else wording).takeIf { it.isNotBlank() }?.let { PersianText(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         if(q.s("type") == "match" && !checked!!.correct) {
                             Text(tr("پاسخ صحیح", "Correct matches"), style = MaterialTheme.typography.titleMedium)

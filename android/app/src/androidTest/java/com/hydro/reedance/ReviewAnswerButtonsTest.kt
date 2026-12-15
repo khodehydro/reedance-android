@@ -31,6 +31,26 @@ class ReviewAnswerButtonsTest {
         compose.runOnIdle { assertEquals(listOf(ReviewGrade.DontKnow, ReviewGrade.Know), answers) }
     }
 
+    @Test fun hardAndEasySitUnderTheMainAnswersWithTheirIntervals() {
+        val answers = mutableListOf<ReviewGrade>()
+        val intervals = mapOf(ReviewGrade.DontKnow to 1, ReviewGrade.Hard to 5, ReviewGrade.Know to 13, ReviewGrade.Easy to 120)
+        compose.setContent {
+            CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
+                ReedanceTheme(Settings(language = "en")) { ReviewAnswerButtons(true, intervals = intervals) { answers.add(it) } }
+            }
+        }
+        val know = compose.onNodeWithText("I know it").fetchSemanticsNode().boundsInRoot
+        val hard = compose.onNodeWithText("Hard")
+        val easy = compose.onNodeWithText("Easy")
+        assertTrue(hard.fetchSemanticsNode().boundsInRoot.top >= know.bottom)
+        assertEquals(hard.fetchSemanticsNode().boundsInRoot.top, easy.fetchSemanticsNode().boundsInRoot.top, 1f)
+        compose.onNodeWithText("13 days", substring = true).assertExists()
+        compose.onNodeWithText("4 months", substring = true).assertExists()
+        hard.performClick()
+        easy.performClick()
+        compose.runOnIdle { assertEquals(listOf(ReviewGrade.Hard, ReviewGrade.Easy), answers) }
+    }
+
     @Test fun disabledAnswersIgnoreTaps() {
         val answers = mutableListOf<ReviewGrade>()
         compose.setContent {

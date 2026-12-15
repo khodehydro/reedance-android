@@ -61,6 +61,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val activeLineId = model.activeLineId.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
     val activePlayback by model.activePlayback.collectAsStateWithLifecycle()
+    val linePractice by model.linePractice.collectAsStateWithLifecycle()
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     val song = catalog.find { it.s("id") == songId } ?: JsonObject()
@@ -201,6 +202,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     var onlyHighlights by remember { mutableStateOf(highlightPrefs.onlyHighlights) }
     val setOnlyHighlights: (Boolean) -> Unit = { onlyHighlights = it; highlightPrefs.onlyHighlights = it }
     var showHighlights by rememberSaveable(songId) { mutableStateOf(false) }
+    var showGapGame by rememberSaveable(songId) { mutableStateOf(false) }
     val highlightFilter = highlights != null && onlyHighlights
     val highlightedLexemes = remember(highlights) { highlights?.lexemeIds.orEmpty() }
     val wordsById = remember(lesson, access) { lesson?.teachingVocabulary().orEmpty().take(access.limit("vocabulary")).associateBy { it.s("lexemeId") } }
@@ -282,6 +284,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
+                            // "Complete while playing" (LyricGapGameSheet.kt); only for a song with timed lyrics.
+                            if(lines.any { it.a("tokens").isNotEmpty() }) GapGameEntry { model.pause(); showGapGame = true }
                         }
                     }
                     // The open tab's items in its chip's colour (ColorTabs.kt): voices orange, words purple, …
@@ -291,8 +295,12 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     val unlock = { subscriptionInfo = true }
                     when(tab) {
                         0 -> {
-                            item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن، روی حباب برای پاسخ به خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the bubble to reply to the line, or share to make an image of it.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, or share to make an image of the line."), style = MaterialTheme.typography.bodySmall) }
+                            item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن، روی لاک‌پشت برای پخش آهسته، روی تکرار برای تکرار پشت‌سرهم خط، روی حباب برای پاسخ به خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the turtle to hear it slowly, repeat to loop it, the bubble to reply to the line, or share to make an image of it.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن، روی لاک‌پشت برای پخش آهسته، روی تکرار برای تکرار پشت‌سرهم خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the turtle to hear it slowly, repeat to loop it, or share to make an image of the line."), style = MaterialTheme.typography.bodySmall) }
                             val visibleLines = lines.take(access.limit("lyrics"))
+                            val practiceLine: (String, Boolean) -> Unit = { id, slow ->
+                                val index = lines.indexOfFirst { it.s("id") == id }
+                                if(index >= 0) model.practiceLine(songId, id, lines[index].n("startMs"), lyricLineEndMs(lines, index), slow)
+                            }
                             val renderLine: @Composable (JsonObject) -> Unit = { line ->
                                 val lineId = line.s("id")
                                 val foreign = data.isForeignLyric(line)
@@ -305,6 +313,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     }, onLine = if(!singleLyric && !foreign && lineId in visibleLyricIndices) ({ selectedLineId = lineId }) else null,
                                     onReply = if(commentsOn && !singleLyric && lineId in visibleLyricIndices) ({ replyLine = line.s("text"); section = 1 }) else null,
                                     onShare = if(!singleLyric && lineId in visibleLyricIndices) ({ shareLineId = lineId }) else null,
+                                    onSlow = if(!singleLyric && lineId in visibleLyricIndices) ({ practiceLine(lineId, true) }) else null,
+                                    onLoop = if(!singleLyric && lineId in visibleLyricIndices) ({ practiceLine(lineId, false) }) else null,
+                                    practice = if(linePractice?.lineId == lineId) linePractice?.mode ?: 0 else 0,
                                     onToken = if(foreign) null else { token ->
                                     if(access.preview && token.s("lexemeId") !in wordsById) subscriptionInfo = true
                                     else selectedWord = wordsById[token.s("lexemeId")] ?: JsonObject().apply {
@@ -435,6 +446,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
         lines.take(access.limit("lyrics")).firstOrNull { it.s("id") == shareLineId }?.let { line ->
             key(songId, shareLineId) { LyricShareDialog(model, lesson, song, line) { shareLineId = null } }
         }
+    }
+    if(LocalPageActive.current && lesson != null && showGapGame) key(songId) {
+        LyricGapGameSheet(model, lesson, access.limit("lyrics")) { showGapGame = false }
     }
     if(LocalPageActive.current && lesson != null && showHighlights) highlights?.let { picks ->
         key(songId) { SongHighlightsSheet(model, lesson, picks, access, onUnlock = { showHighlights = false; subscriptionInfo = true },

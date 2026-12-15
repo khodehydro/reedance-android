@@ -41,7 +41,7 @@ internal fun orderSentenceMeaningFa(question: JsonObject, lesson: JsonObject): S
 private val orderWhitespace = Regex("[\\s\\p{Z}]+")
 private fun orderText(text: String): String = normalizeAnswer(text.replace(orderWhitespace, " "))
 
-private enum class GymQuestionType { LISTENING_ORIGINAL, LISTENING_PERSIAN, CHOICE, ORDER, MATCH, TYPING }
+private enum class GymQuestionType { LISTENING_ORIGINAL, LISTENING_PERSIAN, CHOICE, ORDER, MATCH, TYPING, SPEAK }
 
 private fun GymQuestion.typeForRound(): GymQuestionType? = when {
     listening?.originalForMeaning != null -> GymQuestionType.LISTENING_PERSIAN
@@ -51,6 +51,7 @@ private fun GymQuestion.typeForRound(): GymQuestionType? = when {
         "order" -> GymQuestionType.ORDER
         "match" -> GymQuestionType.MATCH
         "typing" -> GymQuestionType.TYPING
+        "speak" -> GymQuestionType.SPEAK
         else -> null
     }
 }

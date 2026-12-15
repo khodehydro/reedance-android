@@ -776,6 +776,9 @@
             }
           ],
           "unevaluatedProperties": false
+        },
+        {
+          "$ref": "#/$defs/speakQuestion"
         }
       ]
     },
@@ -800,7 +803,8 @@
             "choice",
             "match",
             "order",
-            "typing"
+            "typing",
+            "speak"
           ]
         },
         "skillFa": {
@@ -1164,6 +1168,44 @@
           "$ref": "#/$defs/shortText"
         }
       }
+    },
+    "speakQuestion": {
+      "description": "Speaking practice: the learner says `text` (or one of `accepted`) into the microphone; the phone's offline speech recognition writes what it heard and the app scores the words (0-100). `minScore` is the pass mark (default 70). `lineId` (from questionBase) plays that lyric line as the model.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/questionBase"
+        },
+        {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "speak"
+            },
+            "text": {
+              "$ref": "#/$defs/text"
+            },
+            "accepted": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "minScore": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 100
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
     }
   }
 }

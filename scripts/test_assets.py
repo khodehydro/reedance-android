@@ -1192,7 +1192,8 @@ class AssetTests(unittest.TestCase):
         # story-words (1.0.30) fragments, copied in contracts/v1/fragments; the studio should vendor this file next.
         # Song class (Studio 1.0.46, desktop 03026c6): lesson-class.fragment.json merged by scripts/merge_class_fragment.py.
         # Teacher voices (Studio 1.0.48, desktop a1d5403): lesson-voices.fragment.json merged the same way (one-line $defs).
-        self.assertEqual('28d2514c235162861d14e7cae9f33fba435469021cfb4d1ad731011ba179609c', hashlib.sha256(lesson_bytes).hexdigest())
+        # Practice games (speak questions and gapFill): lesson-practice.fragment.json by scripts/merge_practice_fragment.py.
+        self.assertEqual('203c611b9bd63a72f2fc3b91748de55b21581d2932e89189188d1a200bc2d3d8', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -1224,8 +1225,9 @@ class AssetTests(unittest.TestCase):
         # 0.1.8 adds the song class (Studio 1.0.46); 0.1.9 adds the teacher voices (Studio 1.0.48): older builds reject
         # packs with `voices` (schema additionalProperties, voice-v-N files), so packs with voices need 0.1.9 (code 10).
         # 0.1.10 (code 11) adds ReeView, language learning with film scenes (Studio 1.0.51, REEVIEW_ANDROID_FA.md).
-        self.assertIn('versionName = "0.1.10"', (ASSETS.parent / 'build.gradle.kts').read_text())
-        self.assertIn('versionCode = 11', (ASSETS.parent / 'build.gradle.kts').read_text())
+        # 0.1.11 (code 12) adds speak questions and gapFill (PRACTICE_GAMES_FA.md) and the adaptive Leitner (Room v5).
+        self.assertIn('versionName = "0.1.11"', (ASSETS.parent / 'build.gradle.kts').read_text())
+        self.assertIn('versionCode = 12', (ASSETS.parent / 'build.gradle.kts').read_text())
 
     def test_comments_config_store_and_ios_sections(self):
         main = ASSETS / 'main'
@@ -1362,6 +1364,56 @@ class AssetTests(unittest.TestCase):
         self.assertTrue(signature.rstrip().endswith('destination: (@Composable () -> Unit)? = null'), signature)
         self.assertIn('ReedanceApp(model) {', (source / 'GameActivity.kt').read_text())
         self.assertIn('ReviewWidgets.reviewLanguage(intent)', (source / 'MainActivity.kt').read_text())
+
+    def test_practice_games_contract_validation_and_screens(self):
+        # docs/interop/PRACTICE_GAMES_FA.md: speak questions (§2) and "complete while playing" gapFill (§3).
+        schema = load(ASSETS / 'main/assets/lesson.schema.json')
+        validator = Draft202012Validator(schema)
+        fragment = load(ROOT / 'contracts/v1/fragments/lesson-practice.fragment.json')
+        for name in ['gapFill', 'gapFillLevel', 'gapFillLine', 'speakQuestion']:
+            self.assertEqual(fragment['$defs'][name], schema['$defs'][name])
+        fixture = load(ROOT / 'contracts/v1/fixtures/class.lesson.json')
+        def errors(change):
+            lesson = json.loads(json.dumps(fixture))
+            change(lesson)
+            return [e.message for e in validator.iter_errors(lesson)]
+        speak = {'id': 'say-quiet', 'type': 'speak', 'skillFa': 'تلفظ', 'skillEn': 'Speaking', 'promptFa': 'این خط رو بلند بگو.',
+                 'promptEn': 'Say this line.', 'explanationFa': 'آروم و شمرده بگو.', 'explanationEn': 'Say it slowly.',
+                 'lineId': 'line-1', 'text': 'So quiet', 'accepted': ['So quiet tonight'], 'minScore': 70}
+        gap = {'version': 1, 'levels': {'easy': [{'lineId': 'line-1', 'tokens': [1], 'distractors': ['loud']}],
+                                        'hard': [{'lineId': 'line-1', 'tokens': [0, 1]}, {'lineId': 'line-2', 'tokens': [2]}]}}
+        self.assertEqual([], errors(lambda l: (l['questions'].append(speak), l.update(gapFill=gap))))
+        self.assertTrue(errors(lambda l: l['questions'].append({k: v for k, v in speak.items() if k != 'text'})), 'speak needs text')
+        self.assertTrue(errors(lambda l: l['questions'].append(dict(speak, options=[]))), 'no choice fields on speak')
+        self.assertTrue(errors(lambda l: l['questions'].append(dict(speak, minScore=10))), 'minScore 30-100')
+        self.assertTrue(errors(lambda l: l.update(gapFill={'version': 1, 'levels': {'medium': [{'lineId': 'line-1', 'tokens': [1, 1]}]}})), 'unique tokens')
+        self.assertTrue(errors(lambda l: l.update(gapFill={'version': 1, 'levels': {'expert': []}})), 'three levels only')
+        self.assertTrue(errors(lambda l: l.update(gapFill={'version': 2, 'levels': {}})))
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        validation = (java / 'install/LessonValidation.kt').read_text()
+        for token in ['"speak" ->', 'speechWords(', 'gapFill']:
+            self.assertIn(token, validation)
+        self.assertIn('"speak"', (java / 'install/ReeViewValidation.kt').read_text())
+        self.assertIn('"speakQuestion"', (ASSETS / 'main/assets/reeview.schema.json').read_text())
+        # Offline only: on-device recogniser on Android 12+, else the system one with EXTRA_PREFER_OFFLINE.
+        speech = (java / 'speech/OfflineSpeech.kt').read_text()
+        for token in ['SpeechRecognizer.createOnDeviceSpeechRecognizer(context)', 'SpeechRecognizer.isOnDeviceRecognitionAvailable(context)',
+                      'putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)', 'recognizer.destroy()']:
+            self.assertIn(token, speech)
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        self.assertIn('android.permission.RECORD_AUDIO', manifest)
+        self.assertIn('<action android:name="android.speech.RecognitionService" />', manifest)
+        ui = java / 'ui'
+        self.assertIn('permission.launch(Manifest.permission.RECORD_AUDIO)', (ui / 'SpeakPractice.kt').read_text())
+        quiz = (ui / 'Quiz.kt').read_text()
+        self.assertIn('"speak" -> if(checked == null) PracticeSpeakField(q, data.s("locale"), !busy, onListen = model::pause) { submit(it) }', quiz)
+        self.assertIn('"speak" -> speakScore(q, answer, locale).passed', (java / 'domain/Learning.kt').read_text())
+        song = (ui / 'Song.kt').read_text()
+        self.assertIn('LyricGapGameSheet(model, lesson, access.limit("lyrics")) { showGapGame = false }', song)
+        game = (java / 'domain/LyricGapGame.kt').read_text()
+        self.assertIn('lesson.obj("gapFill").obj("levels")', game)
+        self.assertIn('val gapStop = MutableStateFlow<Long?>(null)', (java / 'data/AppModel.kt').read_text())
+        self.assertTrue((ROOT / 'docs/interop/PRACTICE_GAMES_FA.md').exists())
 
     def test_song_class_contract_install_and_screens(self):
         # docs/interop/SONG_CLASS_FA.md §12: the merged schema, the pack files and the class screens.
@@ -2354,11 +2406,16 @@ class AssetTests(unittest.TestCase):
         # List-mode lyrics: reply and share sit side by side under the line (not beside it); share opens a 9:16 story.
         java = ASSETS / 'main/java/com/hydro/reedance'
         line = (java / 'ui/LyricLine.kt').read_text()
-        self.assertIn('onReply: (() -> Unit)? = null, onShare: (() -> Unit)? = null) {', line)
-        actions = line.split('if(!single && (onReply != null || onShare != null)) Row(Modifier.align(Alignment.End)')[1]
+        self.assertIn('onReply: (() -> Unit)? = null, onShare: (() -> Unit)? = null,', line)
+        # Slow play and repeat-line (AppModel.practiceLine) sit in the same row, before reply and share.
+        self.assertIn('onSlow: (() -> Unit)? = null, onLoop: (() -> Unit)? = null, practice: Int = 0) {', line)
+        row = 'if(!single && (onReply != null || onShare != null || onSlow != null || onLoop != null)) Row(Modifier.align(Alignment.End)'
+        actions = line.split(row)[1]
+        self.assertLess(actions.index('PressIconButton(onSlow'), actions.index('PressIconButton(onLoop'))
+        self.assertLess(actions.index('PressIconButton(onLoop'), actions.index('PressIconButton(onReply'))
         self.assertLess(actions.index('PressIconButton(onReply'), actions.index('if(onShare != null) PressIconButton(onShare'))
         # The action row comes after the translation, inside the text column.
-        self.assertLess(line.index('if(mode == 1) CompositionLocalProvider'), line.index('if(!single && (onReply != null || onShare != null))'))
+        self.assertLess(line.index('if(mode == 1) CompositionLocalProvider'), line.index(row))
         self.assertIn('AppIcon(UiIcons.Share, tr("اشتراک‌گذاری این خط: ${line.s("text")}"', line)
         song = (java / 'ui/Song.kt').read_text()
         self.assertIn('onShare = if(!singleLyric && lineId in visibleLyricIndices) ({ shareLineId = lineId }) else null', song)
@@ -2689,7 +2746,7 @@ class AssetTests(unittest.TestCase):
         for token in ['studyPalette(UiTint.Blue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")', 'UiIcons.ReviewFilled, null)',
                       'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())\n            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),',
                       'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', 'tr("کاربرد واژه", "Word in use")', 'val highlight = palette.accent',
-                      'LeitnerDeckBar(palette, card.stage, reviewedThisSession, due.size)', 'LeitnerAskBar(palette) { reveal = true; details = true }',
+                      'LeitnerDeckBar(palette, card.stage, reviewedThisSession, dueWords)', 'LeitnerAskBar(palette) { reveal = true; details = true }',
                       'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)']:
             self.assertIn(token, review)
         self.assertNotIn('statusBarsPadding', review)
@@ -2823,8 +2880,12 @@ class AssetTests(unittest.TestCase):
         source = (ui / 'ReviewAnswerButtons.kt').read_text()
         self.assertIn('GradeOption(ReviewGrade.DontKnow, UiIcons.Repeat, null, "بلد نیستم", "Don\'t know")', source)
         self.assertIn('GradeOption(ReviewGrade.Know, null, "👍", "بلدم", "I know it")', source)
-        self.assertIn('EmojiGradeButton(option, enabled, option.grade == selected, Modifier.weight(1f))', source)
-        self.assertIn('ReviewAnswerButtons(enabled = reveal && chosen == null, selected = chosen)', (ui / 'ReviewScreen.kt').read_text())
+        self.assertIn('EmojiGradeButton(option, enabled, option.grade == selected, intervals[option.grade], Modifier.weight(1f))', source)
+        # The adaptive schedule's finer answers (domain/Leitner.kt), each with the interval it gives.
+        self.assertIn('GradeOption(ReviewGrade.Hard, null, "😅", "سخت بود", "Hard")', source)
+        self.assertIn('GradeOption(ReviewGrade.Easy, null, "⚡", "خیلی راحت", "Easy")', source)
+        self.assertIn('FineGradeButton(option, enabled, option.grade == selected, intervals[option.grade], Modifier.weight(1f))', source)
+        self.assertIn('ReviewAnswerButtons(enabled = reveal && chosen == null, selected = chosen, intervals = intervals)', (ui / 'ReviewScreen.kt').read_text())
 
     def test_review_generation_uses_real_blanks_safe_fallbacks_and_question_checks(self):
         domain = ASSETS / 'main/java/com/hydro/reedance/domain'
@@ -3305,7 +3366,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal suspend fun voiceAudio(songId: String, box: JsonObject): File?', (java / 'data/AppModel.kt').read_text())
         domain = (java / 'domain/LearningCollection.kt').read_text()
         for token in ['Words("words", "واژه‌ها", "Words")', 'Voices("voices", "ویس‌ها", "Voices")', 'Grammar("grammar", "گرامر و نکته‌ها"',
-                      'Questions("questions", "سؤال‌ها"', 'seenWords.add(item.title.lowercase().trim())']:
+                      'Questions("questions", "سؤال‌ها"',
+                      'seenWords.add(normalizedLemma(item.title, language).ifEmpty { item.title.lowercase().trim() })']:
             self.assertIn(token, domain)
         self.assertIn('internal suspend fun learningCollection(targetLanguage: String): LearningCollection', (java / 'data/AppModel.kt').read_text())
         account = (java / 'account/Account.kt').read_text()
@@ -3829,7 +3891,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('model.dueReviewCards()', quiz)
 
 class ReeViewAssetTests(unittest.TestCase):
-    # REEVIEW_ANDROID_FA.md §13: the bundled schema is Studio's self-contained copy, unchanged.
+    # REEVIEW_ANDROID_FA.md §13: the bundled schema is Studio's self-contained copy plus the speak question
+    # (lesson-practice.fragment.json, scripts/merge_practice_fragment.py), byte-identical to the contract copy.
     SCHEMA = ASSETS / 'main/assets/reeview.schema.json'
 
     def test_schema_matches_contract_copy(self):

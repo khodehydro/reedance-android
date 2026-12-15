@@ -140,6 +140,10 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     val started = MutableStateFlow(false)
     val repeat = MutableStateFlow(false)
     val muted = MutableStateFlow(false)
+    /** The player's speed (1 normal); a slow line sets it for that line only and puts it back afterwards. */
+    val playbackSpeed = MutableStateFlow(1f)
+    /** The lyric line being practised on its own: [LinePractice.SLOW] once at [SlowLineSpeed], [LinePractice.LOOP] over and over. */
+    val linePractice = MutableStateFlow<LinePractice?>(null)
     // Song content re-renders only at a lyric boundary, not at every progress tick. While playing,
     // a follower wakes exactly at the next line start (see LyricClock) instead of every 500 ms.
     private val activeLine = MutableStateFlow<String?>(null)
@@ -192,6 +196,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     withTimeoutOrNull(StartupWaitMs) { catalogTask.join(); artistsTask.join() }
                 }
             } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" } finally { ready.value = true }
+        }
+        // Cards saved before shared words: link the same word across songs (ReviewGrading.kt) once ready.
+        if(!gamesOnly) viewModelScope.launch {
+            ready.first { it }
+            try { linkSharedReviewWords() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
         }
         // Media3 is main-looper confined. Only sample UI progress while playing AND observed.
         viewModelScope.launch {
@@ -445,6 +454,76 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }
     }
     fun pause() { playCommand?.cancel(); controller?.pause(); updateProgress(); checkpoint(force = true) }
+    /**
+     * "Complete while playing" (LyricGapGame.kt): where the song stops — the end of the line whose gaps aren't filled
+     * yet (null: no stop). The game moves it on as lines are completed, while the song keeps playing.
+     */
+    val gapStop = MutableStateFlow<Long?>(null)
+    /** Plays the song for the gap game from [startMs] (null: from where it is) and pauses at [gapStop]. */
+    fun playGapGame(songId: String, startMs: Long?) {
+        playCommand?.cancel()
+        playCommand = operation("پخش ناموفق / Playback failed") {
+            require(lesson.value?.s("songId") == songId)
+            val player = prepareMedia() ?: return@operation
+            require(player.currentMediaItem?.mediaId == songId)
+            startMs?.let { player.seekTo(it.coerceAtLeast(0)) }
+            val stop = gapStop.value
+            // Already at the stop (a line just completed while paused there): nothing to wait for.
+            if(startMs == null && stop != null && player.currentPosition >= stop) return@operation
+            started.value = true
+            player.play()
+            try {
+                while(player.playWhenReady) {
+                    val at = gapStop.value
+                    if(at != null && player.currentPosition >= at) { player.pause(); break }
+                    delay(40)
+                }
+            } finally { updateProgress(); checkpoint(force = true) }
+        }
+    }
+    /** The speed of whatever plays now (0.5–2×); media3 keeps the pitch. */
+    fun setSpeed(speed: Float) {
+        val value = speed.coerceIn(.5f, 2f)
+        playbackSpeed.value = value
+        controller?.setPlaybackSpeed(value)
+    }
+    /**
+     * Lyric practice beside "reply" and "share" (LyricLine.kt): [slow] plays the line once at [SlowLineSpeed], otherwise
+     * the line repeats from [startMs] to [endMs] until it is tapped again or anything else plays or pauses. The speed goes
+     * back to normal when the practice ends, however it ends. The same command again stops it.
+     */
+    fun practiceLine(songId: String, lineId: String, startMs: Long, endMs: Long, slow: Boolean) {
+        val mode = LinePractice(lineId, if(slow) LinePractice.SLOW else LinePractice.LOOP)
+        if(linePractice.value == mode) { pause(); return }
+        playCommand?.cancel()
+        playCommand = operation("پخش خط ناموفق / Could not play this line") {
+            require(lesson.value?.s("songId") == songId)
+            val player = prepareMedia() ?: return@operation
+            require(player.currentMediaItem?.mediaId == songId)
+            val maximum = (player.duration.takeIf { it > 0 } ?: lesson.value!!.obj("media").obj("audio").n("durationMs")).coerceAtLeast(0)
+            val start = startMs.coerceIn(0, maximum)
+            val end = endMs.coerceIn(start + 300, maximum.coerceAtLeast(start + 300))
+            val normal = playbackSpeed.value
+            linePractice.value = mode
+            try {
+                player.setPlaybackSpeed(if(slow) SlowLineSpeed else normal)
+                player.seekTo(start)
+                started.value = true
+                player.play()
+                while(player.playWhenReady) {
+                    if(player.currentPosition >= end) {
+                        if(slow) { player.pause(); break }
+                        delay(LineLoopGapMs); player.seekTo(start)
+                    }
+                    delay(40)
+                }
+            } finally {
+                player.setPlaybackSpeed(normal)
+                if(linePractice.value == mode) linePractice.value = null
+                updateProgress(); checkpoint(force = true)
+            }
+        }
+    }
     fun seek(ms: Long) { controller?.seekTo(ms.coerceIn(0, duration.value)); position.value = ms.coerceIn(0, duration.value); checkpoint(force = true) }
     fun toggleRepeat() { repeat.value = !repeat.value; controller?.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
     fun toggleMute() { muted.value = !muted.value; controller?.volume = if(muted.value) 0f else 1f }
@@ -631,8 +710,16 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     private fun mutation(block: suspend () -> Unit) = operation("ذخیره پیشرفت ناموفق / Progress save failed") {
         mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction { block() } } }
     }
-    fun toggleBookmark(type: String, id: String, songId: String? = lesson.value?.s("songId")) { mutation {
-        val song = songId ?: return@mutation
+    fun toggleBookmark(type: String, id: String, songId: String? = lesson.value?.s("songId")) {
+        val song = songId ?: return
+        val current = lesson.value
+        operation("ذخیره پیشرفت ناموفق / Progress save failed") {
+            // The word's key is read before the transaction (it may open the lesson file).
+            val key = if(type == "vocabulary") reviewWordKeyFor(song, id, current) else ""
+            mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction { toggleBookmarkNow(type, id, song, key) } } }
+        }
+    }
+    private suspend fun toggleBookmarkNow(type: String, id: String, song: String, key: String) {
         val old = dao.bookmark(song, type, id)
         if(old != null) {
             dao.deleteBookmark(old)
@@ -644,12 +731,83 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             val access = LessonAccess(premium = isPremiumSong, subscribed = subscribed)
             if(!access.canBookmarkContent() || !access.canAddBookmark(dao.bookmarkCount(type))) {
                 premiumRequired.tryEmit(Unit)
-                return@mutation
+                return
             }
             dao.saveBookmark(Bookmark(song, type, id))
-            if(type == "vocabulary" && dao.review(id, song) == null) dao.saveReview(ReviewCard(id, songId = song))
+            if(type == "vocabulary") dao.addReviewWord(id, song, key)
         }
-    } }
+    }
+    /**
+     * The shared-word key of a lexeme ("en:hello", reviewWordKey): the language and lemma from its lesson ([source] when
+     * it is that lesson, else the installed pack, film or word book). Empty when the lesson can't be read now.
+     */
+    private suspend fun reviewWordKeyFor(songId: String, lexemeId: String, source: JsonObject? = null): String {
+        val lessonData = source?.takeIf { it.s("songId") == songId } ?: try { lessonForReview(songId) }
+            catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null } ?: return ""
+        return reviewWordKeys(songId, lessonData)[lexemeId].orEmpty()
+    }
+    /** Every word of a lesson with its shared-word key. */
+    private fun reviewWordKeys(songId: String, lessonData: JsonObject): Map<String, String> {
+        val language = lessonData.s("targetLanguage").ifBlank {
+            when {
+                isEssentialSongId(songId) -> EssentialWordsLanguage
+                isReeViewSongId(songId) -> reeViewLanguage(songId).orEmpty()
+                else -> catalog.value.firstOrNull { it.s("id") == songId }?.s("language").orEmpty()
+            }
+        }
+        return lessonData.a("vocabulary").associate { it.s("lexemeId") to reviewWordKey(language, it.s("lemma")) }
+    }
+    private suspend fun reviewWordKeysFor(songId: String, source: JsonObject? = null): Map<String, String> {
+        val lessonData = source?.takeIf { it.s("songId") == songId } ?: try { lessonForReview(songId) }
+            catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null } ?: return emptyMap()
+        return withContext(Dispatchers.Default) { reviewWordKeys(songId, lessonData) }
+    }
+    /** Cards saved before shared words: their keys once their lessons can be read (each start; nothing to do after). */
+    private suspend fun linkSharedReviewWords() {
+        val pending = withContext(Dispatchers.IO) { dao.reviewsWithoutWordKey() }
+        if(pending.isEmpty()) return
+        val keys = HashMap<Pair<String, String>, String>()
+        pending.groupBy { it.songId }.forEach { (songId, cards) ->
+            val words = reviewWordKeysFor(songId)
+            cards.forEach { card -> words[card.lexemeId]?.takeIf { it.isNotEmpty() }?.let { keys[songId to card.lexemeId] = it } }
+        }
+        if(keys.isNotEmpty()) mutationMutex.withLock { withContext(Dispatchers.IO) { database.linkSharedWords(keys) } }
+    }
+    /**
+     * Other songs' examples of a shared word, for Leitner ("the same word in another song"): each installed lesson or
+     * film of [language] whose vocabulary has the word with an example, except [exceptSongId]. Read once per installed set.
+     */
+    suspend fun sharedWordExamples(wordKey: String, exceptSongId: String): List<SharedWordExample> {
+        if(wordKey.isEmpty()) return emptyList()
+        return sharedExampleIndex()[wordKey].orEmpty().filter { it.songId != exceptSongId }
+    }
+    private var sharedIndex: Pair<Set<String>, Map<String, List<SharedWordExample>>>? = null
+    private val sharedIndexMutex = Mutex()
+    private suspend fun sharedExampleIndex(): Map<String, List<SharedWordExample>> = sharedIndexMutex.withLock {
+        val reviewSongs = withContext(Dispatchers.IO) { dao.reviewsSongIds() }
+        val installedSongs = withContext(Dispatchers.IO) { dao.installedPackages().map { it.songId } }
+        val sources = (installedSongs + reviewSongs).toSet()
+        sharedIndex?.takeIf { it.first == sources }?.let { return@withLock it.second }
+        val index = HashMap<String, MutableList<SharedWordExample>>()
+        for(songId in sources) {
+            val lessonData = try { lessonForReview(songId) }
+                catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null } ?: continue
+            val title = lessonData.s("title").ifBlank { catalog.value.firstOrNull { it.s("id") == songId }?.s("title").orEmpty() }
+            val artist = lessonData.s("artist")
+            withContext(Dispatchers.Default) {
+                val keys = reviewWordKeys(songId, lessonData)
+                for(word in lessonData.a("vocabulary")) {
+                    val key = keys[word.s("lexemeId")].orEmpty()
+                    val example = word.obj("example")
+                    if(key.isEmpty() || example.s("text").isBlank()) continue
+                    index.getOrPut(key) { mutableListOf() } += SharedWordExample(songId, word.s("lexemeId"), title, artist,
+                        example.s("text"), example.s("translationFa"), example.s("translationEn"))
+                }
+            }
+        }
+        sharedIndex = sources to index
+        index
+    }
     /** Removal is idempotent: rapid taps cannot toggle an item back on before Room emits. */
     fun removeBookmark(mark: Bookmark) { mutation {
         dao.bookmark(mark.songId, mark.itemType, mark.itemId)?.let { dao.deleteBookmark(it) }
@@ -658,6 +816,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         val completed = mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction { block() } } }
         if(completed) activity.complete()
     }
+    /** The next interval in days for each answer, shown on Leitner's buttons. */
+    fun reviewIntervals(card: ReviewCard, now: Long = System.currentTimeMillis()): Map<ReviewGrade, Int> =
+        ReviewGrade.entries.associateWith { nextIntervalDays(card.memory(), it, now) }
     fun review(card: ReviewCard, remembered: Boolean): Job = review(card, if(remembered) ReviewGrade.Know else ReviewGrade.DontKnow)
     fun review(card: ReviewCard, grade: ReviewGrade): Job = learningMutation {
         // Same rule as the home-screen widget (data/ReviewGrading.kt).
@@ -760,7 +921,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 catch(_: Exception) { null } ?: continue
             items += withContext(Dispatchers.Default) { lessonCollectionItems(row.songId, song.s("title"), lesson) }
         }
-        return withContext(Dispatchers.Default) { buildLearningCollection(rows.size, items) }
+        return withContext(Dispatchers.Default) { buildLearningCollection(rows.size, items, targetLanguage) }
     }
 
     /** SpellPad words: key words (`highlights.vocabulary`) of installed songs in [targetLanguage], open cards only. */
@@ -798,21 +959,27 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** Adds every given word of a 504 lesson that is not in the Leitner box yet (progress of the others is kept). */
     fun addEssentialLessonToLeitner(songId: String, lexemeIds: List<String>) {
         if(!isEssentialSongId(songId)) return
-        learningMutation {
-            var added = false
-            for(id in lexemeIds.filter(String::isNotBlank)) {
-                if(dao.review(id, songId) == null) { dao.saveReview(ReviewCard(id, songId = songId)); added = true }
-            }
-            added
+        operation("ذخیره پیشرفت ناموفق / Progress save failed") {
+            val keys = reviewWordKeysFor(songId)
+            val completed = mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+                var added = false
+                for(id in lexemeIds.filter(String::isNotBlank)) if(dao.addReviewWord(id, songId, keys[id].orEmpty())) added = true
+                added
+            } } }
+            if(completed) activity.complete()
         }
     }
 
     /** Adds a 504 word to the Leitner box (stage 1, due now) or takes it out again. */
     fun toggleEssentialLeitner(songId: String, lexemeId: String) {
         if(!isEssentialSongId(songId) || lexemeId.isBlank()) return
-        learningMutation {
-            if(dao.review(lexemeId, songId) != null) { dao.deleteReview(lexemeId, songId); false }
-            else { dao.saveReview(ReviewCard(lexemeId, songId = songId)); true }
+        operation("ذخیره پیشرفت ناموفق / Progress save failed") {
+            val key = reviewWordKeyFor(songId, lexemeId)
+            val completed = mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+                if(dao.review(lexemeId, songId) != null) { dao.deleteReview(lexemeId, songId); false }
+                else dao.addReviewWord(lexemeId, songId, key)
+            } } }
+            if(completed) activity.complete()
         }
     }
 
@@ -853,10 +1020,14 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** Also the teacher voices (SONG_VOICES_FA.md §6.7): the `links.lexemeIds` of a box whose question was missed. */
     fun recordClassMisses(songId: String, lexemeIds: Collection<String>) {
         if(lexemeIds.isEmpty()) return
-        learningMutation {
-            val now = System.currentTimeMillis()
-            lexemeIds.forEach { id -> val old = dao.review(id, songId); dao.saveReview(ReviewCard(id, 1, now, old?.savedAt ?: now, songId)) }
-            true
+        val current = lesson.value
+        operation("ذخیره پیشرفت ناموفق / Progress save failed") {
+            val keys = reviewWordKeysFor(songId, current)
+            mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+                val now = System.currentTimeMillis()
+                lexemeIds.forEach { id -> dao.missReviewWord(id, songId, keys[id].orEmpty(), now) }
+            } } }
+            activity.complete()
         }
     }
     internal suspend fun listeningAudio(source: JsonObject): File = content.audioFile(source.s("songId"), source)
@@ -876,24 +1047,29 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         val movieId = reeViewMovieId(cardKey)
         val version = reeView.installed(movieId)?.version?.takeIf { it > 0 } ?: 1
         val encoded = withContext(Dispatchers.Default) { Gson().toJson(answer) }
+        val film = reeViewFilmId(movieId)
+        val keys = if(grade.missed.isEmpty()) emptyMap() else reviewWordKeysFor(film)
         mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
             dao.saveResult(QuizResult(cardKey, entry.key.questionId, version, encoded, grade.correct))
-            val film = reeViewFilmId(movieId)
             val now = System.currentTimeMillis()
-            grade.missed.forEach { id -> val old = dao.review(id, film); dao.saveReview(ReviewCard(id, 1, now, old?.savedAt ?: now, film)) }
+            grade.missed.forEach { id -> dao.missReviewWord(id, film, keys[id].orEmpty(), now) }
         } } }
     }
 
     fun record(q: JsonObject, answer: List<String>, grade: Grade) {
         val sourceLesson = lesson.value ?: return
         val sourceSong = sourceLesson.s("songId")
-        learningMutation {
-        val encoded = withContext(Dispatchers.Default) { Gson().toJson(answer) }
-        dao.saveResult(QuizResult(sourceSong, q.s("id"), dao.installed(sourceSong)?.activeVersionCode ?: 1, encoded, grade.correct))
-        val song = sourceSong
-        grade.missed.forEach { id -> val old = dao.review(id, song); dao.saveReview(ReviewCard(id, 1, System.currentTimeMillis(), old?.savedAt ?: System.currentTimeMillis(), song)) }
-        true
-    } }
+        operation("ذخیره پیشرفت ناموفق / Progress save failed") {
+            val encoded = withContext(Dispatchers.Default) { Gson().toJson(answer) }
+            val keys = if(grade.missed.isEmpty()) emptyMap() else withContext(Dispatchers.Default) { reviewWordKeys(sourceSong, sourceLesson) }
+            mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+                dao.saveResult(QuizResult(sourceSong, q.s("id"), dao.installed(sourceSong)?.activeVersionCode ?: 1, encoded, grade.correct))
+                val now = System.currentTimeMillis()
+                grade.missed.forEach { id -> dao.missReviewWord(id, sourceSong, keys[id].orEmpty(), now) }
+            } } }
+            activity.complete()
+        }
+    }
     override fun onCleared() {
         speech?.close()
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -905,3 +1081,25 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
 
 /** Shortest time Home's refresh spinner stays up. */
 private const val MinRefreshMs = 700L
+
+/** A lyric line practised on its own (AppModel.practiceLine). */
+data class LinePractice(val lineId: String, val mode: Int) {
+    companion object { const val SLOW = 1; const val LOOP = 2 }
+}
+/** A slow line: three quarters of the normal speed, slow enough to hear each word and still sound natural. */
+const val SlowLineSpeed = .75f
+/** The breath between two rounds of a repeated line. */
+const val LineLoopGapMs = 350L
+
+/** Where a lyric line ends: its own endMs, else the next line's start, else [fallbackLengthMs] after its start. */
+fun lyricLineEndMs(lines: List<com.google.gson.JsonObject>, index: Int, fallbackLengthMs: Long = 6_000L): Long {
+    val line = lines[index]
+    val start = line.get("startMs")?.asLong ?: 0L
+    val own = line.get("endMs")?.takeIf { !it.isJsonNull }?.asLong
+    val next = lines.getOrNull(index + 1)?.get("startMs")?.asLong
+    return (own ?: next ?: (start + fallbackLengthMs)).coerceAtLeast(start + 300)
+}
+
+/** The same word in another song or film (Leitner shows it to vary the example): its sentence and source. */
+data class SharedWordExample(val songId: String, val lexemeId: String, val title: String, val artist: String,
+    val text: String, val translationFa: String, val translationEn: String)

@@ -88,10 +88,11 @@ private fun storyFirstMeaning(story: JsonObject): String {
  * The collection of [songs] downloaded songs from their items: a word taught by several songs counts once (the first
  * song, by id order, keeps it); everything else is per song. Kinds keep the [CollectionKind] order.
  */
-fun buildLearningCollection(songs: Int, items: List<CollectionItem>): LearningCollection {
+fun buildLearningCollection(songs: Int, items: List<CollectionItem>, language: String = ""): LearningCollection {
+    // The same lemma as Leitner's shared words (normalizedLemma): "Hello", "hello!" and "to love"/"love" count once.
     val seenWords = HashSet<String>()
     val kept = items.filter { item ->
-        item.kind != CollectionKind.Words || seenWords.add(item.title.lowercase().trim())
+        item.kind != CollectionKind.Words || seenWords.add(normalizedLemma(item.title, language).ifEmpty { item.title.lowercase().trim() })
     }
     val grouped = kept.groupBy { it.kind }
     return LearningCollection(songs, CollectionKind.entries.associateWith { grouped[it].orEmpty() }.filterValues { it.isNotEmpty() })

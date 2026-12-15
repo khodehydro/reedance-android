@@ -15,6 +15,8 @@ JSON Schema تنها ساختار را چک می‌کند؛ اتصال صوت م
 
 `lesson.schema.json` همان شمای استودیو است به‌اضافهٔ سه قطعه‌ای که در [`fragments/`](fragments/) کپی شده‌اند: `highlights` (Studio 1.0.26)، بلوک اختیاری `release` (Studio 1.0.28) و `lexemeId` روی واژه‌های داستان (Studio 1.0.30). کلاس آهنگ (`lesson-class.fragment.json`، Studio 1.0.46) هم با `scripts/merge_class_fragment.py` ادغام شده است؛ نمونه‌ها `fixtures/class.lesson.json` و `fixtures/class-quiet-step.rddraft.json`. هیچ `additionalProperties:false` برداشته نشده است. نمونهٔ کامل خروجی Studio 1.0.31 در `android/app/src/test/resources/android-0.1.7-sample.lesson.json` است.
 
+بازی‌های تمرینی (`lesson-practice.fragment.json`، اندروید 0.1.11) با `scripts/merge_practice_fragment.py` ادغام شده‌اند: نوع سؤال `speak` (تمرین گفتاری آفلاین) و کلید اختیاری ریشهٔ `gapFill` (بازی «کامل کن و گوش بده» با سه سطح). همان `speakQuestion` در `contracts/reeview/reeview.android.schema.json` هم ادغام شده است. جزئیات و قاعده‌های معنایی در `docs/interop/PRACTICE_GAMES_FA.md` است. **نسخه‌های قبلی اندروید بستهٔ دارای این فیلدها را رد می‌کنند**، پس استودیو باید آن‌ها را فقط برای اندروید 0.1.11 به بالا منتشر کند.
+
 ### داستان اختیاری درس
 
 در نسخه‌هایی که داستان را پشتیبانی می‌کنند، `lesson.json` می‌تواند `story` داشته باشد: `title` نام داستان و `pages` آرایه‌ای از متن صفحه‌ها به زبان درس (`locale`). اندروید روایت را روی دستگاه می‌سازد؛ فایل صوتی جدیدی در بسته لازم نیست. بستهٔ بدون داستان همچنان معتبر است؛ قبل از انتشار بستهٔ دارای `story`، سازگاری نسخه‌های مصرف‌کننده را بررسی کنید، چون شمای قدیمی فیلد ناشناخته را رد می‌کند.

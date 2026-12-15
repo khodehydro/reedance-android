@@ -11,6 +11,56 @@ Review and Library resolve content from each saved item's originating package,
 not whichever song happens to be open. Review quizzes use due cards from their
 source song and selected language.
 
+## Adaptive Leitner (database v5)
+
+The fixed 1/2/4/8/16-day boxes were replaced by an ease-based schedule
+(`domain/Leitner.kt`):
+
+- **Answers.** Review offers four answers: «بلد نیستم» (DontKnow), «سخت بود» (Hard),
+  «بلدم» (Know) and «خیلی راحت» (Easy). Each button shows when the word comes back.
+  The widget keeps the two main answers.
+- **First review.** A new word comes back after 1 day (Hard), 2 days (Know) or 4 days
+  (Easy).
+- **Later reviews.** Let `prev` be the last interval and `late` the days past the due
+  date:
+  - Hard = `max(prev+1, (prev+late/4)×1.2)`;
+  - Know = `max(Hard+1, (prev+late/2)×ease)`;
+  - Easy = `max(Know+1, (prev+late)×ease×1.3)`;
+  - the result is capped at 365 days.
+- **Ease.** Each card starts at an ease of 2.5, kept between 1.3 and 3.5. Hard lowers it
+  by 0.15, Easy raises it by 0.15 and DontKnow lowers it by 0.2.
+- **Forgetting.** DontKnow is always 1 day and counts a lapse. A word missed in a quiz or
+  class goes to box 1 and is due now.
+- **Box labels.** The visible box (1–5, "Stage x of 5") is derived from the interval:
+  under 2 days, 2–3, 4–7, 8–15, and 16+ days.
+
+Room migration 4→5 adds these `ReviewCard` columns: `intervalDays`, `ease`, `reps`,
+`lapses` and `wordKey` (indexed). Cards saved earlier are read through
+`legacyMemory(stage)` and keep their box and due time.
+
+### Shared words across songs, films and books
+
+`wordKey` is `reviewWordKey(language, lemma)`, for example `en:hello`. It is built from
+the lemma with these steps:
+
+1. Unicode NFC and lower case.
+2. A `(…)` note is removed.
+3. For English, a leading "to " is removed.
+4. Outer punctuation is trimmed.
+
+Cards with the same key share one memory: grading one copies its schedule to the others
+in the same transaction (`data/ReviewGrading.kt`). They also appear once in these places:
+
+- the Review deck (`distinctWords`);
+- the widget deck and its due count;
+- the account tab's collection (`normalizedLemma`).
+
+Review rotates the "word in use" example through the other songs or films that teach the
+same word, and shows the source of each example.
+
+Cards from before v5 get their keys at app start, once their lessons can be read.
+Until then, a card without a key stays on its own.
+
 ## Upgrade from database v1
 
 Room migration 1→2 copies schedules, due times and saved times into song-scoped

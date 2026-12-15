@@ -6,7 +6,35 @@ import kotlinx.coroutines.flow.Flow
 
 @Entity(primaryKeys = ["songId", "itemType", "itemId"])
 data class Bookmark(val songId: String, val itemType: String, val itemId: String, val createdAt: Long = System.currentTimeMillis())
-@Entity(primaryKeys = ["songId", "lexemeId"]) data class ReviewCard(val lexemeId: String, val stage: Int = 1, val dueAt: Long = System.currentTimeMillis(), val savedAt: Long = System.currentTimeMillis(), val songId: String = "")
+/**
+ * One word in the Leitner box. [stage] is the visible box (1–5); the adaptive schedule (domain/Leitner.kt) keeps the
+ * card's own [intervalDays], [ease], [reps] and [lapses]. [wordKey] ("en:hello", reviewWordKey) joins the cards of the
+ * same word from different songs, films and books: they share one memory and Leitner shows the word once.
+ */
+@Entity(primaryKeys = ["songId", "lexemeId"], indices = [Index("wordKey")])
+data class ReviewCard(
+    val lexemeId: String,
+    val stage: Int = 1,
+    val dueAt: Long = System.currentTimeMillis(),
+    val savedAt: Long = System.currentTimeMillis(),
+    val songId: String = "",
+    @ColumnInfo(defaultValue = "0") val intervalDays: Int = 0,
+    @ColumnInfo(defaultValue = "2.5") val ease: Double = com.hydro.reedance.domain.DefaultEase,
+    @ColumnInfo(defaultValue = "0") val reps: Int = 0,
+    @ColumnInfo(defaultValue = "0") val lapses: Int = 0,
+    @ColumnInfo(defaultValue = "''") val wordKey: String = "",
+) {
+    fun memory(): com.hydro.reedance.domain.MemoryState = com.hydro.reedance.domain.MemoryState(stage, intervalDays, ease, reps, lapses, dueAt)
+    fun withSchedule(next: com.hydro.reedance.domain.Schedule): ReviewCard =
+        copy(stage = next.stage, dueAt = next.dueAt, intervalDays = next.intervalDays, ease = next.ease, reps = next.reps, lapses = next.lapses)
+    /** The same memory as [other] (a card of the same word from another song). */
+    fun withMemoryOf(other: ReviewCard): ReviewCard =
+        copy(stage = other.stage, dueAt = other.dueAt, intervalDays = other.intervalDays, ease = other.ease, reps = other.reps, lapses = other.lapses)
+}
+/** One entry per word in Leitner: the shared wordKey, or the card itself when its word is not known. */
+val ReviewCard.reviewKey: String get() = wordKey.ifEmpty { "$songId|$lexemeId" }
+/** Each word once, in the list's order (the first card stands for its siblings, which share its memory). */
+fun List<ReviewCard>.distinctWords(): List<ReviewCard> = distinctBy { it.reviewKey }
 @Entity(primaryKeys = ["targetLanguage", "stepId"])
 data class StarterProgress(val targetLanguage: String, val stepId: Int, val completedAt: Long = System.currentTimeMillis())
 @Entity data class SongPlayback(@PrimaryKey val songId: String, val positionMs: Long)
@@ -39,6 +67,10 @@ data class QuestionHistory(val songId: String, val questionId: String, val lastA
     @Upsert suspend fun saveReview(value: ReviewCard)
     @Query("SELECT * FROM ReviewCard WHERE lexemeId = :id AND songId = :song") suspend fun review(id: String, song: String): ReviewCard?
     @Query("DELETE FROM ReviewCard WHERE lexemeId = :id AND songId = :song") suspend fun deleteReview(id: String, song: String)
+    @Query("SELECT * FROM ReviewCard WHERE wordKey = :key AND wordKey != ''") suspend fun reviewsOfWord(key: String): List<ReviewCard>
+    @Query("SELECT * FROM ReviewCard WHERE wordKey = ''") suspend fun reviewsWithoutWordKey(): List<ReviewCard>
+    @Query("SELECT DISTINCT songId FROM ReviewCard") suspend fun reviewsSongIds(): List<String>
+    @Query("UPDATE ReviewCard SET wordKey = :key WHERE lexemeId = :id AND songId = :song") suspend fun setReviewWordKey(id: String, song: String, key: String)
     @Query("SELECT * FROM StarterProgress") fun starter(): Flow<List<StarterProgress>>
     @Query("SELECT EXISTS(SELECT 1 FROM StarterProgress WHERE targetLanguage = :lang AND stepId = :step)") suspend fun hasStep(lang: String, step: Int): Boolean
     @Upsert suspend fun saveStep(value: StarterProgress)
@@ -47,7 +79,8 @@ data class QuestionHistory(val songId: String, val questionId: String, val lastA
     @Query("SELECT * FROM SongPlayback WHERE songId = :id") suspend fun playback(id: String): SongPlayback?
     @Insert suspend fun saveResult(value: QuizResult)
     @Query("SELECT COUNT(*) FROM QuizResult") fun resultCount(): Flow<Int>
-    @Query("SELECT COUNT(*) FROM ReviewCard WHERE dueAt <= :now") suspend fun dueCount(now: Long): Int
+    /** Due words, a shared word once (the same rule as [reviewKey]). */
+    @Query("SELECT COUNT(DISTINCT CASE WHEN wordKey != '' THEN wordKey ELSE songId || '|' || lexemeId END) FROM ReviewCard WHERE dueAt <= :now") suspend fun dueCount(now: Long): Int
     @Query("SELECT COUNT(*) FROM StarterProgress") suspend fun stepCount(): Int
     @Query("SELECT * FROM ReviewCard WHERE dueAt <= :now ORDER BY dueAt") suspend fun dueReviews(now: Long): List<ReviewCard>
     @Query("SELECT * FROM QuizResult ORDER BY gradedAt DESC") fun results(): Flow<List<QuizResult>>
@@ -69,7 +102,7 @@ data class QuestionHistory(val songId: String, val questionId: String, val lastA
     @Query("UPDATE GameWordProgress SET solved = 1, solvedCellIndices = :cellIndices WHERE targetLanguage = :language AND songId = :song AND lexemeId = :lexeme")
     suspend fun solveGameWord(language: String, song: String, lexeme: String, cellIndices: String)
 }
-@Database(entities = [Bookmark::class, ReviewCard::class, StarterProgress::class, SongPlayback::class, QuizResult::class, InstalledPackage::class, SeenManifest::class, GameWordProgress::class], version = 4, exportSchema = false)
+@Database(entities = [Bookmark::class, ReviewCard::class, StarterProgress::class, SongPlayback::class, QuizResult::class, InstalledPackage::class, SeenManifest::class, GameWordProgress::class], version = 5, exportSchema = false)
 abstract class LearningDatabase: RoomDatabase() {
     abstract fun learning(): LearningDao
     companion object {
@@ -93,10 +126,22 @@ abstract class LearningDatabase: RoomDatabase() {
                 db.execSQL("ALTER TABLE GameWordProgress ADD COLUMN solvedCellIndices TEXT NOT NULL DEFAULT ''")
             }
         }
+        /** The adaptive Leitner and shared words (domain/Leitner.kt): the old fixed boxes become intervals of the same box. */
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN intervalDays INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN ease REAL NOT NULL DEFAULT 2.5")
+                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN reps INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN lapses INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN wordKey TEXT NOT NULL DEFAULT ''")
+                db.execSQL("UPDATE ReviewCard SET intervalDays = CASE stage WHEN 2 THEN 2 WHEN 3 THEN 4 WHEN 4 THEN 8 WHEN 5 THEN 16 ELSE 0 END, reps = MAX(stage - 1, 0)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_ReviewCard_wordKey ON ReviewCard (wordKey)")
+            }
+        }
         @Volatile private var instance: LearningDatabase? = null
         fun get(context: Context): LearningDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LearningDatabase::class.java, "learning.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
                 .also { database -> com.hydro.reedance.widget.ReviewWidgets.watchIfPlaced(context, database) }
         }
     }

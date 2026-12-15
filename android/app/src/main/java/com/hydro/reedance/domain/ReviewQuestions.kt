@@ -74,6 +74,8 @@ fun usablePracticeQuestion(q: JsonObject): Boolean {
             pairs.size >= 2 && validIds(pairs) && pairs.all { it.s("text").isNotBlank() && it.s("fa").isNotBlank() } &&
                 (order.isEmpty() || order.size == pairs.size && order.toSet() == pairs.map { it.s("id") }.toSet())
         }
+        // Offline speaking: something to say (the microphone UI handles a phone with no recogniser).
+        "speak" -> speakTargets(q).all { speechWords(it).isNotEmpty() }
         else -> false
     }
 }

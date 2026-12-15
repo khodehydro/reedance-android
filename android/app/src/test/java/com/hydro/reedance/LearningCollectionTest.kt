@@ -62,6 +62,12 @@ class LearningCollectionTest {
         assertEquals(0, LearningCollection.Empty.total)
     }
 
+    @Test fun sharedWordsMatchLeitnersNormalisedLemma() {
+        val items = lessonCollectionItems("a", "A", lesson("to love")) + lessonCollectionItems("b", "B", lesson("Love!")) +
+            lessonCollectionItems("c", "C", lesson("love (verb)"))
+        assertEquals(1, buildLearningCollection(3, items, "en").count(CollectionKind.Words))
+    }
+
     @Test fun slicesFillTheRingAndSmallKindsStayTappable() {
         val sweeps = collectionSweeps(listOf(CollectionKind.Words to 500, CollectionKind.Voices to 1,
             CollectionKind.Grammar to 0, CollectionKind.Questions to 40), minimum = 28f)

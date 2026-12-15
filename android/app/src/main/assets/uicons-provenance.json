@@ -675,6 +675,36 @@
       "codepoint": "0xf8c2",
       "drawable": "uicon_list_music",
       "style": "Regular Rounded"
+    },
+    "Turtle": {
+      "glyph": "turtle",
+      "codepoint": "0xfe5e",
+      "drawable": "uicon_turtle",
+      "style": "Regular Rounded"
+    },
+    "Microphone": {
+      "glyph": "microphone",
+      "codepoint": "0xf944",
+      "drawable": "uicon_microphone",
+      "style": "Regular Rounded"
+    },
+    "MicrophoneFilled": {
+      "glyph": "microphone",
+      "codepoint": "0xf934",
+      "drawable": "uicon_microphone_filled",
+      "style": "Solid Rounded"
+    },
+    "ShieldCheck": {
+      "glyph": "shield-check",
+      "codepoint": "0xfbdb",
+      "drawable": "uicon_shield_check",
+      "style": "Regular Rounded"
+    },
+    "ShieldCheckFilled": {
+      "glyph": "shield-check",
+      "codepoint": "0xfbb5",
+      "drawable": "uicon_shield_check_filled",
+      "style": "Solid Rounded"
     }
   }
 }

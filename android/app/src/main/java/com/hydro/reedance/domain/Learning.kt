@@ -5,22 +5,7 @@ import java.util.Locale
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
 
-data class Schedule(val stage: Int, val dueAt: Long)
-private val reviewIntervalDays = longArrayOf(0, 1, 2, 4, 8, 16)
-
-fun schedule(stage: Int, remembered: Boolean, now: Long): Schedule =
-    schedule(stage, if (remembered) ReviewGrade.Know else ReviewGrade.DontKnow, now)
-
-/**
- * Classic Leitner box: "I know it" moves the card one box forward (2, 4, 8, 16 days);
- * "I don't know" sends it back to box one, which is reviewed daily.
- */
-enum class ReviewGrade { DontKnow, Know }
-
-fun schedule(stage: Int, grade: ReviewGrade, now: Long): Schedule = when (grade) {
-    ReviewGrade.DontKnow -> Schedule(1, now + reviewIntervalDays[1] * 86_400_000)
-    ReviewGrade.Know -> (stage + 1).coerceIn(2, 5).let { next -> Schedule(next, now + reviewIntervalDays[next] * 86_400_000) }
-}
+// The adaptive Leitner schedule (Schedule, ReviewGrade, schedule) lives in Leitner.kt.
 fun normalizeAnswer(value: String, locale: String = "en-GB"): String =
     Normalizer.normalize(value, Normalizer.Form.NFC).trim().lowercase(Locale.forLanguageTag(locale))
         .replace(Regex("[.!?,…]+$"), "").trimEnd()
@@ -51,6 +36,8 @@ fun grade(q: JsonObject, answer: List<String>, locale: String = "en-GB", meaning
         "typing" -> answer.singleOrNull()?.let { a -> q.strings("accepted").any { normalizeAnswer(a, locale) == normalizeAnswer(it, locale) } } == true
         "order" -> answer == q.a("chunks").map { it.s("id") }
         "match" -> complete(q, answer) && matches.all { it }
+        // The recogniser's hypotheses (best first) against the sentence (SpeechScoring.kt).
+        "speak" -> speakScore(q, answer, locale).passed
         else -> false
     }
     val missed = if(correct) emptySet() else if(q.s("type") == "match") pairs.filterIndexed { i, _ -> !matches[i] }.map { it.s("lexemeId") }.filter { it.isNotEmpty() }.toSet() else q.strings("relatedLexemeIds").toSet()
@@ -60,5 +47,13 @@ fun complete(q: JsonObject, answer: List<String>) = when(q.s("type")) {
     "choice", "typing" -> answer.singleOrNull()?.isNotBlank() == true
     "order" -> answer.size == q.a("chunks").size
     "match" -> answer.size == q.a("pairs").size && answer.all { it.isNotBlank() } && answer.distinct().size == answer.size
+    "speak" -> answer.any { it.isNotBlank() }
     else -> false
 }
+
+/** A speak question's targets: its `text`, then every `accepted` alternative. */
+fun speakTargets(q: JsonObject): List<String> = listOf(q.s("text")) + q.strings("accepted")
+
+/** How well [hypotheses] said the question's sentence; the pass mark is its `minScore` (70 when absent). */
+fun speakScore(q: JsonObject, hypotheses: List<String>, locale: String = "en-GB"): SpeechScore =
+    scoreSpeech(speakTargets(q), hypotheses, locale, q.n("minScore", DefaultSpeakPassScore.toLong()).toInt())

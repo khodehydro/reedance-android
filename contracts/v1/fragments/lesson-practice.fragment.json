@@ -1,0 +1,65 @@
+{
+  "$comment": "Reedance lesson v1 extension (Android 0.1.11): offline speaking questions (`type: speak`) and the \"complete while playing\" game (`gapFill`, three levels). Merged by scripts/merge_practice_fragment.py: `properties` into the root properties, `$defs` into `$defs`, `questionTypes` into `$defs.questionBase.properties.type.enum` and `questionBranches` at the end of `$defs.question.oneOf`. The same speak question is merged into contracts/reeview/reeview.android.schema.json (film quizzes). Only keywords the Android evaluator supports are used; the cross references (lineId exists, token indices inside the line, a speak line has a text) are semantic checks in LessonValidation.kt and ReeViewValidation.kt. Both are optional: a lesson without them is unchanged, and the app makes gaps by itself when `gapFill` is missing (docs/interop/PRACTICE_GAMES_FA.md).",
+  "properties": {
+    "gapFill": { "$ref": "#/$defs/gapFill" }
+  },
+  "$defs": {
+    "gapFill": {
+      "description": "\"Complete while playing\" (LyricsTraining-style): per level, the lyric lines and the token indices hidden in each. The song plays line by line and waits at the end of a line until its gaps are filled. easy and medium answer by choosing (the right word among distractors), hard by typing.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "levels"],
+      "properties": {
+        "version": { "const": 1 },
+        "levels": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "easy": { "$ref": "#/$defs/gapFillLevel" },
+            "medium": { "$ref": "#/$defs/gapFillLevel" },
+            "hard": { "$ref": "#/$defs/gapFillLevel" }
+          }
+        }
+      }
+    },
+    "gapFillLevel": {
+      "description": "The lines of one level, in lyric order; a lyric line not listed is played through with no gap.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/gapFillLine" }
+    },
+    "gapFillLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lineId", "tokens"],
+      "properties": {
+        "lineId": { "$ref": "#/$defs/id" },
+        "tokens": { "description": "0-based indices into the line's tokens: the words hidden.", "type": "array", "minItems": 1, "maxItems": 40, "uniqueItems": true, "items": { "type": "integer", "minimum": 0, "maximum": 199 } },
+        "distractors": { "description": "Wrong choices for this line (easy/medium); without them the app takes other words of the song.", "type": "array", "maxItems": 12, "uniqueItems": true, "items": { "$ref": "#/$defs/shortText" } }
+      }
+    },
+    "speakQuestion": {
+      "description": "Speaking practice: the learner says `text` (or one of `accepted`) into the microphone; the phone's offline speech recognition writes what it heard and the app scores the words (0-100). `minScore` is the pass mark (default 70). `lineId` (from questionBase) plays that lyric line as the model.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/questionBase" },
+        {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "type": { "const": "speak" },
+            "text": { "$ref": "#/$defs/text" },
+            "accepted": { "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": { "$ref": "#/$defs/text" } },
+            "minScore": { "type": "integer", "minimum": 30, "maximum": 100 }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "questionTypes": ["speak"],
+  "questionBranches": [
+    { "$ref": "#/$defs/speakQuestion" }
+  ]
+}

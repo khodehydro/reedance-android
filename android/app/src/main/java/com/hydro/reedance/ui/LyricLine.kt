@@ -23,7 +23,8 @@ import java.util.Locale
 /** A play action at the start of the original line; translation sits below the text, not the button. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun LyricLine(line: JsonObject, mode: Int, active: Boolean, onPlay: () -> Unit, onToken: ((JsonObject) -> Unit)?, playing: Boolean = false, single: Boolean = false, onLine: (() -> Unit)? = null, songLanguage: String = "",
-    highlighted: Set<String> = emptySet(), onReply: (() -> Unit)? = null, onShare: (() -> Unit)? = null) {
+    highlighted: Set<String> = emptySet(), onReply: (() -> Unit)? = null, onShare: (() -> Unit)? = null,
+    onSlow: (() -> Unit)? = null, onLoop: (() -> Unit)? = null, practice: Int = 0) {
     val fa = LearningLanguage.persian
     val interfaceDirection = LayoutDirection.Rtl
     val lineAction = if(onLine == null) Modifier else Modifier.clip(GroupedCardShape)
@@ -72,10 +73,24 @@ import java.util.Locale
                     if(mode == 1) CompositionLocalProvider(LocalLayoutDirection provides interfaceDirection) {
                         Text(line.tr("translation", fa), Modifier.fillMaxWidth(), style = LocalTextStyle.current, textAlign = if(single) TextAlign.Center else if(fa) TextAlign.Right else TextAlign.Left)
                     }
-                    // List mode: "reply to this line" and "share this line as an image" sit under the line, at its end.
-                    if(!single && (onReply != null || onShare != null)) Row(Modifier.align(Alignment.End).offset(x = 6.dp),
+                    // List mode: "play slowly", "repeat this line", "reply to this line" and "share this line as an image"
+                    // sit under the line, at its end. Slow and repeat turn blue while they run; tapping again stops them.
+                    if(!single && (onReply != null || onShare != null || onSlow != null || onLoop != null)) Row(Modifier.align(Alignment.End).offset(x = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                         val actionTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f)
+                        val runningTint = MaterialTheme.colorScheme.primary
+                        // Once at three quarters of the speed (AppModel.practiceLine), then the normal speed again.
+                        if(onSlow != null) PressIconButton(onSlow, Modifier.size(40.dp)) {
+                            AppIcon(UiIcons.Turtle, if(practice == 1) tr("توقف پخش آهسته: ${line.s("text")}", "Stop slow play: ${line.s("text")}")
+                                else tr("پخش آهستهٔ این خط: ${line.s("text")}", "Play this line slowly: ${line.s("text")}"), Modifier.size(18.dp),
+                                tint = if(practice == 1) runningTint else actionTint)
+                        }
+                        // The line over and over, with a short breath between rounds, until tapped again.
+                        if(onLoop != null) PressIconButton(onLoop, Modifier.size(40.dp)) {
+                            AppIcon(UiIcons.RepeatOne, if(practice == 2) tr("توقف تکرار: ${line.s("text")}", "Stop repeating: ${line.s("text")}")
+                                else tr("تکرار این خط: ${line.s("text")}", "Repeat this line: ${line.s("text")}"), Modifier.size(17.dp),
+                                tint = if(practice == 2) runningTint else actionTint)
+                        }
                         // Opens the discussion with this line already quoted.
                         if(onReply != null && !single) PressIconButton(onReply, Modifier.size(40.dp)) {
                             AppIcon(UiIcons.Comment, tr("پاسخ به این خط: ${line.s("text")}", "Reply to this line: ${line.s("text")}"), Modifier.size(17.dp),

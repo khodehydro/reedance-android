@@ -136,6 +136,12 @@ object UiIcons {
     val RepeatOne = R.drawable.uicon_repeat_one
     val PreviousFilled = R.drawable.uicon_previous_filled
     val NextFilled = R.drawable.uicon_next_filled
+    // Lyrics: play a line slowly (turtle); speaking practice (microphone); privacy policy (shield).
+    val Turtle = R.drawable.uicon_turtle
+    val Microphone = R.drawable.uicon_microphone
+    val MicrophoneFilled = R.drawable.uicon_microphone_filled
+    val ShieldCheck = R.drawable.uicon_shield_check
+    val ShieldCheckFilled = R.drawable.uicon_shield_check_filled
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)

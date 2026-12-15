@@ -1,0 +1,139 @@
+# Reedance Privacy Policy and Terms of Use
+@ Version 1 · Effective 1 December 2026
+
+## 1. Introduction and acceptance
+This document (the "Document") is an agreement between "Reedance" (the language-learning app that teaches through music and film, referred to as "Reedance", "we" or "the App") and any person who installs the App, creates an account or uses it in any way (the "User").
+Installing the App, signing in or using any part of it means that the User has read this Document in full, understood it and accepted all of its terms without condition. A User who does not agree with any part of this Document must stop using the App and uninstall it.
+This Document contains both the Privacy Policy (how information is collected, used and kept) and the Terms of Use (the rights and obligations of both parties); both form one single, inseparable agreement.
+
+## 2. Definitions
+- "Services": every feature of the App, including song lessons, ReeView (learning with films), word books, Leitner review, quizzes, speaking and listening practice, games, the music player, comments and the Premium subscription.
+- "Learning Content": lyrics and film dialogue, translations, word explanations, grammar notes, stories, audio, images and any other material delivered in learning packs.
+- "Original Works": the songs, films, animations and other artistic works on which the Learning Content is based.
+- "User Content": any text or information the User enters or publishes in the App, such as comments and a display name.
+- "Premium": paid or gifted access to the App's special sections for a set period.
+
+## 3. Age and eligibility
+- Users under 18 may use the App only with the permission and under the supervision of a parent or legal guardian, who is responsible for how they use it, the content they choose and any payment.
+- Children under 13 should use the App only in the presence and with the direct guidance of a legal guardian.
+- Any payment made through a User's account or device is deemed authorised by the holder of that account or device.
+
+## 4. Account
+- Signing in uses a mobile phone number and a verification code. The User undertakes to use only a number that belongs to them or is under their lawful control.
+- The User is responsible for the security of their device, number and verification codes. Any activity carried out through the User's account is deemed the User's own, unless they have told us about misuse beforehand.
+- Each User may hold only one personal account. Creating multiple accounts, in particular to collect invite rewards, is a violation.
+- The User may sign out at any time or request deletion of the account and its related information through the channels in section 24.
+
+## 5. Information we collect
+### 5.1 Information the User provides
+- A mobile phone number, to create the account, sign in and prevent abuse.
+- A display name and the text of comments, which are shown to other users in the comments section.
+- An invite code entered, or the User's own invite code, to calculate invite rewards.
+- Information and messages the User sends when contacting support.
+### 5.2 Information that stays on the User's device
+Learning progress (saved words, the Leitner box, quiz results, progress in books and games), app settings, playback position and the recently played list are kept in the App's private storage on the User's device. Until synchronisation is offered and the User chooses to use it, this information is not sent to our servers and is lost when the App or its data is removed. Reedance is not responsible for the loss of this information caused by uninstalling the App, changing or damaging the device, or the User's own actions.
+### 5.3 Device permissions
+The App asks for a permission only when the User uses the related feature. The User may withdraw any permission at any time in the device settings; only that feature then stops working.
+- Internet: to fetch the content list, download learning packs, sign in, comment and pay.
+- Reading the device's audio files: only to list and play the User's own songs in the Player tab. These songs and their list are read and played on the device only and are never sent to any server.
+- Microphone: only for speaking practice (repeating sentences and checking pronunciation). Speech recognition runs offline on the device, as far as the device supports it, through the operating system's speech recognition service. Reedance does not send the User's voice to its servers or keep it; a recording made for comparison stays only temporarily in the device's memory and is deleted when the practice ends. The device's speech recognition service belongs to the device or operating system maker and is subject to that maker's policies.
+- Display over other apps: only for the "floating lyrics" feature, if the User turns it on.
+- Notifications and background playback: to control playback from the notification shade and the lock screen.
+### 5.4 Technical information
+Limited, non-identifying technical information, such as the App version, the device model and operating system version, and error reports, may be collected to fix problems and improve the App. It is not used to identify the User.
+### 5.5 Information we do not collect
+Reedance does not collect the User's location, contacts, text messages, or personal photos and videos, and does not sell users' information to any person or organisation.
+
+## 6. How information is used
+User information is used only to provide and maintain the Services; to create and secure the account; to activate and check subscriptions and invite rewards; to display comments; to answer support requests; to prevent fraud, abuse and violations of this Document; to fix problems and improve the App; and to meet legal obligations.
+
+## 7. Disclosure to others
+- User information is not sold or rented to anyone.
+- Some information may be shared, only as far as necessary, with service providers we need in order to run the Services (such as server hosting, verification SMS delivery, payment gateways and app stores). These providers are subject to their own policies.
+- Where a judicial or other competent legal authority requests it, the necessary information is provided in accordance with the law.
+- In a merger, sale or transfer of the business, information may pass to a lawful successor bound by this same Document.
+- By the nature of the feature, a User's display name and comments are visible to other users.
+
+## 8. Storage and security
+- Reedance uses customary technical and organisational measures to protect information (such as encrypted connections and keeping data in the App's private storage); however, no method of transmission or storage is completely secure and Reedance does not guarantee absolute security.
+- Account information is kept while the account is active and afterwards for as long as needed to meet legal obligations, resolve disputes or prevent abuse.
+
+## 9. The User's rights over their information
+The User may ask to access or correct their account information, or to delete the account and its related information. Requests are handled after identity verification within a reasonable time. Information that must be kept by law is kept until the end of the legal period. The User can delete information stored on the device themselves by uninstalling the App or clearing its data.
+
+## 10. The nature of the Learning Content and cultural considerations
+- Reedance's sole purpose is language education. Becoming familiar with the culture, customs, expressions and daily life of the people who speak a language is one of the most effective parts of learning it; this is why the Learning Content is built on real works (songs, films and animations from other countries).
+- Some songs and films may refer to subjects such as wine and alcoholic drinks, cigarettes and tobacco, drugs, gambling, romantic relationships, violence, various beliefs and rituals, or slang and inappropriate words and expressions.
+- Including, translating or explaining such material is done solely for education, so that the learner knows what these words mean and where they stand in the language and culture of other countries. It does not in any way mean approval, advertisement, promotion or encouragement of those behaviours, beliefs or ways of life.
+- The views, beliefs and messages in the Original Works belong to their creators and do not represent the views of Reedance. To stay faithful in teaching, Reedance translates a work's meaning as it is; such a translation does not mean acceptance of its content.
+- Reedance tries to choose Learning Content in accordance with the law and ethical considerations, but deciding whether any content is suitable for oneself or for those in one's care rests with the User and their legal guardian. The User uses the App with this knowledge and accepts responsibility for choosing content and for respecting their own beliefs, values and the laws that apply to them.
+- A User who considers any content inappropriate or unlawful may report it through the channels in section 24 so that it is reviewed and, where needed, corrected or removed.
+
+## 11. Intellectual property
+- All rights in the App, including the name and logo "Reedance", its design, code, interface and the learning explanations written by Reedance, belong to Reedance. Copying, republishing, modifying or commercially exploiting them without written permission is prohibited.
+- The rights in the Original Works (songs, films, lyrics, images and artists' names) belong to their lawful owners. Reedance does not claim ownership of the Original Works and uses them only for language education, in the form of learning packs and with credit to their creators. Naming artists or works does not mean that they cooperate with, sponsor or endorse Reedance.
+- A rights holder who believes that the use of a work infringes their rights may contact us through the channels in section 24 with proof of ownership and the exact details of the content. After review, where the claim is established, Reedance will correct the content or remove it as quickly as possible.
+- The User may not extract, record, copy, republish or commercially use the Learning Content or the Original Works from the App. Sharing the cards and learning images that the App itself offers is allowed for personal, non-commercial use only.
+
+## 12. The music player and the User's own songs
+The Player tab plays, locally, the songs the User already has on their device. Reedance has no control over, or responsibility for, the origin, content or lawfulness of these files; obtaining and holding them lawfully is entirely the User's responsibility.
+
+## 13. User Content and comments
+- The User is fully responsible for the content they publish and undertakes not to publish anything unlawful, insulting, defamatory, threatening, obscene, promotional, misleading, or that violates others' privacy or rights, and not to disclose their own or others' personal information.
+- By publishing content, the User grants Reedance a non-exclusive, free and perpetual permission to display it in the App, store it and make technical changes to its format to run the Services.
+- Reedance is not obliged to review all User Content in advance, but may remove any content it considers contrary to this Document or the law without prior notice, and may restrict or end the offender's access.
+- Responsibility for content published by users lies with those users, and Reedance is not responsible for it.
+
+## 14. Prohibited conduct
+The User undertakes not to:
+- use the App for any unlawful purpose or contrary to this Document;
+- reverse engineer, decrypt, extract or modify the App's code or learning packs, or circumvent locks, encryption or subscription limits;
+- use the Services in an automated or bulk way (such as bots and scraping tools) or try to disrupt the App or its servers;
+- create fake or multiple accounts, impersonate others, or abuse the invite and reward system;
+- sell, rent or transfer an account or subscription to anyone else.
+
+## 15. Premium, payments and refunds
+- The price, duration and features of a subscription are shown in the App before purchase. Reedance may change prices and features for future purchases; such a change does not affect a subscription already bought and running.
+- Payments are made through the app store or third-party payment gateways and services (including instalment purchases) and are also subject to those providers' terms. Reedance is not responsible for outages, delays or errors of third-party payment systems, but will help the User follow them up.
+- Because the Services are digital and become available immediately after purchase, payments are not refunded except where the law or the app store's policy requires it, or where the Services were not provided because of a fault on Reedance's side.
+- Invite-reward Premium is given only for genuine, confirmed invites. Reedance may cancel rewards when it detects abuse, and may change the amount or conditions of rewards for the future.
+- A subscription is personal and cannot be transferred to anyone else.
+
+## 16. Educational disclaimer
+- The Learning Content is prepared with care and an effort to be correct, but it may contain errors, omissions or imperfect translations. Reedance does not guarantee that the content is correct, complete or suitable for any particular purpose.
+- Reedance gives no guarantee about learning results, language level, or success in exams, education or work. Learning results depend on many factors, including the User's own effort.
+- Pronunciation scoring and speech recognition, especially offline, are approximate and depend on the microphone, background noise and the device's speech recognition service; their results are only a guide.
+- The App does not issue any official degree or certificate.
+
+## 17. Services "as is"
+The Services are provided "as is" and "as available". Reedance does not guarantee that the Services will always be uninterrupted, error-free, compatible with every device or free of defects. Access may be interrupted or limited for reasons such as updates, maintenance, internet disruption, technical or legal limits, or events beyond our control (force majeure).
+
+## 18. Third-party services and links
+The App may link to or use other parties' services or websites (such as Telegram, Instagram, app stores, payment gateways and the device's operating system services). These are not owned or run by Reedance, and Reedance is not responsible for their content, policies or operation. Their use is subject to their own terms.
+
+## 19. Limitation of liability
+- To the fullest extent permitted by law, Reedance and its managers, staff and partners are not liable for any indirect, consequential, incidental or special damages, including loss of data, learning progress, income or opportunity, arising from the use of or inability to use the Services.
+- In any case, and to the extent permitted by law, Reedance's total liability to the User for any claim related to the Services shall not exceed the amount the User paid Reedance for subscriptions in the three months before the claim arose.
+- Nothing in this Document excludes or limits any liability that cannot be excluded or limited by law.
+
+## 20. Indemnity
+If any claim, complaint or loss is brought against Reedance or its managers and staff because of the User's breach of this Document, breach of the law or of others' rights, or content the User published, the User undertakes to compensate all resulting losses and costs, including court costs and reasonable legal fees.
+
+## 21. Suspension and termination
+Reedance may restrict or end a User's access, temporarily or permanently, with or without prior notice, if this Document or the law is breached or there are signs of fraud or abuse. If access is ended because of the User's violation, no refund is given for the rest of the subscription. The User may also stop using the App at any time and ask for their account to be deleted.
+
+## 22. Changes to the Services and to this Document
+Reedance may change the Services, features, Learning Content and this Document at any time, remove parts of them or add new features. The current version of this Document is always available in the App's settings, and important changes are announced in the App. Continuing to use the App after changes take effect means accepting them.
+
+## 23. Governing law and disputes
+This Document is governed by the laws of the Islamic Republic of Iran. The parties will first try to resolve any dispute through discussion and through support. Before bringing any claim, the User will notify Reedance in writing and allow at least thirty days for review and reply. If the dispute is not resolved, the competent courts of the Islamic Republic of Iran shall have jurisdiction.
+
+## 24. Contact
+For questions, requests about information and account deletion, content reports or notices of rights infringement, contact us through "Telegram support" in the App's settings (Reedance's official Telegram channel and support: @reedance).
+
+## 25. Other provisions
+- If any provision of this Document is found void or unenforceable by a competent authority, the remaining provisions stay in full force, and that provision is read as closely as possible to an enforceable form.
+- Reedance's failure or delay in exercising any right does not waive that right.
+- This Document is the entire agreement between the User and Reedance about the use of the Services and replaces any earlier agreement or statement on the subject.
+- The User may not transfer their rights and obligations under this Document to anyone else without Reedance's permission.
+- Where this Document exists in another language, the Persian text prevails.
