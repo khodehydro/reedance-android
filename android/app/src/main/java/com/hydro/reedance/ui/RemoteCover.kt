@@ -5,10 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -20,11 +16,11 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-// Download ceiling. ReeTalk season/dialogue art is often a large PNG; it is shrunk before it is stored.
+// Download ceiling. Cover art is often a large PNG; it is shrunk before it is stored.
 private const val coverByteLimit = 16 * 1024 * 1024L
 private const val diskCoverByteLimit = 96 * 1024 * 1024L
 private const val diskCoverEntryLimit = 1024
-// Longest side kept in memory and on disk (the largest cover is a full-width 16:9 ReeTalk season card).
+// Longest side kept in memory and on disk (the largest cover is a full-width film card).
 private const val coverMaxSide = 720
 // Decoded images kept in memory: 1/8 of the heap, between 6 and 32 MB.
 private val remoteCovers = object : LruCache<String, Bitmap>(
@@ -47,7 +43,7 @@ internal fun cachedRemoteCover(link: String): Bitmap? =
     if(link.isBlank()) null else allowedCoverUrl(link)?.let { remoteCovers.get(it.toString()) }
 
 /**
- * Network images (song covers, artist photos, ReeTalk topic/season/dialogue covers) are
+ * Network images (song covers, artist photos, film covers) are
  * downloaded once and kept on disk, so screens and app restarts reuse them without data.
  * The store lives in app files (not the system-clearable cache) and is capped by size/count.
  */
@@ -123,23 +119,6 @@ private fun downloadCover(link: String): CoverDownload = try {
         }
     }
 } catch(_: IOException) { CoverDownload.Failed }
-
-/**
- * Warm the cache for a screen that is not open yet (e.g. every ReeTalk season and dialogue cover),
- * a few at a time, so it shows its art immediately — also offline — however it is reached.
- */
-internal suspend fun prefetchRemoteCovers(context: Context, links: Collection<String>) {
-    // Only what is not on disk yet is downloaded; prefetched images are not held in memory.
-    val pending = withContext(Dispatchers.IO) {
-        val dir = artworkDir(context)
-        links.mapNotNull { allowedCoverUrl(it)?.toString() }.distinct().filter { !coverFile(dir, it).isFile }
-    }
-    if(pending.isEmpty()) return
-    val gate = Semaphore(3)
-    coroutineScope {
-        pending.forEach { link -> launch { gate.withPermit { remoteCover(context, link, keepInMemory = false) } } }
-    }
-}
 
 /** The decoded (already downsampled) cover as a small file: PNG when it has transparency, else JPEG. */
 private fun compactCover(bitmap: Bitmap): ByteArray? = try {

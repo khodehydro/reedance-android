@@ -63,9 +63,6 @@ class SongVoicesPackTest {
             for(name in listOf("voice-v-7.mp3", "voice-v-1.ogg", "voice-1.mp3", "voice-v-01.mp3")) {
                 reject { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav, name to mp3)), File(root, "c-$name")) }
             }
-            // Never in ReeTalk.
-            reject { StrictPackZip.extract(zip(root, linkedMapOf("dialogue.json" to "{}".toByteArray(), "audio.wav" to wav, "voice-v-1.mp3" to mp3)),
-                File(root, "d"), reeTalk = true) }
             // Wrong mime for the extension, or content that is not what the name says.
             val out = File(root, "e")
             runBlocking { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav, "voice-v-1.mp3" to mp3)), out) }

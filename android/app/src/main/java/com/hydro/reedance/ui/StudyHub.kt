@@ -22,13 +22,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal const val StudyHubRoute = "study"
-internal const val DialoguesRoute = "dialogues"
-internal const val ReeTalkName = "ReeTalk"
 /** Language learning with film scenes (REEVIEW_ANDROID_FA.md §10.1): its own main tab, between Explore and Learn. */
 internal const val ReeViewRoute = "reeview"
 /** Sections in the shared study look (StudySectionStyle.kt), each washed in its tile colour; they draw their own header. */
 internal val studyStyledRoutes = setOf("review", "gym")
-internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library", DialoguesRoute,
+internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, EssentialWordsRoute, Words1100Route, "game", "library",
     Words4000Route, Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
     Words4000Book6Route)
 
@@ -47,7 +45,6 @@ internal val studySectionRoutes = setOf("review", "gym", SpellingRoute, Essentia
     Words4000Book6Route -> tr("۴۰۰۰ واژه · کتاب ششم", "4000 Words · Book 6")
     "game" -> tr("بازی", "Game")
     "library" -> tr("کتابخانه", "Library")
-    DialoguesRoute -> ReeTalkName
     ReeViewRoute -> tr("ری‌ویو", "ReeView")
     else -> tr("یادگیری", "Learn")
 }
@@ -65,8 +62,7 @@ private val studyTiles = listOf(
     StudyTile(Words1100Route, UiIcons.Notes, UiIcons.NotesFilled, UiTint.Teal, language = "en"),
     StudyTile(Words4000Route, UiIcons.BookOpen, UiIcons.BookOpenFilled, UiTint.Red, language = "en"),
     StudyTile("game", UiIcons.Game, UiIcons.GameFilled, UiTint.Purple),
-    StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, UiTint.Orange),
-    StudyTile(DialoguesRoute, UiIcons.Phrases, UiIcons.PhrasesFilled, UiTint.Pink)
+    StudyTile("library", UiIcons.Library, UiIcons.LibraryFilled, UiTint.Orange)
 )
 
 /** The word books (504, 1100, 4000) are the rows of one grouped card; the rest are tiles. */
@@ -159,7 +155,6 @@ private val StudyBookInset = 74.dp
     SpellingRoute -> tr("واژه‌ها را با دست بنویس", "Write words by hand")
     "game" -> tr("با بازی یاد بگیر", "Learn by playing")
     "library" -> tr("چیزهایی که ذخیره کردی", "What you’ve saved")
-    DialoguesRoute -> tr("گفت‌وگوهای روزمره", "Everyday conversations")
     else -> ""
 }
 

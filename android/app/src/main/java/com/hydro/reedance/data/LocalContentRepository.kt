@@ -78,7 +78,7 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         installed + songs.filter { it.s("id") !in replacedPreviewIds }
     }
     /**
-     * Pull-to-refresh hook for the content server: download what changed (song catalog, artists, ReeTalk index) into
+     * Pull-to-refresh hook for the content server: download what changed (song catalog, artists) into
      * the app's files so the next reads see it, and return true when anything did. The app is in test mode until the
      * server is connected: everything comes from the bundled assets and installed packs, so there is nothing to fetch.
      */

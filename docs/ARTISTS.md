@@ -18,7 +18,7 @@ Artists live in `android/app/src/main/assets/artists.json`:
 Remote images are only fetched over HTTPS, port 443, with no query string, from:
 
 - `raw.githubusercontent.com` (any path), e.g. the `khodehydro/Drop` repository;
-- `dl.reedance.ir` under `/reetalk/<lang>/<NN>/<digits>.(png|jpg|jpeg|webp)`, `/artists/<slug>.(png|jpg|jpeg|webp)`,
+- `dl.reedance.ir` under `/artists/<slug>.(png|jpg|jpeg|webp)`, `/reeview/<NN>/<NN>.(png|jpg|jpeg|webp)` (film cover),
   and `/songs/<lang>/<artist NN>/<NN>.(png|jpg|jpeg|webp)` (artist photo) or `/songs/<lang>/<artist NN>/<song NN>/<NN>.…` (song cover).
 
 Other URLs are ignored and the placeholder is shown.
@@ -27,7 +27,7 @@ Other URLs are ignored and the placeholder is shown.
 
 `ui/RemoteCover.kt` downloads each image once, keeps the original bytes in app storage
 (`noBackupFilesDir/remote-artwork`, up to 64 MB / 256 files, least recently used evicted)
-and decoded copies in memory. Song covers, artist photos and ReeTalk topic/season/dialogue
+and decoded copies in memory. Song covers, artist photos and film
 covers all use it, so revisiting screens or restarting the app uses no data for images already
 seen. The cache is keyed by URL: to replace an image, publish it under a new file name.
 

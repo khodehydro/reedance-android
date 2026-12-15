@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hydro.reedance.account.AccountServices
 import com.hydro.reedance.data.*
-import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.VocabBook
 
 // [destination] must stay the last parameter: GameActivity passes it as a trailing lambda.
@@ -109,32 +108,16 @@ import com.hydro.reedance.domain.VocabBook
     var collectionKind by rememberSaveable { mutableStateOf(com.hydro.reedance.domain.CollectionKind.Words.key) }
     var collectionVisit by rememberSaveable { mutableIntStateOf(0) }
     var studyReturnPage by rememberSaveable { mutableStateOf(StudyHubRoute) }
-    var initialDialogueCategory by rememberSaveable { mutableIntStateOf(-1) }
-    var dialogueVisit by rememberSaveable { mutableIntStateOf(0) }
     val currentPage by rememberUpdatedState(page)
     val snackbar = remember { SnackbarHostState() }
     val message by model.message.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val settings by model.settings.collectAsStateWithLifecycle()
-    val contentRevision by model.contentRevision.collectAsStateWithLifecycle()
-    val reeTalkLanguage = remember { arrayOfNulls<String>(1) }
-    val reeTalkTopics by produceState<List<ReeTalkTopic>?>(null, context, settings.targetLanguage, contentRevision) {
-        // A new language starts empty; Home's pull to refresh keeps the current topics until the new list is read.
-        if(reeTalkLanguage[0] != settings.targetLanguage) value = null
-        value = loadReeTalkTopics(context.applicationContext, settings.targetLanguage)
-        reeTalkLanguage[0] = settings.targetLanguage
-    }
-    // Cache every season and dialogue cover in the background, so ReeTalk shows them however it is opened.
-    LaunchedEffect(reeTalkTopics) {
-        val topics = reeTalkTopics ?: return@LaunchedEffect
-        prefetchRemoteCovers(context.applicationContext, topics.flatMap { topic -> listOf(topic.coverUrl) + topic.scenarios.map { it.coverUrl } })
-    }
     // Decode Home's large artwork (banners, Premium mascot) off the UI thread before Home first draws it.
     LaunchedEffect(Unit) {
         val app = context.applicationContext
         val width = app.resources.displayMetrics.widthPixels
-        listOf(com.hydro.reedance.R.drawable.home_banner_songs, com.hydro.reedance.R.drawable.home_banner_reetalk)
-            .forEach { loadResourceBitmap(app, it, width) }
+        loadResourceBitmap(app, com.hydro.reedance.R.drawable.home_banner_songs, width)
         loadResourceBitmap(app, com.hydro.reedance.R.drawable.premium_char, PremiumCharacterDecodeWidth)
     }
     var exploreArtistKey by rememberSaveable(settings.targetLanguage) { mutableStateOf<String?>(null) }
@@ -143,7 +126,7 @@ import com.hydro.reedance.domain.VocabBook
     // page can be captured.
     SecureWindow(ScreenshotLockEnabled && page == "song-playback")
     SideEffect {
-        if(page != "song-story" && page != DialoguesRoute) (context as? android.app.Activity)?.window?.let { window ->
+        if(page != "song-story") (context as? android.app.Activity)?.window?.let { window ->
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = lightSystemBars
                 isAppearanceLightNavigationBars = lightSystemBars
@@ -176,8 +159,6 @@ import com.hydro.reedance.domain.VocabBook
             mountedSongPages.removeAll { it.first == to && it.second != songId }
             if(route !in mountedSongPages) mountedSongPages += route
         }
-        if(to == DialoguesRoute && page != DialoguesRoute) dialogueVisit++
-        if(to != DialoguesRoute) initialDialogueCategory = -1
         page = to
     }
     LaunchedEffect(model) {
@@ -212,14 +193,6 @@ import com.hydro.reedance.domain.VocabBook
     }
     val navigateLatest = rememberUpdatedState<(String) -> Unit>({ destination -> navigate(destination) })
     val navigateAction = remember { { destination: String -> navigateLatest.value(destination) } }
-    val openDialogues: (Int) -> Unit = { index ->
-        if(reeTalkTopics?.getOrNull(index)?.premium == true && !PremiumEntitlement.active.value) {
-            premiumSheet = true
-        } else {
-            initialDialogueCategory = index
-            navigateAction(DialoguesRoute)
-        }
-    }
     val openSongLatest = rememberUpdatedState<(String) -> Unit>({ id -> openSong(id) })
     val openSongAction = remember { { id: String -> openSongLatest.value(id) } }
     val openStoryLatest = rememberUpdatedState<(String) -> Unit>({ id ->
@@ -304,13 +277,13 @@ import com.hydro.reedance.domain.VocabBook
       // Leitner, Gym and the song quiz draw their own edge-to-edge header (wash under the status bar, big title, back):
       // StudySectionStyle.kt.
       val ownStudyHeader = page in studyStyledRoutes || page == "quiz"
-      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || page == DialoguesRoute || reeViewPage || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
+      val scaffoldInsets = if(artistDetail || page == "song-story" || page == "song-class" || reeViewPage || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       // ReeView's film list runs under the app header (the current film's cover behind both): the header's
       // background fades out as the ReeView tab slides in, following the finger.
       val headerBackground = MaterialTheme.colorScheme.background
       val reeViewIndex = mainTabRoutes.indexOf(ReeViewRoute)
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        if(!artistDetail && !songPage && !reeViewPage && page != DialoguesRoute && !ownStudyHeader) Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
+        if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.drawBehind {
                 val shown = if(!onMainTab) 0f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f)
                 drawRect(headerBackground.copy(alpha = headerBackground.alpha * (1f - shown)))
@@ -383,12 +356,8 @@ import com.hydro.reedance.domain.VocabBook
                                         explorePager = explorePager,
                                         exploreArtistKey = exploreArtistKey,
                                         setExploreArtist = { exploreArtistKey = it },
-                                        initialDialogueCategory = initialDialogueCategory,
-                                        openDialogues = openDialogues,
-                                        reeTalkTopics = reeTalkTopics,
-                                        dialogueVisit = dialogueVisit,
                                         targetLanguage = settings.targetLanguage,
-                                        closeDialogues = { navigateAction(studyReturnPage) },
+                                        closeStudySection = { navigateAction(studyReturnPage) },
                                         openCollection = openCollectionAction,
                                         reeViewTopInset = topPadding,
                                         onReeViewDepth = { reeViewDeep = it },
@@ -428,12 +397,8 @@ import com.hydro.reedance.domain.VocabBook
                                         explorePager = explorePager,
                                         exploreArtistKey = exploreArtistKey,
                                         setExploreArtist = { exploreArtistKey = it },
-                                        initialDialogueCategory = initialDialogueCategory,
-                                        openDialogues = openDialogues,
-                                        reeTalkTopics = reeTalkTopics,
-                                        dialogueVisit = dialogueVisit,
                                         targetLanguage = settings.targetLanguage,
-                                        closeDialogues = { navigateAction(studyReturnPage) },
+                                        closeStudySection = { navigateAction(studyReturnPage) },
                                         collectionKind = collectionKind,
                                         collectionVisit = collectionVisit
                                     )
@@ -469,12 +434,8 @@ import com.hydro.reedance.domain.VocabBook
                                             explorePager = explorePager,
                                             exploreArtistKey = exploreArtistKey,
                                             setExploreArtist = { exploreArtistKey = it },
-                                            initialDialogueCategory = initialDialogueCategory,
-                                            openDialogues = openDialogues,
-                                            reeTalkTopics = reeTalkTopics,
-                                            dialogueVisit = dialogueVisit,
                                             targetLanguage = settings.targetLanguage,
-                                            closeDialogues = { navigateAction(studyReturnPage) },
+                                            closeStudySection = { navigateAction(studyReturnPage) },
                                             collectionKind = collectionKind,
                                             collectionVisit = collectionVisit
                                         )
@@ -516,12 +477,9 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     explorePager: PagerState,
     exploreArtistKey: String?,
     setExploreArtist: (String?) -> Unit,
-    initialDialogueCategory: Int,
-    openDialogues: (Int) -> Unit,
-    reeTalkTopics: List<ReeTalkTopic>?,
-    dialogueVisit: Int,
     targetLanguage: String,
-    closeDialogues: () -> Unit,
+    // Back from a Learn section (Leitner, Gym) to where it was opened from.
+    closeStudySection: () -> Unit,
     reeViewTopInset: androidx.compose.ui.unit.Dp = 0.dp,
     onReeViewDepth: (Boolean) -> Unit = {},
     reeViewRequest: String? = null,
@@ -533,7 +491,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     collectionVisit: Int = 0
 ) {
     when(page) {
-        "home", "explore" -> CatalogScreen(model, page == "home", openSong, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager, openDialogues, reeTalkTopics.orEmpty(),
+        "home", "explore" -> CatalogScreen(model, page == "home", openSong, { navigate("library") }, exploreArtistKey, setExploreArtist, explorePager,
             openPremium, openReeView) { navigate("explore") }
         "song-download" -> SongDownloadScreen(model, songId, { navigate(songReturnPage) }, openSong,
             openPremium) { navigate("song-playback") }
@@ -542,9 +500,6 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             { navigate("review") }, { navigate("song-story") }, { navigate("song-class") }, openPremium
         )
         StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
-        DialoguesRoute -> if(LocalPageActive.current && reeTalkTopics != null) key(targetLanguage, dialogueVisit) {
-            ReeTalkCatalogScreen(reeTalkTopics, initialDialogueCategory, closeDialogues, openPremium = openPremium, pauseSong = model::pause, showDemoEntry = targetLanguage == "tr")
-        }
         // ReeView (REEVIEW_ANDROID_FA.md §10.1), a main tab: its home (films), the full list, a film's page and a scene in
         // one screen with its own back handling. A scene's player pauses whenever the tab is not on screen.
         ReeViewRoute -> key(targetLanguage) {
@@ -552,8 +507,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         }
         "game" -> GameScreen(model, openPremium)
         "quiz" -> QuizScreen(model, { navigate("song-playback") }, { navigate("review") })
-        "review" -> ReviewScreen(model, onBack = closeDialogues) // back to where Leitner was opened from
-        "gym" -> GymScreen(model, onBack = closeDialogues) { navigate("explore") }
+        "review" -> ReviewScreen(model, onBack = closeStudySection) // back to where Leitner was opened from
+        "gym" -> GymScreen(model, onBack = closeStudySection) { navigate("explore") }
         SpellingRoute -> SpellingScreen(model) { navigate("explore") }
         EssentialWordsRoute -> EssentialWordsScreen(model, VocabBook.E504)
         Words1100Route -> EssentialWordsScreen(model, VocabBook.E1100)

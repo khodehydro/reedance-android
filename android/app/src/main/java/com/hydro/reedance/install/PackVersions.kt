@@ -3,10 +3,9 @@ package com.hydro.reedance.install
 import com.google.gson.JsonObject
 
 /**
- * Package versions shared by songs and ReeTalk (reedance-site-doc `docs/package-version-handoff.md`).
+ * Package versions shared by songs and ReeView (reedance-site-doc `docs/package-version-handoff.md`).
  *
- * The authoritative number is **inside** the pack (`lesson.json.release.contentVersionCode`,
- * `dialogue.json.contentVersionCode`), 1..2^31-1, and grows with every changed export of one content id. The
+ * The authoritative number is **inside** the pack (`lesson.json.release.contentVersionCode`), 1..2^31-1, and grows with every changed export of one content id. The
  * catalog may announce the reviewed pack's `packageVersion` (+ `packageSha256`); data that is missing or malformed
  * is never guessed, so it never turns into an update.
  */

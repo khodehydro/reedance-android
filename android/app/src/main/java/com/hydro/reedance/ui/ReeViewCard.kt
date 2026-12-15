@@ -375,7 +375,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             ReeViewCover(film, installed, Modifier.size(40.dp).clip(CircleShape), label = false)
                         }
-                        // Likes of the film (the same as on its page), like the song and ReeTalk playback pages.
+                        // Likes of the film (the same as on its page), like the song playback page.
                         if(thread != null) LikePill(rememberContentLikes(thread, null)) else Spacer(Modifier.width(48.dp))
                     }
                     if(thread != null) LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(thread), { section = it }, tr("صحنه", "Scene"),

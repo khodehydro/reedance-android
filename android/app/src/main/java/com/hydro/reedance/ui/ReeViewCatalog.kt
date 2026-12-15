@@ -119,7 +119,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     val active = film?.let { installed?.get(it.movieId) }
     val card = cardId?.let { id -> active?.film?.a("cards")?.firstOrNull { it.s("id") == id } }
     // One discussion per film (`reeview:<movieId>`), shared by its page and its scenes; it opens over the film page
-    // like a song's or a ReeTalk lesson's.
+    // like a song's.
     val commentsOn = remember(context) { CommentServices.config(context).enabledFor(CommentThreadKind.REEVIEW) }
     val thread = remember(movieId) { movieId?.let { CommentThread(CommentThreadKind.REEVIEW, it) } }
     var discussion by rememberSaveable(movieId) { mutableStateOf(false) }
@@ -354,11 +354,31 @@ private fun firstFrame(clip: java.io.File): Bitmap? {
     } catch(_: Exception) { null } finally { try { retriever.release() } catch(_: Exception) {} }
 }
 
+/** A network cover (the catalog's coverUrl), from the memory copy first; a failed load is retried while on screen. */
+@Composable private fun ReeViewRemoteCover(url: String, modifier: Modifier) {
+    val context = LocalContext.current.applicationContext
+    // An image already shown is never replaced by "nothing" (offline, timeout).
+    val image by produceState(cachedRemoteCover(url)?.let { url to it }, url) {
+        if(url.isBlank()) return@produceState
+        for(wait in listOf(0L, 3_000L, 10_000L, 30_000L)) {
+            kotlinx.coroutines.delay(wait)
+            remoteCover(context, url)?.let { value = url to it; return@produceState }
+        }
+    }
+    Surface(modifier, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+        Box(contentAlignment = Alignment.Center) {
+            val bitmap = image?.takeIf { it.first == url }?.second
+            if(bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            else AppIcon(UiIcons.Film, null, Modifier.size(24.dp))
+        }
+    }
+}
+
 /** The catalog cover; without one, the first scene's frame once installed, else a coloured tile with the title. */
 @Composable internal fun ReeViewCover(film: ReeViewFilm, installed: InstalledReeView?, modifier: Modifier, cornerRadius: androidx.compose.ui.unit.Dp? = null,
     label: Boolean = true) {
     val shaped = if(cornerRadius != null) modifier.clip(RoundedCornerShape(cornerRadius)) else modifier
-    if(film.coverUrl.isNotBlank()) { ReeTalkCatalogCover(film.coverUrl, shaped); return }
+    if(film.coverUrl.isNotBlank()) { ReeViewRemoteCover(film.coverUrl, shaped); return }
     val clip = installed?.clips?.get("c-1")
     val frame by produceState(clip?.let { file -> synchronized(filmFrames) { filmFrames[file.path] } }, clip) {
         if(clip != null && value == null) value = withContext(Dispatchers.IO) { firstFrame(clip) }
@@ -413,7 +433,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
         val pack = spec ?: return
         if(film.premium && !PremiumEntitlement.active.value) { openPremium(); return }
         if(job != null) return
-        // Like songs and ReeTalk, films are downloaded with an account: sign in first, then the download starts.
+        // Like songs, films are downloaded with an account: sign in first, then the download starts.
         failed = false; failure = null; fraction = null; phase = "download"; upToDate = false
         model.pause()
         job = scope.launch {
@@ -517,7 +537,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
                 PersianText(summary, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
-        // Likes and comments, like a song's and a ReeTalk lesson's page; «مشاهدهٔ همه» and «نوشتن نظر» open the discussion.
+        // Likes and comments, like a song's page; «مشاهدهٔ همه» and «نوشتن نظر» open the discussion.
         item(key = "likes") {
             if(summary.isNotBlank()) StoreSectionDivider()
             LikesAndComments(social.likes, social.comments, commentsOn && thread != null, commentsConfig, social.toggleLike,

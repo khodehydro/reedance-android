@@ -54,16 +54,11 @@ internal fun currentPersianMonth(now: Long = System.currentTimeMillis()): Persia
 internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes val artwork: Int,
     val fa: String, val en: String, val open: () -> Unit)
 
-/** Banner 1 opens the song list; banner 2 (shown when ReeTalk topics exist) opens the ReeTalk seasons list. */
-@Composable internal fun HomePager(openSongs: () -> Unit, openReeTalk: (() -> Unit)?) {
+/** Home's banners: the song banner opens the song list. More banners slide (with dots) once there are several. */
+@Composable internal fun HomePager(openSongs: () -> Unit) {
     val songs by rememberUpdatedState(openSongs)
-    val reeTalk by rememberUpdatedState(openReeTalk)
-    val hasReeTalk = openReeTalk != null
-    val pages = remember(hasReeTalk) {
-        listOfNotNull(
-            HomeBanner("songs", R.drawable.home_banner_songs, "آهنگ‌ها", "Songs") { songs() },
-            if(hasReeTalk) HomeBanner("reetalk", R.drawable.home_banner_reetalk, "فصل‌های ری‌تاک", "ReeTalk seasons") { reeTalk?.invoke() } else null
-        )
+    val pages = remember {
+        listOf(HomeBanner("songs", R.drawable.home_banner_songs, "آهنگ‌ها", "Songs") { songs() })
     }
     if(pages.isEmpty()) return
     val pager = rememberPagerState { pages.size }
@@ -99,7 +94,7 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
         // artwork shows uncropped. A layout modifier sizes it without BoxWithConstraints' subcomposition.
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().bannerSize(),
             pageSpacing = 12.dp, key = { pages.getOrNull(it)?.id ?: "page-$it" }) { page ->
-            // The page count can briefly lag behind the list when the ReeTalk banner appears or disappears.
+            // The page count can briefly lag behind the list when a banner appears or disappears.
             val banner = pages.getOrNull(page) ?: return@HorizontalPager
             val label = tr(banner.fa, banner.en) // tr() is composable: resolve it outside the semantics block.
             Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },

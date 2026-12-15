@@ -11,7 +11,6 @@ import com.google.gson.JsonParser
 internal data class CommentsConfig(
     val enabled: Boolean = true,
     val songs: Boolean = true,
-    val reeTalk: Boolean = true,
     val reeView: Boolean = true,
     val showDates: Boolean = true,
     val dateStyle: CommentDateStyle = CommentDateStyle.RELATIVE,
@@ -34,7 +33,6 @@ internal data class CommentsConfig(
 ) {
     fun enabledFor(kind: CommentThreadKind) = enabled && when(kind) {
         CommentThreadKind.SONG -> songs
-        CommentThreadKind.REETALK -> reeTalk
         CommentThreadKind.REEVIEW -> reeView
     }
 
@@ -53,7 +51,6 @@ internal data class CommentsConfig(
             return CommentsConfig(
                 enabled = bool("enabled", d.enabled),
                 songs = section("songs", d.songs),
-                reeTalk = section("reetalk", d.reeTalk),
                 reeView = section("reeview", d.reeView),
                 showDates = bool("showDates", d.showDates),
                 dateStyle = json.get("dateStyle")?.takeIf { it.isJsonPrimitive }?.asString.let { CommentDateStyle.parse(it) },

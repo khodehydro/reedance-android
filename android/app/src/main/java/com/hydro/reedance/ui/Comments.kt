@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 @Composable internal fun commentCountLabel(count: Int?): String? =
     count?.takeIf { it > 0 }?.let { JalaliText.digits(if(it > 999) "999+" else it.toString(), LocalFa.current) }
 
-/** The two sections of a song or ReeTalk lesson page. */
+/** The two sections of a song or film page. */
 @Composable internal fun LessonSectionSwitch(section: Int, commentCount: Int?, onSection: (Int) -> Unit, firstLabel: String,
     modifier: Modifier = Modifier) {
     SegmentedControl(listOf(
@@ -77,7 +77,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
 }
 
 /**
- * Comments and discussion of one song or ReeTalk lesson: sort, threads with one level of replies, likes,
+ * Comments and discussion of one song or film: sort, threads with one level of replies, likes,
  * report, delete own, and a composer pinned above the keyboard. What is shown follows [CommentsConfig].
  */
 /**

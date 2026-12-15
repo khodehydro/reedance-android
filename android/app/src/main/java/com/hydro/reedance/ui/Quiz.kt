@@ -264,7 +264,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     var saveFailed by remember(index) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val fa = LearningLanguage.persian
-    // Like ReeTalk question cards: wording follows the app language, with a per-card Fa/En switch.
+    // Wording follows the app language, with a per-card Fa/En switch.
     val appPersian = LocalFa.current
     var languageOverride by remember(index, appPersian) { mutableStateOf<Boolean?>(null) }
     val order = remember(entries) { entries.map { it.question.s("id") } }
@@ -437,8 +437,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             // The question itself (it slides in for each new question). Gym: its own stacked cards. Plain look: one card
             // whose top is the road-line progress (QuestionSegments) and stays put while only the question changes.
             val questionCard: @Composable () -> Unit = {
-                // English and Persian wording each align by their own direction, as in ReeTalk.
-                CompositionLocalProvider(LocalReeTalkTextAlignment provides true) {
+                // English and Persian wording each align by their own direction.
+                CompositionLocalProvider(LocalOwnTextAlignment provides true) {
                 if(palette != null) {
                     // Gym: laid out like the Leitner word card — label and speaker on top, the prompt large, the
                     // context on a sheet tucked beneath, then the answers on their own card.

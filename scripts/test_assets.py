@@ -508,7 +508,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('"typing" -> PracticeTypingField(', quiz)
         self.assertIn('PersianText(text, Modifier.weight(1f), color = foreground)', (ui / 'PracticeChoices.kt').read_text())
 
-    def test_song_question_cards_follow_app_language_with_reetalk_switch(self):
+    def test_song_question_cards_follow_app_language_with_a_switch(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         quiz = (ui / 'Quiz.kt').read_text()
         for token in ['val appPersian = LocalFa.current',
@@ -518,7 +518,7 @@ class AssetTests(unittest.TestCase):
                       'q.questionText("skill", wording)',
                       'prompt = q.questionText("prompt", wording)', 'PersianText(prompt, style = (if(prompt.length <= 60) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge)',
                       'PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording)',
-                      'CompositionLocalProvider(LocalReeTalkTextAlignment provides true)']:
+                      'CompositionLocalProvider(LocalOwnTextAlignment provides true)']:
             self.assertIn(token, quiz)
         # Grading and match/order meanings keep the Persian teaching language.
         self.assertIn('grade(q, submitted, data.s("locale"), if(fa) "fa" else "en")', quiz)
@@ -540,25 +540,25 @@ class AssetTests(unittest.TestCase):
         self.assertIn('PhraseLearningContent(item)', song)
         self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)', song)
 
-    def test_home_banners_open_songs_and_reetalk_seasons(self):
+    def test_home_banner_opens_the_songs(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         res = ASSETS / 'main/res/drawable-nodpi'
-        for name in ['home_banner_songs', 'home_banner_reetalk']:
-            data = (res / (name + '.webp')).read_bytes()[:30]
-            # Lossy WebP (VP8): 14-bit width and height follow the frame tag and start code.
-            self.assertEqual(b'VP8 ', data[12:16])
-            width = int.from_bytes(data[26:28], 'little') & 0x3FFF
-            height = int.from_bytes(data[28:30], 'little') & 0x3FFF
-            self.assertAlmostEqual(width / height, 0.8, places=2)
-        self.assertFalse((res / 'reetalk_home_cafe.webp').exists())
+        data = (res / 'home_banner_songs.webp').read_bytes()[:30]
+        # Lossy WebP (VP8): 14-bit width and height follow the frame tag and start code.
+        self.assertEqual(b'VP8 ', data[12:16])
+        width = int.from_bytes(data[26:28], 'little') & 0x3FFF
+        height = int.from_bytes(data[28:30], 'little') & 0x3FFF
+        self.assertAlmostEqual(width / height, 0.8, places=2)
+        self.assertFalse((res / 'home_banner_reetalk.webp').exists())  # ReeTalk is out until a later update
         pager = (ui / 'HomePager.kt').read_text()
-        for token in ['fun HomePager(openSongs: () -> Unit, openReeTalk: (() -> Unit)?)',
-                      'HomeBanner("songs", R.drawable.home_banner_songs', 'HomeBanner("reetalk", R.drawable.home_banner_reetalk',
+        for token in ['fun HomePager(openSongs: () -> Unit)',
+                      'HomeBanner("songs", R.drawable.home_banner_songs',
                       'kotlin.math.ceil(width * bannerHeightPerWidth)', 'Surface(onClick = banner.open']:
             self.assertIn(token, pager)
         catalog = (ui / 'Catalog.kt').read_text()
         self.assertIn('val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }', catalog)
-        self.assertIn('HomePager(openSongs, if(reeTalkTopics.isNotEmpty()) ({ openDialogues(-1) }) else null)', catalog)
+        self.assertIn('Box(Modifier.padding(top = 6.dp)) { HomePager(openSongs) }', catalog)
+
 
     def test_story_reader_remembers_only_text_size_and_paper(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -1147,7 +1147,7 @@ class AssetTests(unittest.TestCase):
                     'showLocalNotice', 'demoSamples']:
             self.assertIn(key, config)
             self.assertIn('"%s"' % key, source)
-        self.assertEqual({'songs': True, 'reetalk': True, 'reeview': True}, config['sections'])
+        self.assertEqual({'songs': True, 'reeview': True}, config['sections'])
         self.assertIn(config['dateStyle'], ['relative', 'date', 'datetime'])
         self.assertIn('fun fromGregorian', (comments / 'JalaliDate.kt').read_text())
         repo = (comments / 'LocalCommentRepository.kt').read_text()
@@ -1170,9 +1170,6 @@ class AssetTests(unittest.TestCase):
                       '} else playbackPage(Modifier.weight(1f))']:
             self.assertIn(token, song)
         self.assertIn('val followLyrics = available && !showComments', song)
-        reetalk = (ui / 'ReeTalkCatalog.kt').read_text()
-        self.assertIn('CommentThread(CommentThreadKind.REETALK', reetalk)
-        self.assertIn('sections.SaveableStateProvider("reader:', reetalk)
         self.assertIn('android:windowSoftInputMode="adjustResize"', (main / 'AndroidManifest.xml').read_text())
         icons = json.loads((main / 'assets/uicons-provenance.json').read_text())['icons']
         for name in ['Comment', 'CommentFilled', 'Heart', 'HeartFilled', 'MoreDots', 'Flag', 'SendFilled', 'Trash', 'Copy']:
@@ -1312,7 +1309,7 @@ class AssetTests(unittest.TestCase):
         for token in ['"classTeacher"', '"classModel"', '"audio.${file.extension}"', '"m4a" -> magic.substring(4, 8) == "ftyp"']:
             self.assertIn(token, media)
         zip_rules = (main / 'install/StrictPackZip.kt').read_text()
-        self.assertIn('require(teachers == models && teachers <= (if(reeTalk) 0 else 1))', zip_rules)
+        self.assertIn('require(teachers == models && teachers <= 1)', zip_rules)
         self.assertIn('require(nameLength in 1..17)', zip_rules)
         validation = (main / 'install/LessonValidation.kt').read_text()
         self.assertIn('ClassValidation', validation)
@@ -1347,28 +1344,6 @@ class AssetTests(unittest.TestCase):
         self.assertTrue((ASSETS / 'main/assets/PatrickHand-OFL.txt').is_file())
         icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
         self.assertEqual('chalkboard', icons['ChalkboardFilled']['glyph'])
-
-    def test_reetalk_cover_inside_the_pack_is_optional(self):
-        # Studio 1.0.24: a ReeTalk pack may be dialogue.json + audio only; older packs keep their cover.
-        install = ASSETS / 'main/java/com/hydro/reedance/install'
-        zip_rules = (install / 'StrictPackZip.kt').read_text()
-        self.assertIn('require(if(reeTalk) covers <= 1 && stories == 0 else covers <= 1 && stories <= 1)', zip_rules)
-        self.assertNotIn('covers == 1', zip_rules)
-        # The entry count must allow the cover-less pair too (dialogue.json + audio = 2 entries); a song pack may also
-        # carry the song class voices (class-teacher.* + class-model.*, Studio 1.0.46) -> up to 6 entries.
-        self.assertIn('require((if(reeTalk) count in 2..3 else count in 2..12) && input.u16() == count)', zip_rules)
-        self.assertNotIn('count == 3', zip_rules)
-        installer = (install / 'ReeTalkInstaller.kt').read_text()
-        for token in ['internal data class InstalledReeTalk(val dialogue: JsonObject, val audio: File, val cover: File?, val sha256: String? = null)',
-                      'val cover = if(media.has("cover"))',
-                      'require(dir.list()?.toSet() == setOf("dialogue.json", audio.name) + listOfNotNull(cover?.name))',
-                      'installed.cover?.let { "cover" to it }', 'installed.cover?.let { cover ->',
-                      'result.cover?.let { File(active, it.name) }']:
-            self.assertIn(token, installer)
-        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        self.assertIn('artworkPath = cover?.path, artworkUrl = coverUrl', (ui / 'DialogueLearning.kt').read_text())
-        self.assertIn('installed?.toReader(scenario?.coverUrl.orEmpty())', (ui / 'ReeTalkCatalog.kt').read_text())
-        self.assertIn('ReeTalkCatalogCover(demo.artworkUrl, modifier, fallback = demo.artwork)', (ui / 'DialogueReader.kt').read_text())
 
     def test_main_tabs_swipe_as_one_pager(self):
         # Home ⇄ Explore ⇄ Study follow the finger (HorizontalPager), like Playback ⇄ Discussion on the song page.
@@ -2359,495 +2334,18 @@ class AssetTests(unittest.TestCase):
         repository = (java / 'data/LocalContentRepository.kt').read_text()
         for token in ['song.addProperty("packageVersion", it)', 'song.addProperty("packageSha256", it)', 'addProperty("installedVersion", row.activeVersionCode)']:
             self.assertIn(token, repository)
-        reetalk = (java / 'install/ReeTalkInstaller.kt').read_text()
-        for token in ['File(root, ".state")', 'PackVersions.requireInstallable(spec.version, spec.sha256, installedNow, record?.highestSeen)',
-                      'saveRecord(spec.id, ReeTalkInstallRecord(spec.version, spec.sha256, maxOf(spec.version, record?.highestSeen ?: 0)))',
-                      'private fun adoptLegacy(spec: ReeTalkPackSpec)', 'check(temp.renameTo(File(stateRoot, "$id.json")))']:
-            self.assertIn(token, reetalk)
-        # The new folder is complete before the record switches; the old folder is removed only once replaced.
-        self.assertLess(reetalk.index('check(output.renameTo(active))'), reetalk.index('saveRecord(spec.id, ReeTalkInstallRecord(spec.version'))
-        self.assertLess(reetalk.index('PackVersions.requireInstallable('), reetalk.index('transport.download('))
         ui = java / 'ui'
         update = (ui / 'PackUpdate.kt').read_text()
         self.assertIn('if(state != Update.AVAILABLE && state != Update.CONFLICT) return', update)
         song = (ui / 'Song.kt').read_text()
         self.assertIn('val update = songUpdate(song)', song)
         self.assertIn('model.installPackage(songId)', song)
-        catalog = (ui / 'ReeTalkCatalog.kt').read_text()
-        self.assertIn('ReeTalkUpdate(pack, installed,', catalog)
-        self.assertIn('if(entry.has("packageVersion")) entry.n("packageVersion") else entry.n("contentVersionCode")', catalog)
-
-    def test_reetalk_catalog_category_ids_match_content_repo(self):
-        # Pinned from reetalk-docs (categoryIdSourceRevision); the installer requires dialogue.json categoryId == topics[].id.
-        EXPECTED = {
-            "t01": "introductions",
-            "t02": "family-and-friends",
-            "t03": "daily-life-and-habits",
-            "t04": "housing-and-rent",
-            "t05": "food-and-restaurants",
-            "t06": "grocery-and-daily-shopping",
-            "t07": "clothes-shopping",
-            "t08": "money-and-banking",
-            "t09": "city-transport",
-            "t10": "travel-and-airport",
-        }
-        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
-        topics = catalog['topics']
-        by_code = {topic['code']: topic for topic in topics}
-        for code, category_id in EXPECTED.items():
-            self.assertEqual(by_code[code]['id'], category_id, code)
-        ids = [topic['id'] for topic in topics]
-        for old in ['family-friends', 'daily-life', 'housing', 'food-restaurants', 'groceries', 'money-banking', 'urban-transport', 'travel-airports']:
-            self.assertNotIn(old, ids)
-        self.assertEqual(len(topics), 30)
-        self.assertEqual(len(set(ids)), len(ids))
-        for topic_id in ids:
-            self.assertRegex(topic_id, r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
-            self.assertLessEqual(len(topic_id), 64)
-        codes = [topic['code'] for topic in topics]
-        self.assertEqual(len(set(codes)), len(codes))
-        for code in codes:
-            self.assertRegex(code, r'^t\d\d$')
-        for key in catalog['scenarioMetadata']:
-            match = re.fullmatch(r'([a-z]{2})-(t\d\d)-(s\d\d)', key)
-            self.assertIsNotNone(match, key)
-            language, topic_code, scenario_code = match.groups()
-            self.assertIn(language, catalog['languages'], key)
-            self.assertIn(topic_code, by_code, key)
-            self.assertIn(scenario_code, [scenario['code'] for scenario in by_code[topic_code]['scenarios']], key)
-        self.assertRegex(catalog['categoryIdSourceRevision'], r'^[0-9a-f]{40}$')
-
-    def test_reetalk_manifests_are_signed_and_match_catalog_pins(self):
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-
-        def b64(value):
-            return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
-
-        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
-        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(studio_key_hex('SIGNING_PUBLIC_KEY_HEX')))
-        folders = sorted((ROOT / 'contracts/reetalk/manifests').glob('*/*/latest.json'))
-        ids = [path.parent.name for path in folders]
-        self.assertIn('en-t02-s01', ids)
-        self.assertIn('en-t02-s02', ids)
-        self.assertIn('en-t02-s03', ids)
-        self.assertIn('en-t02-s04', ids)
-        self.assertIn('en-t02-s05', ids)
-        self.assertIn('en-t02-s06', ids)
-        self.assertIn('en-t02-s07', ids)
-        self.assertIn('en-t02-s08', ids)
-        self.assertIn('en-t02-s09', ids)
-        self.assertIn('en-t02-s10', ids)
-        self.assertIn('en-t02-s11', ids)
-        self.assertIn('en-t02-s12', ids)
-        self.assertIn('en-t03-s01', ids)
-        self.assertIn('en-t03-s02', ids)
-        self.assertIn('en-t03-s03', ids)
-        self.assertIn('en-t03-s04', ids)
-        self.assertIn('en-t03-s05', ids)
-        self.assertIn('en-t03-s06', ids)
-        self.assertIn('en-t03-s07', ids)
-        self.assertIn('en-t03-s08', ids)
-        self.assertIn('en-t03-s09', ids)
-        self.assertIn('en-t03-s10', ids)
-        self.assertIn('en-t03-s11', ids)
-        self.assertIn('en-t03-s12', ids)
-        self.assertIn('en-t04-s01', ids)
-        self.assertIn('en-t04-s02', ids)
-        self.assertIn('en-t04-s03', ids)
-        self.assertIn('en-t04-s04', ids)
-        self.assertIn('en-t04-s05', ids)
-        self.assertIn('en-t04-s06', ids)
-        self.assertIn('en-t04-s07', ids)
-        self.assertIn('en-t04-s08', ids)
-        self.assertIn('en-t04-s09', ids)
-        self.assertIn('en-t04-s10', ids)
-        self.assertIn('en-t04-s11', ids)
-        self.assertIn('en-t04-s12', ids)
-        self.assertIn('en-t05-s01', ids)
-        self.assertIn('en-t05-s02', ids)
-        self.assertIn('en-t05-s03', ids)
-        self.assertIn('en-t05-s04', ids)
-        self.assertIn('en-t05-s05', ids)
-        self.assertIn('en-t05-s06', ids)
-        self.assertIn('en-t05-s07', ids)
-        self.assertIn('en-t05-s08', ids)
-        self.assertIn('en-t05-s09', ids)
-        self.assertIn('en-t05-s10', ids)
-        self.assertIn('en-t05-s11', ids)
-        self.assertIn('en-t05-s12', ids)
-        for topic in ['t06', 't07', 't08', 't09', 't10']:
-            for lesson in range(1, 13):
-                self.assertIn(f'en-{topic}-s{lesson:02d}', ids)
-        for topic in ['t01', 't02', 't03', 't04', 't05', 't06', 't07', 't08', 't09', 't10']:
-            for lesson in range(1, 13):
-                self.assertIn(f'tr-{topic}-s{lesson:02d}', ids)
-        for path in folders:
-            dialogue_id = path.parent.name
-            envelope = json.loads(path.read_text())
-            payload = b64(envelope['payload'])
-            key.verify(b64(envelope['signature']),
-                       b'REEDANCE-MANIFEST-V1\n' + envelope['signatureKeyId'].encode() + b'\n' + payload)
-            manifest = json.loads(payload)
-            package = manifest['package']
-            self.assertEqual((manifest['manifestVersion'], manifest['contentType'], manifest['dialogueId'], manifest['targetLanguage']),
-                             (2, 'reetalk', dialogue_id, path.parent.parent.name))
-            self.assertTrue((path.parent / 'manifests' / (package['fileName'][:-len('.rdpack')] + '.json')).is_file(), dialogue_id)
-            entry = catalog['scenarioMetadata'][dialogue_id]
-            self.assertEqual((entry['downloadBytes'], entry['downloadSha256'], entry['contentVersionCode']),
-                             (package['sizeBytes'], package['sha256'], manifest['contentVersionCode']), dialogue_id)
-            self.assertEqual(envelope['signatureKeyId'], 'sig-studio-embedded', dialogue_id)
-            self.assertEqual(package['encryptionKeyId'], 'enc-main', dialogue_id)
-            self.assertNotIn('studioQa', entry, dialogue_id)
-            language, topic, scenario = dialogue_id.split('-')
-            base = f'https://dl.reedance.ir/reetalk/{language}/{topic[1:]}/{topic[1:]}{scenario[1:]}'
-            self.assertEqual(entry['downloadUrl'], base + '.rdpack')
-            # Every language reuses the English covers of the same topic/lesson slot (one download, one cache file).
-            cover = f'https://dl.reedance.ir/reetalk/en/{topic[1:]}/{topic[1:]}{scenario[1:]}'
-            self.assertEqual(entry['coverUrl'], cover + '.png')
-            self.assertEqual(catalog['topicMetadata'][f'{language}-{topic}']['coverUrl'],
-                             f'https://dl.reedance.ir/reetalk/en/{topic[1:]}/{topic[1:]}.png')
-            self.assertEqual(set(entry['learningStats']), {'turns', 'words', 'grammar', 'phrases', 'questions'})
-            self.assertTrue(entry['titleEn'] and entry['titleFa'] and entry['level'] in {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'})
-        season_two = catalog['scenarioMetadata']['en-t02-s01']
-        self.assertEqual((season_two['titleEn'], season_two['level'], season_two['learningStats']),
-                         ('A Big Family', 'A1', {'turns': 8, 'words': 58, 'grammar': 5, 'phrases': 6, 'questions': 5}))
-        lesson_two = catalog['scenarioMetadata']['en-t02-s02']
-        self.assertEqual((lesson_two['titleEn'], lesson_two['level'], lesson_two['learningStats']),
-                         ('Mina’s Photo Album', 'A1', {'turns': 8, 'words': 71, 'grammar': 5, 'phrases': 7, 'questions': 5}))
-        lesson_three = catalog['scenarioMetadata']['en-t02-s03']
-        self.assertEqual((lesson_three['titleEn'], lesson_three['level'], lesson_three['learningStats']),
-                         ('Brothers and Sisters', 'A1', {'turns': 8, 'words': 51, 'grammar': 5, 'phrases': 6, 'questions': 5}))
-        lesson_four = catalog['scenarioMetadata']['en-t02-s04']
-        self.assertEqual((lesson_four['titleEn'], lesson_four['level'], lesson_four['learningStats']),
-                         ('Sina’s Best Friend', 'A2', {'turns': 10, 'words': 83, 'grammar': 6, 'phrases': 7, 'questions': 5}))
-        lesson_five = catalog['scenarioMetadata']['en-t02-s05']
-        self.assertEqual((lesson_five['titleEn'], lesson_five['level'], lesson_five['learningStats']),
-                         ('Friday Plans with Friends', 'A2', {'turns': 10, 'words': 78, 'grammar': 6, 'phrases': 7, 'questions': 5}))
-        lesson_six = catalog['scenarioMetadata']['en-t02-s06']
-        self.assertEqual((lesson_six['titleEn'], lesson_six['level'], lesson_six['learningStats']),
-                         ('Happy Birthday, Aunt!', 'A2', {'turns': 10, 'words': 82, 'grammar': 6, 'phrases': 7, 'questions': 5}))
-        lesson_seven = catalog['scenarioMetadata']['en-t02-s07']
-        # The content repo renamed this lesson; the metadata title overrides the older topic list title.
-        self.assertEqual((lesson_seven['titleEn'], lesson_seven['titleFa'], lesson_seven['level'], lesson_seven['learningStats']),
-                         ('Children at School', 'بچه\u200cها در مدرسه', 'A2', {'turns': 12, 'words': 106, 'grammar': 6, 'phrases': 7, 'questions': 5}))
-        lesson_eight = catalog['scenarioMetadata']['en-t02-s08']
-        self.assertEqual((lesson_eight['titleEn'], lesson_eight['level'], lesson_eight['learningStats']),
-                         ('Memories of Grandfather’s Garden', 'B1', {'turns': 12, 'words': 97, 'grammar': 6, 'phrases': 7, 'questions': 6}))
-        lesson_nine = catalog['scenarioMetadata']['en-t02-s09']
-        # The content repo spells the family name «امیری»; the metadata title overrides the older topic list title.
-        self.assertEqual((lesson_nine['titleEn'], lesson_nine['titleFa'], lesson_nine['level'], lesson_nine['learningStats']),
-                         ('Brothers Who Keep Arguing', 'دعوای برادرهای امیری', 'B1', {'turns': 12, 'words': 105, 'grammar': 6, 'phrases': 7, 'questions': 6}))
-        lesson_ten = catalog['scenarioMetadata']['en-t02-s10']
-        self.assertEqual((lesson_ten['titleEn'], lesson_ten['level'], lesson_ten['learningStats']),
-                         ('Making Up after a Disagreement', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 7, 'questions': 5}))
-        lesson_eleven = catalog['scenarioMetadata']['en-t02-s11']
-        self.assertEqual((lesson_eleven['titleEn'], lesson_eleven['level'], lesson_eleven['learningStats']),
-                         ('Strict Rules and Growing Independence', 'B2', {'turns': 14, 'words': 123, 'grammar': 7, 'phrases': 7, 'questions': 6}))
-        lesson_twelve = catalog['scenarioMetadata']['en-t02-s12']
-        self.assertEqual((lesson_twelve['titleEn'], lesson_twelve['level'], lesson_twelve['learningStats']),
-                         ('Families Then and Now', 'C1', {'turns': 16, 'words': 131, 'grammar': 8, 'phrases': 8, 'questions': 7}))
-        # Season 2 is complete: every lesson in the topic list has a pinned pack.
-        season_two = next(t for t in catalog['topics'] if t['code'] == 't02')
-        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t02-' + s['code'], {}).get('downloadSha256') for s in season_two['scenarios']))
-        season_three = catalog['scenarioMetadata']['en-t03-s01']
-        self.assertEqual((season_three['titleEn'], season_three['titleFa'], season_three['level'], season_three['learningStats']),
-                         ('Reza’s Early Mornings', 'صبح\u200cهای زود رضا', 'A1', {'turns': 8, 'words': 61, 'grammar': 5, 'phrases': 6, 'questions': 5}))
-        season_three_lessons = {
-            '02': ('What Time Is It?', 'A1', {'turns': 8, 'words': 60, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '03': ('Maryam’s Household Chores', 'A1', {'turns': 8, 'words': 67, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            '04': ('Friday, a Day to Relax', 'A1', {'turns': 8, 'words': 64, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '05': ('Nima’s Week', 'A2', {'turns': 10, 'words': 75, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '06': ('Whose Turn to Wash Up?', 'A2', {'turns': 10, 'words': 87, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '07': ('Waking during the Night', 'A2', {'turns': 10, 'words': 94, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '08': ('Planning Next Week', 'A2', {'turns': 10, 'words': 78, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '09': ('Arash Quits Smoking', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            '10': ('Always in a Hurry', 'B1', {'turns': 12, 'words': 100, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            '11': ('The Secret of Productive Days', 'B2', {'turns': 14, 'words': 117, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            '12': ('Living to Work or Working to Live?', 'C1', {'turns': 16, 'words': 122, 'grammar': 8, 'phrases': 6, 'questions': 6}),
-        }
-        for code, expected in season_three_lessons.items():
-            lesson = catalog['scenarioMetadata']['en-t03-s' + code]
-            self.assertEqual((lesson['titleEn'], lesson['level'], lesson['learningStats']), expected, code)
-        # Season 3 is complete: every lesson in the topic list has a pinned pack.
-        season_three_topic = next(t for t in catalog['topics'] if t['code'] == 't03')
-        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t03-' + s['code'], {}).get('downloadSha256') for s in season_three_topic['scenarios']))
-        season_four_lessons = {
-            '01': ('Leila’s Small House', 'خانه کوچک لیلا', 'A1', {'turns': 8, 'words': 51, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '02': ('Number Twelve, Second Floor', 'پلاک ۱۲، طبقه دوم', 'A1', {'turns': 8, 'words': 65, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '03': ('Viewing a New Apartment', 'بازدید از آپارتمان نو', 'A2', {'turns': 10, 'words': 77, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '04': ('A Sofa for the New Home', 'مبل برای خانه جدید', 'A2', {'turns': 10, 'words': 82, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '05': ('The Faucet Is Dripping', 'شیر آب چکه می\u200cکند', 'A2', {'turns': 10, 'words': 89, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '06': ('Negotiating the Rent', 'چانه\u200cزنی سر اجاره', 'B1', {'turns': 12, 'words': 97, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            '07': ('When Is the Plumber Coming?', 'لوله\u200cکش کی می\u200cآید؟', 'B1', {'turns': 12, 'words': 100, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            '08': ('The Noisy Neighbor', 'همسایه پرسروصدا', 'B1', {'turns': 12, 'words': 101, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            '09': ('Clause Seven', 'بند ۷ قرارداد', 'B2', {'turns': 14, 'words': 117, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            '10': ('Return My Deposit!', 'ودیعه\u200cام را پس بده!', 'B2', {'turns': 14, 'words': 109, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            '11': ('Hamid’s Move', 'اسباب\u200cکشی حمید', 'B2', {'turns': 14, 'words': 105, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            '12': ('A Mortgage for a First Home', 'وام خانه اول', 'C1', {'turns': 16, 'words': 140, 'grammar': 8, 'phrases': 6, 'questions': 7}),
-        }
-        for code, expected in season_four_lessons.items():
-            lesson = catalog['scenarioMetadata']['en-t04-s' + code]
-            self.assertEqual((lesson['titleEn'], lesson['titleFa'], lesson['level'], lesson['learningStats']), expected, code)
-        # Season 4 is complete: every lesson in the topic list has a pinned pack.
-        season_four_topic = next(t for t in catalog['topics'] if t['code'] == 't04')
-        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t04-' + s['code'], {}).get('downloadSha256') for s in season_four_topic['scenarios']))
-        season_five_lessons = {
-            '01': ('A Coffee, Please', 'یک قهوه، لطفاً', 'A1', {'turns': 8, 'words': 59, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '02': ('Sina’s Simple Lunch', 'ناهار ساده سینا', 'A1', {'turns': 8, 'words': 63, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '03': ('The Bill, Please', 'صورت\u200cحساب، لطفاً', 'A1', {'turns': 9, 'words': 73, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '04': ('A Table for Four', 'میز برای چهار نفر', 'A2', {'turns': 10, 'words': 80, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '05': ('What Is in This Dish?', 'این غذا چه دارد؟', 'A2', {'turns': 10, 'words': 77, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '06': ('A Takeaway Pizza', 'پیتزای بیرون\u200cبر', 'A2', {'turns': 10, 'words': 83, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            '07': ('Nigar’s Nut Allergy', 'نگار و حساسیت به بادام', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            '08': ('I Did Not Order This!', 'من این را سفارش ندادم!', 'B1', {'turns': 13, 'words': 107, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            '09': ('Where Shall We Have Dinner?', 'شام کجا برویم؟', 'B1', {'turns': 12, 'words': 104, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            '10': ('Was That Steak Really Good?', 'آن استیک واقعاً خوب بود؟', 'B2', {'turns': 14, 'words': 115, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            '11': ('The Engagement Party Menu', 'منوی جشن نامزدی', 'B2', {'turns': 14, 'words': 111, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            '12': ('A Conversation with the Head Chef', 'گفتگو با سرآشپز', 'C1', {'turns': 16, 'words': 120, 'grammar': 8, 'phrases': 6, 'questions': 7}),
-        }
-        for code, expected in season_five_lessons.items():
-            lesson = catalog['scenarioMetadata']['en-t05-s' + code]
-            self.assertEqual((lesson['titleEn'], lesson['titleFa'], lesson['level'], lesson['learningStats']), expected, code)
-        # Season 5 is complete: every lesson in the topic list has a pinned pack.
-        season_five_topic = next(t for t in catalog['topics'] if t['code'] == 't05')
-        self.assertTrue(all(catalog['scenarioMetadata'].get('en-t05-' + s['code'], {}).get('downloadSha256') for s in season_five_topic['scenarios']))
-        # Seasons 6-10 (reetalk-docs arena/a4f79da4); titleFa follows the content repo where the older topic list differs.
-        seasons_six_to_ten = {
-            'en-t06-s01': ('How Much Are Apples per Kilo?', 'سیب کیلویی چند؟', 'A1', {'turns': 8, 'words': 47, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t06-s02': ('Where Can I Find the Milk?', 'شیر کجاست؟', 'A1', {'turns': 10, 'words': 65, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t06-s03': ('At the Checkout Line', 'در صف صندوق', 'A1', {'turns': 10, 'words': 70, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t06-s04': ('Fresh Bread in the Morning', 'نان تازه صبح', 'A1', {'turns': 10, 'words': 70, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t06-s05': ('Half a Kilo of Minced Meat', 'نیم کیلو گوشت چرخ\u200cکرده', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t06-s06': ('Do You Want a Bag?', 'کیسه می\u200cخواهید؟', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t06-s07': ("Roommates' Shopping List", 'فهرست خرید هم\u200cخانه\u200cها', 'A2', {'turns': 10, 'words': 78, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t06-s08': ('Friday Morning at the Market', 'صبح جمعه در بازار', 'A2', {'turns': 10, 'words': 86, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t06-s09': ('Yogurt Past Its Date', 'ماست تاریخ\u200cگذشته', 'B1', {'turns': 12, 'words': 91, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t06-s10': ('Is Organic Worth It?', 'ارگانیک ارزشش را دارد؟', 'B1', {'turns': 12, 'words': 93, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t06-s11': ('The Online Order That Did Not Arrive', 'سفارش اینترنتی که نرسید', 'B2', {'turns': 15, 'words': 112, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'en-t06-s12': ('The Food We Throw Away', 'غذاهایی که دور می\u200cریزیم', 'C1', {'turns': 16, 'words': 119, 'grammar': 8, 'phrases': 6, 'questions': 7}),
-            'en-t07-s01': ('How Much Is This Shirt?', 'این پیراهن چند است؟', 'A1', {'turns': 8, 'words': 54, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t07-s02': ('Do You Have It in Medium?', 'سایز مدیوم دارید؟', 'A1', {'turns': 10, 'words': 66, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t07-s03': ('Maryam in the Fitting Room', 'مریم در اتاق پرو', 'A1', {'turns': 10, 'words': 68, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t07-s04': ('Shoes in Size Forty-Two', 'کفش شماره ۴۲', 'A2', {'turns': 10, 'words': 71, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t07-s05': ('The End-of-Season Sale', 'حراج آخر فصل', 'A2', {'turns': 12, 'words': 90, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t07-s06': ('A Gift for Roya', 'هدیه\u200cای برای رویا', 'A2', {'turns': 11, 'words': 82, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t07-s07': ('The Trousers Are Too Tight', 'شلوار تنگ است', 'B1', {'turns': 12, 'words': 89, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t07-s08': ('I Want My Money Back', 'پولم را پس می\u200cخواهم', 'B1', {'turns': 12, 'words': 83, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t07-s09': ('What Should I Wear to the Wedding?', 'برای عروسی چه بپوشم؟', 'B1', {'turns': 12, 'words': 87, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t07-s10': ('The Order That Got Lost', 'سفارشی که گم شد', 'B2', {'turns': 14, 'words': 104, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'en-t07-s11': ('The Fabric That Faded', 'پارچه\u200cای که آب رفت', 'B2', {'turns': 14, 'words': 108, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'en-t07-s12': ('The Real Cost of Cheap Clothes', 'قیمت واقعی لباس ارزان', 'C1', {'turns': 16, 'words': 119, 'grammar': 6, 'phrases': 6, 'questions': 7}),
-            'en-t08-s01': ('Dollars into Euros', 'دلار به یورو', 'A1', {'turns': 10, 'words': 65, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t08-s02': ("Parisa's First Bank Account", 'اولین حساب بانکی پریسا', 'A2', {'turns': 12, 'words': 77, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t08-s03': ('The ATM Swallowed My Card', 'خودپرداز کارتم را خورد', 'A2', {'turns': 13, 'words': 92, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t08-s04': ('What Are the Fees on This Account?', 'کارمزد این حساب چقدر است؟', 'A2', {'turns': 12, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t08-s05': ('I Have Lost My Card!', 'کارتم گم شده!', 'B1', {'turns': 14, 'words': 96, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t08-s06': ('Money for Mother', 'پول برای مادر', 'B1', {'turns': 12, 'words': 79, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t08-s07': ('End-of-Month Accounts', 'حساب\u200cوکتاب آخر ماه', 'B1', {'turns': 12, 'words': 99, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t08-s08': ('A Loan for a Car', 'وام برای ماشین', 'B2', {'turns': 14, 'words': 107, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'en-t08-s09': ('This Purchase Is Not Mine!', 'این خرید مال من نیست!', 'B2', {'turns': 14, 'words': 109, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'en-t08-s10': ('What Should I Do with My Savings?', 'پس\u200cاندازم را چه کنم؟', 'B2', {'turns': 16, 'words': 110, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'en-t08-s11': ("Farzad's Retirement Plan", 'نقشه بازنشستگی فرزاد', 'C1', {'turns': 16, 'words': 123, 'grammar': 7, 'phrases': 6, 'questions': 7}),
-            'en-t08-s12': ("Inflation and People's Pockets", 'تورم و جیب مردم', 'C1', {'turns': 16, 'words': 143, 'grammar': 7, 'phrases': 6, 'questions': 7}),
-            'en-t09-s01': ('One Ticket to the City Center', 'یک بلیت تا مرکز شهر', 'A1', {'turns': 10, 'words': 60, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t09-s02': ('To the Airport, Please!', 'آقا، فرودگاه!', 'A1', {'turns': 12, 'words': 78, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s03': ('When Is the Next Train?', 'قطار بعدی کی است؟', 'A1', {'turns': 12, 'words': 70, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t09-s04': ('A Monthly Metro Pass', 'کارت ماهانه مترو', 'A2', {'turns': 12, 'words': 75, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s05': ('Where Do I Change Lines?', 'کجا خط عوض کنم؟', 'A2', {'turns': 12, 'words': 81, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s06': ('Cycling in the City', 'دوچرخه\u200cسواری در شهر', 'A2', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s07': ('The Bus Did Not Come', 'اتوبوس نیامد', 'A2', {'turns': 12, 'words': 85, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s08': ('I Left My Bag in the Taxi', 'کیفم در تاکسی ماند', 'B1', {'turns': 14, 'words': 94, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s09': ("Reza's Rental Car", 'ماشین کرایه\u200cای رضا', 'B1', {'turns': 12, 'words': 86, 'grammar': 5, 'phrases': 6, 'questions': 6}),
-            'en-t09-s10': ('Where Is Your Ticket?', 'بلیتت کجاست؟', 'B1', {'turns': 12, 'words': 91, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s11': ('A Crash at the Crossroads', 'تصادف سر چهارراه', 'B2', {'turns': 14, 'words': 100, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t09-s12': ('Endless Traffic', 'ترافیک بی\u200cپایان', 'C1', {'turns': 16, 'words': 125, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'en-t10-s01': ('Passport, Please', 'پاسپورت، لطفاً', 'A1', {'turns': 9, 'words': 62, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t10-s02': ('Where Is Gate 14?', 'گیت ۱۴ کجاست؟', 'A1', {'turns': 10, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t10-s03': ("Sara's Heavy Suitcase", 'چمدان سنگین سارا', 'A2', {'turns': 11, 'words': 71, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t10-s04': ('A Cheap Ticket to Istanbul', 'بلیت ارزان استانبول', 'A2', {'turns': 12, 'words': 90, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t10-s05': ('Tea or Coffee?', 'چای یا قهوه؟', 'A2', {'turns': 11, 'words': 83, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'en-t10-s06': ('Where Is My Suitcase?', 'چمدانم کجاست؟', 'B1', {'turns': 12, 'words': 102, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t10-s07': ('The Flight Is Delayed', 'پرواز تأخیر دارد', 'B1', {'turns': 12, 'words': 90, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t10-s08': ('Anything to Declare?', 'چیزی برای اظهار دارید؟', 'B1', {'turns': 12, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'en-t10-s09': ('My Flight Was Canceled!', 'پروازم لغو شد!', 'B2', {'turns': 14, 'words': 104, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t10-s10': ('Missing the Flight', 'جاماندن از پرواز', 'B2', {'turns': 14, 'words': 104, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t10-s11': ("Kamran's Visa Interview", 'مصاحبه ویزای کامران', 'B2', {'turns': 14, 'words': 103, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'en-t10-s12': ('Three Cities in One Week', 'سه شهر در یک هفته', 'C1', {'turns': 16, 'words': 119, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-        }
-        for dialogue_id, expected in seasons_six_to_ten.items():
-            lesson = catalog['scenarioMetadata'][dialogue_id]
-            self.assertEqual((lesson['titleEn'], lesson['titleFa'], lesson['level'], lesson['learningStats']), expected, dialogue_id)
-        for code in ['t06', 't07', 't08', 't09', 't10']:
-            topic = next(t for t in catalog['topics'] if t['code'] == code)
-            self.assertTrue(all(catalog['scenarioMetadata'].get(f'en-{code}-' + s['code'], {}).get('downloadSha256') for s in topic['scenarios']), code)
-
-    def test_turkish_reetalk_seasons_one_to_ten_are_pinned(self):
-        # From reetalk-docs (scenarioStatsSourceRevision) سناریو/ترکی: signed manifests in manifest/, stats from the dialogue JSONs.
-        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
-        self.assertIn('tr', catalog['languages'])
-        expected = {
-            'tr-t01-s01': ('Hello and Introductions', 'سلام و آشنایی', 'A1', {'turns': 8, 'words': 21, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s02': ('Where Are You From?', 'اهل کجایی؟', 'A1', {'turns': 8, 'words': 32, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s03': ('Introducing Yourself in Class', 'معرفی در کلاس', 'A1', {'turns': 8, 'words': 34, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s04': ('Phone Number and Email', 'شماره و ایمیل', 'A1', {'turns': 8, 'words': 37, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s05': ('The New Neighbor', 'همسایهٔ جدید', 'A2', {'turns': 10, 'words': 65, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s06': ('Introducing a Friend', 'معرفی یک دوست', 'A2', {'turns': 10, 'words': 66, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s07': ('Meeting at a Party', 'آشنایی در مهمانی', 'A2', {'turns': 10, 'words': 57, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s08': ('Work and Leisure', 'شغل و سرگرمی', 'A2', {'turns': 10, 'words': 67, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s09': ('The First Day at Work', 'روز اول کار', 'B1', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s10': ('A Conversation on the Train', 'گفت\u200cوگو در قطار', 'B1', {'turns': 12, 'words': 76, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t01-s11': ('Professional Networking and Collaboration', 'آشنایی حرفه\u200cای و همکاری', 'B2', {'turns': 14, 'words': 96, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t01-s12': ('The Conference Speaker', 'سخنران همایش', 'C1', {'turns': 16, 'words': 135, 'grammar': 8, 'phrases': 6, 'questions': 6}),
-            'tr-t02-s01': ("Hamid's Large Family", 'خانواده پرجمعیت حمید', 'A1', {'turns': 8, 'words': 52, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t02-s02': ("Mina's Photo Album", 'آلبوم عکس مینا', 'A1', {'turns': 8, 'words': 54, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t02-s03': ('How Many Siblings Do You Have?', 'چند خواهر و برادر داری؟', 'A1', {'turns': 8, 'words': 40, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t02-s04': ("Sina's Closest Friend", 'دوست صمیمی سینا', 'A2', {'turns': 10, 'words': 62, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t02-s05': ('Friday Plans with Friends', 'قرار جمعه با دوستان', 'A2', {'turns': 10, 'words': 62, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t02-s06': ('Happy Birthday, Auntie!', 'تولدت مبارک، خاله جان!', 'A2', {'turns': 10, 'words': 67, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t02-s07': ('Children at School', 'بچه\u200cها در مدرسه', 'A2', {'turns': 12, 'words': 87, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t02-s08': ("Memories of Grandfather's Garden", 'خاطره باغ پدربزرگ', 'B1', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t02-s09': ("Amiri's Brothers Keep Arguing", 'دعوای برادرهای امیری', 'B1', {'turns': 12, 'words': 91, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t02-s10': ('Nazanin and Parisa Make Up', 'آشتی نازنین و پریسا', 'B1', {'turns': 12, 'words': 74, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t02-s11': ('A Strict Father and a Son’s Freedom', 'پدر سخت\u200cگیر و آزادی فرزند', 'B2', {'turns': 14, 'words': 114, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t02-s12': ('Families Then and Now', 'خانواده دیروز، خانواده امروز', 'C1', {'turns': 16, 'words': 128, 'grammar': 8, 'phrases': 6, 'questions': 6}),
-            'tr-t03-s01': ('Reza’s Early Mornings', 'صبح\u200cهای زود رضا', 'A1', {'turns': 8, 'words': 46, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s02': ('What Time Is It?', 'ساعت چند است؟', 'A1', {'turns': 8, 'words': 45, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s03': ('Maryam’s Housework', 'کارهای خانه مریم', 'A1', {'turns': 8, 'words': 63, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s04': ('Friday, Time to Relax', 'جمعه، فرصتی برای استراحت', 'A1', {'turns': 8, 'words': 60, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s05': ('Nima’s Weekly Routine', 'برنامه هفتگی نیما', 'A2', {'turns': 10, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s06': ('Whose Turn Is It to Wash Up?', 'نوبت ظرف\u200cشستن کیست؟', 'A2', {'turns': 10, 'words': 73, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s07': ('Sara Wakes in the Night', 'بیدارشدن\u200cهای نیمه\u200cشب سارا', 'A2', {'turns': 10, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s08': ('Planning Next Week', 'برنامه هفته بعد', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t03-s09': ('Goodbye Cigarettes, Arash!', 'خداحافظ سیگار، آرش!', 'B1', {'turns': 12, 'words': 94, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t03-s10': ('Elham Is Always Rushing', 'الهام همیشه عجله دارد', 'B1', {'turns': 12, 'words': 79, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t03-s11': ('The Secret to Productive Days', 'راز روزهای پربار', 'B2', {'turns': 14, 'words': 102, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t03-s12': ('Live to Work or Work to Live?', 'زندگی برای کار یا کار برای زندگی؟', 'C1', {'turns': 16, 'words': 125, 'grammar': 8, 'phrases': 6, 'questions': 6}),
-            'tr-t04-s01': ('Leila’s Small Home', 'خانه کوچک لیلا', 'A1', {'turns': 8, 'words': 41, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t04-s02': ('Apartment Twelve, Second Floor', 'آپارتمان ۱۲، طبقه دوم', 'A1', {'turns': 8, 'words': 45, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t04-s03': ('Viewing an Apartment', 'بازدید از آپارتمان', 'A2', {'turns': 10, 'words': 66, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t04-s04': ('A Sofa for the New Home', 'مبل برای خانه جدید', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t04-s05': ('The Tap Is Dripping', 'شیر آب چکه می\u200cکند', 'A2', {'turns': 10, 'words': 64, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t04-s06': ('Negotiating the Rent', 'چانه\u200cزنی سر اجاره', 'B1', {'turns': 12, 'words': 75, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t04-s07': ('When Is the Plumber Coming?', 'لوله\u200cکش کی می\u200cآید؟', 'B1', {'turns': 12, 'words': 88, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t04-s08': ('The Noisy Neighbor', 'همسایه پرسروصدا', 'B1', {'turns': 12, 'words': 86, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t04-s09': ('Clause Seven of the Contract', 'بند ۷ قرارداد', 'B2', {'turns': 14, 'words': 106, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t04-s10': ('Requesting the Deposit Back', 'پیگیری بازپرداخت ودیعه', 'B2', {'turns': 14, 'words': 107, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t04-s11': ('Hamid’s Move', 'اسباب\u200cکشی حمید', 'B2', {'turns': 14, 'words': 88, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t04-s12': ('A Mortgage for a First Home', 'وام خانه اول', 'C1', {'turns': 16, 'words': 136, 'grammar': 8, 'phrases': 6, 'questions': 6}),
-            'tr-t05-s01': ('A Coffee, Please', 'یک قهوه، لطفاً', 'A1', {'turns': 8, 'words': 43, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t05-s02': ('Sina’s Simple Lunch', 'ناهار ساده سینا', 'A1', {'turns': 8, 'words': 50, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t05-s03': ('The Bill, Please', 'صورت\u200cحساب، لطفاً', 'A1', {'turns': 9, 'words': 42, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t05-s04': ('A Table for Four', 'میز برای چهار نفر', 'A2', {'turns': 10, 'words': 55, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t05-s05': ('What Is in This Dish?', 'این غذا چه دارد؟', 'A2', {'turns': 10, 'words': 56, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t05-s06': ('A Takeaway Pizza', 'پیتزای بیرون\u200cبر', 'A2', {'turns': 10, 'words': 56, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t05-s07': ('Nigar’s Almond Allergy', 'نگار و حساسیت به بادام', 'B1', {'turns': 12, 'words': 77, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t05-s08': ('I Did Not Order This!', 'من این را سفارش ندادم!', 'B1', {'turns': 13, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t05-s09': ('Where Shall We Have Dinner?', 'شام کجا برویم؟', 'B1', {'turns': 12, 'words': 84, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t05-s10': ('Was That Steak Really Good?', 'آن استیک واقعاً خوب بود؟', 'B2', {'turns': 14, 'words': 97, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t05-s11': ('The Engagement Celebration Menu', 'منوی جشن نامزدی', 'B2', {'turns': 14, 'words': 108, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t05-s12': ('A Conversation with the Chef', 'گفتگو با سرآشپز', 'C1', {'turns': 16, 'words': 101, 'grammar': 8, 'phrases': 6, 'questions': 6}),
-            'tr-t06-s01': ('How Much Are Apples per Kilo?', 'سیب کیلویی چند؟', 'A1', {'turns': 8, 'words': 32, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s02': ('Where Can I Find the Milk?', 'شیر کجاست؟', 'A1', {'turns': 10, 'words': 53, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s03': ('At the Checkout', 'در صف صندوق', 'A1', {'turns': 10, 'words': 53, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s04': ('Fresh Bread in the Morning', 'نان تازه صبح', 'A1', {'turns': 10, 'words': 51, 'grammar': 5, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s05': ('Half a Kilo of Minced Meat', 'نیم کیلو گوشت چرخ\u200cکرده', 'A2', {'turns': 10, 'words': 59, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s06': ('Do You Want a Bag?', 'کیسه می\u200cخواهید؟', 'A2', {'turns': 10, 'words': 63, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s07': ('Roommates’ Shopping List', 'فهرست خرید هم\u200cخانه\u200cها', 'A2', {'turns': 10, 'words': 69, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s08': ('Friday Morning at the Market', 'صبح جمعه در بازار', 'A2', {'turns': 10, 'words': 70, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t06-s09': ('Yogurt Past Its Use-By Date', 'ماست تاریخ\u200cگذشته', 'B1', {'turns': 12, 'words': 79, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t06-s10': ('Is Organic Worth It?', 'ارگانیک ارزشش را دارد؟', 'B1', {'turns': 12, 'words': 98, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t06-s11': ('The Online Order That Has Not Arrived', 'سفارش اینترنتی که نرسید', 'B2', {'turns': 15, 'words': 115, 'grammar': 7, 'phrases': 6, 'questions': 6}),
-            'tr-t06-s12': ('The Food We Throw Away', 'غذاهایی که دور می\u200cریزیم', 'C1', {'turns': 16, 'words': 136, 'grammar': 8, 'phrases': 6, 'questions': 6}),
-            'tr-t07-s01': ('How Much Is This Shirt?', 'این پیراهن چند است؟', 'A1', {'turns': 8, 'words': 43, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s02': ('Do You Have It in Medium?', 'سایز مدیوم دارید؟', 'A1', {'turns': 10, 'words': 62, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s03': ('Maryam in the Fitting Room', 'مریم در اتاق پرو', 'A1', {'turns': 10, 'words': 54, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s04': ('Shoes in Size Forty-Two', 'کفش شماره ۴۲', 'A2', {'turns': 10, 'words': 59, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s05': ('The End-of-Season Sale', 'حراج آخر فصل', 'A2', {'turns': 12, 'words': 85, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s06': ('A Gift for Roya', 'هدیه\u200cای برای رویا', 'A2', {'turns': 11, 'words': 74, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s07': ('The Trousers Are Too Tight', 'شلوار تنگ است', 'B1', {'turns': 12, 'words': 69, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s08': ('I Want My Money Back', 'پولم را پس می\u200cخواهم', 'B1', {'turns': 12, 'words': 74, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t07-s09': ('What Should I Wear to the Wedding?', 'برای عروسی چه بپوشم؟', 'B1', {'turns': 12, 'words': 91, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t07-s10': ('The Order That Got Lost', 'سفارشی که گم شد', 'B2', {'turns': 14, 'words': 107, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t07-s11': ('The Fabric That Faded', 'پارچه\u200cای که آب رفت', 'B2', {'turns': 14, 'words': 107, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t07-s12': ('The Real Cost of Cheap Clothes', 'قیمت واقعی لباس ارزان', 'C1', {'turns': 16, 'words': 137, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t08-s01': ('Dollars into Euros', 'دلار به یورو', 'A1', {'turns': 10, 'words': 43, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s02': ("Parisa's First Bank Account", 'اولین حساب بانکی پریسا', 'A2', {'turns': 12, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s03': ('The ATM Swallowed My Card', 'خودپرداز کارتم را خورد', 'A2', {'turns': 13, 'words': 99, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s04': ('What Are the Fees on This Account?', 'کارمزد این حساب چقدر است؟', 'A2', {'turns': 12, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s05': ('I Have Lost My Card!', 'کارتم گم شده!', 'B1', {'turns': 14, 'words': 112, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s06': ('Money for Mother', 'پول برای مادر', 'B1', {'turns': 12, 'words': 94, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s07': ('End-of-Month Accounts', 'حساب\u200cوکتاب آخر ماه', 'B1', {'turns': 12, 'words': 93, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s08': ('A Loan for a Car', 'وام برای ماشین', 'B2', {'turns': 14, 'words': 117, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t08-s09': ('This Purchase Is Not Mine!', 'این خرید مال من نیست!', 'B2', {'turns': 14, 'words': 114, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t08-s10': ('What Should I Do with My Savings?', 'پس\u200cاندازم را چه کنم؟', 'B2', {'turns': 16, 'words': 139, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t08-s11': ("Farzad's Retirement Plan", 'نقشه بازنشستگی فرزاد', 'C1', {'turns': 16, 'words': 143, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t08-s12': ("Inflation and People's Pockets", 'تورم و جیب مردم', 'C1', {'turns': 16, 'words': 148, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t09-s01': ('One Ticket to the City Center', 'یک بلیت تا مرکز شهر', 'A1', {'turns': 10, 'words': 55, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s02': ('To the Airport, Please!', 'آقا، فرودگاه!', 'A1', {'turns': 12, 'words': 82, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s03': ('When Is the Next Train?', 'قطار بعدی کی است؟', 'A1', {'turns': 12, 'words': 61, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s04': ('A Monthly Metro Pass', 'کارت ماهانه مترو', 'A2', {'turns': 12, 'words': 81, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s05': ('Where Do I Change Lines?', 'کجا خط عوض کنم؟', 'A2', {'turns': 12, 'words': 75, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s06': ('Cycling in the City', 'دوچرخه\u200cسواری در شهر', 'A2', {'turns': 12, 'words': 96, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s07': ('The Bus Did Not Come', 'اتوبوس نیامد', 'A2', {'turns': 12, 'words': 83, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s08': ('I Left My Bag in the Taxi', 'کیفم در تاکسی ماند', 'B1', {'turns': 14, 'words': 101, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t09-s09': ("Reza's Rental Car", 'ماشین کرایه\u200cای رضا', 'B1', {'turns': 12, 'words': 82, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t09-s10': ('Where Is Your Ticket?', 'بلیتت کجاست؟', 'B1', {'turns': 12, 'words': 80, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t09-s11': ('A Crash at the Crossroads', 'تصادف سر چهارراه', 'B2', {'turns': 14, 'words': 103, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t09-s12': ('Endless Traffic', 'ترافیک بی\u200cپایان', 'C1', {'turns': 16, 'words': 136, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t10-s01': ('Passport, Please', 'پاسپورت، لطفاً', 'A1', {'turns': 9, 'words': 57, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s02': ('Where Is Gate 14?', 'گیت ۱۴ کجاست؟', 'A1', {'turns': 10, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s03': ("Sara's Heavy Suitcase", 'چمدان سنگین سارا', 'A2', {'turns': 11, 'words': 72, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s04': ('A Cheap Ticket to Istanbul', 'بلیت ارزان استانبول', 'A2', {'turns': 12, 'words': 92, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s05': ('Tea or Coffee?', 'چای یا قهوه؟', 'A2', {'turns': 11, 'words': 77, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s06': ('Where Is My Suitcase?', 'چمدانم کجاست؟', 'B1', {'turns': 12, 'words': 100, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s07': ('The Flight Is Delayed', 'پرواز تأخیر دارد', 'B1', {'turns': 12, 'words': 83, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s08': ('Anything to Declare?', 'چیزی برای اظهار دارید؟', 'B1', {'turns': 12, 'words': 81, 'grammar': 6, 'phrases': 6, 'questions': 5}),
-            'tr-t10-s09': ('My Flight Was Canceled!', 'پروازم لغو شد!', 'B2', {'turns': 14, 'words': 107, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t10-s10': ('Missing the Flight', 'جاماندن از پرواز', 'B2', {'turns': 14, 'words': 110, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t10-s11': ("Kamran's Visa Interview", 'مصاحبه ویزای کامران', 'B2', {'turns': 14, 'words': 126, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-            'tr-t10-s12': ('Three Cities in One Week', 'سه شهر در یک هفته', 'C1', {'turns': 16, 'words': 144, 'grammar': 6, 'phrases': 6, 'questions': 6}),
-        }
-        turkish = {key: entry for key, entry in catalog['scenarioMetadata'].items() if key.startswith('tr-')}
-        self.assertEqual(set(turkish), set(expected))
-        for dialogue_id, (title_en, title_fa, level, stats) in expected.items():
-            entry = turkish[dialogue_id]
-            self.assertEqual((entry['titleEn'], entry['titleFa'], entry['level'], entry['learningStats']),
-                             (title_en, title_fa, level, stats), dialogue_id)
-            self.assertTrue((ROOT / 'contracts/reetalk/manifests/tr' / dialogue_id / 'latest.json').is_file(), dialogue_id)
-            _, topic, scenario = dialogue_id.split('-')
-            self.assertEqual(entry['downloadUrl'], f'https://dl.reedance.ir/reetalk/tr/{topic[1:]}/{topic[1:]}{scenario[1:]}.rdpack')
-            # Same topics and lesson slots as English: the Turkish lesson shows the English cover, so it is fetched once.
-            self.assertEqual(entry['coverUrl'], catalog['scenarioMetadata']['en-' + dialogue_id[3:]]['coverUrl'], dialogue_id)
-            self.assertNotIn('/reetalk/tr/', entry['coverUrl'], dialogue_id)
-        for code in ['t01', 't02', 't03', 't04', 't05', 't06', 't07', 't08', 't09', 't10']:
-            topic = next(t for t in catalog['topics'] if t['code'] == code)
-            self.assertEqual({f'tr-{code}-' + s['code'] for s in topic['scenarios']} - set(turkish), set(), code)
-            self.assertEqual(catalog['topicMetadata'][f'tr-{code}'], catalog['topicMetadata'][f'en-{code}'], code)
-        # English lessons are untouched by the Turkish ones: same ids, one language per pin.
-        self.assertEqual(len([key for key in catalog['scenarioMetadata'] if key.startswith('en-')]), 120)
-
-    def test_reetalk_first_release_shows_only_ten_seasons(self):
-        # Version one publishes seasons t01…t10; t11…t30 stay in the catalog but are hidden until an update raises the count.
-        catalog = json.loads((ASSETS / 'main/assets/reetalk_catalog.json').read_text(encoding='utf-8'))
-        self.assertEqual(catalog['releasedTopicCount'], 10)
-        self.assertEqual(len(catalog['topics']), 30)
-        released = [t['code'] for t in catalog['topics'] if int(t['code'][1:]) <= catalog['releasedTopicCount']]
-        self.assertEqual(released, [f't{n:02d}' for n in range(1, 11)])
-        for key in catalog['scenarioMetadata']:
-            self.assertLessEqual(int(key.split('-')[1][1:]), catalog['releasedTopicCount'], key)
-        loader = (ASSETS / 'main/java/com/hydro/reedance/ui/ReeTalkCatalog.kt').read_text()
-        self.assertIn('val released = catalog.n("releasedTopicCount", Long.MAX_VALUE)', loader)
-        self.assertIn('catalog.a("topics").filter { (it.s("code").removePrefix("t").toLongOrNull() ?: Long.MAX_VALUE) <= released }.map { topic ->', loader)
-        # Every screen and the cover prefetch read topics only through this loader.
-        java = ASSETS / 'main/java/com/hydro/reedance'
-        users = [path.name for path in java.rglob('*.kt') if 'open("reetalk_catalog.json")' in path.read_text()]
-        self.assertEqual(users, ['ReeTalkCatalog.kt'])
 
     def test_smoothness_large_artwork_off_main_thread_profile_and_fast_variant(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         # 1089x1361 banners, the Premium mascot and hero are decoded once on IO and cached, never by painterResource
         # (which decodes on the main thread each time the pager page or grid item is composed again).
-        for name in ['home_banner_songs', 'home_banner_reetalk', 'premium_char', 'premium_placeholder']:
+        for name in ['home_banner_songs', 'premium_char', 'premium_placeholder']:
             for path in ui.glob('*.kt'):
                 self.assertNotIn(f'painterResource(R.drawable.{name})', path.read_text(), path)
         self.assertNotIn('painterResource(banner.artwork)', (ui / 'HomePager.kt').read_text())
@@ -2882,10 +2380,6 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val publicKeys = StudioEmbeddedKeys.publicKeys()', installer)
         self.assertNotIn('studioDebugConfig', installer)
         self.assertNotIn('installDirectTestPack', installer)
-        reetalk = (java / 'install/ReeTalkInstaller.kt').read_text()
-        self.assertIn('transport.decrypt(pack, zip, payload)', reetalk)
-        self.assertNotIn('studioQa', reetalk)
-        self.assertNotIn('BuildConfig', reetalk)
         gradle = (ASSETS.parent / 'build.gradle.kts').read_text()
         for token in ['REEDANCE_ENC_MAIN_KEY', 'PACK_ENC_MAIN_KEY', 'PACK_ENC_TEST_KEY', 'debugTestPackKey']:
             self.assertNotIn(token, gradle)
@@ -2896,22 +2390,6 @@ class AssetTests(unittest.TestCase):
         self.assertFalse((ASSETS / 'debug/assets/studio_embedded_pack.json').exists())
         self.assertFalse((ASSETS / 'debug/assets/pack_direct_test.json').exists())
 
-    def test_reetalk_covers_are_prefetched_cached_small_and_retried(self):
-        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        remote = (ui / 'RemoteCover.kt').read_text()
-        for token in ['internal suspend fun prefetchRemoteCovers(context: Context, links: Collection<String>)',
-                      'diskLock.withLock { cacheCover(dir, file, compactCover(bitmap) ?: bytes) }',
-                      'CoverDownload.Failed -> { definitelyMissing = false; continue }',
-                      'if(definitelyMissing) missingCovers[key] = System.currentTimeMillis()',
-                      '.connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)']:
-            self.assertIn(token, remote)
-        self.assertNotIn('.callTimeout(', remote)
-        app = (ui / 'App.kt').read_text()
-        self.assertIn('prefetchRemoteCovers(context.applicationContext, topics.flatMap { topic -> listOf(topic.coverUrl) + topic.scenarios.map { it.coverUrl } })', app)
-        catalog = (ui / 'ReeTalkCatalog.kt').read_text()
-        self.assertIn('for(wait in listOf(0L, 3_000L, 10_000L, 30_000L))', catalog)
-        self.assertIn('remoteCover(context, url)?.let { value = url to it; return@produceState }', catalog)
-
     def test_mixed_persian_english_lines_lay_out_by_their_own_text(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         bidi = (ASSETS / 'main/java/com/hydro/reedance/domain/BidiText.kt').read_text()
@@ -2921,9 +2399,9 @@ class AssetTests(unittest.TestCase):
         text = (ui / 'LearningText.kt').read_text()
         self.assertIn('val line = if(rtl) BidiText.anchorLatin(raw) else raw', text)
         self.assertIn('val paragraphs = remember(text) { bidiParagraphs(text) }', text)
-        self.assertNotIn('if(!LocalReeTalkTextAlignment.current) {\n        Text(text, width', text)
+        self.assertNotIn('if(!LocalOwnTextAlignment.current) {\n        Text(text, width', text)
         self.assertIn('Text(if(rtl) BidiText.anchorLatin(text) else text', text)
-        self.assertIn('if(LocalReeTalkTextAlignment.current || learningCellRtl(text))', (ui / 'Components.kt').read_text())
+        self.assertIn('if(LocalOwnTextAlignment.current || learningCellRtl(text))', (ui / 'Components.kt').read_text())
         # The lyric translation is a plain Text: the app-wide Text (DirectionalText.kt) gives it its direction and anchors.
         self.assertIn('Text(line.tr("translation", fa), Modifier.fillMaxWidth(), style = LocalTextStyle.current', (ui / 'LyricLine.kt').read_text())
         for token in ['fun lineRtl(line: CharSequence): Boolean?', 'fun isolate(text: String): String', 'fun display(text: String): String']:
@@ -2962,9 +2440,6 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(source.count('tonal = true'), 3)
             self.assertEqual(source.count('CardFooter({ SongCardAudio('), 2)
         self.assertIn('CardFooter(audio, remove)', library)
-        reetalk = (ui / 'DialogueReader.kt').read_text()
-        self.assertIn('CompactClipButton(playing >= 0, tr("شنیدن در مکالمه", "Hear it in the conversation"), true, tonal = true)', reetalk)
-        self.assertNotIn('ClipButtons(clips.size, clips.indexOfFirst', reetalk)
         # The Leitner card is white (dark grey in dark mode): its speaker is the tonal round button.
         self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)', (ui / 'ReviewScreen.kt').read_text())
 
@@ -3005,10 +2480,10 @@ class AssetTests(unittest.TestCase):
         for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
             self.assertIn(token, buttons)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('page != DialoguesRoute && !ownStudyHeader) Surface(', app)
+        self.assertIn('!reeViewPage && !ownStudyHeader) Surface(', app)
         self.assertIn('val ownStudyHeader = page in studyStyledRoutes || page == "quiz"', app)
-        self.assertIn('"review" -> ReviewScreen(model, onBack = closeDialogues)', app)
-        self.assertIn('"gym" -> GymScreen(model, onBack = closeDialogues)', app)
+        self.assertIn('"review" -> ReviewScreen(model, onBack = closeStudySection)', app)
+        self.assertIn('"gym" -> GymScreen(model, onBack = closeStudySection)', app)
         hub = (ui / 'StudyHub.kt').read_text()
         self.assertIn('internal val studyStyledRoutes = setOf("review", "gym")', hub)
         self.assertIn('StudyTile("gym", UiIcons.Dumbbell, UiIcons.DumbbellFilled, UiTint.Green)', hub)
@@ -3268,11 +2743,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('icon: Int? = null, onClick: () -> Unit)', (ui / 'Components.kt').read_text())
         song = (ui / 'SongDownloadScreen.kt').read_text()
         self.assertIn('fun GetPill(onGet: () -> Unit, text: String = tr("دریافت", "Get"), icon: Int = UiIcons.CloudDownloadFilled)', song)
-        talk = (ui / 'ReeTalkCatalog.kt').read_text()
-        self.assertIn('if(failed) GetPill({ startGet() }, tr("تلاش دوباره", "Try again"), UiIcons.Repeat) else GetPill({ startGet() })', talk)
-        for source in [song, talk, (ui / 'DialoguesScreen.kt').read_text()]:
-            for old in ['"Download song"', '"Download dialogue"', '"Cancel download"']:
-                self.assertNotIn(old, source)
+        for old in ['"Download song"', '"Cancel download"']:
+            self.assertNotIn(old, song)
 
     def test_song_download_page_is_an_app_store_style_product_page(self):
         main = ASSETS / 'main/java/com/hydro/reedance'
@@ -3556,7 +3028,7 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn(gone, ui)
         # The account is no longer inside Settings: it has its own tab after Learn (AccountTab.kt).
         self.assertNotIn('AccountSettingsSection()', (java / 'ui/Profile.kt').read_text())
-        for name in ['SongDownloadScreen.kt', 'Song.kt', 'ReeTalkCatalog.kt', 'ReeViewCatalog.kt', 'Premium.kt', 'AccountTab.kt']:
+        for name in ['SongDownloadScreen.kt', 'Song.kt', 'ReeViewCatalog.kt', 'Premium.kt', 'AccountTab.kt']:
             text = (java / 'ui' / name).read_text()
             self.assertNotIn('requireSignIn', text, name)
             self.assertNotIn('requestSignIn', text, name)
@@ -3564,7 +3036,7 @@ class AssetTests(unittest.TestCase):
                       (java / 'ui/SongDownloadScreen.kt').read_text())
 
     def test_playback_pages_can_like_downloaded_content_with_its_count(self):
-        # After downloading: like a song on its playback card and a ReeTalk lesson in its reader header, with the
+        # After downloading: like a song on its playback card, with the
         # count, sharing the download page's likes (same thread key, same repository).
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         controls = (ui / 'ContentLikeControls.kt').read_text()
@@ -3579,28 +3051,6 @@ class AssetTests(unittest.TestCase):
         panel = song.split('@Composable private fun PlayerPanel(')[1].split('WaveSeekBar(')[0]
         self.assertIn('PlaybackLikeButton(likes)', panel)
         self.assertIn('private val PlayerCoverSize = 52.dp', song)  # the card keeps its size
-        reetalk = (ui / 'ReeTalkCatalog.kt').read_text()
-        self.assertIn('LikePill(rememberContentLikes(CommentThread(CommentThreadKind.REETALK, scenario.id), scenario.likeCount))', reetalk)
-
-    def test_reetalk_download_page_matches_the_song_store_page(self):
-        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        talk = (ui / 'ReeTalkCatalog.kt').read_text()
-        for token in ['@Composable private fun ColumnScope.ReeTalkStorePage(', 'StoreHeroLayout(', 'ComingSoonPill()', 'CancelRing(fraction) { job?.cancel() }',
-                      '@Composable private fun ReeTalkFacts(', 'rememberStoreSocial(thread ?: CommentThread(CommentThreadKind.REETALK, scenario.id), scenario.likeCount,',
-                      'LikesAndComments(social.likes, social.comments,', 'subjectFa = "این گفت‌وگو"',
-                      'if(storeDiscussion && commentThread != null) CommentsPane(commentThread, Modifier.weight(1f), focusComposer = writeComment)',
-                      'seeAll = { writeComment = false; section = 1 }, write = { writeComment = true; section = 1 }',
-                      'internal fun similarReeTalkLessons(', 'tr("محتوای مشابه", "You Might Also Like")',
-                      'if(locked) openPremium() else openScenario(entry.topicIndex, entry.lessonIndex)',
-                      'entry.get("likeCount")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt)']:
-            self.assertIn(token, talk)
-        self.assertNotIn('ReeTalkDownloadDetails', talk)
-        # Back from the comments returns to the download page first.
-        self.assertIn('section == 1 -> section = 0', talk)
-        song = (ui / 'SongDownloadScreen.kt').read_text()
-        for token in ['@Composable internal fun StoreHeroLayout(', '@Composable internal fun rememberStoreSocial(', '@Composable internal fun LikesAndComments(',
-                      'subjectFa = "این آهنگ"', '@Composable internal fun StoreSectionTitle(']:
-            self.assertIn(token, song)
 
     def test_uicons_vectors_and_reference_style(self):
         import xml.etree.ElementTree as ET
@@ -3862,9 +3312,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('private const val MinRefreshMs = 700L', model)
         # The server hook: nothing to fetch in test mode; the place to download new content once the server exists.
         self.assertIn('suspend fun syncRemote(): Boolean = false', (java / 'data/LocalContentRepository.kt').read_text())
-        app = (java / 'ui/App.kt').read_text()
-        self.assertIn('produceState<List<ReeTalkTopic>?>(null, context, settings.targetLanguage, contentRevision)', app)
-        self.assertIn('if(reeTalkLanguage[0] != settings.targetLanguage) value = null', app)
+        # Home's films are read again after a refresh.
+        self.assertIn('val revision by model.contentRevision.collectAsStateWithLifecycle()', (java / 'ui/HomeFilms.kt').read_text())
 
     def test_every_activity_is_locked_to_portrait(self):
         # The app never rotates, even with the phone's auto-rotate on: every activity is fixed to portrait.
@@ -4116,8 +3565,8 @@ class ReeViewAssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         screen = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
         feed = catalog.split('@Composable private fun CatalogFeed(')[1].split('internal data class ExploreArtist')[0]
-        # After the banners and ReeTalk, before the songs (which get their own section title).
-        self.assertLess(feed.index('item(key = "dialogue-categories"'), feed.index('item(key = "home-films"'))
+        # After the banner, before the songs (which get their own section title).
+        self.assertLess(feed.index('item(key = "hero"'), feed.index('item(key = "home-films"'))
         self.assertLess(feed.index('item(key = "home-films"'), feed.index('item(key = "home-songs-heading"'))
         self.assertLess(feed.index('item(key = "home-songs-heading"'), feed.index('songItems(filtered'))
         for token in ('fun rememberHomeFilms(', 'fun HomeFilmsSection(', 'fun HomeFilmCards(', 'fun HomeFilmCard(',

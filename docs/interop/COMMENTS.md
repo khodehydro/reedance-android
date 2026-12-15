@@ -1,10 +1,9 @@
-# نظرها و بحث (آهنگ و درس ری‌تاک) — سمت اندروید
+# نظرها و بحث (آهنگ و فیلم ری‌ویو) — سمت اندروید
 
 ## از Android 0.1.7 (کد ۸) — مرحلهٔ آزمایشی، بدون سرور
 
 ### کجا دیده می‌شود
 - **صفحهٔ آهنگ:** یک کنترل سگمنتی به سبک iOS زیر هدر دارد با دو بخش: «پخش و درس» و «نظرها و بحث» (با شمار نظرها). دکمهٔ بازگشت در بخش نظرها اول به بخش پخش برمی‌گردد. دنبال‌کردن خودکار لیریک در بخش نظرها متوقف است. جای اسکرول و تب درس هنگام برگشت حفظ می‌شود. بین دو بخش می‌شود **سوایپ** کرد (`HorizontalPager`؛ کنترل سگمنتی همراه انگشت جابه‌جا می‌شود و با زدن روی آن هم صفحه می‌لغزد). برگشت به بخش پخش کیبورد نظر را می‌بندد.
-- **درس ری‌تاک (بعد از نصب):** دو بخش «گفت‌وگو» و «نظرها و بحث». تب و صفحهٔ خواننده هنگام برگشت حفظ می‌شود.
 - کد: `ui/Comments.kt` (`CommentsPane`، `LessonSectionSwitch`) و `ui/SegmentedControl.kt`.
 
 ### هر نظر
@@ -31,7 +30,7 @@
 | کلید | پیش‌فرض | اثر |
 |---|---|---|
 | `enabled` | `true` | خاموش‌کردن کامل؛ در این حالت کنترل سگمنتی دیده نمی‌شود |
-| `sections.songs` / `sections.reetalk` / `sections.reeview` | `true` | روشن یا خاموش برای هر بخش (ری‌ویو: یک بحث برای هر فیلم، `reeview:<movieId>`) |
+| `sections.songs` / `sections.reeview` | `true` | روشن یا خاموش برای هر بخش (ری‌ویو: یک بحث برای هر فیلم، `reeview:<movieId>`) |
 | `showDates` | `true` | نمایش تاریخ نظرها |
 | `dateStyle` | `relative` | `relative` یا `date` (۱۰ آذر ۱۴۰۵) یا `datetime` (همراه ساعت) |
 | `allowLikes` / `showLikeCounts` | `true` | پسندیدن / نمایش شمار پسند |
@@ -56,7 +55,7 @@
 ```kotlin
 interface CommentRepository {
     val isLocal: Boolean
-    fun observe(thread: CommentThread): Flow<List<Comment>>          // song:<songId> | reetalk:<scenarioId> | reeview:<movieId>
+    fun observe(thread: CommentThread): Flow<List<Comment>>          // song:<songId> | reeview:<movieId>
     suspend fun post(thread, author, text, replyTo: Comment?): Comment // replyTo یک پاسخ است ⇒ parentId = والدِ آن
     suspend fun setLiked(thread, commentId, liked: Boolean)          // idempotent
     suspend fun report(thread, commentId, reason)                    // spam | abuse | inappropriate | misleading | other

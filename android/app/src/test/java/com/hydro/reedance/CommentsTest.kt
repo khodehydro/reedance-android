@@ -46,14 +46,13 @@ class CommentsTest {
         assertEquals(defaults, CommentsConfig.parse("{}"))
         assertEquals(defaults, CommentsConfig.parse("not json"))
         val hidden = CommentsConfig.parse("""{ "showDates": false, "dateStyle": "datetime", "showLikeCounts": false,
-            "sections": { "reetalk": false }, "maxLength": 3, "visibleReplies": 0, "future": 1 }""")
+            "sections": { "songs": false }, "maxLength": 3, "visibleReplies": 0, "future": 1 }""")
         assertFalse(hidden.showDates)
         assertEquals(CommentDateStyle.DATE_TIME, hidden.dateStyle)
         assertFalse(hidden.showLikeCounts)
         assertEquals(defaults.maxLength, hidden.maxLength) // out of range → default
         assertEquals(0, hidden.visibleReplies)
-        assertTrue(hidden.enabledFor(CommentThreadKind.SONG))
-        assertFalse(hidden.enabledFor(CommentThreadKind.REETALK))
+        assertFalse(hidden.enabledFor(CommentThreadKind.SONG))
         assertTrue(hidden.enabledFor(CommentThreadKind.REEVIEW))
         assertFalse(CommentsConfig.parse("""{ "sections": { "reeview": false } }""").enabledFor(CommentThreadKind.REEVIEW))
         assertEquals("reeview:en-iyanu-the-war-of-twin-princes", CommentThread(CommentThreadKind.REEVIEW, "en-iyanu-the-war-of-twin-princes").key)
@@ -115,8 +114,8 @@ class CommentsTest {
 
     @Test fun samplesAreDeterministicOneLevelAndInThePast() {
         val now = 2_000_000_000_000L
-        val a = sampleComments("reetalk:en-t01-s01", now)
-        assertEquals(a, sampleComments("reetalk:en-t01-s01", now))
+        val a = sampleComments("song:en-t01-s01", now)
+        assertEquals(a, sampleComments("song:en-t01-s01", now))
         val ids = a.map { it.id }.toSet()
         assertEquals(a.size, ids.size)
         val roots = a.filter { it.parentId == null }.map { it.id }.toSet()

@@ -63,13 +63,13 @@ internal const val Words4000Book6Route = "words4000-book6"
 /** The red 4000 section (its Learn tile and Book 1); Book 2 is yellow. */
 internal val Words4000Color = Color(0xFFDC2626)
 internal val Words4000Book2Color = Color(0xFFCA8A04)
-/** Book 3 of 4000 Words is turquoise: lighter and greener than the 1100 teal (0F766E) and the ReeTalk cyan (0891B2). */
+/** Book 3 of 4000 Words is turquoise: lighter and greener than the 1100 teal (0F766E) and cyan (0891B2). */
 internal val Words4000Book3Color = Color(0xFF11A7A0)
 /** Book 4 is purple: redder than the games violet (8B3DF5) and the SpellPad indigo (4F46E5). */
 internal val Words4000Book4Color = Color(0xFF9C27B0)
 /** Book 5 is green: a darker leaf green, yellower than the Gym green (12A150) and far from the 1100 teal (0F766E). */
 internal val Words4000Book5Color = Color(0xFF2E7D32)
-/** Book 6: a medium dark blue («آبی تیره روشن»), white text 5.8:1; apart from review, Boat, ReeTalk and SpellPad. */
+/** Book 6: a medium dark blue («آبی تیره روشن»), white text 5.8:1; apart from review, Boat and SpellPad. */
 internal val Words4000Book6Color = Color(0xFF1565C0)
 /** Completed lesson (practice passed) and a lesson finished below the bar. */
 internal val LessonDoneColor = Color(0xFF12A150)

@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** How many people like a song (or ReeTalk lesson) and whether this user is one of them. */
+/** How many people like a song (or film) and whether this user is one of them. */
 internal data class ContentLikes(val count: Int, val likedByMe: Boolean)
 
 /**

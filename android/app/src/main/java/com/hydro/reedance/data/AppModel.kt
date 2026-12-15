@@ -81,7 +81,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     val artists = MutableStateFlow<List<JsonObject>>(emptyList())
     /** Home's pull to refresh: true while [refreshContent] runs. */
     val refreshing = MutableStateFlow(false)
-    /** Bumped after each refresh, so content read outside the model (the ReeTalk topic list) is read again. */
+    /** Bumped after each refresh, so content read outside the model (Home's films) is read again. */
     val contentRevision = MutableStateFlow(0)
     /**
      * Pull to refresh on Home: asks the content server for what is new ([LocalContentRepository.syncRemote]; nothing

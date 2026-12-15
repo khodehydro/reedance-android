@@ -99,13 +99,13 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
     }
 }
 @Composable internal fun CatalogScreen(model: AppModel, home: Boolean, openSong: (String) -> Unit, openLibrary: () -> Unit,
-    artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>,
+    artistKey: String?, onArtist: (String?) -> Unit, explorePager: PagerState,
     openPremium: () -> Unit, openReeView: (String?) -> Unit = {}, explore: () -> Unit) {
     // The song list is the Explore "Songs" tab, without an artist selected.
     val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }
     // Home's artists «همه ›»: the Explore "Artists" tab.
     val openArtists = { onArtist(null); explorePager.requestScrollToPage(1); explore() }
-    if(home) CatalogFeed(model, true, openSong, openLibrary, explore, openDialogues, reeTalkTopics, openSongs, openPremium,
+    if(home) CatalogFeed(model, true, openSong, openLibrary, explore, openSongs, openPremium,
         openReeView = openReeView, openArtists = openArtists) { key ->
         onArtist(key)
         explore()
@@ -117,7 +117,7 @@ private val coverCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
 private const val HomeSongsBeforePremium = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openDialogues: (Int) -> Unit, reeTalkTopics: List<ReeTalkTopic>, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openReeView: (String?) -> Unit = {}, openArtists: () -> Unit = explore, openArtist: (String) -> Unit) {
+@Composable private fun CatalogFeed(model: AppModel, home: Boolean, openSong: (String) -> Unit, openLibrary: () -> Unit, explore: () -> Unit, openSongs: () -> Unit = explore, openPremium: (() -> Unit)? = null, openReeView: (String?) -> Unit = {}, openArtists: () -> Unit = explore, openArtist: (String) -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val targetLanguage = settings.targetLanguage
@@ -143,7 +143,7 @@ private const val HomeSongsBeforePremium = 4
     }.let { if(home) latestSongs(it) else it } }
     // Home: the ReeView films of this language (an empty list hides the section).
     val homeFilms = if(home) rememberHomeFilms(model, targetLanguage) else emptyList()
-    // Home: pull down to refresh (new songs, artists and ReeTalk topics once the content server is connected).
+    // Home: pull down to refresh (new songs and artists once the content server is connected).
     val refreshing by model.refreshing.collectAsStateWithLifecycle()
     val refreshState = rememberPullToRefreshState()
     PullToRefreshBox(refreshing, model::refreshContent, Modifier.fillMaxSize(), state = refreshState,
@@ -164,15 +164,8 @@ private const val HomeSongsBeforePremium = 4
                 }
             }
             if(home) item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-                // Banner 1 → song list; banner 2 → ReeTalk seasons (index -1 opens the topic list).
-                Box(Modifier.padding(top = 6.dp)) {
-                    HomePager(openSongs, if(reeTalkTopics.isNotEmpty()) ({ openDialogues(-1) }) else null)
-                }
-            }
-            if(home && reeTalkTopics.isNotEmpty()) {
-                item(key = "dialogue-categories", span = { GridItemSpan(maxLineSpan) }) {
-                    HomeDialogueCategories(reeTalkTopics, openDialogues)
-                }
+                // The song banner → song list.
+                Box(Modifier.padding(top = 6.dp)) { HomePager(openSongs) }
             }
             if(home && homeFilms.isNotEmpty()) item(key = "home-films", span = { GridItemSpan(maxLineSpan) }) {
                 HomeFilmsSection(homeFilms, openFilm = { openReeView(it) }, openReeView = { openReeView(null) },

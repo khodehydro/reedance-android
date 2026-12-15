@@ -13,9 +13,9 @@ class CoverUrlsTest {
         for(ext in CoverImageExtensions + listOf("PNG", "Jpg", "WEBP")) {
             assertNotNull(ext, allowedCoverUrl("$base.$ext"))
             assertNotNull(ext, allowedCoverUrl("https://dl.reedance.ir/songs/en/01/01.$ext"))
-            assertNotNull(ext, allowedCoverUrl("https://dl.reedance.ir/reetalk/en/01/0101.$ext"))
         }
         assertNull(allowedCoverUrl("$base.rdpack"))
+        assertNull(allowedCoverUrl("https://dl.reedance.ir/reetalk/en/01/0101.png")) // ReeTalk is not in the app
         assertNull(allowedCoverUrl("$base.svg"))
         assertNull(allowedCoverUrl("http://dl.reedance.ir/songs/en/01/05/05.png"))
         assertNull(allowedCoverUrl("$base.png?x=1"))

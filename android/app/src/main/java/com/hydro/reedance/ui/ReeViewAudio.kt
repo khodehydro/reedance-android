@@ -21,7 +21,7 @@ internal data class ReeViewSentence(val lineId: String, val clip: File, val star
 /**
  * One sentence of a card, heard alone (REEVIEW_ANDROID_FA.md §10.6): a copy of [ClippedPlayback] with the video track
  * disabled (the film's own audio only, D7) and a speed. [ClipPlaybackOwner] keeps one sentence, one song card clip or
- * one ReeTalk turn playing at a time; [beforePlay] pauses the song and the card's video.
+ * one film clip playing at a time; [beforePlay] pauses the song and the card's video.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable internal fun ReeViewSentenceAudio(sentence: ReeViewSentence, beforePlay: () -> Unit, onEnd: () -> Unit, onError: () -> Unit) {
@@ -56,7 +56,7 @@ internal data class ReeViewSentence(val lineId: String, val clip: File, val star
                 override fun onPlaybackStateChanged(state: Int) { if(state == Player.STATE_ENDED) ended.value() }
                 override fun onPlayerError(error: PlaybackException) { failed.value() }
             })
-            preview.setMediaItem(dialogueMediaItem(sentence.clip, sentence.startMs, sentence.endMs))
+            preview.setMediaItem(clipMediaItem(sentence.clip, sentence.startMs, sentence.endMs))
             preview.prepare()
             preview.play()
         } catch(_: Exception) {

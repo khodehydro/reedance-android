@@ -32,18 +32,17 @@ internal fun songUpdate(song: JsonObject): Update {
 }
 
 /**
- * Shown on an installed song / dialogue only when the trusted catalog announces a higher reviewed version
+ * Shown on an installed song or film only when the trusted catalog announces a higher reviewed version
  * ([Update.AVAILABLE]) or the same version with different bytes ([Update.CONFLICT]). The installed content
  * stays usable (also offline) until the new pack is fully verified and activated.
  */
 @Composable internal fun PackUpdateCard(state: Update, version: Int?, busy: Boolean, fraction: Float?, failed: Boolean,
-    reetalk: Boolean = false, onUpdate: () -> Unit) {
+    onUpdate: () -> Unit) {
     if(state != Update.AVAILABLE && state != Update.CONFLICT) return
     val colors = MaterialTheme.colorScheme
     val conflict = state == Update.CONFLICT
     val title = when {
         conflict -> tr("ناسازگاری نسخه", "Version mismatch")
-        reetalk -> tr("نسخهٔ تازهٔ این گفت‌وگو آماده است", "A new version of this dialogue is ready")
         else -> tr("نسخهٔ تازهٔ این آهنگ آماده است", "A new version of this song is ready")
     }
     val body = when {

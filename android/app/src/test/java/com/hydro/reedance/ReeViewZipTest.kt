@@ -61,17 +61,14 @@ class ReeViewZipTest {
         bad(listOf("reeview.json" to json)) // one entry
     }
 
-    @Test fun reeViewFilesNeverPassAsSongOrReeTalk() = temp { root ->
+    @Test fun reeViewFilesNeverPassAsSong() = temp { root ->
         val wav = "RIFF".toByteArray() + byteArrayOf(36, 0, 0, 0) + "WAVEfmt ".toByteArray()
         reject { StrictPackZip.extract(zip(root, listOf("reeview.json" to json) + clips(1)), File(root, "song")) }
         reject { StrictPackZip.extract(zip(root, listOf("lesson.json" to json, "audio.wav" to wav, "clip-c-1.mp4" to mp4)), File(root, "song2")) }
-        reject { StrictPackZip.extract(zip(root, listOf("dialogue.json" to json, "audio.wav" to wav, "clip-c-1.mp4" to mp4)), File(root, "talk"), reeTalk = true) }
-        reject { StrictPackZip.extract(zip(root, listOf("reeview.json" to json) + clips(1)), File(root, "talk2"), reeTalk = true) }
-        reject { StrictPackZip.extract(zip(root, listOf("reeview.json" to json) + clips(1)), File(root, "both"), reeTalk = true, reeView = true) }
-        // Songs and ReeTalk are unchanged.
+        reject { StrictPackZip.extract(zip(root, listOf("dialogue.json" to json, "audio.wav" to wav)), File(root, "talk")) }
+        // Songs are unchanged.
         runBlocking {
             StrictPackZip.extract(zip(root, listOf("lesson.json" to json, "audio.wav" to wav)), File(root, "plain-song"))
-            StrictPackZip.extract(zip(root, listOf("dialogue.json" to json, "audio.wav" to wav)), File(root, "plain-talk"), reeTalk = true)
         }
     }
 

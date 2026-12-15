@@ -19,10 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -32,8 +28,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.*
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import com.google.gson.*
 import com.hydro.reedance.data.*
 
@@ -46,7 +40,7 @@ import com.hydro.reedance.data.*
 @Composable fun Heading(title: String, subtitle: String = "") = PageTitle(title, subtitle)
 @Composable fun Foreign(text: String, modifier: Modifier = Modifier, large: Boolean = false) {
     // Song-language text is LTR; a line that also carries Persian is laid out by its own text instead.
-    if(LocalReeTalkTextAlignment.current || learningCellRtl(text)) {
+    if(LocalOwnTextAlignment.current || learningCellRtl(text)) {
         PersianText(text, modifier, style = if(large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge)
         return
     }
@@ -77,18 +71,12 @@ data class PillOption(val label: String, val icon: Int? = null, val description:
 @Composable fun ExpandedPillTabs(items: List<PillOption>, selected: Int, onSelect: (Int) -> Unit) =
     PillTabRow(items, selected, true, onSelect)
 
-@Composable internal fun SlidingExpandedPillTabs(items: List<PillOption>, selected: Int, onSelect: (Int) -> Unit) =
-    PillTabRow(items, selected, true, onSelect, sliding = true)
-
-internal fun adjacentTabMove(from: Int, to: Int): Boolean = kotlin.math.abs(from - to) == 1
-
 /**
  * The shared tab row, in the colour-chip look (ColorTabs.kt). Plain: a scrolling row of chips. [expanded]: equal cells
- * in one track, the open cell filled with its colour ([sliding]: one coloured pill glides between the cells).
+ * in one track, the open cell filled with its colour.
  * Language flags stay round pictures, the open one ringed in its colour.
  */
-@Composable private fun PillTabRow(items: List<PillOption>, selected: Int, expanded: Boolean, onSelect: (Int) -> Unit,
-    sliding: Boolean = false) {
+@Composable private fun PillTabRow(items: List<PillOption>, selected: Int, expanded: Boolean, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
     val duration = if(reduced) 0 else 150
@@ -109,14 +97,12 @@ internal fun adjacentTabMove(from: Int, to: Int): Boolean = kotlin.math.abs(from
         }
         return
     }
-    val selectedTint = items.getOrNull(selected)?.let { tabColor(it, selected) } ?: colors.primary
-    val indicator = if(sliding) Modifier.slidingTabIndicator(items.size, selected, reduced, selectedTint) else Modifier
-    Row(Modifier.fillMaxWidth().clip(GroupedCardShape).background(colors.surfaceContainer).padding(4.dp).then(indicator).selectableGroup(),
+    Row(Modifier.fillMaxWidth().clip(GroupedCardShape).background(colors.surfaceContainer).padding(4.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEachIndexed { index, option ->
             val active = selected == index
             val tint = tabColor(option, index)
-            val fill by animatedTabFill(active && !sliding, tint, Color.Transparent)
+            val fill by animatedTabFill(active, tint, Color.Transparent)
             val ink by animatedTabInk(active, colors.onSurfaceVariant)
             Surface(shape = InsetControlShape, color = fill, contentColor = ink,
                 modifier = Modifier.weight(1f).selectable(active, role = Role.Tab, onClick = { if(!active) onSelect(index) })
@@ -129,39 +115,6 @@ internal fun adjacentTabMove(from: Int, to: Int): Boolean = kotlin.math.abs(from
                 }
             }
         }
-    }
-}
-/** Draw a single pill behind the labels; logical slots keep it mirrored in RTL. */
-@Composable private fun Modifier.slidingTabIndicator(count: Int, selected: Int, reduced: Boolean, tint: Color): Modifier {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // The gliding pill takes the open tab's colour as it arrives.
-    val ink by animateColorAsState(tint, if(reduced) snap() else tween(220), label = "sliding-tab-color")
-    val leading = remember(count) { Animatable(selected.toFloat()) }
-    val trailing = remember(count) { Animatable(selected + 1f) }
-    var previous by remember(count) { mutableIntStateOf(selected) }
-    LaunchedEffect(count, selected, reduced) {
-        val move = adjacentTabMove(previous, selected)
-        previous = selected
-        if(reduced || !move) {
-            leading.snapTo(selected.toFloat())
-            trailing.snapTo(selected + 1f)
-        } else {
-            val forward = selected >= (leading.value + trailing.value - 1f) / 2f
-            coroutineScope {
-                launch { leading.animateTo(selected.toFloat(), spring(dampingRatio = .90f, stiffness = if(forward) 290f else 620f)) }
-                launch { trailing.animateTo(selected + 1f, spring(dampingRatio = .90f, stiffness = if(forward) 620f else 290f)) }
-            }
-        }
-    }
-    return drawBehind {
-        if(selected !in 0 until count) return@drawBehind
-        val gap = 4.dp.toPx()
-        val stride = (size.width + gap) / count
-        val start = (leading.value * stride).coerceIn(0f, size.width)
-        val end = (trailing.value * stride - gap).coerceIn(start, size.width)
-        val width = end - start
-        val radius = minOf(width, size.height) / 2f
-        drawRoundRect(ink, Offset(if(rtl) size.width - end else start, 0f), Size(width, size.height), CornerRadius(radius))
     }
 }
 

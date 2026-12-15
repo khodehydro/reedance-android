@@ -54,15 +54,13 @@ class SongClassPackTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun classVoicesComeAsAPairAndNeverInReeTalk() = runBlocking {
+    @Test fun classVoicesComeAsAPair() = runBlocking {
         val root = java.nio.file.Files.createTempDirectory("class-pack-bad").toFile()
         try {
             reject { runBlocking { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav,
                 "class-teacher.mp3" to mp3Id3)), File(root, "one")) } }
             reject { runBlocking { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav,
                 "class-teacher.mp3" to mp3Id3, "class-model.mp3" to mp3Id3, "class-model.m4a" to m4a)), File(root, "three")) } }
-            reject { runBlocking { StrictPackZip.extract(zip(root, linkedMapOf("dialogue.json" to "{}".toByteArray(), "audio.wav" to wav,
-                "class-teacher.mp3" to mp3Id3)), File(root, "reetalk"), reeTalk = true) } }
             reject { runBlocking { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav,
                 "class-teachers.mp3" to mp3Id3, "class-model.mp3" to mp3Id3)), File(root, "name")) } }
         } finally { root.deleteRecursively() }

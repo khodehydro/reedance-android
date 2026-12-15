@@ -26,7 +26,7 @@ class PackDistributionKeyTest {
 
     @Test fun songManifestsNoLongerShipInTheApp() {
         // Songs install straight from their .rdpack (Studio 1.0.28+, install/DirectSongPack.kt); signed
-        // latest.json manifests remain for ReeTalk and for remote song manifests only.
+        // latest.json manifests remain for remote song manifests only.
         assertFalse(File("src/main/assets/packs").exists())
     }
 }

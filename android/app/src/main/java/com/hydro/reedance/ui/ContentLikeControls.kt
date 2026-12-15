@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 /** A content's likes and the toggle; the same store as the download page, so a like shows on both. */
 internal class ContentLikeState(val likes: ContentLikes?, val toggle: () -> Unit)
 
-/** Likes of a song or ReeTalk lesson ([thread] keys them like its comments); [publishedLikes]: the catalog total. */
+/** Likes of a song or film ([thread] keys them like its comments); [publishedLikes]: the catalog total. */
 @Composable internal fun rememberContentLikes(thread: CommentThread, publishedLikes: Int?): ContentLikeState {
     val context = LocalContext.current
     val repository = remember(context) { CommentServices.likes(context) }
@@ -98,7 +98,7 @@ internal class ContentLikeState(val likes: ContentLikes?, val toggle: () -> Unit
     }
 }
 
-/** A small heart-and-count pill for a page header (ReeTalk lessons while reading). */
+/** A small heart-and-count pill for a page header (a ReeView scene). */
 @Composable internal fun LikePill(state: ContentLikeState, modifier: Modifier = Modifier) {
     val likes = state.likes
     val liked = likes?.likedByMe == true

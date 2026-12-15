@@ -25,9 +25,23 @@ internal object ReeViewCatalogAsset {
 
 /**
  * Film packs under `filesDir/reeview`: active folder `<movieId>-<sha256>`, record `.state/<movieId>.json`
- * (`{version, sha256, highestSeenVersion}`, the ReeTalk record), never a rollback, atomic switch. Removing a film keeps
+ * (`{version, sha256, highestSeenVersion}`, [ReeViewInstallRecord]), never a rollback, atomic switch. Removing a film keeps
  * the record (so no older pack can come back) and marks it removed.
  */
+/**
+ * One installed pack's state file: the active [version]/[sha256] (folder `<id>-<sha256>`) and the [highestSeen]
+ * version, so an older pack is never installed again (no rollback), even if the catalog lists it.
+ */
+internal data class ReeViewInstallRecord(val version: Int, val sha256: String, val highestSeen: Int) {
+    init { require(version in 1..Int.MAX_VALUE && highestSeen >= version && sha256.matches(PackVersions.SHA256)) }
+    fun toJson() = JsonObject().apply {
+        addProperty("version", version); addProperty("sha256", sha256); addProperty("highestSeenVersion", highestSeen)
+    }
+    companion object {
+        fun parse(json: JsonObject) = ReeViewInstallRecord(json.n("version").toInt(), json.s("sha256"), json.n("highestSeenVersion").toInt())
+    }
+}
+
 internal class ReeViewInstaller(context: Context) {
     private val app = context.applicationContext
     private val root = File(app.filesDir, "reeview")
@@ -53,7 +67,7 @@ internal class ReeViewInstaller(context: Context) {
     }
 
     private data class Record(val version: Int, val sha256: String, val highestSeen: Int, val removed: Boolean) {
-        fun toJson() = ReeTalkInstallRecord(version, sha256, highestSeen).toJson().apply { if(removed) addProperty("removed", true) }
+        fun toJson() = ReeViewInstallRecord(version, sha256, highestSeen).toJson().apply { if(removed) addProperty("removed", true) }
     }
 
     private fun record(movieId: String): Record? {
@@ -61,7 +75,7 @@ internal class ReeViewInstaller(context: Context) {
         if(!file.isFile) return null
         return try {
             val json = PackVerifier.strictJson(file.readBytes(), 4096)
-            val base = ReeTalkInstallRecord.parse(json)
+            val base = ReeViewInstallRecord.parse(json)
             Record(base.version, base.sha256, base.highestSeen, json.get("removed")?.asBoolean == true)
         } catch(_: Exception) { null }
     }

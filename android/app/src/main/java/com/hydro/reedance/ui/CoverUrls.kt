@@ -9,7 +9,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 internal val CoverImageExtensions = listOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif", "avif")
 private const val ext = "[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)"
-private val reeTalkPath = Regex("/reetalk/[a-z]{2}/[0-9]{2}/[0-9]{2,6}$ext")
 private val artistPath = Regex("/artists/[a-z0-9-]+$ext")
 // Song catalog: /songs/<lang>/<artist NN>.<ext> for the artist photo, /songs/<lang>/<artist>/<song NN>.<ext> for covers.
 private val songPath = Regex("/songs/[a-z]{2}/[0-9]{2}(/[0-9]{2}){1,2}$ext")
@@ -36,8 +35,8 @@ internal fun coverUrlCandidates(link: String): List<String> {
 internal fun allowedCoverUrl(link: String): HttpUrl? {
     val url = link.toHttpUrlOrNull() ?: return null
     val allowed = url.host == "raw.githubusercontent.com" ||
-        // Reedance CDN: ReeTalk topic/season/dialogue covers, song covers, artist profile images and ReeView film covers.
-        (url.host == "dl.reedance.ir" && (url.encodedPath.matches(reeTalkPath) || url.encodedPath.matches(artistPath) ||
+        // Reedance CDN: song covers, artist profile images and ReeView film covers.
+        (url.host == "dl.reedance.ir" && (url.encodedPath.matches(artistPath) ||
             url.encodedPath.matches(songPath) || url.encodedPath.matches(reeViewPath)))
     if(!url.isHttps || !allowed || url.port != 443 ||
         url.username.isNotEmpty() || url.password.isNotEmpty() || url.query != null || url.fragment != null) return null

@@ -16,9 +16,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import com.hydro.reedance.domain.BidiText
 
-// ReeTalk (and other screens that opt in) align song-language fields such as Foreign() lines and table
+// Screens that opt in (the song quiz) align song-language fields such as Foreign() lines and table
 // cells by their own text instead of forcing LTR/centre. PersianText always aligns each paragraph by its text.
-internal val LocalReeTalkTextAlignment = staticCompositionLocalOf { false }
+internal val LocalOwnTextAlignment = staticCompositionLocalOf { false }
 
 private val rtlParagraph = ParagraphStyle(textDirection = TextDirection.Rtl, textAlign = TextAlign.Right)
 private val ltrParagraph = ParagraphStyle(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left)
@@ -57,7 +57,7 @@ internal fun learningCellRtl(text: String, explicit: String = ""): Boolean = whe
 
 @Composable internal fun LearningCell(text: String, explicit: String, style: TextStyle, modifier: Modifier = Modifier.width(152.dp)) {
     val rtl = learningCellRtl(text, explicit)
-    val directional = LocalReeTalkTextAlignment.current
+    val directional = LocalOwnTextAlignment.current
     Text(if(rtl) BidiText.anchorLatin(text) else text, modifier.then(if(directional) Modifier.fillMaxWidth() else Modifier).padding(12.dp),
         style = style.forIpa(text).copy(textDirection = if(rtl) TextDirection.Rtl else TextDirection.Ltr,
             textAlign = if(!directional) TextAlign.Center else if(rtl) TextAlign.Right else TextAlign.Left))

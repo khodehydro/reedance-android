@@ -25,6 +25,16 @@ import com.hydro.reedance.domain.*
 import java.io.File
 import kotlinx.coroutines.CancellationException
 
+/** Clip in the media timeline, never with a wall-clock timer or a padded seek. */
+internal fun clipMediaItem(audio: File, startMs: Long?, endMs: Long?): androidx.media3.common.MediaItem {
+    val item = androidx.media3.common.MediaItem.Builder().setUri(android.net.Uri.fromFile(audio))
+    if(startMs != null && endMs != null) {
+        item.setClippingConfiguration(androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(startMs).setEndPositionMs(endMs).build())
+    }
+    return item.build()
+}
+
 /** Main-thread ownership shared by all foreground previews, not the MediaSession. */
 internal object ClipPlaybackOwner {
     private var stopCurrent: (() -> Unit)? = null
@@ -129,7 +139,7 @@ internal object ClipPlaybackOwner {
                 override fun onPlaybackStateChanged(state: Int) { if(state == Player.STATE_ENDED) ended.value() }
                 override fun onPlayerError(error: PlaybackException) { failed.value() }
             })
-            preview.setMediaItem(dialogueMediaItem(audio, clip.startMs, clip.endMs))
+            preview.setMediaItem(clipMediaItem(audio, clip.startMs, clip.endMs))
             preview.prepare()
             preview.play()
         } catch(_: Exception) {

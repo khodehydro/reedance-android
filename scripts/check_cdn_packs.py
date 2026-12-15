@@ -4,7 +4,6 @@ Usage (needs internet, Python 3.8+):  python scripts/check_cdn_packs.py
 Songs (Studio 1.0.28+, no manifests): packageUrl in pack_distribution_default.json. The pack must be an
 RDPACK1/enc-main file; with the `cryptography` package installed it is also decrypted and its lesson's
 songId, language and release version are compared with the catalog entry (what the app checks).
-ReeTalk: downloadUrl/downloadBytes/downloadSha256 in reetalk_catalog.json.
 Also reports whether each cover link (or a jpg/png/webp/jpeg variant) exists.
 """
 import base64
@@ -44,16 +43,6 @@ def cover_status(url):
         if exists(candidate):
             return 'cover OK' if candidate == url else f'cover OK ({candidate.rsplit("/", 1)[1]})'
     return 'cover MISSING'
-
-
-def check(name, url, size, sha256, cover):
-    try:
-        data = fetch(url)
-    except (urllib.error.URLError, OSError) as error:
-        return f'{name}: DOWNLOAD FAILED {url} ({error})', False
-    ok = len(data) == size and hashlib.sha256(data).hexdigest() == sha256 and data[:8] == b'RDPACK1\0'
-    status = 'OK' if ok else f'MISMATCH (got {len(data)} bytes, sha {hashlib.sha256(data).hexdigest()[:12]}…)'
-    return f'{name}: pack {status}; {cover_status(cover) if cover else "no cover link"}', ok
 
 
 def check_song(name, url, language, cover, package_version=None, package_sha256=None):
@@ -114,16 +103,10 @@ def main():
             continue
         results.append(check_song(song, source['packageUrl'], source.get('language'), catalog.get(song, {}).get('coverUrl'),
                                       source.get('packageVersion'), source.get('packageSha256')))
-    reetalk = json.loads((ASSETS / 'reetalk_catalog.json').read_text(encoding='utf-8'))
-    for dialogue, entry in reetalk['scenarioMetadata'].items():
-        if entry.get('downloadUrl'):
-            results.append(check(dialogue, entry['downloadUrl'], entry['downloadBytes'], entry['downloadSha256'], entry.get('coverUrl')))
-    for key, entry in reetalk.get('topicMetadata', {}).items():
-        print(f'season {key}: {cover_status(entry["coverUrl"])}')
     for line, _ in results:
         print(line)
     failed = sum(not ok for _, ok in results)
-    print(f'\n{len(results) - failed}/{len(results)} packs are accepted (songs) / match their catalog pin (ReeTalk).')
+    print(f'\n{len(results) - failed}/{len(results)} packs are accepted.')
     return 1 if failed else 0
 
 

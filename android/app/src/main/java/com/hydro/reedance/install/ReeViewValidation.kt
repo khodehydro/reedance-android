@@ -115,7 +115,7 @@ internal object ReeViewValidation {
         require(sha256 == clip.s("sha256")) { damaged(cardId) }
     }
 
-    /** §6.2 step 4: the decoder's view of a clip must match its record (tolerance 1 s on the duration, like ReeTalk audio). */
+    /** §6.2 step 4: the decoder's view of a clip must match its record (tolerance 1 s on the duration, like song audio). */
     fun checkClipMetadata(cardId: String, clip: JsonObject, hasVideo: String?, hasAudio: String?, width: String?, height: String?, duration: String?) {
         val ms = duration?.toLongOrNull()
         require(hasVideo == "yes" && hasAudio == "yes" && width?.toLongOrNull() == clip.n("width") && height?.toLongOrNull() == clip.n("height")

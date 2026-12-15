@@ -2,14 +2,14 @@ package com.hydro.reedance.install
 
 /**
  * The fixed key material shared with Reedance Studio (reedance-desktop `src/main/crypto/appkey.ts`,
- * `docs/ANDROID_PACK_SPEC.md` §1). Studio exports every song and ReeTalk pack with exactly these keys,
+ * `docs/ANDROID_PACK_SPEC.md` §1). Studio exports every song and ReeView pack with exactly these keys,
  * so every build (debug, fastDemo and release) uses them. Nothing is provisioned at build time and
  * nothing is asked from the user.
  *
  * They are distribution material, not secrets: they keep generic tools out of the `.rdpack` format.
  * Song packs (Studio 1.0.28+) are installed straight from the catalog link: only HTTPS from allowed
  * hosts, AES-GCM, full lesson validation, the catalog's songId/language and a version that only grows
- * (`DirectSongPack`). ReeTalk packs are pinned by size and SHA-256 in `reetalk_catalog.json`.
+ * (`DirectSongPack`).
  */
 internal object StudioEmbeddedKeys {
     const val PACK_KEY_ID = "enc-main"

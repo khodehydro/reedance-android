@@ -67,7 +67,7 @@ class ReeViewCatalogTest {
         // A versioned name must repeat the version and the hash.
         assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 2) }))
         assertNull(ReeViewCatalog.spec(record { addProperty("packageSha256", "a".repeat(64)) }))
-        // ReeTalk's old names are not read.
+        // The old names are not read.
         assertNull(ReeViewCatalog.spec(record { remove("packageUrl"); addProperty("downloadUrl", "https://dl.reedance.ir/x/v000001-$sha1.rdpack") }))
     }
 

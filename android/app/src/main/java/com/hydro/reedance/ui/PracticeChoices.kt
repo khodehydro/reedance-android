@@ -46,7 +46,7 @@ import com.hydro.reedance.domain.Grade
             enabled = result == null && !busy, shape = InsetControlShape, border = null,
             colors = ButtonDefaults.outlinedButtonColors(containerColor = background, contentColor = foreground,
                 disabledContainerColor = background, disabledContentColor = foreground)) {
-            // Same option row as ReeTalk: the marker leads in the reading direction of the option text.
+            // The marker leads in the reading direction of the option text.
             val text = option.s(if(fa) "fa" else "en").ifBlank { option.s("fa") }
             val marker = if(correct) "✓" else if(wrong) "✕" else if(selected == id) "●" else null
             val direction = if(learningCellRtl(text)) LayoutDirection.Rtl else LayoutDirection.Ltr

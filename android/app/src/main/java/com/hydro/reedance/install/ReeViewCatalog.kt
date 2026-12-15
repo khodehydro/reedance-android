@@ -38,7 +38,7 @@ internal object ReeViewCatalog {
      * Studio build) works like a song pack: nothing has to be pinned — every build has a new version and, with AES-GCM's
      * random nonce, a new hash, so a pinned hash would go stale. AES-GCM (`enc-main`), the schema, RV1..RV12, every clip
      * hash and the no-rollback rule on the pack's own `contentVersionCode` protect it. A version or hash the catalog
-     * does announce is still checked. The old ReeTalk names (`downloadUrl`, `downloadBytes`…) are not accepted.
+     * does announce is still checked. The old names (`downloadUrl`, `downloadBytes`…) are not accepted.
      *
      * `packageSizeBytes` is optional and may be approximate (the owner's decision, 0.1.10): it only shows the size and
      * sizes the free-space check. The SHA-256 pins the file; the download is capped at 256 MiB. Missing or out of range

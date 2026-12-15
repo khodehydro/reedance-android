@@ -102,7 +102,7 @@ internal fun tabColor(option: PillOption, index: Int): Color = option.color ?: T
  * words page purple, and so on.
  */
 @Composable internal fun TabTinted(tint: Color?, content: @Composable () -> Unit) {
-    if(tint == null) { content(); return } // a page that keeps the app colours (the dialogue's chat)
+    if(tint == null) { content(); return } // a page that keeps the app colours
     val base = MaterialTheme.colorScheme
     val dark = base.background.luminance() < .5f
     val scheme = remember(base, tint, dark) { tintedScheme(base, tint, dark) }
