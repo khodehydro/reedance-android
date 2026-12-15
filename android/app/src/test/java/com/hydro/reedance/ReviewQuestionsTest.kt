@@ -26,7 +26,7 @@ class ReviewQuestionsTest {
             val w = word("almak", sentence)
             val q = reviewQuestion(w, listOf(w), 1)!!
             assertTrue(q.s("context").isEmpty())
-            assertEquals("واژهٔ مربوط به این معنی را بنویس.", q.s("promptFa"))
+            assertEquals("واژهٔ مربوط به این معنی رو بنویس.", q.s("promptFa"))
             assertEquals("گرفتن", q.s("translationFa"))
             assertTrue(usablePracticeQuestion(q))
         }

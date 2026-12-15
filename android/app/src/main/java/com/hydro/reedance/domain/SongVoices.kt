@@ -237,8 +237,8 @@ fun voiceScoreText(progress: VoiceBoxProgress, fa: Boolean = true): String =
 
 /** The line in a collapsed finished box. */
 fun voiceResultLine(progress: VoiceBoxProgress, fa: Boolean = true): String = when {
-    progress.correct == progress.checkCount -> if(fa) "همه را درست جواب دادی!" else "You got every question right!"
-    fa -> "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} سؤال را درست جواب دادی."
+    progress.correct == progress.checkCount -> if(fa) "همه رو درست جواب دادی!" else "You got every question right!"
+    fa -> "${faDigits(progress.correct)} از ${faDigits(progress.checkCount)} سؤال رو درست جواب دادی."
     else -> "You got ${progress.correct} of ${progress.checkCount} questions right."
 }
 

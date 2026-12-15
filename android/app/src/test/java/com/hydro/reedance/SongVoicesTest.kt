@@ -140,8 +140,8 @@ class SongVoicesTest {
     @Test fun textsOfTheTab() {
         val done = VoiceBoxProgress(listOf(VoiceResult.Correct, VoiceResult.Wrong, VoiceResult.Correct), finished = true)
         assertEquals("۲ از ۳ درست", voiceScoreText(done))
-        assertEquals("۲ از ۳ سؤال را درست جواب دادی.", voiceResultLine(done))
-        assertEquals("همه را درست جواب دادی!", voiceResultLine(VoiceBoxProgress(listOf(VoiceResult.Correct), finished = true)))
+        assertEquals("۲ از ۳ سؤال رو درست جواب دادی.", voiceResultLine(done))
+        assertEquals("همه رو درست جواب دادی!", voiceResultLine(VoiceBoxProgress(listOf(VoiceResult.Correct), finished = true)))
         assertEquals("سؤال ۱ از ۲", voiceQuestionCounter(0, 2))
         assertEquals("۱:۳۶", voiceClock(96_000))
         assertEquals("۰:۰۵", voiceClock(4_600))

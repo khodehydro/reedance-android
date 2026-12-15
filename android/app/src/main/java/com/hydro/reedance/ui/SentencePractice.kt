@@ -29,7 +29,7 @@ import com.hydro.reedance.domain.normalizeAnswer
     CompositionLocalProvider(LocalLayoutDirection provides if(persianAnswer) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = background, contentColor = foreground) {
             FlowRow(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if(answer.isEmpty()) Text(tr("جمله را اینجا بساز", "Build your sentence here"), Modifier.padding(12.dp))
+                if(answer.isEmpty()) Text(tr("جمله رو اینجا بساز", "Build your sentence here"), Modifier.padding(12.dp))
                 answer.forEachIndexed { index, id ->
                     PressOutlinedButton({ onAnswer(answer.filterIndexed { i, _ -> i != index }) }, enabled = editable,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = foreground, disabledContentColor = foreground),

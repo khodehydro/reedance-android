@@ -237,7 +237,7 @@ class ClassQuestionCardTest {
         var toSong = 0
         report(ClassReport(3, 3, 60_000, emptyList(), emptyList(), emptyList()), toSong = { toSong++ })
         compose.onNodeWithText("مرور این‌ها").assertDoesNotExist()
-        compose.onNodeWithText("همهٔ سؤال‌ها را درست", substring = true).assertExists()
+        compose.onNodeWithText("همهٔ سؤال‌ها رو درست", substring = true).assertExists()
         compose.onAllNodesWithText("برو به آهنگ").onFirst().performClick()
         compose.runOnIdle { assertTrue(toSong >= 1) }
     }

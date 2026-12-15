@@ -365,7 +365,7 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
 
 /** Premium songs for non-subscribers: what the free preview covers and the way to Premium. */
 @Composable internal fun PremiumNote(openPremium: () -> Unit, title: String = tr("آهنگ پریمیوم", "Premium song"),
-    body: String = tr("دریافتش رایگان است و بخشی از درس را می‌بینی؛ همهٔ لغت‌ها، نکته‌ها و سؤال‌ها با پریمیوم باز می‌شوند.",
+    body: String = tr("دریافتش رایگانه و بخشی از درس رو می‌بینی؛ همهٔ لغت‌ها، نکته‌ها و سؤال‌ها با پریمیوم باز می‌شن.",
         "Getting it is free and shows part of the lesson; Premium unlocks every word, note and question.")) {
     Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), shape = GroupedCardShape, color = PremiumGold.copy(alpha = .12f)) {
         Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -398,9 +398,9 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
                 Text(likes?.let { compactCount(it.count, fa) } ?: "—", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
                 Text(when {
                     likes == null -> " "
-                    likes.likedByMe && likes.count > 1 -> tr("تو و ${JalaliText.digits(likes.count - 1, true)} نفر دیگر $subjectFa را پسندیده‌اید",
+                    likes.likedByMe && likes.count > 1 -> tr("تو و ${JalaliText.digits(likes.count - 1, true)} نفر دیگه $subjectFa رو پسندیدین",
                         "You and ${likes.count - 1} others like $subjectEn")
-                    likes.likedByMe -> tr("تو $subjectFa را پسندیده‌ای", "You like $subjectEn")
+                    likes.likedByMe -> tr("تو $subjectFa رو پسندیدی", "You like $subjectEn")
                     else -> tr("کاربر $subjectFa را پسندیده‌اند", if(likes.count == 1) "person likes $subjectEn" else "people like $subjectEn")
                 }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }

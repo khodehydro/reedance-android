@@ -80,7 +80,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
         Panel {
             when {
                 loading -> Surface(Modifier.fillMaxWidth().height(72.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = InsetControlShape) {}
-                item == null -> PersianText("برای شنیدن این ویس، بستهٔ آهنگ را نصب کن. نشانت حفظ شده است.")
+                item == null -> PersianText("برای شنیدن این ویس، بستهٔ آهنگ رو نصب کن. نشانت حفظ شده.")
                 else -> {
                     PersianText(item.s("titleFa"), style = MaterialTheme.typography.titleMedium)
                     if(item.s("noteFa").isNotBlank()) PersianText(item.s("noteFa"), style = MaterialTheme.typography.bodyMedium,
@@ -133,11 +133,11 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                     Surface(Modifier.fillMaxWidth().height(72.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shape = InsetControlShape) {}
                 }
             }
-            item == null && reeView -> Text(tr("برای دیدن این مورد، فیلم را دوباره دانلود کن. نشان و پیشرفتت حفظ شده‌اند.",
+            item == null && reeView -> Text(tr("برای دیدن این مورد، فیلم رو دوباره دانلود کن. نشان و پیشرفتت حفظ شدن.",
                 "Download the film again to see this item. Your bookmark and progress are kept."))
             item == null -> {
                 Text(mark.itemId)
-                PersianText("برای دیدن این مورد، بستهٔ آهنگ را نصب کن. نشان و پیشرفتت حفظ شده‌اند.")
+                PersianText("برای دیدن این مورد، بستهٔ آهنگ رو نصب کن. نشان و پیشرفتت حفظ شدن.")
             }
             mark.itemType == "reeview-note" -> ReeViewNoteContent(item)
             mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.preview,

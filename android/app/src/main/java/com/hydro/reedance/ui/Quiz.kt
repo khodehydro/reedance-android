@@ -71,7 +71,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 PracticeHeading(palette, look, 0f, done)
-                StudyMessageCard(palette, "🎵", tr("ابتدا بستهٔ آهنگ را نصب کن.", "Install a song lesson first.")) {
+                StudyMessageCard(palette, "🎵", tr("اول بستهٔ آهنگ رو نصب کن.", "Install a song lesson first.")) {
                     Action(tr("بازگشت", "Back"), onClick = done)
                 }
             }

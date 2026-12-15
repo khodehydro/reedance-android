@@ -329,10 +329,10 @@ internal object ReviewWidgets {
         if(card == null) {
             setTextViewText(R.id.widget_empty_emoji, if(deck.total > 0) "🎉" else "📚")
             val empty = when {
-                deck.total == 0 -> t("در اپ، لغت‌های آهنگ را نشان کن تا اینجا مرورشان کنی.", "Save song words in the app to review them here.")
-                deck.nextDueAt != null -> t("همه را مرور کردی!\nمرور بعدی: ${nextReviewLabel(deck.nextDueAt, System.currentTimeMillis(), true)}",
+                deck.total == 0 -> t("در اپ، لغت‌های آهنگ رو نشان کن تا اینجا مرورشون کنی.", "Save song words in the app to review them here.")
+                deck.nextDueAt != null -> t("همه رو مرور کردی!\nمرور بعدی: ${nextReviewLabel(deck.nextDueAt, System.currentTimeMillis(), true)}",
                     "All caught up!\nNext review: ${nextReviewLabel(deck.nextDueAt, System.currentTimeMillis(), false)}")
-                else -> t("همه را مرور کردی!", "All caught up!")
+                else -> t("همه رو مرور کردی!", "All caught up!")
             }
             textImage(R.id.widget_empty_text, look, empty) { p ->
                 text.bitmap(empty, 13f, p.subtle, text.typeface(WidgetText.Weight.Regular), widthDp = look.main, maxLines = 3)

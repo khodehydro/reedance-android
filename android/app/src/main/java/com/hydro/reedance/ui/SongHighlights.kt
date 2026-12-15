@@ -94,7 +94,7 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
 
 /** A highlights list that is empty for this tab while the filter is on. */
 @Composable internal fun HighlightsEmptyNote() {
-    Text(tr("در این بخش موردی به‌عنوان «مهم» انتخاب نشده است. برای دیدن همه، «فقط مهم‌ها» را خاموش کن.",
+    Text(tr("در این بخش موردی به‌عنوان «مهم» انتخاب نشده. برای دیدن همه، «فقط مهم‌ها» رو خاموش کن.",
         "Nothing in this section is marked as a highlight. Turn off “Highlights only” to see everything."),
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -209,7 +209,7 @@ private class HighlightSection(val title: String, val items: List<HighlightItem>
             item(key = "highlights-title") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(tr("مهم‌ترین‌های این آهنگ", "This song's essentials"), style = MaterialTheme.typography.titleLarge)
-                    Text(tr("وقت کم داری؟ فقط همین‌ها را به ترتیب یاد بگیر. برای جزئیات روی هر مورد بزن.",
+                    Text(tr("وقت کم داری؟ فقط همین‌ها رو به ترتیب یاد بگیر. برای جزئیات روی هر مورد بزن.",
                         "Short on time? Learn just these, in order. Tap an item for the full card."),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

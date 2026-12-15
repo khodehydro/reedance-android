@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
     var pendingWinCells by rememberSaveable(boardKey) { mutableStateOf(emptyList<Int>()) }
     var rejecting by rememberSaveable(boardKey) { mutableStateOf(false) }
     val correctFeedback = tr("آفرین! واژه پیدا شد", "Word found!")
-    val incorrectFeedback = tr("این مسیر مناسب نیست؛ مسیر دیگری را امتحان کن", "Try a different path for this word.")
+    val incorrectFeedback = tr("این مسیر مناسب نیست؛ یه مسیر دیگه رو امتحان کن", "Try a different path for this word.")
 
     LaunchedEffect(rejecting, boardKey) {
         if(rejecting) {
@@ -78,9 +78,9 @@ import kotlinx.coroutines.delay
 
     Panel {
         Column(Modifier.fillMaxWidth()) {
-            Text(tr("حروف را به هم وصل کن", "Connect the letters"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("حروف رو به هم وصل کن", "Connect the letters"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                tr("واژه‌ها را به هر ترتیبی پیدا کن؛ خانهٔ آخر را دوباره لمس کن تا حذف شود", "Find words in any order; tap the last hex again to undo"),
+                tr("واژه‌ها رو به هر ترتیبی پیدا کن؛ خانهٔ آخر رو دوباره لمس کن تا حذف بشه", "Find words in any order; tap the last hex again to undo"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

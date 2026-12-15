@@ -112,7 +112,7 @@ private enum class AccountStep { PHONE, CODE, DONE }
     val fa = LocalFa.current
     val phone = normalizeIranMobile(digits)
     val inviteCode = normalizeInviteCode(invite)
-    val genericFailure = tr("انجام نشد؛ اتصال اینترنت را بررسی کن و دوباره تلاش کن.", "That didn't work. Check your connection and try again.")
+    val genericFailure = tr("انجام نشد؛ اتصال اینترنت رو بررسی کن و دوباره تلاش کن.", "That didn't work. Check your connection and try again.")
 
     fun message(e: AccountException): String = when(e.error) {
         AccountError.INVALID_PHONE -> if(fa) "این شمارهٔ موبایل ایرانی نیست." else "That isn't an Iranian mobile number."
@@ -425,7 +425,7 @@ private object PhoneGrouping : VisualTransformation {
             "Test version: no SMS is sent until the server is ready; the code is shown on the next page."))
     }
     Spacer(Modifier.height(16.dp))
-    Text(tr("با ادامه، شرایط استفاده و سیاست حریم خصوصی ری‌دنس را می‌پذیری.", "By continuing you accept Reedance's terms and privacy policy."),
+    Text(tr("با ادامه، شرایط استفاده و سیاست حریم خصوصی ری‌دنس رو می‌پذیری.", "By continuing you accept Reedance's terms and privacy policy."),
         style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
     Spacer(Modifier.height(24.dp))
 }
@@ -444,7 +444,7 @@ private object PhoneGrouping : VisualTransformation {
         val seconds = (ms / 1000).coerceAtLeast(0)
         return JalaliText.digits("${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}", fa)
     }
-    StepHeader(tr("کد تأیید را وارد کن", "Enter the code"),
+    StepHeader(tr("کد تأیید رو وارد کن", "Enter the code"),
         tr("کد ${JalaliText.digits(challenge.codeLength, true)} رقمی به ${displayPhone(challenge.phone, true)} پیامک شد.",
             "We texted a ${challenge.codeLength}-digit code to ${displayPhone(challenge.phone, false)}.")) {
         Surface(Modifier.size(84.dp), shape = CircleShape, color = colors.primary.copy(alpha = .12f), contentColor = colors.primary) {

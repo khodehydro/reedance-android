@@ -50,7 +50,7 @@ import com.hydro.reedance.domain.backgroundPlaybackAllowed
         if(!available) {
             PressTextButton(premium) { Text(tr("مشاهدهٔ پریمیوم", "Explore Premium")) }
         } else {
-            if(!granted) Text(tr("در تنظیمات اندروید، ری‌دنس را انتخاب کن و مجوز را بده.",
+            if(!granted) Text(tr("در تنظیمات اندروید، ری‌دنس رو انتخاب کن و مجوز رو بده.",
                 "In Android settings, select Reedance and allow display over other apps."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if(settingsUnavailable) Text(tr("این تنظیم در دستگاه در دسترس نیست.", "This setting is unavailable on this device."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

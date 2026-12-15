@@ -231,7 +231,7 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
         var typed by rememberSaveable(id) { mutableStateOf("") }
         val tints = voiceTints()
         TextField(if(locked) given.orEmpty() else typed, { typed = it }, Modifier.fillMaxWidth(), enabled = !locked, singleLine = true,
-            placeholder = { Text(tr("جواب را بنویس", "Type your answer"), color = tints.secondary) },
+            placeholder = { Text(tr("جواب رو بنویس", "Type your answer"), color = tints.secondary) },
             textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content), shape = VoiceGroupShape,
             colors = TextFieldDefaults.colors(focusedContainerColor = tints.group, unfocusedContainerColor = tints.group,
                 disabledContainerColor = tints.group, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -316,7 +316,7 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
         FlowRow(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(VoiceGroupShape).background(tints.group)
             .border(1.dp, edge, VoiceGroupShape).padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if(placed.isEmpty()) Text(tr("جمله را اینجا بساز", "Build the sentence here"), Modifier.padding(6.dp), color = tints.secondary)
+            if(placed.isEmpty()) Text(tr("جمله رو اینجا بساز", "Build the sentence here"), Modifier.padding(6.dp), color = tints.secondary)
             placed.forEachIndexed { index, chunk ->
                 Chip(labels[chunk].orEmpty(), filled = true, enabled = !locked) { built.removeAt(index) }
             }

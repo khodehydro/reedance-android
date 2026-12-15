@@ -133,7 +133,7 @@ private class SpellingCard(val word: SpellingWord, val seed: Int, val level: Int
         failed || current?.isEmpty() == true -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Heading(studySectionTitle(SpellingRoute), if(failed) tr("بارگیری واژه‌ها ممکن نبود.", "Could not load the words.") else
-                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شوند: معنی فارسی و واژه با چند حرف جاافتاده را می‌بینی و حرف‌های جاافتاده را با دست روی تخته می‌نویسی. یک آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شوند.",
+                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شن: معنی فارسی و واژه با چند حرف جاافتاده رو می‌بینی و حرف‌های جاافتاده رو با دست روی تخته می‌نویسی. یک آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شن.",
                     "Practise the songs’ key words: see the Persian meaning and the word with some letters missing, and write the missing letters by hand on the board. Download a song with key words (new format) in your current language. Latin-alphabet languages are supported for now."))
             if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
             else Action(tr("کشف آهنگ‌ها", "Explore songs"), onClick = explore)
@@ -262,8 +262,8 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
                     finished -> if(spellingClean(blanks.size, wrongTotal, revealed.size)) tr("آفرین! درست نوشتی.", "Well done!") else tr("این واژه دوباره می‌آید.", "This word will come back.")
                     feedback == BoardFeedback.WRONG -> tr("درست نبود یا تشخیص داده نشد؛ دوباره بنویس.", "Not right or not recognised — write it again.")
                     hint -> tr("راهنما روی تخته است؛ رویش بنویس.", "Trace the guide on the board.")
-                    hard -> tr("حرف بعدی واژه را روی تخته بنویس؛ فقط حرف اول پیداست.", "Write the next letter on the board — only the first one is shown.")
-                    else -> tr("حرف جاافتادهٔ مشخص‌شده را روی تخته بنویس.", "Write the highlighted missing letter on the board.")
+                    hard -> tr("حرف بعدی واژه رو روی تخته بنویس؛ فقط حرف اول پیداست.", "Write the next letter on the board — only the first one is shown.")
+                    else -> tr("حرف جاافتادهٔ مشخص‌شده رو روی تخته بنویس.", "Write the highlighted missing letter on the board.")
                 }, style = MaterialTheme.typography.bodySmall, color = if(feedback == BoardFeedback.WRONG) SpellingWrong else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center)
                 if(card.word.songTitle.isNotBlank()) Text(tr("از آهنگ «${card.word.songTitle}»", "From “${card.word.songTitle}”"),
@@ -280,7 +280,7 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
                 rejected = null; strokes.clear(); tries = 0; hint = false; step++
             }, modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp), shape = CircleShape,
                 color = colors.primary.copy(alpha = .12f), contentColor = colors.primary) {
-                Text(tr("درست نوشتم؛ دست‌خطم را یاد بگیر", "I wrote it right — learn my handwriting"),
+                Text(tr("درست نوشتم؛ دست‌خطم رو یاد بگیر", "I wrote it right — learn my handwriting"),
                     Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -437,7 +437,7 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Heading(tr("دور تمام شد", "Round complete"), tr("$clean از $total واژه را درست نوشتی.", "You spelled $clean of $total words correctly."))
+        Heading(tr("دور تمام شد", "Round complete"), tr("$clean از $total واژه رو درست نوشتی.", "You spelled $clean of $total words correctly."))
         if(missed.isNotEmpty()) Panel {
             Text(tr("برای تمرین دوباره", "To practise again"), style = MaterialTheme.typography.titleSmall)
             missed.forEach { word ->

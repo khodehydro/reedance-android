@@ -160,7 +160,7 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
     when {
         settings.targetLanguage != EssentialWordsLanguage -> Column(Modifier.fillMaxSize().padding(24.dp)) {
             Heading(bookTitle(book),
-                tr("این بخش برای انگلیسی است. زبان آموزشی را از بالای صفحهٔ خانه روی انگلیسی بگذار.",
+                tr("این بخش برای انگلیسیه. زبان آموزشی رو از بالای صفحهٔ خانه روی انگلیسی بذار.",
                     "This section is for English. Switch the learning language to English from the top of Home."))
         }
         failed || lessonFailed -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -442,7 +442,7 @@ private fun partTint(part: LessonPart): Color = when(part) {
 }
 
 @Composable private fun MeaningHint() {
-    PersianText(tr("اول معنی را حدس بزن، بعد روی معنیِ تار بزن تا نمایان شود.", "Guess first, then tap a blurred meaning to reveal it."),
+    PersianText(tr("اول معنی رو حدس بزن، بعد روی معنیِ تار بزن تا نمایان بشه.", "Guess first, then tap a blurred meaning to reveal it."),
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -531,7 +531,7 @@ private val TokenShape = RoundedCornerShape(6.dp)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "hint") {
-            PersianText(tr("روی هر واژه بزن تا معنی‌اش را ببینی؛ ترجمهٔ جمله با زدن روی بخش تار نمایان می‌شود.",
+            PersianText(tr("روی هر واژه بزن تا معنیش رو ببینی؛ ترجمهٔ جمله با زدن روی بخش تار نمایان می‌شه.",
                 "Tap a word to see its meaning; tap the blurred part to reveal the translation."),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -563,7 +563,7 @@ private val TokenShape = RoundedCornerShape(6.dp)
         item(key = "title") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Foreign(lesson.storyTitle, large = true)
-                PersianText(tr("واژه‌های درس پررنگ و رنگی‌اند؛ روی هر واژه بزن تا معنی‌اش را ببینی.",
+                PersianText(tr("واژه‌های درس پررنگ و رنگی‌ان؛ روی هر واژه بزن تا معنیش رو ببینی.",
                     "Lesson words are bold and coloured; tap any word to see its meaning."),
                     style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 PressTextButton({ translations = !translations }) {

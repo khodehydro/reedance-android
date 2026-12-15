@@ -29,7 +29,7 @@ private val LocalHeartBurst = staticCompositionLocalOf<(Offset) -> Unit> { {} }
         modifier = Modifier.onGloballyPositioned {
             val center = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f)
             origin[0] = center.x; origin[1] = center.y
-        }.clickable(onClickLabel = tr("قلب‌ها را بفرست", "Send hearts")) { burst(Offset(origin[0], origin[1])) })
+        }.clickable(onClickLabel = tr("قلب‌ها رو بفرست", "Send hearts")) { burst(Offset(origin[0], origin[1])) })
 }
 
 /** Root-level draw overlay: particles don't clip at a scrolling footer or take touches. */

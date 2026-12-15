@@ -198,7 +198,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     if(clipFile == null) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-            Text(tr("کلیپ این صحنه پیدا نشد. فیلم را دوباره دانلود کن.", "This scene's clip is missing. Download the film again."))
+            Text(tr("کلیپ این صحنه پیدا نشد. فیلم رو دوباره دانلود کن.", "This scene's clip is missing. Download the film again."))
         }
         return
     }
@@ -556,7 +556,7 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
                 AndroidView(factory = { context ->
                     SurfaceView(context).apply { setSecure(ScreenshotLockEnabled) }.also { video.player.setVideoSurfaceView(it) }
                 }, modifier = Modifier.matchParentSize(), onRelease = { view -> video.player.clearVideoSurfaceView(view) })
-                if(video.failed) Text(tr("این گوشی ویدئوی این صحنه را پخش نمی‌کند. صدای جمله‌ها را از تب «جمله‌ها» بشنو.",
+                if(video.failed) Text(tr("این گوشی ویدئوی این صحنه رو پخش نمی‌کنه. صدای جمله‌ها رو از تب «جمله‌ها» بشنو.",
                     "This phone can't play this scene's video. Hear the sentences in the Sentences tab."),
                     Modifier.align(Alignment.Center).padding(16.dp), color = Color.White, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium)

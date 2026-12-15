@@ -492,7 +492,7 @@ private fun Modifier.graphicsLayerMirror(): Modifier = this.then(Modifier.graphi
             if(report.skipped > 0) PersianText("${persianDigits(report.skipped)} سؤال بدون جواب رد شد.",
                 style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant))
             Text("برای مرور", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-            if(items.isEmpty()) PersianText("همهٔ سؤال‌ها را درست جواب دادی؛ چیزی برای مرور نمانده.",
+            if(items.isEmpty()) PersianText("همهٔ سؤال‌ها رو درست جواب دادی؛ چیزی برای مرور نمونده.",
                 style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant))
             items.forEach { (title, meaning) ->
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surfaceContainer).padding(12.dp)

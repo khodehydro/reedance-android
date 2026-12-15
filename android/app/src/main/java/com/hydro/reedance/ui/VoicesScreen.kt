@@ -490,7 +490,7 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
                 Text(voiceClock(duration, fa), fontSize = 11.sp, color = tints.secondary)
             }
         }
-        if(state.filesLoaded && !available) Text(tr("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ را دوباره دریافت کن.",
+        if(state.filesLoaded && !available) Text(tr("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ رو دوباره دریافت کن.",
             "This voice file is missing from the installed pack. Download the song again."), style = MaterialTheme.typography.bodySmall, color = colors.error)
         else if(mine && voice.failed) Text(tr("پخش این ویس ناموفق بود.", "Could not play this voice."),
             style = MaterialTheme.typography.bodySmall, color = colors.error)

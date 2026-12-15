@@ -393,7 +393,7 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="3"
-                android:text="همه را مرور کردی!"
+                android:text="همه رو مرور کردی!"
                 android:textColor="@color/widget_review_subtle"
                 android:textDirection="firstStrong"
                 android:textSize="13sp" />

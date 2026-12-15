@@ -152,7 +152,7 @@ private val StudyBookInset = 74.dp
 @Composable private fun studySectionHint(route: String): String = when(route) {
     "review" -> tr("مرور هوشمند با جعبه‌ها", "Smart review in boxes")
     "gym" -> tr("تمرین سریع واژه‌ها", "Quick word workouts")
-    SpellingRoute -> tr("واژه‌ها را با دست بنویس", "Write words by hand")
+    SpellingRoute -> tr("واژه‌ها رو با دست بنویس", "Write words by hand")
     "game" -> tr("با بازی یاد بگیر", "Learn by playing")
     "library" -> tr("چیزهایی که ذخیره کردی", "What you’ve saved")
     else -> ""

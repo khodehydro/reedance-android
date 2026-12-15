@@ -452,7 +452,7 @@ private const val SliceGrowMs = 650
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(tr("${appNumber(InviteRewardDays)} روز پریمیوم برای هر دعوت موفق", "${appNumber(InviteRewardDays)} days of Premium for every successful invite"),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-            Text(tr("وقتی دوستت ری‌دنس را نصب کند و با کد تو وارد شود، اشتراک ${appNumber(InviteRewardDays)} روزه برایت فعال می‌شود.",
+            Text(tr("وقتی دوستت ری‌دنس رو نصب کنه و با کد تو وارد بشه، اشتراک ${appNumber(InviteRewardDays)} روزه برات فعال می‌شه.",
                 "When a friend installs Reedance and signs in with your code, ${appNumber(InviteRewardDays)} days of Premium are turned on for you."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -474,7 +474,7 @@ private const val SliceGrowMs = 650
 
 /** The text sent with Share: the code, the five-day reward and the app link (the account tab and the Premium sheet). */
 internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
-    "با کد دعوت $code ری‌دنس را نصب کن و با آهنگ زبان یاد بگیر؛ هر دعوت موفق $InviteRewardDays روز اشتراک پریمیوم هدیه دارد: https://github.com/khodehydro/reedance-android"
+    "با کد دعوت $code ری‌دنس رو نصب کن و با آهنگ زبان یاد بگیر؛ هر دعوت موفق $InviteRewardDays روز اشتراک پریمیوم هدیه داره: https://github.com/khodehydro/reedance-android"
     else "Join me on Reedance and learn languages through music. My invite code: $code (every successful invite gives $InviteRewardDays days of Premium) https://github.com/khodehydro/reedance-android"
 
 @Composable private fun InviteStat(icon: Int, label: String, value: Int?, tint: Color, modifier: Modifier) =
@@ -837,7 +837,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
                 Text(voiceClock(duration, fa), fontSize = 11.sp, color = colors.onSurfaceVariant)
             }
         }
-        if(loaded && source == null) Text(tr("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ را دوباره دریافت کن.",
+        if(loaded && source == null) Text(tr("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ رو دوباره دریافت کن.",
             "This voice file is missing from the installed pack. Download the song again."),
             style = MaterialTheme.typography.bodySmall, color = colors.error)
         else if(voice.boxId == boxId && voice.failed) Text(tr("پخش این ویس ناموفق بود.", "Could not play this voice."),

@@ -173,11 +173,11 @@ private const val HomeSongsBeforePremium = 4
             }
             // Home: the songs get a section title like the films («آهنگ‌های تازه», «همه ›» opens the song list).
             if(home && filtered.isNotEmpty()) item(key = "home-songs-heading", span = { GridItemSpan(maxLineSpan) }) {
-                HomeSectionHeader(tr("آهنگ‌های تازه", "New songs"), tr("بشنو، بخوان و کلمه‌ها را یاد بگیر", "Listen, sing along and learn the words"),
+                HomeSectionHeader(tr("آهنگ‌های تازه", "New songs"), tr("بشنو، بخون و کلمه‌ها رو یاد بگیر", "Listen, sing along and learn the words"),
                     UiIcons.LyricsFilled, MaterialTheme.colorScheme.primary, tr("همه", "All"), openSongs)
             }
             if(!home) item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
-                Heading(if(home) tr("آخرین آهنگ‌ها", "Latest songs") else tr("کشف موسیقی", "Discover music"), tr("موسیقی را بشنو، کلمه‌ها را کشف کن.", "Good music. Words that stay with you."))
+                Heading(if(home) tr("آخرین آهنگ‌ها", "Latest songs") else tr("کشف موسیقی", "Discover music"), tr("موسیقی رو بشنو، کلمه‌ها رو کشف کن.", "Good music. Words that stay with you."))
             }
             if(!home) item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -208,7 +208,7 @@ private const val HomeSongsBeforePremium = 4
                 songItems(filtered.drop(HomeSongsBeforePremium))
             } else songItems(filtered)
             if(filtered.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                Panel { Text(if(home) tr("هنوز آهنگی برای این زبان منتشر نشده است.", "No songs published for this language yet.") else tr("آهنگی پیدا نشد؛ فیلترها را تغییر بده.", "No songs found. Try another filter.")) }
+                Panel { Text(if(home) tr("هنوز آهنگی برای این زبان منتشر نشده است.", "No songs published for this language yet.") else tr("آهنگی پیدا نشد؛ فیلترها رو تغییر بده.", "No songs found. Try another filter.")) }
             }
             if(home) item(key = "saved-preview", span = { GridItemSpan(maxLineSpan) }) {
                 HomeSavedPreview(model, catalog, openSong, openLibrary)
@@ -285,7 +285,7 @@ private val artistSpace = Regex("\\s+")
             exit = fadeOut(tween(120)) + shrinkVertically(tween(190))
         ) {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Heading(tr("کشف موسیقی", "Discover music"), tr("موسیقی را بشنو، کلمه‌ها را کشف کن.", "Good music. Words that stay with you."))
+                Heading(tr("کشف موسیقی", "Discover music"), tr("موسیقی رو بشنو، کلمه‌ها رو کشف کن.", "Good music. Words that stay with you."))
                 CatalogSearchField(query, { query = it },
                     if(pagerState.settledPage == 1) tr("جست‌وجوی آرتیست", "Search artists")
                     else tr("جست‌وجوی آهنگ یا خواننده", "Search songs or artists"), visible = !compact)

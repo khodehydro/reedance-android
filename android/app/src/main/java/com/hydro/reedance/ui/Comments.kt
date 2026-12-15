@@ -275,7 +275,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
             AppIcon(UiIcons.Comment, null, Modifier.size(28.dp), colors.onSurfaceVariant)
         }
         Text(tr("هنوز نظری ثبت نشده", "No comments yet"), style = MaterialTheme.typography.titleMedium)
-        Text(tr("اولین نفری باش که نظرش را می‌نویسد یا سؤالش را می‌پرسد.", "Be the first to share a thought or ask a question."),
+        Text(tr("اولین نفری باش که نظرش رو می‌نویسه یا سؤالش رو می‌پرسه.", "Be the first to share a thought or ask a question."),
             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         PressTextButton(onWrite) { Text(tr("نوشتن نظر", "Write a comment")) }
     }
@@ -311,7 +311,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
             if(reply && comment.replyToName != null) Text(tr("در پاسخ به ${BidiText.isolate(comment.replyToName)}", "Replying to ${BidiText.isolate(comment.replyToName)}"),
                 style = MaterialTheme.typography.labelMedium, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if(hiddenByReport) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(tr("این نظر را گزارش کردی.", "You reported this comment."), Modifier.weight(1f, fill = false),
+                Text(tr("این نظر رو گزارش کردی.", "You reported this comment."), Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 Text(tr("نمایش", "Show"), Modifier.clip(InsetControlShape).clickable(role = Role.Button, onClick = onReveal)
                     .padding(horizontal = 8.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge, color = colors.primary)
@@ -409,7 +409,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                 }
                 val placeholder = if(replyTo != null) tr("پاسخ به ${BidiText.isolate(replyTo.authorName)}…", "Reply to ${BidiText.isolate(replyTo.authorName)}…")
                     else if(lineQuote != null) tr("دربارهٔ این خط بنویس…", "Write about this line…")
-                    else tr("نظرت را بنویس یا سؤالت را بپرس…", "Add a comment or ask a question…")
+                    else tr("نظرت رو بنویس یا سؤالت رو بپرس…", "Add a comment or ask a question…")
                 Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainerHigh)
                     .padding(horizontal = 14.dp, vertical = 9.dp), contentAlignment = Alignment.CenterStart) {
                     if(draft.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant,
@@ -484,7 +484,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     ReedanceBottomSheet(onDismiss) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(tr("گزارش نظر", "Report comment"), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge)
-            Text(tr("چرا این نظر را گزارش می‌کنی؟ گزارش‌ها ناشناس‌اند.", "Why are you reporting this comment? Reports are anonymous."),
+            Text(tr("چرا این نظر رو گزارش می‌کنی؟ گزارش‌ها ناشناسن.", "Why are you reporting this comment? Reports are anonymous."),
                 Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
                 Column {

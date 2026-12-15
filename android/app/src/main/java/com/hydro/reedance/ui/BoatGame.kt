@@ -228,7 +228,7 @@ private class BoatRecords(context: Context) {
         runCatching { focus.requestFocus() }
     }
 
-    val description = tr("بازی قایق‌ران: سمت چپ یا راست صفحه را لمس کن تا قایق به آن سمت برود.",
+    val description = tr("بازی قایق‌ران: سمت چپ یا راست صفحه رو لمس کن تا قایق به اون سمت بره.",
         "Boat game: touch the left or right side of the screen to steer the boat that way.")
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(modifier
@@ -449,11 +449,11 @@ internal val sheetExit = fadeOut(tween(160))
         }
         GameSheet(dim = .26f, swallowTaps = false) {
             SheetBadge(Color(0xFF0284C7)) { AppIcon(UiIcons.GameFilled, null, Modifier.size(30.dp), tint = Color.White) }
-            SheetTitle(tr("قایق‌ران", "Boat run"), tr("سمت چپ یا راست صفحه را لمس کن و نگه دار تا قایق به همان سمت برود.",
+            SheetTitle(tr("قایق‌ران", "Boat run"), tr("سمت چپ یا راست صفحه رو لمس کن و نگه دار تا قایق به همون سمت بره.",
                 "Touch and hold the left or right side to steer that way."))
             InsetGroup {
                 RuleRow(UiIcons.WordsFilled, Color(0xFF8B3DF5), when {
-                    wordCount > 0 -> tr("معنی یک واژه از آهنگ‌هایت بالا می‌آید؛ حرف‌هایش را به ترتیب از روی آب بگیر. حرف اشتباه یک جان کم می‌کند.",
+                    wordCount > 0 -> tr("معنی یک واژه از آهنگ‌هات بالا میاد؛ حرف‌هاش رو به ترتیب از روی آب بگیر. حرف اشتباه یک جان کم می‌کنه.",
                         "A word's meaning from your songs shows at the top; pick up its letters in order. A wrong letter costs a life.")
                     wordCount == 0 -> tr("هنوز واژه‌ای نداری: یک آهنگ دانلود کن تا حرف‌های واژه‌هایش روی آب بیایند. فعلاً بدون واژه بازی کن.",
                         "No words yet: download a song and its words' letters will float in. For now, play without words.")

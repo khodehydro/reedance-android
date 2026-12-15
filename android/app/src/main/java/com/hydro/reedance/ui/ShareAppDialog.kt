@@ -59,7 +59,7 @@ private const val ShareMascotAspect = 480f / 465f
                 Text(tr("موسیقی، با هم قشنگ‌تره", "Better with friends"), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black, textAlign = TextAlign.Center, color = colors.onSurface)
                 Spacer(Modifier.height(8.dp))
-                Text(tr("ری‌دنس را به دوستت معرفی کن؛ یک آهنگ، شروع یک زبان تازه.", "Send Reedance to a friend. One song could be the start of a new language."),
+                Text(tr("ری‌دنس رو به دوستت معرفی کن؛ یک آهنگ، شروع یک زبان تازه.", "Send Reedance to a friend. One song could be the start of a new language."),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(24.dp))
                 PressButton(onShare, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = InsetControlShape,

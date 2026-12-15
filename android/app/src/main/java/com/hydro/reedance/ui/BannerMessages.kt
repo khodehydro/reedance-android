@@ -24,12 +24,12 @@ private data class BannerCopy(val eyebrowFa: String, val eyebrowEn: String, val 
 private val bannerCopies = listOf(
     BannerCopy("یادگیری با ریتم تو", "YOUR RHYTHM. YOUR WORDS.",
         "هر آهنگ،\nیک قدم جلوتر.", "Every song.\nOne step further.",
-        "گوش بده، کشف کن و زبان را زندگی کن.", "Listen closer. Discover more. Make the words yours."),
+        "گوش بده، کشف کن و زبان رو زندگی کن.", "Listen closer. Discover more. Make the words yours."),
     BannerCopy("کلمه‌هایی که می‌مانند", "WORDS THAT STAY.",
         "یک آهنگ،\nچند کشف تازه.", "One song.\nNew discoveries.",
         "از دل ترانه، واژه‌ها و عبارت‌های تازه پیدا کن.", "Discover new words and expressions inside a song."),
     BannerCopy("کم، اما پیوسته", "A LITTLE, EVERY DAY.",
-        "با قدم‌های کوچک،\nریتمت را بساز.", "Small steps.\nYour own rhythm.",
+        "با قدم‌های کوچک،\nریتمت رو بساز.", "Small steps.\nYour own rhythm.",
         "یک تمرین کوتاه یا مرور واژه‌ها، شروع خوبی برای امروز است.", "A short practice or word review is a lovely start to today.")
 )
 private const val BANNER_MESSAGE_MILLIS = 6_000

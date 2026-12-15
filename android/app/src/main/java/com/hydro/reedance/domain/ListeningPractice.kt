@@ -65,7 +65,7 @@ internal fun prepareListeningQuestions(source: JsonObject, limit: Int = MaxListe
             addProperty("type", "order")
             addProperty("skillFa", "تمرین شنیداری")
             addProperty("skillEn", "Listening practice")
-            addProperty("promptFa", if (!buildMeaning) "به آهنگ گوش کن و جمله را با قطعه‌های درست بساز." else "به آهنگ گوش کن و معنی فارسی جمله را با قطعه‌های درست بساز.")
+            addProperty("promptFa", if (!buildMeaning) "به آهنگ گوش کن و جمله رو با قطعه‌های درست بساز." else "به آهنگ گوش کن و معنی فارسی جمله رو با قطعه‌های درست بساز.")
             addProperty("promptEn", if (!buildMeaning) "Listen to the song and build the sentence with the right pieces." else "Listen to the song and build the Persian meaning with the right pieces.")
             if (!buildMeaning) addProperty("explanationFa", line.s("translationFa"))
             add("chunks", JsonArray().apply {

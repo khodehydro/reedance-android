@@ -831,6 +831,28 @@ class AssetTests(unittest.TestCase):
         self.assertIn('measurer.measure("Ag\\nAg", titleStyle)', similar)
         self.assertNotIn('.clip(', similar)
 
+    def test_informal_persian_uses_ro_not_ra(self):
+        # The user's rule: a sentence that talks to the user informally (تو: «بنویس»، «دادی»، «نظرت») is written fully
+        # informal, so the object marker is «رو», never «را» («نظرت رو بنویس یا سؤالت رو بپرس»). Formal lines (…کنید) keep «را».
+        imperative = re.compile(r'(?<![\w\u200c])(کن|بده|بنویس|بساز|بزن|ببین|بگیر|بکش|بشنو|بگذار|بذار|بفرست|بپرس|نکن|نگه دار|ببُر|نبُر|یاد بگیر)(?![\w\u200c])')
+        second = re.compile(r'(دادی|کردی|نوشتی|می‌بینی|می‌پذیری|می‌کنی|داری|پسندیده‌ای|پسندیده‌اید)(?![\w\u200c])')
+        ra = re.compile(r'(?<![\w\u200c])را(?![\w\u200c])')
+        bad = []
+        files = list((ASSETS / 'main/java').rglob('*.kt')) + list((ASSETS / 'main/res').rglob('*.xml'))
+        for path in files:
+            for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+                for text in re.findall(r'"((?:[^"\\]|\\.)*)"|>([^<]*)<', line):
+                    text = text[0] or text[1]
+                    if ra.search(text) and (imperative.search(text) or second.search(text)):
+                        bad.append(f'{path.name}:{number}: {text}')
+        self.assertEqual([], bad)
+        self.assertIn('نظرت رو بنویس یا سؤالت رو بپرس…', (ASSETS / 'main/java/com/hydro/reedance/ui/Comments.kt').read_text(encoding='utf-8'))
+        # Book exercise instructions follow the same rule.
+        for name in ['vocab504.json', 'vocab1100/en-1100-words-w01-d1.json', 'vocab4000/book1/en-4000-book1-u01.json']:
+            for prompt in re.findall(r'"promptFa":"((?:[^"\\]|\\.)*)"', (ASSETS / 'main/assets' / name).read_text(encoding='utf-8')):
+                if not prompt.endswith('؟'):
+                    self.assertIsNone(ra.search(prompt), prompt)
+
     def test_persian_interface_shows_persian_digits_everywhere(self):
         main = ROOT / 'android/app/src/main/java/com/hydro/reedance'
         digits = (main / 'domain/PersianDigits.kt').read_text(encoding='utf-8')
@@ -1426,7 +1448,7 @@ class AssetTests(unittest.TestCase):
         for token in ['val handwritten: List<Pair<Char, List<LetterStroke>>>', 'fun variants()', 'slant(strokes, .28f)', 'withTail(strokes)']:
             self.assertIn(token, recognizer)
         for token in ['getSharedPreferences("spelling_handwriting"', 'LetterRecognizer.rank(points, personal)',
-                      '"درست نوشتم؛ دست‌خطم را یاد بگیر"', 'LetterRecognizer.learn(taught)']:
+                      '"درست نوشتم؛ دست‌خطم رو یاد بگیر"', 'LetterRecognizer.learn(taught)']:
             self.assertIn(token, ui)
         icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
         for name in ['Pencil', 'PencilFilled', 'Eraser', 'Bulb', 'Skip']:
@@ -2515,7 +2537,7 @@ class AssetTests(unittest.TestCase):
     def test_review_generation_uses_real_blanks_safe_fallbacks_and_question_checks(self):
         domain = ASSETS / 'main/java/com/hydro/reedance/domain'
         source = (domain / 'ReviewQuestions.kt').read_text()
-        for token in ['fun reviewQuestion(', 'occurrences.singleOrNull()', 'sentence.replaceRange(cloze.range, "____")', 'val choice = index % 2 == 0 && distractors.isNotEmpty()', 'واژهٔ مربوط به این معنی را بنویس.', 'fun usablePracticeQuestion(', 'options.size >= 2', 'validIds(pairs)', 'validIds(chunks)']:
+        for token in ['fun reviewQuestion(', 'occurrences.singleOrNull()', 'sentence.replaceRange(cloze.range, "____")', 'val choice = index % 2 == 0 && distractors.isNotEmpty()', 'واژهٔ مربوط به این معنی رو بنویس.', 'fun usablePracticeQuestion(', 'options.size >= 2', 'validIds(pairs)', 'validIds(chunks)']:
             self.assertIn(token, source)
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         quiz = (ui / 'Quiz.kt').read_text()
