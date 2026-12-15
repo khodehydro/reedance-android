@@ -615,6 +615,18 @@
       "codepoint": "0xfb68",
       "drawable": "uicon_rotate_left",
       "style": "Regular Rounded"
+    },
+    "ChevronDown": {
+      "glyph": "angle-small-down",
+      "codepoint": "0xf153",
+      "drawable": "uicon_chevron_down",
+      "style": "Regular Rounded"
+    },
+    "QuestionFilled": {
+      "glyph": "interrogation",
+      "codepoint": "0xf812",
+      "drawable": "uicon_question_filled",
+      "style": "Solid Rounded"
     }
   }
 }

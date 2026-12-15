@@ -95,6 +95,8 @@ import com.hydro.reedance.data.*
             GroupedDivider()
             Box(Modifier.padding(start = GroupedRowInset, end = 16.dp, top = 8.dp, bottom = 14.dp)) { DeveloperCredit() }
         }
+        // The bottom of the list: frequently asked questions, an accordion by topic (SettingsFaq.kt).
+        SettingsFaqSection()
     }
     if(picker.isNotEmpty()) {
         val language = picker == "language"

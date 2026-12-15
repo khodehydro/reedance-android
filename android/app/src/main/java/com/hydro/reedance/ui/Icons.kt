@@ -123,6 +123,9 @@ object UiIcons {
     val SpeakerFilled = R.drawable.uicon_speaker_filled
     val WaveformFilled = R.drawable.uicon_waveform_filled
     val RotateLeft = R.drawable.uicon_rotate_left
+    // Settings → FAQ: the section badge and the accordion arrow (angle-small-down, turns up when open).
+    val QuestionFilled = R.drawable.uicon_question_filled
+    val ChevronDown = R.drawable.uicon_chevron_down
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)

@@ -2650,6 +2650,22 @@ class AssetTests(unittest.TestCase):
             self.assertTrue((ASSETS / f'main/res/drawable/{name}.xml').exists(), name)
             self.assertIn(name, drawables)
 
+    def test_settings_end_with_an_accordion_faq(self):
+        # The user's call: an FAQ at the bottom of Settings answering what a learner can ask, as an accordion.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        profile = (ui / 'Profile.kt').read_text(encoding='utf-8')
+        body = profile[profile.index('@Composable fun ProfileScreen('):profile.index('    if(picker.isNotEmpty())')]
+        self.assertEqual(body.count('SettingsFaqSection()'), 1)
+        self.assertGreater(body.index('SettingsFaqSection()'), body.index('DeveloperCredit()'))  # the last section
+        faq = (ui / 'SettingsFaq.kt').read_text(encoding='utf-8')
+        topics = re.findall(r'FaqTopic\("([a-z]+)"', faq)
+        self.assertEqual(topics, ['account', 'songs', 'learn', 'reeview', 'premium', 'settings', 'help'])
+        self.assertGreaterEqual(faq.count('        Faq("'), 40)
+        for token in ['AnimatedVisibility(visible', 'openTopic = if(expanded) "" else topic.key', 'openQuestion = if(open) -1 else itemIndex',
+                      'UiIcons.ChevronDown', 'rotate(turn)', 'stateDescription = state']:
+            self.assertIn(token, faq)
+        self.assertIsNone(re.search('[\U0001F300-\U0001FAFF\u2600-\u27BF]', faq))
+
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         source = (ui / 'ReviewAnswerButtons.kt').read_text()
