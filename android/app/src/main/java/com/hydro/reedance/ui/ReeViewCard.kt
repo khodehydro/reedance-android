@@ -315,6 +315,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     val pageActive = LocalPageActive.current
     LaunchedEffect(pageActive) { if(!pageActive) { video.player.pause(); sentence = null } }
     val reducedMotion = LocalReducedMotion.current
+    val linesTip = rememberTip(TipKeys.ReeViewLines)
     val sectionFocus = LocalFocusManager.current
     val sectionKeyboard = LocalSoftwareKeyboardController.current
     val sectionPager = rememberPagerState(initialPage = if(thread != null) section else 0) { if(thread != null) 2 else 1 }
@@ -439,9 +440,13 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                             item(key = "lines-tools") {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ReeViewLinesModes(linesMode) { linesMode = it; settings.lines = it }
-                                    Text(tr("روی هر کلمه برای معنی، روی کارت برای نکته‌های جمله، روی دکمهٔ پخش برای شنیدن جمله و روی لاک‌پشت برای پخش آهسته بزن.",
-                                        "Tap a word for its meaning, the card for the sentence's notes, play to hear it, or the turtle to hear it slowly."),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    // The same orange tip as the song page: closed with × for good (DismissibleTip.kt).
+                                    AnimatedVisibility(linesTip.shown, enter = EnterTransition.None,
+                                        exit = if(reducedMotion) ExitTransition.None else fadeOut(tween(180)) + shrinkVertically(tween(220))) {
+                                        TipBox(tr("روی هر کلمه برای معنی، روی کارت برای نکته‌های جمله، روی دکمهٔ پخش برای شنیدن جمله و روی لاک‌پشت برای پخش آهسته بزن.",
+                                            "Tap a word for its meaning, the card for the sentence's notes, play to hear it, or the turtle to hear it slowly."),
+                                            linesTip::close)
+                                    }
                                     if(audioFailed) ClipPlaybackError()
                                 }
                             }

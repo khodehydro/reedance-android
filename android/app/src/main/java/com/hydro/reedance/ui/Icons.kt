@@ -109,6 +109,7 @@ object UiIcons {
     val PencilFilled = R.drawable.uicon_pencil_filled
     val Eraser = R.drawable.uicon_eraser
     val Bulb = R.drawable.uicon_bulb
+    val Cross = R.drawable.uicon_cross
     val Skip = R.drawable.uicon_skip
     val Fruit = R.drawable.uicon_fruit
     val FruitFilled = R.drawable.uicon_fruit_filled

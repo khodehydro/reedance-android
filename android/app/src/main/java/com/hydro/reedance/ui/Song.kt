@@ -127,7 +127,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     }
     val coverPath = coverResult?.takeIf { it.first == songId }?.second
     val lines = remember(lesson) { lesson?.a("lyrics").orEmpty() }
-    val lyricListOffset = 3 // Player, lesson tabs, and lyric help precede the first line.
+    // The lyrics help is an orange tip with ×: once closed it never comes back (DismissibleTip.kt) and its item goes away.
+    val lyricTip = rememberTip(TipKeys.SongLyrics)
+    val lyricListOffset = if(lyricTip.shown) 3 else 2 // Player, lesson tabs and (until closed) the lyrics tip precede the first line.
     val visibleLyricIndices = remember(lines, access) {
         lines.take(access.limit("lyrics")).mapIndexed { index, line -> line.s("id") to index }.toMap()
     }
@@ -295,7 +297,11 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     val unlock = { subscriptionInfo = true }
                     when(tab) {
                         0 -> {
-                            item(key = "lyric-help") { Text(if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن، روی لاک‌پشت برای پخش آهسته، روی تکرار برای تکرار پشت‌سرهم خط، روی حباب برای پاسخ به خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the turtle to hear it slowly, repeat to loop it, the bubble to reply to the line, or share to make an image of it.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن، روی لاک‌پشت برای پخش آهسته، روی تکرار برای تکرار پشت‌سرهم خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the turtle to hear it slowly, repeat to loop it, or share to make an image of the line."), style = MaterialTheme.typography.bodySmall) }
+                            if(lyricTip.shown) item(key = "lyric-help") {
+                                val tipText = if(singleLyric) tr("برای معنی روی واژه بزن.", "Tap a word to see its meaning.") else if(commentsOn) tr("روی واژه برای معنی، روی کارت برای نکات خط، روی پخش برای شنیدن، روی لاک‌پشت برای پخش آهسته، روی تکرار برای تکرار پشت‌سرهم خط، روی حباب برای پاسخ به خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the turtle to hear it slowly, repeat to loop it, the bubble to reply to the line, or share to make an image of it.") else tr("روی واژه برای معنی، روی کارت برای نکات خط و روی دکمهٔ پخش برای شنیدن، روی لاک‌پشت برای پخش آهسته، روی تکرار برای تکرار پشت‌سرهم خط و روی اشتراک برای ساختن تصویر خط بزن.", "Tap a word for its meaning, the card for line notes, play to listen, the turtle to hear it slowly, repeat to loop it, or share to make an image of the line.")
+                                TipBox(tipText, lyricTip::close, Modifier.animateItem(fadeInSpec = null, placementSpec = if(reducedMotion) null else tween(220),
+                                    fadeOutSpec = if(reducedMotion) null else tween(180)))
+                            }
                             val visibleLines = lines.take(access.limit("lyrics"))
                             val practiceLine: (String, Boolean) -> Unit = { id, slow ->
                                 val index = lines.indexOfFirst { it.s("id") == id }

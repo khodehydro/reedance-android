@@ -4097,4 +4097,28 @@ class ReeViewAssetTests(unittest.TestCase):
         self.assertIn('private val reeViewPath = Regex("/reeview/[0-9]{2}/[0-9]{2}$ext")', source)
         self.assertIn('url.encodedPath.matches(reeViewPath)', source)
 
+    def test_lyrics_help_is_an_orange_tip_closed_for_good(self):
+        # The user's call: the song page's help («روی واژه برای معنی، روی کارت برای نکات خط، …») sits in an orange
+        # box like a tip, with a × that hides it for good. The same on a ReeView card's lines.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        tip = (ui / 'DismissibleTip.kt').read_text()
+        for token in ['getSharedPreferences("dismissed_tips", Context.MODE_PRIVATE)', 'prefs.edit().putBoolean(key, true).apply()',
+                      'var shown by mutableStateOf(!prefs.dismissed(key))', 'fun close() { shown = false; prefs.dismiss(key) }',
+                      'val orange = UiTint.Orange', 'AppIcon(UiIcons.Bulb, null', 'PressIconButton(onClose',
+                      'AppIcon(UiIcons.Cross, tr("بستن راهنما", "Close tip")']:
+            self.assertIn(token, tip)
+        icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
+        self.assertEqual(icons['Cross']['glyph'], 'cross-small')
+        self.assertTrue((ASSETS / 'main/res/drawable/uicon_cross.xml').exists())
+        self.assertIn('val Cross = R.drawable.uicon_cross', (ui / 'Icons.kt').read_text())
+        song = (ui / 'Song.kt').read_text()
+        # Closed: the item goes away (no empty gap in the list) and the lyric lines' list offset follows it.
+        for token in ['val lyricTip = rememberTip(TipKeys.SongLyrics)', 'val lyricListOffset = if(lyricTip.shown) 3 else 2',
+                      'if(lyricTip.shown) item(key = "lyric-help") {', 'TipBox(tipText, lyricTip::close, Modifier.animateItem(']:
+            self.assertIn(token, song)
+        self.assertNotIn('item(key = "lyric-help") { Text(', song)
+        card = (ui / 'ReeViewCard.kt').read_text()
+        for token in ['val linesTip = rememberTip(TipKeys.ReeViewLines)', 'AnimatedVisibility(linesTip.shown', 'linesTip::close)']:
+            self.assertIn(token, card)
+
 if __name__ == '__main__': unittest.main(verbosity=2)

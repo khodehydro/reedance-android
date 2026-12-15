@@ -705,6 +705,12 @@
       "codepoint": "0xfbb5",
       "drawable": "uicon_shield_check_filled",
       "style": "Solid Rounded"
+    },
+    "Cross": {
+      "glyph": "cross-small",
+      "codepoint": "0xf4f6",
+      "drawable": "uicon_cross",
+      "style": "Regular Rounded"
     }
   }
 }
