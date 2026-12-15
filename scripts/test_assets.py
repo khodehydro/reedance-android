@@ -2766,8 +2766,10 @@ class AssetTests(unittest.TestCase):
         page = (main / 'ui/SongDownloadScreen.kt').read_text()
         # Hero: cover beside title, the Get pill, a cancel ring while installing, free / premium line.
         for token in ['@Composable private fun StoreHero(', '@Composable internal fun GetPill(', '@Composable internal fun CancelRing(',
-                      'tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")', 'tr("رایگان", "Free")']:
+                      'caption = if(busy) fraction', '?: phaseText else null']:
             self.assertIn(token, page)
+        # No free / premium beside the Get pill: the facts row below already says it.
+        self.assertNotIn('tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")', page)
         # Facts strip (likes, comments, access…), likes and comments with a preview row, similar content.
         for token in ['@Composable private fun StoreFacts(', 'tr("پسندها", "Likes")', 'tr("دسترسی", "Access")',
                       '@Composable internal fun LikesAndComments(', 'arrangeComments(comments.orEmpty(), CommentSort.TOP)',

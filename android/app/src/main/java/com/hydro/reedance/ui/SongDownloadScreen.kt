@@ -220,20 +220,16 @@ internal val LikeRed = Color(0xFFE5484D)
                 else -> ComingSoonPill()
             }
         },
-        caption = when {
-            busy -> fraction?.takeIf { transfer?.phase == "download" }?.let { "${JalaliText.digits((it * 100f).roundToInt(), LocalFa.current)}٪ · $phaseText" }
-                ?: phaseText
-            !premium -> tr("رایگان", "Free")
-            subscribed -> tr("پریمیوم · باز برای تو", "Premium · Unlocked")
-            else -> tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")
-        },
-        captionColor = when { busy -> colors.primary; premium -> PremiumGold; else -> FreeGreen }
+        // Only the download progress beside the button: free / premium is already shown in the facts row below.
+        caption = if(busy) fraction?.takeIf { transfer?.phase == "download" }?.let { "${JalaliText.digits((it * 100f).roundToInt(), LocalFa.current)}٪ · $phaseText" }
+                ?: phaseText else null,
+        captionColor = colors.primary
     ) }
 }
 
 /** The App Store product header: a 118 dp cover beside the title (crown when premium), a subtitle, the action pill and a caption. */
 @Composable internal fun StoreHeroLayout(cover: @Composable (Modifier) -> Unit, title: String, premium: Boolean, subtitle: String,
-    button: @Composable () -> Unit, caption: String, captionColor: Color) {
+    button: @Composable () -> Unit, caption: String?, captionColor: Color) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             cover(Modifier.size(118.dp))
@@ -244,7 +240,7 @@ internal val LikeRed = Color(0xFFE5484D)
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     button()
-                    Text(caption, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, color = captionColor,
+                    if(caption != null) Text(caption, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, color = captionColor,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
