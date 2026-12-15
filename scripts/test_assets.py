@@ -2605,9 +2605,10 @@ class AssetTests(unittest.TestCase):
                       'Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)))', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused',
                       'if(track != null) play(reedance.orEmpty(), track) else openSong(id)']:
             self.assertIn(token, player)
-        # No player card of its own on this tab (the playing song's card opens the full player).
-        self.assertNotIn('MusicBar(', player)
-        self.assertNotIn('AnimatedVisibility(', player)
+        # The player card above the bar: only while the playing song's own card is off screen (never both at once).
+        for token in ['listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
+                      'MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }']:
+            self.assertIn(token, player)
         # The full player: a full-screen sheet edge to edge (never part-way into the status bar), the cover's colour from
         # the very top, a handle and «بستن», and the singer's other songs.
         for token in ['ReedanceBottomSheet(onDismissRequest = dismiss, fullScreen = true)', 'val wash = lerp(base, color,',

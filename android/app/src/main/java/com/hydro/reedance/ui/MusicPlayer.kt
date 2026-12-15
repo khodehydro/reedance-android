@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.util.LruCache
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -23,6 +24,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -152,8 +157,9 @@ private val PhoneTabTint = UiTint.Orange
     val headerInset = LocalOverlayTopInset.current
     val bottomInset = LocalOverlayBottomInset.current
     val listState = rememberLazyListState()
-    // No player card of its own on this tab: the playing song's card (and a second tap on it) opens the full player.
+    // The player card above the bar shows while the playing song's own card isn't on screen (never both at once).
     val currentId = current?.songId
+    val currentOnScreen by remember(currentId) { derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == currentId } } }
     val requestPhone = {
         val activity = context as? android.app.Activity
         val blocked = refusedOnce && activity != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, audioReadPermission())
@@ -175,7 +181,7 @@ private val PhoneTabTint = UiTint.Orange
     Box(Modifier.fillMaxSize()) {
         TabTinted(tint) {
             LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = headerInset + 12.dp,
-                bottom = bottomInset + 24.dp)) {
+                bottom = bottomInset + (if(current != null) MusicBarHeight + 16.dp else 0.dp) + 24.dp)) {
                 item(key = "player:greeting") { Greeting(tint, playable.isNotEmpty(), shuffleAll) }
                 if(recent.isNotEmpty()) item(key = "player:recent") {
                     Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -257,6 +263,11 @@ private val PhoneTabTint = UiTint.Orange
             }
         }
         if(current != null) PrefetchNeighbourArt(model)
+        AnimatedVisibility(current != null && !currentOnScreen, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 8.dp),
+            enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            val song = current ?: return@AnimatedVisibility
+            MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }
+        }
     }
     // The full player's «بیشتر از …»: the playing singer's other songs.
     LaunchedEffect(currentId) { if(currentId != null && isLocalTrackId(currentId)) phoneOpened = true }
@@ -276,6 +287,8 @@ private val PhoneTabTint = UiTint.Orange
         // A song already in the queue plays from there; another starts the singer's songs as the queue.
         { next -> play(if(queue.any { it.id == next.id }) queue else picks.mapNotNull { it.track }, next) }, subscribed)
 }
+
+private val MusicBarHeight = 72.dp
 
 /** A short card: an icon in its colour, a title, a line and an optional button (permission, empty lists). */
 @Composable private fun PlayerNote(icon: Int, tint: Color, title: String, body: String, action: String? = null, onAction: () -> Unit = {}) {
@@ -585,6 +598,48 @@ private suspend fun loadPhoneArt(context: android.content.Context, id: String, u
                 loadPhoneArt(context, track.id, track.uri, track.artworkUri, LargeArt)
             } else if(track.coverUrl.isNotBlank() && cachedRemoteCover(track.coverUrl) == null) {
                 try { remoteCover(context, track.coverUrl) } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { }
+            }
+        }
+    }
+}
+
+/**
+ * The player card above the bar (once the top card has scrolled away): the progress fills it softly in the cover's
+ * colour; cover, name, previous / play / next. Tap: the full player.
+ */
+@Composable private fun MusicBar(model: AppModel, song: ActivePlayback, track: MusicTrack?, playing: Boolean, color: Color, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val position by model.position.collectAsStateWithLifecycle()
+    val duration by model.duration.collectAsStateWithLifecycle()
+    val fraction = if(duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
+    Box(Modifier.fillMaxWidth().padding(horizontal = navigationMenuHorizontalInset), contentAlignment = Alignment.Center) {
+        Surface(Modifier.navigationBarWidth { navigationMenuWidth(false) }.height(MusicBarHeight), shape = RoundedCornerShape(24.dp),
+            color = colors.surface, contentColor = colors.onSurface, shadowElevation = 8.dp, tonalElevation = 0.dp) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Box(Modifier.fillMaxSize().clickable(onClick = open)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(color.copy(alpha = .12f)))
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(fraction).height(3.dp).background(color))
+                    Row(Modifier.fillMaxSize().padding(start = 10.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TrackArt(song.songId, song.title, track?.songId ?: song.songId.takeUnless { isLocalTrackId(it) }, song.coverPath, song.coverUrl,
+                            track?.uri, track?.artworkUri, color, Modifier.size(50.dp), 14.dp)
+                        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                            Text(song.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(song.artist.ifBlank { tr("خوانندهٔ ناشناس", "Unknown artist") }, style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        PressIconButton(model::musicPrevious, Modifier.size(40.dp)) {
+                            AppIcon(UiIcons.PreviousFilled, tr("آهنگ قبلی", "Previous song"), Modifier.size(16.dp), tint = colors.onSurface)
+                        }
+                        PressIconButton(model::toggleActivePlayback, Modifier.size(46.dp).background(color, CircleShape)) {
+                            AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) tr("مکث", "Pause") else tr("پخش", "Play"),
+                                Modifier.size(18.dp), tint = Color.White)
+                        }
+                        PressIconButton(model::musicNext, Modifier.size(40.dp)) {
+                            AppIcon(UiIcons.NextFilled, tr("آهنگ بعدی", "Next song"), Modifier.size(16.dp), tint = colors.onSurface)
+                        }
+                    }
+                }
             }
         }
     }
