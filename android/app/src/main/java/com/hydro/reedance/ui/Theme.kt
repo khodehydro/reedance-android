@@ -18,8 +18,8 @@ val BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))
 internal val EstedadFamily = FontFamily(Font(R.font.estedad, FontWeight.Normal), Font(R.font.estedad_bold, FontWeight.Bold),
     Font(R.font.estedad_black, FontWeight.Black))
 val Deep = Color(0xFF102D5C)
-/** Light mode's page background: a blue close to white (#DDEDFF), so the white cards stand out on the brand blue. */
-val Paper = Color(0xFFDDEDFF)
+/** Light mode's page background: a very light blue, close to white (#EEF6FF); the white cards stand out on it. */
+val Paper = Color(0xFFEEF6FF)
 // Keep nested elements visibly tighter than the surfaces that contain them.
 internal val DetailShape = RoundedCornerShape(8.dp)
 internal val NestedTileShape = RoundedCornerShape(12.dp)
