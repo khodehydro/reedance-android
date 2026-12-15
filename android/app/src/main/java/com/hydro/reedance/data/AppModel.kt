@@ -540,12 +540,18 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         } catch(cancelled: CancellationException) { warmedTracks.remove(track.id); throw cancelled } catch(_: Exception) { }
     }
     /**
-     * The downloaded Reedance songs of [targetLanguage] (newest catalog order), each from its installed package. A
-     * Premium song without a subscription is listed locked.
+     * The downloaded Reedance songs of [targetLanguage], each from its installed package, newest first: the last
+     * downloaded (its package folder's time) at the top, then the newest published. A Premium song without a
+     * subscription is listed locked.
      */
     internal suspend fun reedanceTracks(targetLanguage: String): List<MusicTrack> {
-        val installed = installedIds.value.toSet().ifEmpty { withContext(Dispatchers.IO) { dao.installedIds().first() }.toSet() }
-        return catalog.value.filter { it.s("language") == targetLanguage && it.s("id") in installed }.mapNotNull { song ->
+        val downloadedAt = withContext(Dispatchers.IO) {
+            dao.installedPackages().associate { it.songId to (try { File(it.activePath).lastModified() } catch(_: Exception) { 0L }) }
+        }
+        val installed = installedIds.value.toSet().ifEmpty { downloadedAt.keys }
+        val newest = compareByDescending<JsonObject> { downloadedAt[it.s("id")] ?: 0L }
+            .thenByDescending { runCatching { java.time.Instant.parse(it.s("publishedAt")).toEpochMilli() }.getOrDefault(Long.MIN_VALUE) }
+        return catalog.value.filter { it.s("language") == targetLanguage && it.s("id") in installed }.sortedWith(newest).mapNotNull { song ->
             val id = song.s("id")
             try {
                 val data = content.installedLesson(id) ?: return@mapNotNull null

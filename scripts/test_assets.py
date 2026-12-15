@@ -2601,18 +2601,27 @@ class AssetTests(unittest.TestCase):
         for token in ['@Composable private fun Greeting(', '@Composable private fun RecentCard(', '@Composable private fun NewSongCard(',
                       '@Composable private fun TrackCard(', '@Composable private fun EqualizerBars(', 'HomeSectionHeader(tr("اخیراً گوش دادی"',
                       'HomeSectionHeader(tr("تازه‌های ری‌دنس"', 'internal fun coverTone(source: android.graphics.Bitmap): Int?',
-                      'listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
                       'CatalogSearchField(query, { query = it }', 'val upNext by model.musicUpNext.collectAsStateWithLifecycle()',
                       'Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)))', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused',
                       'if(track != null) play(reedance.orEmpty(), track) else openSong(id)']:
             self.assertIn(token, player)
-        # The full player: the cover's colour from the very top (the drag handle's strip), and the singer's other songs.
-        for token in ['ReedanceBottomSheet(onDismissRequest = dismiss, topColor = wash)', 'val wash = lerp(sheetContainerColor(colors), color,',
+        # No player card of its own on this tab (the playing song's card opens the full player).
+        self.assertNotIn('MusicBar(', player)
+        self.assertNotIn('AnimatedVisibility(', player)
+        # The full player: a full-screen sheet edge to edge (never part-way into the status bar), the cover's colour from
+        # the very top, a handle and «بستن», and the singer's other songs.
+        for token in ['ReedanceBottomSheet(onDismissRequest = dismiss, fullScreen = true)', 'val wash = lerp(base, color,',
+                      '.verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()', 'AppIcon(UiIcons.ChevronDown, tr("بستن", "Close")',
                       '@Composable private fun MoreFromArtist(', 'internal fun artistNames(artist: String): Set<String>',
                       'if(next == null) dismissSheet { openSong(pick.id) } else playPick(next)', 'verticalScroll(rememberScrollState())']:
             self.assertIn(token, player)
         sheet = (ui / 'ReedanceBottomSheet.kt').read_text()
-        self.assertIn('else Box(Modifier.fillMaxWidth().background(topColor), contentAlignment = Alignment.Center)', sheet)
+        for token in ['shape = if(fullScreen) RectangleShape else BottomSheetDefaults.ExpandedShape', 'contentWindowInsets = insets',
+                      '{ WindowInsets(0, 0, 0, 0) }', 'if(fullScreen) Column(Modifier.fillMaxSize()) { content() } else content()']:
+            self.assertIn(token, sheet)
+        # Newest first: the last downloaded Reedance songs, the last added phone songs.
+        self.assertIn('compareByDescending<JsonObject> { downloadedAt[it.s("id")] ?: 0L }', model)
+        self.assertIn('"${MediaStore.Audio.Media.DATE_ADDED} DESC, ${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"', library)
         for token in ['val musicRecent = MutableStateFlow<List<MusicTrack>>(emptyList())', 'getSharedPreferences("music_player"', 'JsonParser.parseString(']:
             self.assertIn(token, model)
         for token in ['listOf(p.previousMediaItemIndex, p.nextMediaItemIndex)', 'private suspend fun warmTrack(track: MusicTrack)',

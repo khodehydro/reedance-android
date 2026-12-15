@@ -44,8 +44,8 @@ internal fun canReadPhoneMusic(context: Context): Boolean =
 private val AlbumArtRoot: Uri = Uri.parse("content://media/external/audio/albumart")
 
 /**
- * The phone's music (MediaStore, music only: no ringtones, notifications or voice notes; at least 20 seconds), sorted by
- * title. Empty without the permission.
+ * The phone's music (MediaStore, music only: no ringtones, notifications or voice notes; at least 20 seconds), newest
+ * first (the last added to the phone at the top, then by title). Empty without the permission.
  */
 internal suspend fun phoneTracks(context: Context): List<MusicTrack> = withContext(Dispatchers.IO) {
     if(!canReadPhoneMusic(context)) return@withContext emptyList()
@@ -56,7 +56,7 @@ internal suspend fun phoneTracks(context: Context): List<MusicTrack> = withConte
     val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= 20000"
     val tracks = ArrayList<MusicTrack>()
     try {
-        context.contentResolver.query(collection, projection, selection, null, "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { cursor ->
+        context.contentResolver.query(collection, projection, selection, null, "${MediaStore.Audio.Media.DATE_ADDED} DESC, ${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC")?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)

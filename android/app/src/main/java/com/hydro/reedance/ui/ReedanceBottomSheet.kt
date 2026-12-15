@@ -1,12 +1,12 @@
 package com.hydro.reedance.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
@@ -21,11 +21,13 @@ internal fun sheetContainerColor(colors: ColorScheme): Color =
     if(colors.background.luminance() < .5f) colors.surfaceContainerLow else lerp(colors.surfaceContainerLow, colors.surface, .6f)
 
 /**
- * Shared sheet palette in light/dark mode, including buttons and radio controls. [topColor] paints the strip with the
- * drag handle (the full player: its cover's colour runs from the very top of the sheet into its content).
+ * Shared sheet palette in light/dark mode, including buttons and radio controls.
+ * [fullScreen] (the full player): the sheet always fills the whole screen edge to edge — from behind the status bar to
+ * behind the navigation bar, square, with no drag handle or insets of its own — and never stops part-way into the
+ * status bar. Its content draws its own background, keeps clear of the system bars and has its own handle / close.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun ReedanceBottomSheet(onDismissRequest: () -> Unit, topColor: Color? = null, content: @Composable ColumnScope.() -> Unit) {
+@Composable internal fun ReedanceBottomSheet(onDismissRequest: () -> Unit, fullScreen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val motion = LocalBackgroundMotion.current
     DisposableEffect(motion) {
         motion.overlays++
@@ -50,6 +52,14 @@ internal fun sheetContainerColor(colors: ColorScheme): Color =
         }
     }
     val colors = MaterialTheme.colorScheme
+    val handle: (@Composable () -> Unit)? = if(fullScreen) null else {
+        { BottomSheetDefaults.DragHandle(color = colors.onSurfaceVariant) }
+    }
+    val insets: @Composable () -> WindowInsets = if(fullScreen) {
+        { WindowInsets(0, 0, 0, 0) }
+    } else {
+        { BottomSheetDefaults.windowInsets }
+    }
     MaterialTheme(colorScheme = colors) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
@@ -58,14 +68,13 @@ internal fun sheetContainerColor(colors: ColorScheme): Color =
             containerColor = sheetContainerColor(colors),
             contentColor = colors.onSurface,
             tonalElevation = 0.dp,
-            dragHandle = {
-                if(topColor == null) BottomSheetDefaults.DragHandle(color = colors.onSurfaceVariant)
-                else Box(Modifier.fillMaxWidth().background(topColor), contentAlignment = Alignment.Center) {
-                    BottomSheetDefaults.DragHandle(color = colors.onSurface.copy(alpha = .45f))
-                }
-            },
+            shape = if(fullScreen) RectangleShape else BottomSheetDefaults.ExpandedShape,
+            dragHandle = handle,
+            contentWindowInsets = insets,
             content = {
-                CompositionLocalProvider(LocalSheetDismiss provides dismiss) { content() }
+                CompositionLocalProvider(LocalSheetDismiss provides dismiss) {
+                    if(fullScreen) Column(Modifier.fillMaxSize()) { content() } else content()
+                }
             }
         )
     }
