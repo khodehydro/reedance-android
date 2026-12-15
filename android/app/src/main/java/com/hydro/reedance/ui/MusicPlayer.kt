@@ -541,7 +541,7 @@ internal fun coverTone(source: android.graphics.Bitmap): Int? = try {
     }
 }
 
-private const val SmallArt = 256
+internal const val SmallArt = 256
 private const val LargeArt = 720
 private val phoneArtCache = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) {
     override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
@@ -574,7 +574,7 @@ private suspend fun loadPhoneArt(context: android.content.Context, id: String, u
  * A phone song's art, cached. Keyed by the song: when the song changes (next, previous, the end of a song) the old
  * cover never stays on screen. A large cover starts from the small one while it decodes.
  */
-@Composable private fun phoneArtwork(id: String, uri: String, artworkUri: String?, px: Int): ImageBitmap? {
+@Composable internal fun phoneArtwork(id: String, uri: String, artworkUri: String?, px: Int): ImageBitmap? {
     val context = LocalContext.current
     val key = phoneArtKey(id, px)
     var art by remember(key) { mutableStateOf(phoneArtCache.get(key) ?: phoneArtCache.get(phoneArtKey(id, SmallArt))) }
@@ -624,9 +624,10 @@ private suspend fun loadPhoneArt(context: android.content.Context, id: String, u
                         TrackArt(song.songId, song.title, track?.songId ?: song.songId.takeUnless { isLocalTrackId(it) }, song.coverPath, song.coverUrl,
                             track?.uri, track?.artworkUri, color, Modifier.size(50.dp), 14.dp)
                         Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                            Text(song.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(song.artist.ifBlank { tr("خوانندهٔ ناشناس", "Unknown artist") }, style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // A long name scrolls sideways on its own.
+                            MarqueeText(song.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            MarqueeText(song.artist.ifBlank { tr("خوانندهٔ ناشناس", "Unknown artist") }, style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant)
                         }
                         PressIconButton(model::musicPrevious, Modifier.size(40.dp)) {
                             AppIcon(UiIcons.PreviousFilled, tr("آهنگ قبلی", "Previous song"), Modifier.size(16.dp), tint = colors.onSurface)

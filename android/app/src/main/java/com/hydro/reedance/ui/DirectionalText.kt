@@ -2,6 +2,8 @@ package com.hydro.reedance.ui
 
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -215,4 +217,23 @@ internal fun contentDirection(text: CharSequence): TextDirection = when(BidiText
     true -> TextDirection.Rtl
     false -> TextDirection.Ltr
     null -> TextDirection.Content
+}
+
+/**
+ * One line that scrolls sideways on its own when it doesn't fit (a long song name in the mini players); short text
+ * just sits still. It scrolls in the text's own direction: a Persian name starts from its beginning on the right.
+ */
+@Composable
+internal fun MarqueeText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    style: TextStyle = LocalTextStyle.current,
+) {
+    val rtl = remember(text) { BidiText.lineRtl(text) } ?: (LocalLayoutDirection.current == LayoutDirection.Rtl)
+    CompositionLocalProvider(LocalLayoutDirection provides if(rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Text(text, modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 1600, initialDelayMillis = 1600),
+            color = color, fontWeight = fontWeight, maxLines = 1, softWrap = false, style = style)
+    }
 }

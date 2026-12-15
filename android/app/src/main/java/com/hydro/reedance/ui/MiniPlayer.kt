@@ -14,16 +14,20 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hydro.reedance.data.ActivePlayback
+import com.hydro.reedance.data.MusicTrack
+import com.hydro.reedance.data.isLocalTrackId
+import androidx.compose.foundation.background
 
 @Composable fun MiniPlayer(
     song: ActivePlayback,
     playing: Boolean,
     toggle: () -> Unit,
     openSong: () -> Unit,
+    /** The playing song in the music queue (a phone song's art comes from it); null for a lesson's song. */
+    track: MusicTrack? = null,
     compact: Boolean = false,
     menuWidth: () -> Dp = { navigationMenuWidth(compact) }
 ) {
@@ -42,8 +46,9 @@ import com.hydro.reedance.data.ActivePlayback
                 Row(Modifier.weight(1f).clip(InsetControlShape).clickable(onClick = openSong)
                     .heightIn(min = 48.dp).padding(horizontal = 7.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniCover(song)
-                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface,
+                    MiniCover(song, track)
+                    // A long name scrolls sideways on its own.
+                    MarqueeText(song.title, Modifier.weight(1f, fill = false), color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodySmall)
                 }
                 PressIconButton(toggle, Modifier.size(44.dp)) {
@@ -64,7 +69,16 @@ import com.hydro.reedance.data.ActivePlayback
     })
 }
 
-@Composable private fun MiniCover(song: ActivePlayback) {
+@Composable private fun MiniCover(song: ActivePlayback, track: MusicTrack?) {
+    // A phone song: its album art from the phone (never a Reedance cover by its id); a note when it has none.
+    if(isLocalTrackId(song.songId)) {
+        val art = track?.let { phoneArtwork(it.id, it.uri, it.artworkUri, SmallArt) }
+        Box(Modifier.size(28.dp).clip(CircleShape).background(UiTint.Orange.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+            if(art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else AppIcon(UiIcons.MusicNoteFilled, null, Modifier.size(14.dp), tint = UiTint.Orange)
+        }
+        return
+    }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val image = installedArtwork(song.coverPath.takeIf { song.coverUrl.isBlank() }, size)
     Box(Modifier.size(28.dp).clip(CircleShape).onSizeChanged { size = it }) {

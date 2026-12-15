@@ -349,6 +349,7 @@ import com.hydro.reedance.domain.VocabBook
             val started by model.started.collectAsStateWithLifecycle()
             val playing by model.playing.collectAsStateWithLifecycle()
             val activePlayback by model.activePlayback.collectAsStateWithLifecycle()
+            val musicQueue by model.musicQueue.collectAsStateWithLifecycle()
             Column(
                 Modifier.fillMaxWidth()
                     .navigationBarsPadding()
@@ -362,7 +363,7 @@ import com.hydro.reedance.domain.VocabBook
                 if(started && barPage != PlayerRoute) activePlayback?.let { active ->
                     MiniPlayer(active, playing, model::toggleActivePlayback, {
                         if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)
-                    })
+                    }, track = musicQueue.firstOrNull { it.id == active.songId })
                 }
                 FloatingNavigation(barPage, compact = false, onNavigate = navigateAction, overReeView = barPage == ReeViewRoute)
             }

@@ -2605,6 +2605,13 @@ class AssetTests(unittest.TestCase):
                       'Brush.verticalGradient(listOf(wash, wash.copy(alpha = 0f)))', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused',
                       'if(track != null) play(reedance.orEmpty(), track) else openSong(id)']:
             self.assertIn(token, player)
+        # Long names scroll sideways in both mini players; the app's mini player shows a phone song's own album art.
+        mini = (ui / 'MiniPlayer.kt').read_text()
+        self.assertIn('modifier.basicMarquee(iterations = Int.MAX_VALUE', (ui / 'DirectionalText.kt').read_text())
+        self.assertIn('MarqueeText(song.title, style = MaterialTheme.typography.bodyMedium', player)
+        for token in ['MarqueeText(song.title, Modifier.weight(1f, fill = false)', 'phoneArtwork(it.id, it.uri, it.artworkUri, SmallArt)']:
+            self.assertIn(token, mini)
+        self.assertIn('track = musicQueue.firstOrNull { it.id == active.songId }', (ui / 'App.kt').read_text())
         # The player card above the bar: only while the playing song's own card is off screen (never both at once).
         for token in ['listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
                       'MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }']:
