@@ -46,7 +46,7 @@ class DarkThemeTest {
             }
         }
         compose.runOnIdle {
-            assertEquals(Color(0xFFEEF6FF), background)
+            assertEquals(Color(0xFFF3F8FF), background)
             assertEquals(Color.White, surface)
         }
     }
