@@ -472,15 +472,19 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
     }
 }
 
+private data class IncludedPart(val icon: Int, val tint: Color, val label: String, val value: String)
+
 /** What the lesson includes (counts and story), and the VPN tip before getting it. */
 @Composable private fun IncludedContent(song: JsonObject, showTip: Boolean) {
     fun count(key: String): String = if(song.has(key)) song.n(key).toString() else "—"
+    // Each part in its colour from the account tab's chart (TabTint): words purple, notes teal, expressions amber,
+    // questions pink, story indigo.
     val countItems = listOf(
-        Triple(UiIcons.WordsFilled, tr("لغت", "Words"), count("vocabularyCount")),
-        Triple(UiIcons.NotesFilled, tr("نکته", "Notes"), count("grammarCount")),
-        Triple(UiIcons.PhrasesFilled, tr("اصطلاحات و جملات", "Expressions and sentences"),
+        IncludedPart(UiIcons.WordsFilled, TabTint.Words, tr("لغت", "Words"), count("vocabularyCount")),
+        IncludedPart(UiIcons.NotesFilled, TabTint.Notes, tr("نکته", "Notes"), count("grammarCount")),
+        IncludedPart(UiIcons.PhrasesFilled, TabTint.Phrases, tr("اصطلاحات و جملات", "Expressions and sentences"),
             if(song.has("idiomCount") && song.has("sentenceCount")) (song.n("idiomCount") + song.n("sentenceCount")).toString() else "—"),
-        Triple(UiIcons.QuizFilled, tr("سؤال‌ها", "Questions"), count("questionCount"))
+        IncludedPart(UiIcons.QuizFilled, TabTint.Questions, tr("سؤال‌ها", "Questions"), count("questionCount"))
     )
     val hasStory = song.get("hasStory")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
     val storyStatus = when(hasStory) {
@@ -492,14 +496,14 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
         StoreSectionTitle(tr("محتوای این آهنگ", "What's Included"))
         Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column {
-                countItems.forEachIndexed { index, (icon, label, value) ->
+                countItems.forEachIndexed { index, (icon, tint, label, value) ->
                     if(index > 0) DownloadContentDivider()
-                    DownloadContentRow(icon, label) {
+                    DownloadContentRow(icon, label, tint) {
                         Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 DownloadContentDivider()
-                DownloadContentRow(UiIcons.HeadphonesFilled, tr("داستان", "Story")) {
+                DownloadContentRow(UiIcons.HeadphonesFilled, tr("داستان", "Story"), TabTint.Stories) {
                     Text(when(hasStory) { true -> "✓"; false -> "×"; null -> "—" },
                         Modifier.semantics { contentDescription = storyStatus },
                         style = MaterialTheme.typography.titleMedium,
@@ -549,13 +553,11 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f))
 }
 
-@Composable internal fun DownloadContentRow(icon: Int, label: String, value: @Composable () -> Unit) {
+/** One included part: its colour badge with a white glyph (like the account tab's rows, [IconBadge]), name and value. */
+@Composable internal fun DownloadContentRow(icon: Int, label: String, tint: Color, value: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = NestedTileShape, color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { AppIcon(icon, null, Modifier.size(16.dp)) }
-        }
+        IconBadge(icon, tint, 32.dp)
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         value()
     }
