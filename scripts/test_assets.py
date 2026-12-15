@@ -741,13 +741,13 @@ class AssetTests(unittest.TestCase):
         bar = nav[nav.index('@Composable fun FloatingNavigation('):]
         # Floating and detached: a white card with big rounded corners and a bump in its top edge, on a soft shadow,
         # no border on white; Home in the middle as a raised blue circle in the bump.
-        for token in ['NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp)', '.shadow(8.dp, shape, clip = false).background(colors.surface, shape)',
+        for token in ['NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp)', '.shadow(8.dp, shape, clip = false).background(surface, shape)',
                       'if(dark) Modifier.border(', 'start.forEach { Slot(it) }', 'end.forEach { Slot(it) }',
                       '.background(homeBlue, CircleShape)', 'AppIcon(UiIcons.HomeFilled, null',
                       # five equal slots, each with its icon and name (no width jump)
                       'Modifier.weight(1f).fillMaxHeight()', 'style = MaterialTheme.typography.labelSmall',
                       # the open tab: filled icon and name in its colour
-                      'if(active) destination.filled else destination.outline', 'animateColorAsState(if(active) tint else colors.onSurfaceVariant']:
+                      'if(active) destination.filled else destination.outline', 'animateColorAsState(if(active) tint else theme.onSurfaceVariant']:
             self.assertIn(token, bar)
         self.assertNotIn('capsule', bar)
         # Explore and ReeView together on one side, Learn and Account on the other; the pager has the same order.
@@ -856,7 +856,7 @@ class AssetTests(unittest.TestCase):
     def test_reeview_is_always_dark(self):
         # The user's rule: every ReeView part (the tab, all films, a film's page, a scene, its discussion and sheets) is
         # dark in both themes; the app header over the tab turns light-on-dark, the status/navigation icons go light,
-        # and the floating bar keeps the app theme (no dark menu on ReeView).
+        # and the floating bar fades to dark with it (a soft 420 ms cross-fade, FloatingNavigation's overReeView).
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         theme = (ui / 'Theme.kt').read_text(encoding='utf-8')
         self.assertIn('@Composable internal fun ReeViewDarkTheme(content: @Composable () -> Unit) {\n'
@@ -869,7 +869,11 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f && page != ReeViewRoute', app)
         self.assertIn('ReeViewDarkThemeIf(headerOverReeView) { Surface(', app)
         bar = app[app.index('bottomBar = {'):app.index('}) { padding ->')]
-        self.assertNotIn('ReeViewDarkTheme', bar)
+        self.assertIn('FloatingNavigation(barPage, compact = false, onNavigate = navigateAction, overReeView = barPage == ReeViewRoute)', bar)
+        nav = (ui / 'FloatingNavigation.kt').read_text(encoding='utf-8')
+        for token in ['overReeView: Boolean = false', 'animateFloatAsState(if(overReeView) 1f else 0f, if(reduced) snap() else tween(420, easing = FastOutSlowInEasing)',
+                      'val surface = lerp(theme.surface, CharcoalDarkColors.surface, night)', '.background(surface, shape)']:
+            self.assertIn(token, nav)
 
     def test_whole_app_speaks_colloquial_persian(self):
         # The user's rule: the whole app, every section, is خودمونی. No formal verb endings or «است»/«را»/«کدام»… in
@@ -1440,7 +1444,7 @@ class AssetTests(unittest.TestCase):
         for token in ['val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }',
                       'HorizontalPager(mainPager, Modifier.fillMaxSize(), userScrollEnabled = onMainTab && !artistDetail && !reeViewPage,',
                       'snapshotFlow { mainPager.settledPage }', 'if(slide && !jump) mainPager.animateScrollToPage(index) else mainPager.scrollToPage(index)',
-                      'FloatingNavigation(if(onMainTab) mainTabRoutes[mainPager.targetPage] else page,',
+                      'val barPage = if(onMainTab) mainTabRoutes[mainPager.targetPage] else page',
                       'mountedPages.filter { it !in mainTabRoutes }.forEach { mountedPage ->']:
             self.assertIn(token, app)
         self.assertNotIn('mainTabSwipe(', app)  # the old flick-to-switch gesture is replaced

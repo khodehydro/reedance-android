@@ -320,7 +320,9 @@ import com.hydro.reedance.domain.VocabBook
                     MiniPlayer(active, playing, model::toggleActivePlayback, { openSongAction(active.songId) })
                 }
                 // While swiping, the bar's highlight follows the page under the finger.
-                FloatingNavigation(if(onMainTab) mainTabRoutes[mainPager.targetPage] else page, compact = false, onNavigate = navigateAction)
+                // On ReeView (always dark) the bar fades to dark as well, following the tab under the finger.
+                val barPage = if(onMainTab) mainTabRoutes[mainPager.targetPage] else page
+                FloatingNavigation(barPage, compact = false, onNavigate = navigateAction, overReeView = barPage == ReeViewRoute)
             }
         }
     }) { padding ->

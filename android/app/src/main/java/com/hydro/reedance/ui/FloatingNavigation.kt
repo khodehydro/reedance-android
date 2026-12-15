@@ -1,6 +1,7 @@
 package com.hydro.reedance.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,11 +100,18 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
     page: String,
     compact: Boolean,
     onNavigate: (String) -> Unit,
-    menuWidth: () -> Dp = { navigationMenuWidth(compact) }
+    menuWidth: () -> Dp = { navigationMenuWidth(compact) },
+    overReeView: Boolean = false
 ) {
     val reduced = LocalReducedMotion.current
-    val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < .5f
+    val theme = MaterialTheme.colorScheme
+    // On ReeView (always dark) the bar turns dark too, in a soft cross-fade; in the dark theme nothing changes.
+    val night by animateFloatAsState(if(overReeView) 1f else 0f, if(reduced) snap() else tween(420, easing = FastOutSlowInEasing),
+        label = "nav-night")
+    val surface = lerp(theme.surface, CharcoalDarkColors.surface, night)
+    val onSurfaceVariant = lerp(theme.onSurfaceVariant, CharcoalDarkColors.onSurfaceVariant, night)
+    val outlineVariant = lerp(theme.outlineVariant, CharcoalDarkColors.outlineVariant, night)
+    val dark = surface.luminance() < .5f
     val home = Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled)
     val start = listOf(
         Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled),
@@ -120,9 +128,12 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
 
     @Composable fun inkOf(destination: Destination, active: Boolean): Color {
         // In dark mode the colour is lifted toward white so the red and purple stay readable.
-        val tint = navigationTint(destination.id).let { if(dark) lerp(it, Color.White, .3f) else it }
-        val ink by animateColorAsState(if(active) tint else colors.onSurfaceVariant, if(reduced) snap() else tween(220), label = "nav-ink")
-        return ink
+        val base = navigationTint(destination.id)
+        val lift = if(theme.surface.luminance() < .5f) .3f else .3f * night
+        val tint = lerp(base, Color.White, lift)
+        val ink by animateColorAsState(if(active) tint else theme.onSurfaceVariant, if(reduced) snap() else tween(220), label = "nav-ink")
+        // The inactive grey follows the bar's own fade (ink only animates the active switch).
+        return if(active) ink else lerp(ink, onSurfaceVariant, night)
     }
 
     @Composable fun Label(destination: Destination, active: Boolean, ink: Color) {
@@ -155,8 +166,8 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
     Box(Modifier.fillMaxWidth().padding(horizontal = navigationMenuHorizontalInset), contentAlignment = Alignment.BottomCenter) {
         Box(Modifier.navigationBarWidth(menuWidth).height(rise + barHeight)) {
             // The card: white, the bump in the middle of its top edge, on a soft shadow; a faint edge in dark mode only.
-            Box(Modifier.matchParentSize().shadow(8.dp, shape, clip = false).background(colors.surface, shape)
-                .then(if(dark) Modifier.border(1.dp, colors.outlineVariant.copy(alpha = .35f), shape) else Modifier))
+            Box(Modifier.matchParentSize().shadow(8.dp, shape, clip = false).background(surface, shape)
+                .then(if(dark) Modifier.border(1.dp, outlineVariant.copy(alpha = .35f), shape) else Modifier))
             Row(Modifier.fillMaxSize().padding(horizontal = 6.dp).selectableGroup(), verticalAlignment = Alignment.Bottom) {
                 start.forEach { Slot(it) }
                 // Home: the raised round button in the bump, its name under it like the other slots.
