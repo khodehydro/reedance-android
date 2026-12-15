@@ -455,7 +455,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     }
     fun pause() { playCommand?.cancel(); controller?.pause(); updateProgress(); checkpoint(force = true) }
     /**
-     * "Complete while playing" (LyricGapGame.kt): where the song stops — the end of the line whose gaps aren't filled
+     * "Listen and fill in" (LyricGapGame.kt): where the song stops — the end of the line whose gaps aren't filled
      * yet (null: no stop). The game moves it on as lines are completed, while the song keeps playing.
      */
     val gapStop = MutableStateFlow<Long?>(null)

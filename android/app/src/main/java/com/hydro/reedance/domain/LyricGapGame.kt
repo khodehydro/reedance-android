@@ -7,7 +7,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * "Complete while playing" (LyricsTraining-style; docs/interop/PRACTICE_GAMES_FA.md §3): the song plays and stops at
+ * "Listen and fill in" (LyricsTraining-style; docs/interop/PRACTICE_GAMES_FA.md §3): the song plays and stops at
  * the end of each line that still has a gap; the learner fills its hidden words — choosing among four words at the
  * easy and medium levels, typing at the hard one — and the song goes on.
  *

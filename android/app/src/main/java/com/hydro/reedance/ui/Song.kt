@@ -284,7 +284,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
-                            // "Complete while playing" (LyricGapGameSheet.kt); only for a song with timed lyrics.
+                            // "Listen and fill in" (LyricGapGameSheet.kt); only for a song with timed lyrics.
                             if(lines.any { it.a("tokens").isNotEmpty() }) GapGameEntry { model.pause(); showGapGame = true }
                         }
                     }

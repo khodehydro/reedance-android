@@ -1377,7 +1377,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('ReviewWidgets.reviewLanguage(intent)', (source / 'MainActivity.kt').read_text())
 
     def test_practice_games_contract_validation_and_screens(self):
-        # docs/interop/PRACTICE_GAMES_FA.md: speak questions (§2) and "complete while playing" gapFill (§3).
+        # docs/interop/PRACTICE_GAMES_FA.md: speak questions (§2) and "listen and fill in" gapFill (§3).
         schema = load(ASSETS / 'main/assets/lesson.schema.json')
         validator = Draft202012Validator(schema)
         fragment = load(ROOT / 'contracts/v1/fragments/lesson-practice.fragment.json')
@@ -1424,6 +1424,9 @@ class AssetTests(unittest.TestCase):
         # The full-screen game keeps clear of the status bar (and the navigation bar / keyboard), with a close button.
         gap = (ui / 'LyricGapGameSheet.kt').read_text(encoding='utf-8')
         self.assertIn('ReedanceBottomSheet(onDismiss, fullScreen = true)', gap)
+        # The user's wording: «گوش بده و کامل کن» (listen first), on the entry and the sheet's title.
+        self.assertEqual(gap.count('tr("گوش بده و کامل کن", "Listen and fill in")'), 2)
+        self.assertNotIn('کامل کن و گوش بده', gap)
         self.assertIn('Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))', gap)
         self.assertIn('AppIcon(UiIcons.ChevronDown, tr("بستن", "Close")', gap)
         # Inside a level, back (top button or system) goes one step back to the levels instead of closing the sheet.

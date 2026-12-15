@@ -205,7 +205,7 @@ class LessonValidation(private val root: JsonObject) {
                 require(refs.all { it in known }) { "Unknown $list highlight" }
             }
         }
-        // "Complete while playing" (PRACTICE_GAMES_FA.md §3): each level names existing lines of the song's language once,
+        // "Listen and fill in" (PRACTICE_GAMES_FA.md §3): each level names existing lines of the song's language once,
         // and every hidden index is a real token of its line that has a word in it.
         if(lesson.has("gapFill")) {
             val lyrics = lesson.a("lyrics").associateBy { it.s("id") }

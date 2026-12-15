@@ -52,10 +52,10 @@ private val GapShape = RoundedCornerShape(20.dp)
 
 private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green; GapLevel.Medium -> UiTint.Amber; GapLevel.Hard -> UiTint.Red }
 
-/** Song tab entry for "Complete while playing" (below the essentials entry). */
+/** Song tab entry for "Listen and fill in" (below the essentials entry). */
 @Composable internal fun GapGameEntry(onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val title = tr("کامل کن و گوش بده", "Fill in while it plays")
+    val title = tr("گوش بده و کامل کن", "Listen and fill in")
     val note = tr("آهنگ پخش می‌شه و سر جاهای خالی صبر می‌کنه", "The song plays and waits at each gap")
     Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$title، $note" },
         shape = InsetControlShape, color = GapTint.copy(alpha = .12f), contentColor = colors.onSurface) {
@@ -128,7 +128,7 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
                 AppIcon(UiIcons.ChevronDown, tr("بستن", "Close"), Modifier.size(22.dp), tint = colors.onSurface)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tr("کامل کن و گوش بده", "Fill in while it plays"), style = MaterialTheme.typography.titleSmall,
+                Text(tr("گوش بده و کامل کن", "Listen and fill in"), style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val song = lesson.s("title")
                 if(song.isNotBlank()) MarqueeText(song, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
