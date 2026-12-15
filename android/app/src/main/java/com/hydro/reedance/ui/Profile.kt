@@ -82,7 +82,7 @@ import com.hydro.reedance.data.*
                 Row(Modifier.padding(start = GroupedRowInset - 16.dp)) { (1..5).forEach { rating -> PressIconButton({ model.rating(rating) }, Modifier.weight(1f)) {
                     AppIcon(UiIcons.Star, "$rating", tint = if(settings.rating >= rating) UiTint.Amber else scheme.outlineVariant)
                 } } }
-                Text(tr("این امتیاز فقط محلی است و به فروشگاه ارسال نمی‌شود.", "This rating is local only. It is not sent to a store."),
+                Text(tr("این امتیاز فقط محلیه و به فروشگاه ارسال نمی‌شه.", "This rating is local only. It is not sent to a store."),
                     Modifier.padding(start = GroupedRowInset - 16.dp), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
             GroupedDivider()

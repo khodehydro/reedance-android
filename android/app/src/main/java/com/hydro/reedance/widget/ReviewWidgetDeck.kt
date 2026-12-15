@@ -68,6 +68,6 @@ internal fun nextReviewLabel(at: Long, now: Long, fa: Boolean, zone: ZoneId = Zo
     return when {
         days <= 0L -> if(fa) "امروز $clock" else "today $clock"
         days == 1L -> if(fa) "فردا $clock" else "tomorrow $clock"
-        else -> if(fa) "$days روز دیگر" else "in $days days"
+        else -> if(fa) "$days روز دیگه" else "in $days days"
     }
 }

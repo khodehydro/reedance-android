@@ -71,7 +71,7 @@ internal class ContentLikeState(val likes: ContentLikes?, val toggle: () -> Unit
     val fa = LocalFa.current
     val count = likes?.count ?: 0
     val label = if(fa) "پسندیدن، ${JalaliText.digits(count, true)} پسند" else "Like, $count likes"
-    val state = if(likes?.likedByMe == true) tr("پسندیده‌ای", "Liked") else tr("نپسندیده‌ای", "Not liked")
+    val state = if(likes?.likedByMe == true) tr("پسندیدی", "Liked") else tr("نپسندیدی", "Not liked")
     return label to state
 }
 

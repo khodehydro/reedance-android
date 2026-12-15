@@ -100,7 +100,7 @@ private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 
 @Composable internal fun bookTitle(book: VocabBook): String = when(book) {
     VocabBook.E504 -> tr("۵۰۴ واژهٔ ضروری", "504 Essential Words")
-    VocabBook.E1100 -> tr("۱۱۰۰ واژه که باید بدانید", "1100 Words You Need to Know")
+    VocabBook.E1100 -> tr("۱۱۰۰ واژه که باید بدونی", "1100 Words You Need to Know")
     VocabBook.E4000B1 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب اول", "4000 Essential Words · Book 1")
     VocabBook.E4000B2 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب دوم", "4000 Essential Words · Book 2")
     VocabBook.E4000B3 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب سوم", "4000 Essential Words · Book 3")
@@ -196,7 +196,7 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
                 Heading(bookTitle(book), when(book) {
                     VocabBook.E504 -> tr("${digits("${lessons.size}", true)} درس، هر درس ${digits("$perLesson", true)} واژه با معنی، جمله، داستان، تمرین و املا.",
                         "${lessons.size} lessons of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
-                    VocabBook.E1100 -> tr("${digits("46", true)} هفته، هر هفته ${digits("4", true)} روز و هر روز ${digits("$perLesson", true)} واژه و یک اصطلاح، با معنی، جمله، داستان، تمرین و املا.",
+                    VocabBook.E1100 -> tr("${digits("46", true)} هفته، هر هفته ${digits("4", true)} روز و هر روز ${digits("$perLesson", true)} واژه و یه اصطلاح، با معنی، جمله، داستان، تمرین و املا.",
                         "46 weeks of 4 days, each day $perLesson words and an idiom, with meanings, sentences, a story, practice and spelling.")
                     VocabBook.E4000B1, VocabBook.E4000B2, VocabBook.E4000B3, VocabBook.E4000B4, VocabBook.E4000B5, VocabBook.E4000B6 -> tr("${digits("${lessons.size}", true)} واحد، هر واحد ${digits("$perLesson", true)} واژه با معنی، جمله، داستان، تمرین و املا.",
                         "${lessons.size} units of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
@@ -453,7 +453,7 @@ private fun partTint(part: LessonPart): Color = when(part) {
 @Composable private fun BlurredMeaning(text: String, style: TextStyle) {
     if(text.isBlank()) return
     SpoilerText(text, style, showLabel = tr("نمایش معنی", "Show meaning"), hideLabel = tr("پنهان کردن معنی", "Hide meaning"),
-        hiddenState = tr("معنی پنهان است", "Meaning hidden"))
+        hiddenState = tr("معنی پنهانه", "Meaning hidden"))
 }
 
 /** Full card of a word (from the list, a sentence or the story) with its pronunciation audio. */
@@ -490,7 +490,7 @@ private fun speakWord(model: AppModel, lesson: EssentialLesson, word: JsonObject
                     Modifier.semantics { selected = saved }) {
                     AnimatedBookmarkIcon(saved, null, tint = colors.primary, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if(saved) tr("در لایتنر است (برداشتن)", "In Leitner (remove)") else tr("افزودن به لایتنر", "Add to Leitner"))
+                    Text(if(saved) tr("در لایتنره (برداشتن)", "In Leitner (remove)") else tr("افزودن به لایتنر", "Add to Leitner"))
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -599,7 +599,7 @@ private val TokenShape = RoundedCornerShape(6.dp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if(done) AppIcon(UiIcons.CheckFilled, null, Modifier.size(18.dp), tint = LessonDoneColor)
         PersianText(if(done) tr("این درس تکمیل شد.", "This lesson is complete.")
-            else tr("برای تکمیل درس دست‌کم ${digits("$need", true)} از ${digits("${best.second}", true)} پاسخ درست لازم است.",
+            else tr("برای تکمیل درس دست‌کم ${digits("$need", true)} از ${digits("${best.second}", true)} پاسخ درست لازمه.",
                 "Completing the lesson takes at least $need of ${best.second} right answers."),
             style = MaterialTheme.typography.labelLarge, color = if(done) LessonDoneColor else LessonPartialColor)
     }
@@ -622,7 +622,7 @@ private val TokenShape = RoundedCornerShape(6.dp)
     } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
         AppIcon(UiIcons.BookmarkFilled, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(tr("همهٔ واژه‌های این درس در لایتنر هستند.", "All of this lesson’s words are in Leitner."),
+        Text(tr("همهٔ واژه‌های این درس در لایتنر هستن.", "All of this lesson’s words are in Leitner."),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }

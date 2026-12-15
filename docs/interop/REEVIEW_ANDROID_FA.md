@@ -254,13 +254,13 @@ internal object ReeViewValidation {
 | کد | قاعده | پیام |
 |---|---|---|
 | RV1 | `contentVersionCode == spec.version` | `نسخهٔ داخل بسته با نام فایل یا کاتالوگ یکی نیست / Pack version does not match the file name or catalog` |
-| RV2 | `movieId == spec.movieId`، `targetLanguage == spec.language` و `movieId.startsWith("$lang-")` | `این بسته مال فیلم دیگری است / This pack belongs to another film` |
+| RV2 | `movieId == spec.movieId`، `targetLanguage == spec.language` و `movieId.startsWith("$lang-")` | `این بسته مال یه فیلم دیگه‌ست / This pack belongs to another film` |
 | RV3 | شناسه‌های `speakers[].id` تکراری نیستند و `speakerId` هر جمله در آن‌ها هست | `گوینده‌ها در بسته ناسازگارند / Unknown or duplicate speaker` |
 | RV4 | کارت شمارهٔ i (از صفر) شناسهٔ `c-${i+1}` دارد و `clip.path == "clip-${card.id}.mp4"` | `شمارهٔ کارت یا نام کلیپ درست نیست / Card id or clip name is wrong` |
 | RV5 | جملهٔ شمارهٔ j از کارت، شناسهٔ `${card.id}-l-${j+1}` دارد و `startMs` جمله‌ها نزولی نیست (`>=` جملهٔ قبلی) | `شمارهٔ جمله یا ترتیب جمله‌ها درست نیست / Line id or line order is wrong` |
-| RV6 | برای هر جمله: `0 <= startMs < endMs <= clip.durationMs + 50` | `زمان یک جمله بیرون از کلیپ است / A line is outside its clip` |
+| RV6 | برای هر جمله: `0 <= startMs < endMs <= clip.durationMs + 50` | `زمان یه جمله بیرون از کلیپه / A line is outside its clip` |
 | RV7 | `grammar[].lineIds`، `idioms[].lineId`، `notes[].lineIds` و `questions[].lineId` فقط به جمله‌های **همان کارت** اشاره می‌کنند | `پیوند به جملهٔ ناموجود / Link to an unknown line` |
-| RV8 | `lexemeId` هر token و هر واژهٔ `vocabulary` با `"$lang:"` شروع می‌شود | `شناسهٔ واژه با زبان فیلم نمی‌خواند / Word id does not match the film language` |
+| RV8 | `lexemeId` هر token و هر واژهٔ `vocabulary` با `"$lang:"` شروع می‌شود | `شناسهٔ واژه با زبان فیلم نمی‌خونه / Word id does not match the film language` |
 | RV9 | داخل هر کارت، شناسه‌های `grammar`، `idioms`، `notes` و `questions` روی هم تکراری نیستند | `شناسهٔ تکراری در کارت / Duplicate id in a card` |
 | RV10 | در سؤال `choice`، `correctId` یکی از `options[].id` است | `جواب درست سؤال در گزینه‌ها نیست / The correct answer is not an option` |
 | RV11 | `clip.sourceStartMs` کارت‌ها نزولی نیست (کارت‌ها به ترتیب فیلم‌اند) | `ترتیب کارت‌ها درست نیست / Cards are out of film order` |

@@ -169,7 +169,7 @@ import com.hydro.reedance.domain.VocabBook
         songId = id
         navigate(if(id in installedIds) "song-playback" else "song-download")
     }
-    val shortcutUnavailable = tr("این آهنگ دیگر در دسترس نیست.", "This song is no longer available.")
+    val shortcutUnavailable = tr("این آهنگ دیگه در دسترس نیست.", "This song is no longer available.")
     LaunchedEffect(shortcutSong) {
         val id = shortcutSong ?: return@LaunchedEffect
         // Query Room directly: the collected installed IDs may still be empty on a cold start.

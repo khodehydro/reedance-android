@@ -48,14 +48,14 @@ internal object PackVersions {
         if(current != null) {
             if(version == current) {
                 require(sha256 == null || installed.sha256 == null || sha256 == installed.sha256) {
-                    "ناسازگاری: همین نسخه با فایل دیگری منتشر شده است؛ نسخه را در استودیو بالا ببرید / Mismatch: this version was published with different bytes; raise the version in Studio"
+                    "ناسازگاری: همین نسخه با فایل دیگه‌ای منتشر شده؛ نسخه رو در استودیو بالا ببر / Mismatch: this version was published with different bytes; raise the version in Studio"
                 }
-                throw IllegalArgumentException("این نسخه از قبل نصب است؛ برای به‌روزرسانی، شمارهٔ نسخه را در استودیو بالا ببرید / This version is already installed; raise the version in Studio to update")
+                throw IllegalArgumentException("این نسخه از قبل نصبه؛ برای به‌روزرسانی، شمارهٔ نسخه رو در استودیو بالا ببر / This version is already installed; raise the version in Studio to update")
             }
-            require(version > current) { "این بسته از نسخهٔ نصب‌شده قدیمی‌تر است / This pack is older than the installed version" }
+            require(version > current) { "این بسته از نسخهٔ نصب‌شده قدیمی‌تره / This pack is older than the installed version" }
         }
         if(highestSeen != null) {
-            require(version >= highestSeen) { "این بسته از نسخهٔ منتشرشده قدیمی‌تر است / This pack is older than a version already published" }
+            require(version >= highestSeen) { "این بسته از نسخهٔ منتشرشده قدیمی‌تره / This pack is older than a version already published" }
         }
     }
 

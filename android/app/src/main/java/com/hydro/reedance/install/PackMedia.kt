@@ -18,7 +18,7 @@ internal object PackMedia {
         val mimeName = when(kind) { in audioTracks -> "audio.${file.extension}"; "clip" -> "clip.mp4"; else -> file.name }
         require(mime[mimeName] == mimeType) { "نوع فایل $mimeName معتبر نیست / Unexpected media type for $mimeName" }
         val prefix = ByteArray(12)
-        file.inputStream().use { require(it.read(prefix) == 12) { "فایل ${file.name} خیلی کوتاه است / ${file.name} is too short" } }
+        file.inputStream().use { require(it.read(prefix) == 12) { "فایل ${file.name} خیلی کوتاه‌ست / ${file.name} is too short" } }
         val magic = prefix.toString(Charsets.ISO_8859_1)
         val ok = when(file.extension) {
             "wav" -> magic.startsWith("RIFF") && magic.substring(8) == "WAVE"
@@ -29,6 +29,6 @@ internal object PackMedia {
             "webp" -> magic.startsWith("RIFF") && magic.substring(8) == "WEBP"
             else -> true
         }
-        require(ok) { "محتوای فایل ${file.name} با نوعش نمی‌خواند / ${file.name} content does not match its type" }
+        require(ok) { "محتوای فایل ${file.name} با نوعش نمی‌خونه / ${file.name} content does not match its type" }
     }
 }

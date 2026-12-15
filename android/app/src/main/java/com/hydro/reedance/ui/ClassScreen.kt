@@ -191,7 +191,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
             val short = minutes(ClassTiming.estimateMs(c, quick = true))
             SegmentedControl(listOf(SegmentOption("کامل · ${persianDigits(full)} دقیقه"), SegmentOption("سریع · ${persianDigits(short)} دقیقه")),
                 if(quick) 1 else 0, { setQuick(it == 1) }, height = 48.dp)
-            if(preview) PersianText("در پیش‌نمایش فقط فصل اول پخش می‌شود؛ کلاس کامل با اشتراک.",
+            if(preview) PersianText("در پیش‌نمایش فقط فصل اول پخش می‌شه؛ کلاس کامل با اشتراک.",
                 style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant))
             Text("فصل‌ها", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
             c.chapters.forEachIndexed { index, chapter ->
@@ -237,7 +237,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     if(tracks == null) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PressIconButton(close) { AppIcon(UiIcons.Back, "بازگشت") }
-            if(files == ClassTracks.Missing) Text("فایل‌های صوتی کلاس پیدا نشد. بستهٔ آهنگ را دوباره دانلود کنید.")
+            if(files == ClassTracks.Missing) Text("فایل‌های صوتی کلاس پیدا نشد. بستهٔ آهنگ رو دوباره دانلود کن.")
             else CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp)
         }
         return

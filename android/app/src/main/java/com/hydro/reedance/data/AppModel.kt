@@ -419,7 +419,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 val engine = speech ?: Speech(getApplication<Application>()).also { speech = it }
                 if(!engine.say(text, locale, onFinished = { stop() })) {
                     stop()
-                    message.value = "صدای آفلاین نصب نیست؛ متن را بخوانید / No offline voice installed; use the text"
+                    message.value = "صدای آفلاین نصب نیست؛ متن رو بخون / No offline voice installed; use the text"
                 } else {
                     // Some engines never report the end; never leave a button lit.
                     viewModelScope.launch { delay(12_000); stop() }

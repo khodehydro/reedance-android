@@ -208,7 +208,7 @@ private const val HomeSongsBeforePremium = 4
                 songItems(filtered.drop(HomeSongsBeforePremium))
             } else songItems(filtered)
             if(filtered.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                Panel { Text(if(home) tr("هنوز آهنگی برای این زبان منتشر نشده است.", "No songs published for this language yet.") else tr("آهنگی پیدا نشد؛ فیلترها رو تغییر بده.", "No songs found. Try another filter.")) }
+                Panel { Text(if(home) tr("هنوز آهنگی برای این زبان منتشر نشده.", "No songs published for this language yet.") else tr("آهنگی پیدا نشد؛ فیلترها رو تغییر بده.", "No songs found. Try another filter.")) }
             }
             if(home) item(key = "saved-preview", span = { GridItemSpan(maxLineSpan) }) {
                 HomeSavedPreview(model, catalog, openSong, openLibrary)
@@ -438,7 +438,7 @@ private val HomeArtistPhotoSize = 74.dp
         if(artist == null) return@Column
         if(artist.songs.isEmpty()) {
             Box(Modifier.fillMaxWidth().padding(20.dp)) {
-                Panel { Text(tr("آهنگ‌های ${artist.nameFa.ifBlank { artist.name }} به‌زودی اضافه می‌شوند.",
+                Panel { Text(tr("آهنگ‌های ${artist.nameFa.ifBlank { artist.name }} به‌زودی اضافه می‌شن.",
                     "${artist.name}'s songs are coming soon.")) }
             }
             return@Column

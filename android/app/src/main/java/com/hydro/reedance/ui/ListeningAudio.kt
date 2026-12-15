@@ -199,7 +199,7 @@ internal object ClipPlaybackOwner {
 @Composable internal fun ClipSubscriptionInfo(model: AppModel, dismiss: () -> Unit) {
     AlertDialog(onDismissRequest = dismiss,
         title = { Text(tr("اشتراک پریمیوم", "Premium subscription")) },
-        text = { Text(tr("خرید اشتراک هنوز به فروشگاه متصل نشده است؛ در این نسخه پرداختی انجام نمی‌شود.",
+        text = { Text(tr("خرید اشتراک هنوز به فروشگاه متصل نشده؛ در این نسخه پرداختی انجام نمی‌شه.",
             "Subscription checkout is not connected yet. No payment is taken in this version.")) },
         confirmButton = { PressTextButton({ dismiss(); model.premiumRequired.tryEmit(Unit) }) { Text(tr("دیدن امکانات پریمیوم", "Explore Premium")) } },
         dismissButton = { PressTextButton(dismiss) { Text(tr("بعداً", "Later")) } })

@@ -304,7 +304,7 @@ private val SliceHud = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWe
             AnimatedVisibility(phase == SlicePhase.PAUSED, Modifier.fillMaxSize(), enter = fadeIn(), exit = sheetExit) {
                 GameSheet {
                     SliceBadge { PauseGlyph() }
-                    SheetTitle(tr("مکث کوتاه", "Paused"), tr("میوه‌ها منتظر حرکت بعدی تو هستند.", "The fruit is waiting for your next move."))
+                    SheetTitle(tr("مکث کوتاه", "Paused"), tr("میوه‌ها منتظر حرکت بعدی تو هستن.", "The fruit is waiting for your next move."))
                     StatGroup(listOf(tr("امتیاز", "Score") to digitsFor("$score"), tr("جان", "Lives") to digitsFor("$lives")))
                     SheetButtons(tr("ادامه بازی", "Continue"), UiIcons.PlayFilled, { game.resume(); phase = game.phase },
                         tr("خروج از بازی", "Leave game"), exit, sliceButtonColors())
@@ -315,7 +315,7 @@ private val SliceHud = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWe
                     if(newRecord) SheetBadge(SheetOrange) { AppIcon(UiIcons.CrownFilled, null, Modifier.size(30.dp), tint = Color.White) }
                     else SliceBadge { FruitMark(Modifier.size(38.dp)) }
                     SheetTitle(if(newRecord) tr("رکورد تازه!", "New best!") else tr("تمام شد.", "Run complete"),
-                        if(game.end == SliceEnd.LETTERS) tr("آخرین جانت رو یک حرف اشتباه گرفت.", "A wrong letter took your last life.")
+                        if(game.end == SliceEnd.LETTERS) tr("آخرین جانت رو یه حرف اشتباه گرفت.", "A wrong letter took your last life.")
                         else tr("آخرین جانت رو بمب گرفت.", "A bomb took your last life."))
                     BigScore(score)
                     val rows = buildList {
@@ -454,17 +454,17 @@ private val SliceHud = TextStyle(fontFamily = EstedadFamily, fontWeight = FontWe
             "Swipe across the screen to cut the fruit. Don't touch the bombs."))
         InsetGroup {
             RuleRow(UiIcons.WordsFilled, Color(0xFF8B3DF5), when {
-                wordCount > 0 -> tr("معنی یک واژه از آهنگ‌هات بالا میاد؛ میوه‌هایی رو که حرف‌هاش روشونه به ترتیب ببُر. حرف اشتباه یک جان کم می‌کنه.",
+                wordCount > 0 -> tr("معنی یه واژه از آهنگ‌هات بالا میاد؛ میوه‌هایی رو که حرف‌هاش روشونه به ترتیب ببُر. حرف اشتباه یه جان کم می‌کنه.",
                     "A word's meaning from your songs shows at the top; cut the fruit with its letters, in order. A wrong letter costs a life.")
-                wordCount == 0 -> tr("هنوز واژه‌ای نداری: یک آهنگ دانلود کن تا حرف‌های واژه‌هایش روی میوه‌ها بیایند. فعلاً هر میوه امتیاز دارد.",
+                wordCount == 0 -> tr("هنوز واژه‌ای نداری: یه آهنگ دانلود کن تا حرف‌های واژه‌هاش روی میوه‌ها بیان. فعلاً هر میوه امتیاز داره.",
                     "No words yet: download a song and its words' letters will ride the fruit. For now, every fruit scores.")
                 else -> tr("در حال آماده کردن واژه‌ها…", "Getting your words ready…")
             })
             GroupDivider()
-            RuleRow(UiIcons.HeartFilled, SheetRed, tr("بمب‌ها رو نبُر: هر بمب یک جان می‌گیره. سه جان داری و هر واژهٔ کامل یکی برمی‌گردونه.",
+            RuleRow(UiIcons.HeartFilled, SheetRed, tr("بمب‌ها رو نبُر: هر بمب یه جان می‌گیره. سه جان داری و هر واژهٔ کامل یکی برمی‌گردونه.",
                 "Leave the bombs: each one costs a life. You have three, and every finished word gives one back."))
             GroupDivider()
-            RuleRow(UiIcons.Star, SheetOrange, tr("چند میوه با یک حرکت تمیز: امتیاز ترکیبی", "Several fruit in one clean swipe: combo points"))
+            RuleRow(UiIcons.Star, SheetOrange, tr("چند میوه با یه حرکت تمیز: امتیاز ترکیبی", "Several fruit in one clean swipe: combo points"))
         }
         if(best > 0) StatGroup(listOf(tr("رکورد", "Best") to digitsFor("$best")))
         // Looks like the primary button; the tap itself is handled by the board under it.

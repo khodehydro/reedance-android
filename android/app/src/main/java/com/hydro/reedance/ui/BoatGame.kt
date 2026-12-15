@@ -453,9 +453,9 @@ internal val sheetExit = fadeOut(tween(160))
                 "Touch and hold the left or right side to steer that way."))
             InsetGroup {
                 RuleRow(UiIcons.WordsFilled, Color(0xFF8B3DF5), when {
-                    wordCount > 0 -> tr("معنی یک واژه از آهنگ‌هات بالا میاد؛ حرف‌هاش رو به ترتیب از روی آب بگیر. حرف اشتباه یک جان کم می‌کنه.",
+                    wordCount > 0 -> tr("معنی یه واژه از آهنگ‌هات بالا میاد؛ حرف‌هاش رو به ترتیب از روی آب بگیر. حرف اشتباه یه جان کم می‌کنه.",
                         "A word's meaning from your songs shows at the top; pick up its letters in order. A wrong letter costs a life.")
-                    wordCount == 0 -> tr("هنوز واژه‌ای نداری: یک آهنگ دانلود کن تا حرف‌های واژه‌هایش روی آب بیایند. فعلاً بدون واژه بازی کن.",
+                    wordCount == 0 -> tr("هنوز واژه‌ای نداری: یه آهنگ دانلود کن تا حرف‌های واژه‌هاش روی آب بیان. فعلاً بدون واژه بازی کن.",
                         "No words yet: download a song and its words' letters will float in. For now, play without words.")
                     else -> tr("در حال آماده کردن واژه‌ها…", "Getting your words ready…")
                 })

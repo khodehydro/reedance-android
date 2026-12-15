@@ -99,14 +99,14 @@ private const val PremiumMascotAspect = 480f / 465f
                 AppIcon(UiIcons.CrownFilled, null, Modifier.size(22.dp), tint = UiTint.Amber)
                 Text("ری‌دنس پریمیوم", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
             }
-            if(active) Text("اشتراکت فعال است", Modifier.clip(CircleShape).background(UiTint.Green.copy(alpha = .14f))
+            if(active) Text("اشتراکت فعاله", Modifier.clip(CircleShape).background(UiTint.Green.copy(alpha = .14f))
                 .padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge, color = UiTint.Green)
             else Text("با موسیقی، بی‌مرز یاد بگیر", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center)
         }
         if(!active) {
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PremiumPlan("سه‌ماهه", "۵۶۰٬۰۰۰", "یک ماه رایگان", quarterly, brand) { quarterly = true }
+                PremiumPlan("سه‌ماهه", "۵۶۰٬۰۰۰", "یه ماه رایگان", quarterly, brand) { quarterly = true }
                 PremiumPlan("ماهیانه", "۲۸۰٬۰۰۰", null, !quarterly, brand) { quarterly = false }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,7 +128,7 @@ private const val PremiumMascotAspect = 480f / 465f
     if(confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("خرید اشتراک پریمیوم") },
-        text = { Text("طرح $period · $price تومان\nپرداخت هنوز فعال نیست و مبلغی دریافت نمی‌شود.") },
+        text = { Text("طرح $period · $price تومان\nپرداخت هنوز فعال نیست و مبلغی دریافت نمی‌شه.") },
         confirmButton = { PressTextButton({ confirm = false }) { Text("متوجه شدم") } }
     )
 }
@@ -177,7 +177,7 @@ private const val PremiumMascotAspect = 480f / 465f
         GroupedCard {
             // One row: the reward, the gift days still running (or how it works) and the successful invites.
             GroupedRow(UiIcons.Gift, UiTint.Orange, "$days روز پریمیوم برای هر دعوت موفق",
-                subtitle = if(left > 0) "پریمیوم هدیه: ${appNumber(left)} روز دیگر" else "دوستت با کد تو وارد شود، پریمیوم می‌گیری.",
+                subtitle = if(left > 0) "پریمیوم هدیه: ${appNumber(left)} روز دیگه" else "دوستت با کد تو وارد بشه، پریمیوم می‌گیری.",
                 value = stats?.let { "${appNumber(it.confirmed)} دعوت" } ?: if(session == null) null else "…", chevron = false)
             // Always signed in here (the app is entered through Setup's account step); the code with Copy / Share.
             if(session != null) {
@@ -207,7 +207,7 @@ private const val PremiumMascotAspect = 480f / 465f
                 }
             }
         }
-        if(repository.isTest) Text("آزمایشی: تا وصل شدن سرور، دعوتی شمرده نمی‌شود و روز هدیه‌ای فعال نمی‌شود.",
+        if(repository.isTest) Text("آزمایشی: تا وصل شدن سرور، دعوتی شمرده نمی‌شه و روز هدیه‌ای فعال نمی‌شه.",
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }

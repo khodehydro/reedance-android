@@ -77,6 +77,6 @@ class ReviewWidgetDeckTest {
         val hour = 3_600_000L
         assertEquals("امروز 21:00", nextReviewLabel(base + hour, base, fa = true, zone = zone))
         assertEquals("tomorrow 09:30", nextReviewLabel(base + 13 * hour + hour / 2, base, fa = false, zone = zone))
-        assertEquals("4 روز دیگر", nextReviewLabel(base + 4 * 24 * hour, base, fa = true, zone = zone))
+        assertEquals("4 روز دیگه", nextReviewLabel(base + 4 * 24 * hour, base, fa = true, zone = zone))
     }
 }

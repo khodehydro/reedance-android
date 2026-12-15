@@ -44,7 +44,7 @@ class PackInstaller(private val context: Context) {
         val initial = url.toHttpUrl()
         var current = initial
         require((current.isHttps || allowHttp && current.scheme == "http") && current.username.isEmpty() && current.password.isEmpty() && current.fragment == null && current.query == null) {
-            "لینک دانلود باید https و بدون پارامتر باشد / Download link must be plain https"
+            "لینک دانلود باید https و بدون پارامتر باشه / Download link must be plain https"
         }
         val port = current.port
         var secureRequired = current.isHttps
@@ -63,7 +63,7 @@ class PackInstaller(private val context: Context) {
                     require(response.isSuccessful) { "HTTP ${response.code}" }
                     val body = response.body ?: error("Empty response")
                     val contentLength = body.contentLength()
-                    require(contentLength <= limit) { "حجم فایل بیش از حد مجاز است / Download is larger than expected ($contentLength > $limit bytes)" }
+                    require(contentLength <= limit) { "حجم فایل بیش از حد مجازه / Download is larger than expected ($contentLength > $limit bytes)" }
                     val total = contentLength.takeIf { it > 0 } ?: limit
                     var count = 0L
                     body.byteStream().use { input -> file.outputStream().use { output ->
@@ -71,7 +71,7 @@ class PackInstaller(private val context: Context) {
                         while(true) {
                             currentCoroutineContext().ensureActive()
                             val n = input.read(buffer); if(n < 0) break
-                            count += n; require(count <= limit) { "حجم فایل بیش از حد مجاز است / Download is larger than expected" }; output.write(buffer, 0, n)
+                            count += n; require(count <= limit) { "حجم فایل بیش از حد مجازه / Download is larger than expected" }; output.write(buffer, 0, n)
                             if(count - last >= 262144) { progress(count, total); last = count }
                         }
                     } }
@@ -95,7 +95,7 @@ class PackInstaller(private val context: Context) {
             val length = input.readUnsignedByte(); require(length in 1..32)
             val header = ByteArray(29 + length); input.seek(0); input.readFully(header)
             val keyId = header.copyOfRange(9, 9 + length).toString(Charsets.US_ASCII)
-            require(keyId == "enc-main") { "این بسته از معماری قدیمی است؛ با استودیوی جدید دوباره خروجی بگیرید / Re-export legacy pack with the new Studio" }
+            require(keyId == "enc-main") { "این بسته از معماری قدیمیه؛ با استودیوی جدید دوباره خروجی بگیر / Re-export legacy pack with the new Studio" }
             require(keyId == payload.obj("package").s("encryptionKeyId"))
             val key = PackDistributionKey.load(keyId)
             try {
@@ -112,7 +112,7 @@ class PackInstaller(private val context: Context) {
                         total += written; require(total <= plain); out.write(result, 0, written)
                     }
                     val written = try { cipher.doFinal(result, 0) } catch(_: org.bouncycastle.crypto.InvalidCipherTextException) {
-                        error("رمزنگاری فایل معتبر نیست یا کلید این نسخه با برنامه هم‌خوانی ندارد / Pack authentication failed or this app build uses a different distribution key")
+                        error("رمزنگاری فایل معتبر نیست یا کلید این نسخه با برنامه هم‌خوانی نداره / Pack authentication failed or this app build uses a different distribution key")
                     } // No ZIP extraction before tag verification.
                     out.write(result, 0, written); require(total + written == plain)
                 }
@@ -342,7 +342,7 @@ class PackInstaller(private val context: Context) {
                         retriever.setDataSource(file.path)
                         val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: error("Invalid audio")
                         require(kotlin.math.abs(duration - item.n("durationMs")) <= 1000) {
-                            "مدت صوت ${file.name} ($duration ms) با درس (${item.n("durationMs")} ms) نمی‌خواند / Audio duration does not match the lesson"
+                            "مدت صوت ${file.name} ($duration ms) با درس (${item.n("durationMs")} ms) نمی‌خونه / Audio duration does not match the lesson"
                         }
                     } finally { retriever.release() }
                 }

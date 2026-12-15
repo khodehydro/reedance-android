@@ -135,7 +135,7 @@ internal class ReeViewInstaller(context: Context) {
             }
             val sha = transport.hash(pack)
             require(spec.sha256 == null || sha == spec.sha256) {
-                "فایل روی سرور با هش کاتالوگ یکی نیست؛ بسته عوض شده است / The file on the server does not match the catalog hash"
+                "فایل روی سرور با هش کاتالوگ یکی نیست؛ بسته عوض شده / The file on the server does not match the catalog hash"
             }
             // The same file is already installed: nothing to do.
             if(current != null && current.sha256 == sha) return@withContext current
@@ -145,7 +145,7 @@ internal class ReeViewInstaller(context: Context) {
             try { transport.decrypt(pack, zip, payload) }
             catch(cancelled: CancellationException) { throw cancelled }
             catch(e: Exception) {
-                throw IllegalArgumentException("فایل دانلودشده بستهٔ سالم ری‌دنس نیست؛ فایل روی سرور را بررسی کنید / " +
+                throw IllegalArgumentException("فایل دانلودشده بستهٔ سالم ری‌دنس نیست؛ فایل روی سرور رو بررسی کن / " +
                     "The downloaded file is not a valid Reedance pack; check the file on the server", e)
             }
             pack.delete()

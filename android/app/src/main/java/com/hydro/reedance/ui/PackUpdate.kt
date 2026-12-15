@@ -43,15 +43,15 @@ internal fun songUpdate(song: JsonObject): Update {
     val conflict = state == Update.CONFLICT
     val title = when {
         conflict -> tr("ناسازگاری نسخه", "Version mismatch")
-        else -> tr("نسخهٔ تازهٔ این آهنگ آماده است", "A new version of this song is ready")
+        else -> tr("نسخهٔ تازهٔ این آهنگ آماده‌ست", "A new version of this song is ready")
     }
     val body = when {
-        conflict -> tr("فایل منتشرشده با نسخهٔ نصب‌شده هم‌شماره است اما محتوایش فرق دارد؛ نسخهٔ فعلی حفظ می‌شود.",
+        conflict -> tr("فایل منتشرشده با نسخهٔ نصب‌شده هم‌شماره‌ست اما محتوایش فرق داره؛ نسخهٔ فعلی حفظ می‌شه.",
             "The published file has the installed version number but different content; your current version is kept.")
         busy -> fraction?.let { "${(it * 100f).roundToInt()}% · " + tr("در حال به‌روزرسانی", "Updating") } ?: tr("در حال به‌روزرسانی", "Updating")
-        failed -> tr("به‌روزرسانی انجام نشد؛ نسخهٔ فعلی سالم و در دسترس است.", "The update didn’t finish; your current version is safe.")
+        failed -> tr("به‌روزرسانی انجام نشد؛ نسخهٔ فعلی سالم و در دسترسه.", "The update didn’t finish; your current version is safe.")
         else -> (version?.let { tr("نسخهٔ $it", "Version $it") + " · " } ?: "") +
-            tr("پیشرفت و نشانک‌ها حفظ می‌شوند.", "Progress and bookmarks are kept.")
+            tr("پیشرفت و نشانک‌ها حفظ می‌شن.", "Progress and bookmarks are kept.")
     }
     Surface(Modifier.fillMaxWidth(), shape = InsetControlShape,
         color = if(conflict) colors.errorContainer else colors.primaryContainer,

@@ -37,7 +37,7 @@ import com.hydro.reedance.R
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(tr("کانال تلگرام ری‌دنس", "Reedance on Telegram"), style = MaterialTheme.typography.titleMedium)
-                    Text(tr("کانال را دنبال کنید", "Follow the channel"), style = MaterialTheme.typography.labelLarge)
+                    Text(tr("کانال رو دنبال کن", "Follow the channel"), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

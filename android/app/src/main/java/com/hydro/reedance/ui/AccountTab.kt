@@ -150,13 +150,13 @@ internal val CollectionKind.icon: Int get() = when(this) {
         Column(Modifier.padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(tr("یادگیری من", "My learning"), style = MaterialTheme.typography.titleLarge)
-                Text(tr("همهٔ چیزهایی که آهنگ‌های دانلودشده‌ات یاد می‌دهند؛ روی هر بخش بزن.",
+                Text(tr("همهٔ چیزهایی که آهنگ‌های دانلودشده‌ات یاد می‌دن؛ روی هر بخش بزن.",
                     "Everything your downloaded songs teach. Tap a part to see it all."),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             LearningDonut(collection, open)
             if(collection != null && collection.total == 0) Text(
-                tr("یک آهنگ دانلود کن تا واژه‌ها، ویس‌ها، نکته‌ها، سؤال‌ها و داستانش این‌جا جمع شوند.",
+                tr("یه آهنگ دانلود کن تا واژه‌ها، ویس‌ها، نکته‌ها، سؤال‌ها و داستانش این‌جا جمع بشن.",
                     "Download a song and its words, voices, tips, questions and story gather here."),
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -327,7 +327,7 @@ private const val SliceGrowMs = 650
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         if(name != null) Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if(session == null) {
-                            Text(tr("وارد نشده‌ای", "Not signed in"), style = if(name != null) MaterialTheme.typography.bodyMedium
+                            Text(tr("وارد نشدی", "Not signed in"), style = if(name != null) MaterialTheme.typography.bodyMedium
                                 else MaterialTheme.typography.titleMedium, color = if(name != null) colors.onSurfaceVariant else colors.onSurface)
                             Text(tr("برای ادامه دوباره با شمارهٔ موبایل وارد شو.",
                                 "Sign in again with your mobile number to continue."),
@@ -342,7 +342,7 @@ private const val SliceGrowMs = 650
                                     .background(colors.tertiaryContainer).padding(horizontal = 8.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall, color = colors.onTertiaryContainer)
                             }
-                            Text(tr("وارد شده‌ای", "Signed in"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            Text(tr("وارد شدی", "Signed in"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                             session.inviteCode?.let { code ->
                                 Text(tr("با کد دعوت ${BidiText.isolate(code)} آمدی", "Joined with invite code $code"), style = MaterialTheme.typography.bodySmall,
                                     color = colors.onSurfaceVariant)
@@ -352,7 +352,7 @@ private const val SliceGrowMs = 650
                 }
                 GroupedDivider()
                 GroupedRow(UiIcons.PencilFilled, UiTint.Purple, tr("نام نمایشی", "Display name"),
-                    subtitle = tr("کنار نظرهایت نشان داده می‌شود", "Shown next to your comments"),
+                    subtitle = tr("کنار نظرهات نشون داده می‌شه", "Shown next to your comments"),
                     value = displayName?.let { BidiText.isolate(it) } ?: tr("انتخاب نشده", "Not set")) { editName = true }
                 GroupedDivider()
                 // Signing out goes back to Setup's number step: the app is not used without an account.
@@ -369,7 +369,7 @@ private const val SliceGrowMs = 650
     val signedOut = tr("از حساب خارج شدی.", "Signed out.")
     if(confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(tr("خروج از حساب؟", "Sign out?")) },
-        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای ادامهٔ استفاده از ری‌دنس باید دوباره با شمارهٔ موبایل وارد شوی.", "Your songs stay; to keep using Reedance you'll sign in again with your mobile number.")) },
+        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مونن؛ برای ادامهٔ استفاده از ری‌دنس باید دوباره با شمارهٔ موبایل وارد بشی.", "Your songs stay; to keep using Reedance you'll sign in again with your mobile number.")) },
         confirmButton = { PressTextButton({
             confirm = false
             repository.signOut()
@@ -395,7 +395,7 @@ private const val SliceGrowMs = 650
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     IconBadge(UiIcons.Gift, UiTint.Orange, 40.dp)
-                    Text(tr("کد دعوت مخصوص توست؛ هر دوستی که با آن وارد ری‌دنس شود این‌جا شمرده می‌شود.",
+                    Text(tr("کد دعوت مخصوص توست؛ هر دوستی که با اون وارد ری‌دنس بشه این‌جا شمرده می‌شه.",
                         "This invite code is yours. Every friend who joins Reedance with it is counted here."),
                         Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
@@ -436,7 +436,7 @@ private const val SliceGrowMs = 650
                     InviteStat(UiIcons.CheckFilled, tr("تأییدشده", "Confirmed"), stats?.confirmed, UiTint.Green, Modifier.weight(1f))
                 }
                 InviteRewardProgress(stats)
-                if(repository.isTest) Text(tr("آزمایشی: تا وصل شدن سرور، شمار دعوت‌ها صفر می‌ماند.",
+                if(repository.isTest) Text(tr("آزمایشی: تا وصل شدن سرور، شمار دعوت‌ها صفر می‌مونه.",
                     "Test mode: invite counts stay at zero until the server is connected."),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
@@ -465,7 +465,7 @@ private const val SliceGrowMs = 650
     val left = inviteRewardDaysLeft(until, System.currentTimeMillis())
     Surface(Modifier.fillMaxWidth(), shape = InsetControlShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         GroupedRow(UiIcons.Gift, UiTint.Orange, tr("پریمیوم هدیهٔ دعوت‌ها", "Premium from invites"),
-            subtitle = if(left > 0) tr("${appNumber(left)} روز دیگر فعال است", "Active for ${appNumber(left)} more days")
+            subtitle = if(left > 0) tr("${appNumber(left)} روز دیگه فعاله", "Active for ${appNumber(left)} more days")
                 else tr("هنوز روز فعالی نداری", "No days running now"),
             value = stats?.let { tr("${appNumber(it.rewardDays)} روز", "${appNumber(it.rewardDays)} days") } ?: "…",
             boldValue = true, chevron = false)
@@ -503,7 +503,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
                             .background((if(active) UiTint.Green else UiTint.Gray).copy(alpha = .16f)).padding(horizontal = 8.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall, color = if(active) UiTint.Green else colors.onSurfaceVariant)
                     }
-                    Text(if(active) tr("همهٔ آهنگ‌ها، درس‌ها و فیلم‌های پریمیوم برایت باز است.", "Every Premium song, lesson and film is open to you.")
+                    Text(if(active) tr("همهٔ آهنگ‌ها، درس‌ها و فیلم‌های پریمیوم برات بازه.", "Every Premium song, lesson and film is open to you.")
                         else tr("با پریمیوم، فراتر یاد بگیر.", "Take your learning further with Premium."),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
@@ -717,7 +717,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
                 line.s("meaningFa").takeIf { it.isNotBlank() }?.let { meaning ->
                     SpoilerText(meaning, MaterialTheme.typography.bodyMedium.copy(color = colors.onSurfaceVariant),
                         showLabel = tr("نمایش معنی", "Show meaning"), hideLabel = tr("پنهان کردن معنی", "Hide meaning"),
-                        hiddenState = tr("معنی پنهان است", "Meaning hidden"))
+                        hiddenState = tr("معنی پنهانه", "Meaning hidden"))
                 }
             }
         } else if(prose.isNotBlank()) Foreign(if(prose.length > 220) prose.take(220).trimEnd() + "…" else prose)

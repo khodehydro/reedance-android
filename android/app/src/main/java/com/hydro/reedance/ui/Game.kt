@@ -124,7 +124,7 @@ private val gameTiles = listOf(
 
 @Composable internal fun GameHubScreen(open: (Int) -> Unit) {
     GroupedPage(top = 24.dp) {
-        PageTitle(tr("بازی‌ها", "Games"), tr("یک بازی انتخاب کن؛ هر بازی تمام‌صفحه باز می‌شود.", "Pick a game; each one opens full screen."))
+        PageTitle(tr("بازی‌ها", "Games"), tr("یه بازی انتخاب کن؛ هر بازی تمام‌صفحه باز می‌شه.", "Pick a game; each one opens full screen."))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             gameTiles.chunked(2).forEach { tiles ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -204,18 +204,18 @@ private val gameTiles = listOf(
         when {
             noDownloads -> Panel {
                 AppIcon(UiIcons.Library, null, Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
-                Text(tr("برای شروع بازی، حداقل یک آهنگ دانلود کن.", "Download at least one song to start playing."), style = MaterialTheme.typography.titleMedium)
-                Text(tr("واژه‌های آهنگ‌های دانلودشده به مرحله‌های بازی اضافه می‌شوند.", "Words from your downloaded songs will appear in game rounds."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("برای شروع بازی، حداقل یه آهنگ دانلود کن.", "Download at least one song to start playing."), style = MaterialTheme.typography.titleMedium)
+                Text(tr("واژه‌های آهنگ‌های دانلودشده به مرحله‌های بازی اضافه می‌شن.", "Words from your downloaded songs will appear in game rounds."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             matchingInstalledSongs.isEmpty() -> Panel {
                 AppIcon(UiIcons.Library, null, Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
                 Text(tr("برای این زبان هنوز آهنگ دانلودشده‌ای نداری.", "No downloaded songs for this language yet."), style = MaterialTheme.typography.titleMedium)
-                Text(tr("یک آهنگ به زبان آموزشی‌ات دانلود کن تا واژه‌هایش وارد بازی شوند.", "Download a song in your learning language to add its words to the game."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("یه آهنگ به زبان آموزشی‌ات دانلود کن تا واژه‌هاش وارد بازی بشن.", "Download a song in your learning language to add its words to the game."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             !canUseAnyInstalledSong && !subscribed -> Panel {
                 AppIcon(UiIcons.Crown, null, Modifier.size(32.dp), MaterialTheme.colorScheme.primary)
-                Text(tr("آهنگ‌های دانلودشدهٔ زبان آموزشی‌ات پریمیوم‌اند.", "Your downloaded songs for this language are premium."), style = MaterialTheme.typography.titleMedium)
-                Text(tr("با خرید اشتراک، واژه‌های آن‌ها هم به بازی اضافه می‌شوند.", "Subscribe to unlock their words in the game."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("آهنگ‌های دانلودشدهٔ زبان آموزشی‌ات پریمیومن.", "Your downloaded songs for this language are premium."), style = MaterialTheme.typography.titleMedium)
+                Text(tr("با خرید اشتراک، واژه‌های اون‌ها هم به بازی اضافه می‌شن.", "Subscribe to unlock their words in the game."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Action(tr("دیدن اشتراک پریمیوم", "Explore Premium"), Modifier.fillMaxWidth(), onClick = premium)
             }
             else -> {
@@ -275,8 +275,8 @@ private val gameTiles = listOf(
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 } else if(playableCount == 0) {
                     Panel {
-                        Text(tr("هنوز واژهٔ کافی برای یک مرحله نیست", "Not enough words for a round yet"), style = MaterialTheme.typography.titleMedium)
-                        Text(tr("برای هر مرحله دست‌کم ۳ واژه لازم است. با دانلود آهنگ دیگری، واژه‌های تازه اضافه می‌شوند.", "Each round needs at least 3 words. Download another song to add more words."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("هنوز واژهٔ کافی برای یه مرحله نیست", "Not enough words for a round yet"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("برای هر مرحله دست‌کم ۳ واژه لازمه. با دانلود یه آهنگ دیگه، واژه‌های تازه اضافه می‌شن.", "Each round needs at least 3 words. Download another song to add more words."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     Panel {

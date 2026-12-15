@@ -119,9 +119,9 @@ private enum class AccountStep { PHONE, CODE, DONE }
         AccountError.INVALID_INVITE -> if(fa) "کد دعوت درست نیست؛ فقط حرف انگلیسی و عدد، ۴ تا ۱۶ نویسه." else "The invite code isn't valid: 4–16 letters and digits."
         AccountError.TOO_MANY_REQUESTS -> {
             val seconds = (((e.retryAtMs ?: System.currentTimeMillis()) - System.currentTimeMillis()) / 1000).coerceAtLeast(1)
-            if(fa) "کمی صبر کن؛ ${JalaliText.digits(seconds.toInt(), true)} ثانیهٔ دیگر کد تازه بگیر." else "Please wait $seconds s before asking for a new code."
+            if(fa) "کمی صبر کن؛ ${JalaliText.digits(seconds.toInt(), true)} ثانیهٔ دیگه کد تازه بگیر." else "Please wait $seconds s before asking for a new code."
         }
-        AccountError.WRONG_CODE -> e.attemptsLeft?.let { if(fa) "کد درست نیست؛ ${JalaliText.digits(it, true)} تلاش دیگر داری." else "Wrong code. $it tries left." }
+        AccountError.WRONG_CODE -> e.attemptsLeft?.let { if(fa) "کد درست نیست؛ ${JalaliText.digits(it, true)} تلاش دیگه داری." else "Wrong code. $it tries left." }
             ?: if(fa) "کد درست نیست." else "Wrong code."
         AccountError.CODE_EXPIRED -> if(fa) "اعتبار کد تمام شده؛ کد تازه بگیر." else "The code has expired. Get a new one."
         AccountError.TOO_MANY_ATTEMPTS -> if(fa) "تلاش‌ها تمام شد؛ کد تازه بگیر." else "Too many tries. Get a new code."
@@ -279,7 +279,7 @@ private const val SetupMascotCenterScale = 1.35f
             Text(when(step) {
                 AccountStep.PHONE -> tr("به ری‌دنس خوش آمدی", "Welcome to Reedance")
                 AccountStep.CODE -> tr("تأیید شماره", "Confirm your number")
-                AccountStep.DONE -> tr("همه‌چیز آماده است", "All set")
+                AccountStep.DONE -> tr("همه‌چیز آماده‌ست", "All set")
             }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Color.White, textAlign = TextAlign.Center)
             Row(Modifier.widthIn(max = 280.dp).fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AccountStep.entries.forEach { segment ->
@@ -349,7 +349,7 @@ private object PhoneGrouping : VisualTransformation {
     Text(tr("با شمارهٔ موبایل وارد شو", "Sign in with your mobile number"), Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
     Spacer(Modifier.height(6.dp))
-    Text(tr("کد تأیید به این شماره پیامک می‌شود.", "We'll text a code to this number."),
+    Text(tr("کد تأیید به این شماره پیامک می‌شه.", "We'll text a code to this number."),
         Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     Spacer(Modifier.height(22.dp))
     SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)
@@ -381,7 +381,7 @@ private object PhoneGrouping : VisualTransformation {
     }
     // A line under the field only when it says something (wrong number, or the operator); the placeholder is the example.
     when {
-        invalid -> tr("این شمارهٔ موبایل ایرانی نیست؛ با ۹ شروع می‌شود و ۱۰ رقم است.", "That isn't an Iranian mobile number: 10 digits starting with 9.")
+        invalid -> tr("این شمارهٔ موبایل ایرانی نیست؛ با ۹ شروع می‌شه و ۱۰ رقمه.", "That isn't an Iranian mobile number: 10 digits starting with 9.")
         phone != null -> iranOperator(phone)?.let { (persian, english) -> tr("سیم‌کارت $persian", "$english SIM") } ?: tr("شمارهٔ معتبر", "Valid number")
         else -> null
     }?.let { hint ->
@@ -421,7 +421,7 @@ private object PhoneGrouping : VisualTransformation {
     AccountButton(tr("دریافت کد تأیید", "Send code"), enabled = phone != null && inviteCode != null, loading = loading, onClick = onContinue)
     if(test) {
         Spacer(Modifier.height(16.dp))
-        TestNotice(tr("نسخهٔ آزمایشی: تا آماده شدن سرور پیامکی فرستاده نمی‌شود و کد تأیید در صفحهٔ بعد نشان داده می‌شود.",
+        TestNotice(tr("نسخهٔ آزمایشی: تا آماده شدن سرور پیامکی فرستاده نمی‌شه و کد تأیید در صفحهٔ بعد نشون داده می‌شه.",
             "Test version: no SMS is sent until the server is ready; the code is shown on the next page."))
     }
     Spacer(Modifier.height(16.dp))
@@ -498,7 +498,7 @@ private object PhoneGrouping : VisualTransformation {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Text(test, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
                     }
-                    Text(tr("تا آماده شدن سرور، پیامک فرستاده نمی‌شود.", "No SMS is sent until the server is ready."),
+                    Text(tr("تا آماده شدن سرور، پیامک فرستاده نمی‌شه.", "No SMS is sent until the server is ready."),
                         style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
                 PressTextButton({ onFillTest(test) }, enabled = !loading) { Text(tr("وارد کن", "Fill in"), fontWeight = FontWeight.Bold) }
@@ -568,7 +568,7 @@ private object PhoneGrouping : VisualTransformation {
     }
     if(confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(tr("خروج از حساب؟", "Sign out?")) },
-        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مانند؛ برای ادامهٔ استفاده از ری‌دنس باید دوباره با شمارهٔ موبایل وارد شوی.", "Your songs stay; to keep using Reedance you'll sign in again with your mobile number.")) },
+        text = { Text(tr("آهنگ‌های دریافت‌شده می‌مونن؛ برای ادامهٔ استفاده از ری‌دنس باید دوباره با شمارهٔ موبایل وارد بشی.", "Your songs stay; to keep using Reedance you'll sign in again with your mobile number.")) },
         confirmButton = { PressTextButton({
             confirm = false
             repository.signOut()

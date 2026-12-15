@@ -66,7 +66,7 @@ import kotlinx.coroutines.flow.collectLatest
             exit = fadeOut(tween(120)) + shrinkVertically(tween(190))
         ) {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Heading(tr("کتابخانهٔ تو", "Your little collection"), tr("آهنگ‌ها و نکته‌هایی که ذخیره کرده‌ای.", "Songs and learning items you’ve saved."))
+                Heading(tr("کتابخانهٔ تو", "Your little collection"), tr("آهنگ‌ها و نکته‌هایی که ذخیره کردی.", "Songs and learning items you’ve saved."))
                 val selectedCount = bookmarks.count { matchesLibraryTab(it, types[selectedPage]) }
                 Text(
                     tr("$selectedCount مورد نشان‌شده", "$selectedCount saved items"),
@@ -160,7 +160,7 @@ import kotlinx.coroutines.flow.collectLatest
                             if(query.isNotBlank() || sourceFilter.isNotEmpty()) {
                                 Text(tr("نتیجه‌ای پیدا نشد.", "No matching saved items."))
                                 PressTextButton({ query = ""; sourceFilter = "" }) { Text(tr("پاک‌کردن جستجو و فیلتر", "Clear search and filters")) }
-                            } else Text(tr("در این بخش هنوز موردی نشان نکرده‌ای.", "No saved items in this tab yet."))
+                            } else Text(tr("در این بخش هنوز موردی نشان نکردی.", "No saved items in this tab yet."))
                         }
                     }
                     items(entries, key = { "${it.songId}:${it.itemType}:${it.itemId}" }, contentType = { it.itemType }) { mark ->

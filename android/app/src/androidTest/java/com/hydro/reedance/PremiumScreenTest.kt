@@ -16,7 +16,7 @@ class PremiumScreenTest {
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false) { PremiumSheet {} }
         }
-        compose.onNodeWithText("یک ماه رایگان").performScrollTo().assertExists()
+        compose.onNodeWithText("یه ماه رایگان").performScrollTo().assertExists()
         compose.onNodeWithText("دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو").assertExists()
         compose.onNodeWithText("Subscribe").assertDoesNotExist()
         compose.onNodeWithText("ماهیانه").performScrollTo().performClick()

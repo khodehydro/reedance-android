@@ -118,7 +118,7 @@ internal val posterPalettes = listOf(
     var index by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val unavailable = tr("اینستاگرام در دسترس نیست. از «سایر برنامه‌ها» استفاده کنید.", "Instagram is unavailable. Try Other apps.")
+    val unavailable = tr("اینستاگرام در دسترس نیست. از «سایر برنامه‌ها» استفاده کن.", "Instagram is unavailable. Try Other apps.")
     val failed = tr("اشتراک‌گذاری تصویر انجام نشد.", "Could not share the image.")
     val artwork by produceState<Pair<Boolean, Bitmap?>>(false to null, lesson, url) {
         val bitmap = try { songShortcutArtwork(app, id, model.songCoverPath(id, lesson), url, size = 320) }
@@ -425,7 +425,7 @@ private fun drawPoster(context: Context, width: Int, palette: PosterPalette, tit
     }
 
     // Call to action beneath the card: monochrome Bazaar bag, the line itself, then the Reedance mascot.
-    val cta = "ری‌دنس را از بازار دریافت کنید"
+    val cta = "ری‌دنس رو از بازار دریافت کن"
     val ctaSize = 32f
     val ctaWidth = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = ctaSize; typeface = boldFace }.measureText(cta) + 8f
     val bazaarSize = 38f

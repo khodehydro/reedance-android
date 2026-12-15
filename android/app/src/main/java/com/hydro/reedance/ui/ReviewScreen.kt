@@ -198,11 +198,11 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 due.any { isReeViewSongId(it.songId) } && due.all { isReeViewSongId(it.songId) || it.songId !in installed && !isEssentialSongId(it.songId) } ->
                     tr("برای دیدن این کارت‌ها، فیلم رو دوباره دانلود کن. پیشرفتت حفظ شده.", "Download the film again to see these cards. Your progress is kept.")
                 due.any { it.songId !in installed && !isEssentialSongId(it.songId) && !isReeViewSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ رو دوباره نصب کن. پیشرفتت حفظ شده.", "Reinstall the song to view these cards. Your progress is preserved.")
-                else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردند.", "All caught up! Your words will return when they are due.")
+                else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردن.", "All caught up! Your words will return when they are due.")
             }, celebrate = reviews.isNotEmpty() && due.isEmpty())
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
-                    tr("بلد نیستم: از هر خانه‌ای که باشد به خانهٔ اول برمی‌گردد و فردا دوباره می‌آید.", "Don't know: back to stage one from any stage, due again tomorrow."),
+                    tr("بلد نیستم: از هر خانه‌ای که باشه به خانهٔ اول برمی‌گرده و فردا دوباره میاد.", "Don't know: back to stage one from any stage, due again tomorrow."),
                     tr("بلدم: خانهٔ بعد با فاصلهٔ ۲، ۴، ۸ و ۱۶ روز.", "I know it: next stage in 2, 4, 8 or 16 days.")
                 ).forEach { line ->
                     Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -289,7 +289,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val part = word.tr("part", fa)
     val meaning = word.tr("translation", fa)
     val lemma = word.s("lemma")
-    val state = if(revealed) tr("معنی نمایان است", "Meaning shown") else tr("معنی پنهان است", "Meaning hidden")
+    val state = if(revealed) tr("معنی نمایانه", "Meaning shown") else tr("معنی پنهانه", "Meaning hidden")
     val size = when { lemma.length <= 8 -> 50.sp; lemma.length <= 12 -> 40.sp; lemma.length <= 18 -> 32.sp; else -> 26.sp }
     Surface(Modifier.fillMaxWidth(), shape = LargePanelShape, color = palette.card, contentColor = palette.word,
         shadowElevation = if(palette.dark) 0.dp else 8.dp) {

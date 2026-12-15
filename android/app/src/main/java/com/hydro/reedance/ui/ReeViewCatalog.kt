@@ -250,7 +250,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     }
     if(confirmRemove && film != null) AlertDialog(onDismissRequest = { confirmRemove = false },
         title = { Text(tr("حذف فیلم؟", "Remove the film?")) },
-        text = { Text(tr("کلیپ‌های این فیلم از گوشی پاک می‌شوند. پیشرفت، لایتنر و نشان‌هایت می‌مانند و با دانلود دوباره برمی‌گردند.",
+        text = { Text(tr("کلیپ‌های این فیلم از گوشی پاک می‌شن. پیشرفت، لایتنر و نشان‌هات می‌مونن و با دانلود دوباره برمی‌گردن.",
             "The film's clips are deleted from this phone. Your progress, Leitner cards and bookmarks stay and come back when you download it again.")) },
         confirmButton = { PressTextButton({
             confirmRemove = false
@@ -262,7 +262,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
         dismissButton = { PressTextButton({ confirmRemove = false }) { Text(tr("انصراف", "Cancel")) } })
     if(confirmRestart && film != null) AlertDialog(onDismissRequest = { confirmRestart = false },
         title = { Text(tr("شروع دوباره؟", "Start over?")) },
-        text = { Text(tr("دیده‌شده‌ها و تمرین‌های این فیلم پاک می‌شوند. لایتنر و نشان‌ها می‌مانند.",
+        text = { Text(tr("دیده‌شده‌ها و تمرین‌های این فیلم پاک می‌شن. لایتنر و نشان‌ها می‌مونن.",
             "This film's watched scenes and practice are cleared. Leitner cards and bookmarks stay.")) },
         confirmButton = { PressTextButton({
             confirmRestart = false
@@ -303,7 +303,7 @@ private val FilmDigits = "۰۱۲۳۴۵۶۷۸۹"
     LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         if(films.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(tr("هنوز فیلمی برای این زبان منتشر نشده است.", "No films have been published for this language yet."))
+            Text(tr("هنوز فیلمی برای این زبان منتشر نشده.", "No films have been published for this language yet."))
         }
         items(films, key = { it.movieId }) { film ->
             val local = installed[film.movieId]
@@ -507,14 +507,14 @@ internal val ReeViewRed = Color(0xFFDC2626)
             StoreSectionDivider()
         }
         if(upToDate && !busy && !failed) item(key = "up-to-date") {
-            Text(tr("آخرین نسخهٔ این فیلم نصب است.", "The newest version of this film is installed."),
+            Text(tr("آخرین نسخهٔ این فیلم نصبه.", "The newest version of this film is installed."),
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         if(failed || spec == null && installed == null) item(key = "availability") {
             Text(when {
-                failed -> failureText ?: tr("دانلود یا بررسی بستهٔ فیلم ناموفق بود. اتصال اینترنت و نسخهٔ برنامه را بررسی کنید.",
+                failed -> failureText ?: tr("دانلود یا بررسی بستهٔ فیلم ناموفق بود. اتصال اینترنت و نسخهٔ برنامه رو بررسی کن.",
                     "Could not download or verify the film. Check your connection and app version.")
-                else -> tr("بستهٔ این فیلم هنوز منتشر نشده است.", "This film's package has not been published yet.")
+                else -> tr("بستهٔ این فیلم هنوز منتشر نشده.", "This film's package has not been published yet.")
             }, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall,
                 color = if(failed) colors.error else colors.onSurfaceVariant)
         }
@@ -526,8 +526,8 @@ internal val ReeViewRed = Color(0xFFDC2626)
         }
         if(film.premium && !subscribed) item(key = "premium") {
             PremiumNote(openPremium, tr("فیلم پریمیوم", "Premium film"),
-                if(installed != null) tr("صحنهٔ اول باز است؛ بقیهٔ صحنه‌ها با اشتراک پریمیوم باز می‌شوند.", "The first scene is open; the rest unlock with Premium.")
-                else tr("این فیلم با اشتراک پریمیوم باز می‌شود.", "This film unlocks with Premium."))
+                if(installed != null) tr("صحنهٔ اول بازه؛ بقیهٔ صحنه‌ها با اشتراک پریمیوم باز می‌شن.", "The first scene is open; the rest unlock with Premium.")
+                else tr("این فیلم با اشتراک پریمیوم باز می‌شه.", "This film unlocks with Premium."))
         }
         // The film's story is learning content: Persian whatever the app language (English only fills a missing one).
         val summary = film.summaryFa.ifBlank { installed?.film?.let { learningFa(it, "summary") }.orEmpty() }.ifBlank { film.summaryEn }
@@ -557,7 +557,7 @@ internal val ReeViewRed = Color(0xFFDC2626)
                 }
             }
         } else if(spec != null && !busy && button == ReeViewButton.DOWNLOAD) item(key = "vpn") {
-            Text(tr("برای دانلود بهتر، VPN را خاموش کنید.", "For a smoother download, turn off your VPN."),
+            Text(tr("برای دانلود بهتر، VPN رو خاموش کن.", "For a smoother download, turn off your VPN."),
                 Modifier.padding(horizontal = 24.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }

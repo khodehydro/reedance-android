@@ -133,7 +133,7 @@ private class SpellingCard(val word: SpellingWord, val seed: Int, val level: Int
         failed || current?.isEmpty() == true -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Heading(studySectionTitle(SpellingRoute), if(failed) tr("بارگیری واژه‌ها ممکن نبود.", "Could not load the words.") else
-                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شن: معنی فارسی و واژه با چند حرف جاافتاده رو می‌بینی و حرف‌های جاافتاده رو با دست روی تخته می‌نویسی. یک آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شن.",
+                tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شن: معنی فارسی و واژه با چند حرف جاافتاده رو می‌بینی و حرف‌های جاافتاده رو با دست روی تخته می‌نویسی. یه آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شن.",
                     "Practise the songs’ key words: see the Persian meaning and the word with some letters missing, and write the missing letters by hand on the board. Download a song with key words (new format) in your current language. Latin-alphabet languages are supported for now."))
             if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
             else Action(tr("کشف آهنگ‌ها", "Explore songs"), onClick = explore)
@@ -259,9 +259,9 @@ private enum class BoardFeedback { IDLE, RIGHT, WRONG }
                 PersianText(meaning, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
                 SpellingSlots(word, blanks, step, revealed, feedback == BoardFeedback.WRONG)
                 Text(when {
-                    finished -> if(spellingClean(blanks.size, wrongTotal, revealed.size)) tr("آفرین! درست نوشتی.", "Well done!") else tr("این واژه دوباره می‌آید.", "This word will come back.")
+                    finished -> if(spellingClean(blanks.size, wrongTotal, revealed.size)) tr("آفرین! درست نوشتی.", "Well done!") else tr("این واژه دوباره میاد.", "This word will come back.")
                     feedback == BoardFeedback.WRONG -> tr("درست نبود یا تشخیص داده نشد؛ دوباره بنویس.", "Not right or not recognised — write it again.")
-                    hint -> tr("راهنما روی تخته است؛ رویش بنویس.", "Trace the guide on the board.")
+                    hint -> tr("راهنما روی تخته‌ست؛ روش بنویس.", "Trace the guide on the board.")
                     hard -> tr("حرف بعدی واژه رو روی تخته بنویس؛ فقط حرف اول پیداست.", "Write the next letter on the board — only the first one is shown.")
                     else -> tr("حرف جاافتادهٔ مشخص‌شده رو روی تخته بنویس.", "Write the highlighted missing letter on the board.")
                 }, style = MaterialTheme.typography.bodySmall, color = if(feedback == BoardFeedback.WRONG) SpellingWrong else colors.onSurfaceVariant,

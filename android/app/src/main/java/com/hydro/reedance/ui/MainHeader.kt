@@ -58,7 +58,7 @@ private val songLanguages = TARGET_LANGUAGES
         // Seven languages: the list scrolls so the last row stays reachable on small screens and large fonts.
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(tr("زبان آهنگ‌ها", "Song language"), style = MaterialTheme.typography.titleLarge)
-            Text(tr("می‌خواهی با آهنگ‌های کدام زبان یاد بگیری؟", "Which language would you like to learn through music?"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("می‌خوای با آهنگ‌های کدوم زبان یاد بگیری؟", "Which language would you like to learn through music?"), style = MaterialTheme.typography.bodyMedium)
             songLanguages.forEach { language ->
                 val name = languageDisplayName(language.code)
                 val comingSoon = !language.launched

@@ -154,7 +154,7 @@ class SongVoicesTest {
         assertEquals("بیشتر دقت کن", voiceFeedbackHeadline(VoiceResult.Wrong, check))
         assertEquals("اشکالی نداره", voiceFeedbackHeadline(VoiceResult.DontKnow, check))
         val waiting = VoiceBoxProgress.fresh(3).heardToEnd(openQuestions = false)
-        assertEquals("باکس ۲، quiet و quite را قاطی نکن، اشتباه رایج، ۱ دقیقه و ۱۵ ثانیه، سؤال‌ها منتظر تو هستند",
+        assertEquals("باکس ۲، quiet و quite را قاطی نکن، اشتباه رایج، ۱ دقیقه و ۱۵ ثانیه، سؤال‌ها منتظر تو هستن",
             voiceHeaderDescription(2, voices.boxes[1], waiting, locked = false, expanded = false))
         assertTrue(voiceHeaderDescription(2, voices.boxes[1], waiting, locked = true, expanded = false).endsWith("، قفل"))
     }

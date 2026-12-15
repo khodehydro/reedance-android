@@ -212,7 +212,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                 .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 PracticeHeading(palette, look, 0f, onBack)
                 StudyMessageCard(palette, if(failed) "⚠️" else "🏋️", if(failed) tr("بارگیری سؤال‌ها ممکن نبود.", "Could not load questions.") else
-                    tr("برای تمرین، یک بستهٔ آهنگِ دارای سؤال برای زبان فعلی نصب کن.", "Install a song lesson with questions for your current language to get started.")) {
+                    tr("برای تمرین، یه بستهٔ آهنگِ دارای سؤال برای زبان فعلی نصب کن.", "Install a song lesson with questions for your current language to get started.")) {
                     if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }
                     else Action(tr("کشف آهنگ‌ها", "Explore songs"), onClick = explore)
                 }
@@ -309,7 +309,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             if(palette != null && look != null) item(key = "gym-heading") { PracticeHeading(palette, look, 1f, onBack) }
             if(skipped > 0) item(key = "skipped") { SkippedPracticeQuestions(skipped) }
             item(key = "summary") {
-                val title = if(questionCount == 0 && skipped > 0) tr("سؤال معتبری در دسترس نیست", "No valid questions available") else if(questionCount == 0) tr("فعلاً مروری نداری", "All caught up") else tr("یک قدم جلوتر!", "One step further!")
+                val title = if(questionCount == 0 && skipped > 0) tr("سؤال معتبری در دسترس نیست", "No valid questions available") else if(questionCount == 0) tr("فعلاً مروری نداری", "All caught up") else tr("یه قدم جلوتر!", "One step further!")
                 if(palette != null) GymRoundSummary(palette, title, correctCount, questionCount)
                 else PlainRoundSummary(title, correctCount, questionCount)
             }
@@ -603,7 +603,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             if(correct) AppIcon(UiIcons.Check, null, Modifier.size(15.dp), tint = Color.White)
             else Text("!", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black)
         }
-        Text(if(correct) tr("آفرین، درست بود", "You got it") else tr("نیاز به مرور؛ اشکالی ندارد", "Needs review — keep going"),
+        Text(if(correct) tr("آفرین، درست بود", "You got it") else tr("نیاز به مرور؛ اشکالی نداره", "Needs review — keep going"),
             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -675,6 +675,6 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
 }
 
 @Composable private fun SkippedPracticeQuestions(skipped: Int) {
-    PersianText("$skipped سؤال ناقص، ناسازگار یا بدون ترجمهٔ لازم از این تمرین کنار گذاشته شد؛ پیشرفت آن‌ها تغییر نکرد.",
+    PersianText("$skipped سؤال ناقص، ناسازگار یا بدون ترجمهٔ لازم از این تمرین کنار گذاشته شد؛ پیشرفت اون‌ها تغییر نکرد.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

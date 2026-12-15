@@ -82,7 +82,7 @@ private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Rou
     }
     val shown = studyTiles.filter { it.language == null || it.language == targetLanguage }
     GroupedPage(top = 24.dp) {
-        PageTitle(tr("یادگیری", "Learn"), tr("مرور کن، تمرین کن و به ذخیره‌هایت برگرد.", "Review, practise, and revisit what you’ve saved."))
+        PageTitle(tr("یادگیری", "Learn"), tr("مرور کن، تمرین کن و به ذخیره‌هات برگرد.", "Review, practise, and revisit what you’ve saved."))
         val books = shown.filter { it.route in bookRoutes }
         if(books.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))

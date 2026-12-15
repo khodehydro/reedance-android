@@ -79,7 +79,7 @@ internal fun artistImageUrl(registry: List<JsonObject>, artist: String): String 
     var index by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val unavailable = tr("اینستاگرام در دسترس نیست. از «سایر برنامه‌ها» استفاده کنید.", "Instagram is unavailable. Try Other apps.")
+    val unavailable = tr("اینستاگرام در دسترس نیست. از «سایر برنامه‌ها» استفاده کن.", "Instagram is unavailable. Try Other apps.")
     val failed = tr("اشتراک‌گذاری تصویر انجام نشد.", "Could not share the image.")
     // Song cover (top half of the card) and artist photo (footer); the photo falls back to the cover, then to an initial.
     val images by produceState<Triple<Boolean, Bitmap?, Bitmap?>>(Triple(false, null, null), lesson, coverUrl, artistUrl) {
@@ -170,7 +170,7 @@ internal object LyricPoster {
     const val MeaningSize = 42f
     const val MinTextSize = 18f
     const val Tagline = "آموزش زبان با موسیقی"
-    const val Download = "ری‌دنس را از بازار دانلود کنید"
+    const val Download = "ری‌دنس رو از بازار دانلود کن"
     const val CapsuleHeight = 88f
 }
 

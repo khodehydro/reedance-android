@@ -32,7 +32,7 @@ internal object DirectSongPack {
     fun parse(packageUrl: String): PackName {
         val uri = try { java.net.URI(packageUrl) } catch(_: java.net.URISyntaxException) { null }
         require(uri != null && uri.scheme == "https" && !uri.host.isNullOrEmpty() && uri.rawUserInfo == null &&
-            uri.rawQuery == null && uri.rawFragment == null) { "لینک بسته باید https باشد / Package link must be https" }
+            uri.rawQuery == null && uri.rawFragment == null) { "لینک بسته باید https باشه / Package link must be https" }
         val file = uri.rawPath.orEmpty().substringAfterLast('/')
         val match = versioned.matchEntire(file)
         if(match == null) {
@@ -67,12 +67,12 @@ internal object DirectSongPack {
             code.toInt()
         } else {
             require(nameVersion != null || catalogVersion == null) {
-                "این بسته شمارهٔ نسخه (release) ندارد؛ با Studio 1.0.31 یا جدیدتر دوباره خروجی بگیرید / This pack has no release version; re-export with Studio 1.0.31 or later"
+                "این بسته شمارهٔ نسخه (release) نداره؛ با Studio 1.0.31 یا جدیدتر دوباره خروجی بگیر / This pack has no release version; re-export with Studio 1.0.31 or later"
             }
             nameVersion ?: 1
         }
         require(catalogVersion == null || version == catalogVersion) {
-            "نسخهٔ بسته ($version) با کاتالوگ ($catalogVersion) یکی نیست؛ فایل روی هاست با فایل ثبت‌شده در پنل فرق دارد / Pack version does not match the catalog"
+            "نسخهٔ بسته ($version) با کاتالوگ ($catalogVersion) یکی نیست؛ فایل روی هاست با فایل ثبت‌شده در پنل فرق داره / Pack version does not match the catalog"
         }
         return version
     }

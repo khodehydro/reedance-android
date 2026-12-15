@@ -258,14 +258,14 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
             else LazyColumn(state = scroll, modifier = modifier, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 if(entryState == SongEntryState.ERROR) {
                     item(key = "load-error") { Panel {
-                        Text(tr("خواندن آهنگ ناموفق بود؛ فایل قبلی تغییری نکرده است.", "Could not read the song. The existing download is unchanged."))
+                        Text(tr("خواندن آهنگ ناموفق بود؛ فایل قبلی تغییری نکرده.", "Could not read the song. The existing download is unchanged."))
                         Action(tr("تلاش دوباره", "Retry")) { reload++ }
                     } }
                 } else if(entryState == SongEntryState.LOADING) {
                     item(key = "loading") { Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
                 } else if(entryState == SongEntryState.NOT_INSTALLED) {
                     item(key = "song-not-downloaded") { Panel {
-                        Text(tr("این آهنگ هنوز دانلود نشده است.", "This song hasn’t been downloaded yet."))
+                        Text(tr("این آهنگ هنوز دانلود نشده.", "This song hasn’t been downloaded yet."))
                         Action(tr("دریافت آهنگ", "Get song"), icon = UiIcons.CloudDownloadFilled, onClick = download)
                     } }
                 } else {
@@ -420,7 +420,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     if(subscriptionInfo) AlertDialog(
         onDismissRequest = { subscriptionInfo = false },
         title = { Text(tr("اشتراک پریمیوم", "Premium subscription")) },
-        text = { Text(tr("خرید اشتراک هنوز به فروشگاه متصل نشده است؛ در این نسخه پرداختی انجام نمی‌شود.", "Subscription checkout is not connected yet. No payment is taken in this version.")) },
+        text = { Text(tr("خرید اشتراک هنوز به فروشگاه متصل نشده؛ در این نسخه پرداختی انجام نمی‌شه.", "Subscription checkout is not connected yet. No payment is taken in this version.")) },
         confirmButton = { PressTextButton({ subscriptionInfo = false; premium() }) { Text(tr("دیدن امکانات پریمیوم", "Explore Premium")) } },
         dismissButton = { PressTextButton({ subscriptionInfo = false }) { Text(tr("بعداً", "Later")) } }
     )

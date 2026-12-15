@@ -61,7 +61,7 @@ private val MatchRed = Color(0xFFA82232)
         word = null; meaning = null
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if(!solution && !checked) Text(tr("یک واژه و معنیش رو انتخاب کن؛ برای تغییر، دوباره وصل کن.",
+        if(!solution && !checked) Text(tr("یه واژه و معنیش رو انتخاب کن؛ برای تغییر، دوباره وصل کن.",
             "Choose a word and its meaning. Reconnect either box to change a match."), style = MaterialTheme.typography.bodySmall)
         // Keep the physical word/meaning columns stable; text direction is handled inside each box.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

@@ -130,7 +130,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     fun guarded(block: suspend () -> Unit) = scope.launch {
         try { block() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { toast(failed) }
     }
-    val tooShortOrLong = tr("نظر باید بین ${JalaliText.digits(config.minLength, true)} تا ${JalaliText.digits(config.maxLength, true)} نویسه باشد.",
+    val tooShortOrLong = tr("نظر باید بین ${JalaliText.digits(config.minLength, true)} تا ${JalaliText.digits(config.maxLength, true)} نویسه باشه.",
         "A comment must be ${config.minLength}–${config.maxLength} characters.")
     fun send() {
         val text = normalizeCommentText(draft, config) ?: return toast(tooShortOrLong)
@@ -206,7 +206,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
                             }
                             if(hidden > 0) Text(
                                 if(open) tr("پنهان کردن پاسخ‌ها", "Hide replies")
-                                else tr("مشاهدهٔ ${JalaliText.digits(hidden, true)} پاسخ دیگر", if(hidden == 1) "View 1 more reply" else "View $hidden more replies"),
+                                else tr("مشاهدهٔ ${JalaliText.digits(hidden, true)} پاسخ دیگه", if(hidden == 1) "View 1 more reply" else "View $hidden more replies"),
                                 Modifier.padding(start = if(config.showAvatars) 44.dp else 16.dp).clip(InsetControlShape)
                                     .clickable(role = Role.Button) { expanded = if(open) expanded - group.root.id else expanded + group.root.id }
                                     .padding(horizontal = 8.dp, vertical = 10.dp),
@@ -232,15 +232,15 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
             reportFor = null
             guarded {
                 repository.report(thread, comment.id, reason)
-                toast(if(fa) "ممنون؛ گزارش ثبت شد و بررسی می‌شود." else "Thanks. The report was sent for review.")
+                toast(if(fa) "ممنون؛ گزارش ثبت شد و بررسی می‌شه." else "Thanks. The report was sent for review.")
             }
         }
     }
     deleteFor?.let { comment ->
         AlertDialog(onDismissRequest = { deleteFor = null },
             title = { Text(tr("حذف نظر؟", "Delete comment?")) },
-            text = { Text(if(comment.parentId == null) tr("این نظر و پاسخ‌هایش حذف می‌شوند.", "This comment and its replies will be deleted.")
-                else tr("این پاسخ حذف می‌شود.", "This reply will be deleted.")) },
+            text = { Text(if(comment.parentId == null) tr("این نظر و پاسخ‌هاش حذف می‌شن.", "This comment and its replies will be deleted.")
+                else tr("این پاسخ حذف می‌شه.", "This reply will be deleted.")) },
             confirmButton = { PressTextButton({
                 deleteFor = null
                 if(replyToId == comment.id || replyTo?.parentId == comment.id) replyToId = null
@@ -261,7 +261,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
         .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AppIcon(UiIcons.CommentFilled, null, Modifier.size(18.dp), colors.onSecondaryContainer)
-        Text(tr("نسخهٔ آزمایشی: نظرها فعلاً فقط روی همین دستگاه ذخیره می‌شوند و دیگران آن‌ها را نمی‌بینند.",
+        Text(tr("نسخهٔ آزمایشی: نظرها فعلاً فقط روی همین دستگاه ذخیره می‌شن و دیگران اون‌ها رو نمی‌بینن.",
             "Test version: comments are saved on this device only for now; others can't see them yet."),
             style = MaterialTheme.typography.bodySmall, color = colors.onSecondaryContainer)
     }
@@ -340,8 +340,8 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     LaunchedEffect(comment.likedByMe) {
         if(comment.likedByMe && !reduced) { pop.snapTo(.7f); pop.animateTo(1f, spring(dampingRatio = .4f, stiffness = 700f)) }
     }
-    val liked = tr("پسندیده‌ای", "Liked")
-    val notLiked = tr("نپسندیده‌ای", "Not liked")
+    val liked = tr("پسندیدی", "Liked")
+    val notLiked = tr("نپسندیدی", "Not liked")
     val count = tr("${JalaliText.digits(comment.likeCount, true)} پسند", if(comment.likeCount == 1) "1 like" else "${comment.likeCount} likes")
     val heart = Color(0xFFE5484D)
     Row(Modifier.clip(RoundedCornerShape(50)).then(if(config.allowLikes) Modifier.clickable(role = Role.Switch,
@@ -511,7 +511,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
         title = { Text(tr("نام نمایشی", "Display name")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(tr("این نام کنار نظرهایت نشان داده می‌شود.", "This name is shown next to your comments."),
+                Text(tr("این نام کنار نظرهات نشون داده می‌شه.", "This name is shown next to your comments."),
                     style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(name, { if(it.length <= config.maxNameLength + 10) name = it }, Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text(tr("مثلاً سارا", "e.g. Sara")) }, shape = InsetControlShape,

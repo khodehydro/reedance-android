@@ -343,7 +343,7 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
     if(confirmRestart) AlertDialog(
         onDismissRequest = { confirmRestart = false },
         title = { Text(restartLabel) },
-        text = { Text(tr("جواب‌های همهٔ باکس‌های این آهنگ پاک می‌شود و سؤال‌ها از نو پرسیده می‌شوند.",
+        text = { Text(tr("جواب‌های همهٔ باکس‌های این آهنگ پاک می‌شه و سؤال‌ها از نو پرسیده می‌شن.",
             "All answers for this song's boxes will be cleared and the questions asked again.")) },
         confirmButton = { PressTextButton({ confirmRestart = false; state.restart() }) { Text(restartLabel) } },
         dismissButton = { PressTextButton({ confirmRestart = false }) { Text(tr("بی‌خیال", "Cancel")) } })

@@ -44,7 +44,7 @@ import com.hydro.reedance.domain.backgroundPlaybackAllowed
                 }
             }, enabled = available)
         }
-        Text(tr("متن آهنگ در زمان پخش، روی برنامه‌های دیگر نمایش داده می‌شود. این قابلیت به مجوز نمایش روی برنامه‌ها نیاز دارد.",
+        Text(tr("متن آهنگ در زمان پخش، روی برنامه‌های دیگه نمایش داده می‌شه. این قابلیت به مجوز نمایش روی برنامه‌ها نیاز داره.",
             "Show the current lyric over other apps while music plays. This feature requires Android’s display-over-other-apps permission."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if(!available) {

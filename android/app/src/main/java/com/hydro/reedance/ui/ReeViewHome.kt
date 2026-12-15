@@ -95,7 +95,7 @@ internal fun reeViewEntries(films: List<ReeViewFilm>, installed: Map<String, Ins
         Column(Modifier.fillMaxSize().padding(top = topInset + 48.dp, start = 32.dp, end = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppIcon(UiIcons.Film, null, Modifier.size(44.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(tr("هنوز فیلمی برای این زبان منتشر نشده است.", "No films have been published for this language yet."),
+            Text(tr("هنوز فیلمی برای این زبان منتشر نشده.", "No films have been published for this language yet."),
                 style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return

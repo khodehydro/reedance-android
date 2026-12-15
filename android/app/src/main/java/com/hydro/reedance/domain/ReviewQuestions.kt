@@ -24,7 +24,7 @@ fun reviewQuestion(word: JsonObject, vocabulary: List<JsonObject>, index: Int): 
     return JsonObject().apply {
         addProperty("id", "review-$id")
         addProperty("type", if(choice) "choice" else "typing")
-        addProperty("promptFa", if(choice) "معنی «$lemma» چیست؟" else if(cloze != null) "واژهٔ جاافتاده رو بنویس." else "واژهٔ مربوط به این معنی رو بنویس.")
+        addProperty("promptFa", if(choice) "معنی «$lemma» چیه؟" else if(cloze != null) "واژهٔ جاافتاده رو بنویس." else "واژهٔ مربوط به این معنی رو بنویس.")
         addProperty("skillFa", if(choice) "معنی واژه" else "یادآوری واژه")
         addProperty("explanationFa", "$lemma : $meaning")
         add("relatedLexemeIds", JsonArray().apply { add(id) })

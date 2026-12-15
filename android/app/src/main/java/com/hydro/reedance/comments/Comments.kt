@@ -33,7 +33,7 @@ internal enum class CommentReportReason(val key: String, val fa: String, val en:
     ABUSE("abuse", "توهین یا آزار", "Insulting or harassment"),
     INAPPROPRIATE("inappropriate", "محتوای نامناسب", "Inappropriate content"),
     MISLEADING("misleading", "اطلاعات نادرست آموزشی", "Wrong learning information"),
-    OTHER("other", "دلیل دیگر", "Something else"),
+    OTHER("other", "دلیل دیگه", "Something else"),
 }
 
 internal enum class CommentSort { NEWEST, TOP }

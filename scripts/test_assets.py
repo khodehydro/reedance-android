@@ -800,7 +800,7 @@ class AssetTests(unittest.TestCase):
         # The brand card with the setup mascot and the share dialog's floating sky; the brand blue action.
         for token in ['val brand = colorResource(R.color.reedance_splash_background)', '.clip(GroupedCardShape).background(brand)',
                       'FloatingSky(Modifier.matchParentSize())', 'Image(painterResource(R.drawable.reedance_setup_mascot)',
-                      'containerColor = brand, contentColor = Color.White', 'PremiumPlan("سه‌ماهه", "۵۶۰٬۰۰۰", "یک ماه رایگان", quarterly, brand)',
+                      'containerColor = brand, contentColor = Color.White', 'PremiumPlan("سه‌ماهه", "۵۶۰٬۰۰۰", "یه ماه رایگان", quarterly, brand)',
                       'role = Role.RadioButton', 'InviteRewardSection()']:
             self.assertIn(token, sheet)
         # No feature list, no big plan cards, no SnappPay card.
@@ -852,6 +852,39 @@ class AssetTests(unittest.TestCase):
             for prompt in re.findall(r'"promptFa":"((?:[^"\\]|\\.)*)"', (ASSETS / 'main/assets' / name).read_text(encoding='utf-8')):
                 if not prompt.endswith('؟'):
                     self.assertIsNone(ra.search(prompt), prompt)
+
+    def test_whole_app_speaks_colloquial_persian(self):
+        # The user's rule: the whole app, every section, is خودمونی. No formal verb endings or «است»/«را»/«کدام»… in
+        # app strings or in book instructions/explanations. Sentence translations of book/film text stay as they are.
+        formal = re.compile(r'(?<![\w\u200c])(است|را|کدام|چیست|چگونه|می‌شود|می‌کند|می‌دهد|می‌آید|می‌خواهی|دارد|ندارد|هستند'
+                            r'|باشد|باشند|کنید|نکنید|بزنید|ببینید|بنویسید|بدانید|برایت|آن‌ها|دیگر|یک)(?![\w\u200c])')
+        persian = re.compile('[\u0600-\u06FF]')
+        skip = {'LocalCommentStore.kt', 'JalaliDate.kt', 'PersianDigits.kt'}
+        bad = []
+        files = list((ASSETS / 'main/java').rglob('*.kt')) + list((ASSETS / 'main/res').rglob('*.xml'))
+        for path in files:
+            if path.name in skip: continue
+            for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+                if line.strip().startswith(('//', '*', '/*')): continue
+                for text in re.findall(r'"((?:[^"\\]|\\.)*)"|>([^<]*)<', line):
+                    text = text[0] or text[1]
+                    if persian.search(text) and formal.search(text):
+                        bad.append(f'{path.name}:{number}: {text}')
+        self.assertEqual([], bad)
+        books = list((ASSETS / 'main/assets/vocab4000').rglob('*.json')) + list((ASSETS / 'main/assets/vocab1100').glob('*.json'))
+        books.append(ASSETS / 'main/assets/vocab504.json')
+        translation = re.compile(r'^«[^»]+»\s*—')
+        for path in books:
+            text = path.read_text(encoding='utf-8')
+            for key, value in re.findall(r'"(promptFa|introFa|noticeFa|explanationFa|contextFa)":"((?:[^"\\]|\\.)*)"', text):
+                if key == 'explanationFa' and translation.match(value): continue
+                value = re.sub(r'«[^»]*»', '«»', value)  # quoted meanings are dictionary text
+                self.assertIsNone(formal.search(value), f'{path.name}: {key}: {value}')
+        self.assertIn('"promptFa":"معنی «', (ASSETS / 'main/assets/vocab4000/book1/en-4000-book1-u01.json').read_text(encoding='utf-8'))
+        self.assertIn('کدومه؟', (ASSETS / 'main/assets/vocab4000/book1/en-4000-book1-u01.json').read_text(encoding='utf-8'))
+        importer = (ROOT / 'scripts/import_4000_words.py').read_text(encoding='utf-8')
+        self.assertIn("f'معنی «{card[\"lemma\"]}» کدومه؟'", importer)
+        self.assertNotIn('کدام', importer)
 
     def test_persian_interface_shows_persian_digits_everywhere(self):
         main = ROOT / 'android/app/src/main/java/com/hydro/reedance'
@@ -2314,7 +2347,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Bitmap.createBitmap(width, width * 16 / 9, Bitmap.Config.ARGB_8888)', poster)
         for token in ['const val Width = 1080f', 'const val Height = 1920f', 'const val Card = 952f', 'const val CardRadius = 64f',
                       'const val Seam = Card / 2f', 'const val Brand = "Reedance"', 'const val Tagline = "آموزش زبان با موسیقی"',
-                      'const val Download = "ری‌دنس را از بازار دانلود کنید"']:
+                      'const val Download = "ری‌دنس رو از بازار دانلود کن"']:
             self.assertIn(token, sharing)
         self.assertIn('canvas.drawColor(palette.color)', poster)
         self.assertIn('canvas.drawRoundRect(card, p.CardRadius, p.CardRadius, paint)', poster)

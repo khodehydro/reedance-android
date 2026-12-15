@@ -155,9 +155,9 @@ internal val LikeRed = Color(0xFFE5484D)
             if(!available || (bundled && bundledReady)) item(key = "store-availability") {
                 Text(
                     when {
-                        available -> tr("این آهنگ همراه برنامه ارائه شده است. امضای مستقل ناشر برای فایل همراه برنامه تأیید نشده است.", "This song is included with the app. The bundled file does not have an independently verified publisher signature.")
-                        bundled -> tr("نسخهٔ همراه برنامه با سازوکار رمزنگاری قدیمی ساخته شده و باید از Windows Studio دوباره صادر شود.", "The bundled copy uses the retired encryption setup and must be re-exported from Windows Studio.")
-                        else -> tr("برای این پیش‌نمایش هنوز فایل صوتی و محتوای آموزشی منتشر نشده است.", "Audio and learning content have not been published for this preview yet.")
+                        available -> tr("این آهنگ همراه برنامه ارائه شده. امضای مستقل ناشر برای فایل همراه برنامه تأیید نشده.", "This song is included with the app. The bundled file does not have an independently verified publisher signature.")
+                        bundled -> tr("نسخهٔ همراه برنامه با سازوکار رمزنگاری قدیمی ساخته شده و باید از Windows Studio دوباره صادر بشه.", "The bundled copy uses the retired encryption setup and must be re-exported from Windows Studio.")
+                        else -> tr("برای این پیش‌نمایش هنوز فایل صوتی و محتوای آموزشی منتشر نشده.", "Audio and learning content have not been published for this preview yet.")
                     },
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -401,7 +401,7 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
                     likes.likedByMe && likes.count > 1 -> tr("تو و ${JalaliText.digits(likes.count - 1, true)} نفر دیگه $subjectFa رو پسندیدین",
                         "You and ${likes.count - 1} others like $subjectEn")
                     likes.likedByMe -> tr("تو $subjectFa رو پسندیدی", "You like $subjectEn")
-                    else -> tr("کاربر $subjectFa را پسندیده‌اند", if(likes.count == 1) "person likes $subjectEn" else "people like $subjectEn")
+                    else -> tr("کاربر $subjectFa رو پسندیدن", if(likes.count == 1) "person likes $subjectEn" else "people like $subjectEn")
                 }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             LikeButton(likes, onLike)
@@ -409,7 +409,7 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
         if(commentsOn) {
             when {
                 comments == null -> Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                top.isEmpty() -> Text(tr("هنوز نظری نیست؛ اولین نفری باش که دربارهٔ $subjectFa می‌نویسد.", "No comments yet. Be the first to write about $subjectEn."),
+                top.isEmpty() -> Text(tr("هنوز نظری نیست؛ اولین نفری باش که دربارهٔ $subjectFa می‌نویسه.", "No comments yet. Be the first to write about $subjectEn."),
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 else -> LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(top, key = { it.id }) { comment -> CommentPreviewCard(comment, config, now, seeAll) }
@@ -433,7 +433,7 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
     LaunchedEffect(liked) {
         if(liked && !reduced) { pop.snapTo(.7f); pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .4f, stiffness = 700f)) }
     }
-    val state = if(liked) tr("پسندیده‌ای", "Liked") else tr("نپسندیده‌ای", "Not liked")
+    val state = if(liked) tr("پسندیدی", "Liked") else tr("نپسندیدی", "Not liked")
     Surface(onClick = onLike, enabled = likes != null, shape = CircleShape,
         color = if(liked) LikeRed.copy(alpha = .14f) else colors.surfaceContainerHigh,
         contentColor = if(liked) LikeRed else colors.onSurface,
@@ -476,7 +476,7 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
 
 /** The download tip under the store hero's Get button; follows the app's direction like the rest of the page. */
 @Composable private fun VpnTip() {
-    Text(tr("برای دانلود بهتر، VPN را خاموش کنید.", "For a smoother download, turn off your VPN."),
+    Text(tr("برای دانلود بهتر، VPN رو خاموش کن.", "For a smoother download, turn off your VPN."),
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -495,9 +495,9 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
     )
     val hasStory = song.get("hasStory")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
     val storyStatus = when(hasStory) {
-        true -> tr("داستان دارد", "Story included")
-        false -> tr("داستان ندارد", "No story included")
-        null -> tr("وضعیت داستان نامشخص است", "Story availability unknown")
+        true -> tr("داستان داره", "Story included")
+        false -> tr("داستان نداره", "No story included")
+        null -> tr("وضعیت داستان نامشخصه", "Story availability unknown")
     }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StoreSectionTitle(tr("محتوای این آهنگ", "What's Included"))
