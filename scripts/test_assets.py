@@ -2570,6 +2570,8 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, app)
         self.assertNotIn('explorePager.requestScrollToPage(segment)', app)
         player = (ui / 'MusicPlayer.kt').read_text()
+        self.assertIn('private val ReedanceTabTint = UiTint.Blue', player)
+        self.assertIn('private val PhoneTabTint = UiTint.Orange', player)
         for token in ['internal const val PlayerRoute = "player"', 'PillOption(tr("ری‌دنس", "Reedance")', 'PillOption(tr("گوشی", "Phone")',
                       'ActivityResultContracts.RequestPermission()', 'model.playMusic(list, track)', 'model::musicPrevious', 'model::musicNext',
                       'model::toggleShuffle', 'model::cycleMusicRepeat', 'WaveSeekBar(', 'tr("رفتن به درس این آهنگ"',

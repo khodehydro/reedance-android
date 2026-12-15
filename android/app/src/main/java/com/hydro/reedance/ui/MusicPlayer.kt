@@ -93,8 +93,9 @@ import kotlinx.coroutines.withContext
  */
 internal const val PlayerRoute = "player"
 
-private val ReedanceTabTint = UiTint.Orange
-private val PhoneTabTint = UiTint.Teal
+// «ری‌دنس» is blue (the app's own colour), «گوشی» orange.
+private val ReedanceTabTint = UiTint.Blue
+private val PhoneTabTint = UiTint.Orange
 
 @Composable internal fun MusicPlayerScreen(model: AppModel, targetLanguage: String, openSong: (String) -> Unit,
     openPremium: () -> Unit, openExplore: () -> Unit) {
