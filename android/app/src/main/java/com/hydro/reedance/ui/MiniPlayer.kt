@@ -20,7 +20,17 @@ import com.hydro.reedance.data.ActivePlayback
 import com.hydro.reedance.data.MusicTrack
 import com.hydro.reedance.data.isLocalTrackId
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 
+/**
+ * The mini player as a blue tab tucked behind the navigation bar: its lower part sits under the bar (the bar is drawn
+ * over it), so it looks like part of the bar coming out from behind it. Laid out left to right: cover, name (scrolling
+ * when long), play / pause, invite. [MiniPlayerTabHeight] tall; place it [MiniPlayerTabLift] above the bar's bottom.
+ */
 @Composable fun MiniPlayer(
     song: ActivePlayback,
     playing: Boolean,
@@ -33,30 +43,27 @@ import androidx.compose.foundation.background
 ) {
     var shareDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    Box(Modifier.fillMaxWidth().padding(horizontal = navigationMenuHorizontalInset), contentAlignment = Alignment.Center) {
-        Surface(
-            modifier = Modifier.navigationBarWidth(menuWidth),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 2.dp,
-            tonalElevation = 0.dp
-        ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).clip(InsetControlShape).clickable(onClick = openSong)
-                    .heightIn(min = 48.dp).padding(horizontal = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniCover(song, track)
-                    // A long name scrolls sideways on its own.
-                    MarqueeText(song.title, Modifier.weight(1f, fill = false), color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                PressIconButton(toggle, Modifier.size(44.dp)) {
-                    AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled,
-                        if(playing) tr("مکث", "Pause") else tr("پخش", "Play"), Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurface)
-                }
-                PressIconButton({ shareDialog = true }, Modifier.size(44.dp)) {
-                    AppIcon(UiIcons.CoffeeFilled, tr("دعوت دوستان", "Invite friends"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+    Box(Modifier.fillMaxWidth().padding(horizontal = navigationMenuHorizontalInset + MiniPlayerTabInset), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.navigationBarWidth { menuWidth() - MiniPlayerTabInset * 2 }.height(MiniPlayerTabHeight)
+            .clip(MiniPlayerTabShape).background(MiniPlayerTabColor)) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(Modifier.fillMaxWidth().height(MiniPlayerTabContent).padding(start = 6.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp).clip(InsetControlShape).clickable(onClick = openSong)
+                        .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MiniCover(song, track)
+                        // A long name scrolls sideways on its own.
+                        MarqueeText(song.title, Modifier.weight(1f, fill = false), color = Color.White, fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    PressIconButton(toggle, Modifier.size(44.dp)) {
+                        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled,
+                            if(playing) tr("مکث", "Pause") else tr("پخش", "Play"), Modifier.size(17.dp), tint = Color.White)
+                    }
+                    PressIconButton({ shareDialog = true }, Modifier.size(44.dp)) {
+                        AppIcon(UiIcons.CoffeeFilled, tr("دعوت دوستان", "Invite friends"), Modifier.size(18.dp), tint = Color.White)
+                    }
                 }
             }
         }
@@ -73,16 +80,29 @@ import androidx.compose.foundation.background
     // A phone song: its album art from the phone (never a Reedance cover by its id); a note when it has none.
     if(isLocalTrackId(song.songId)) {
         val art = track?.let { phoneArtwork(it.id, it.uri, it.artworkUri, SmallArt) }
-        Box(Modifier.size(28.dp).clip(CircleShape).background(UiTint.Orange.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = .2f)), contentAlignment = Alignment.Center) {
             if(art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else AppIcon(UiIcons.MusicNoteFilled, null, Modifier.size(14.dp), tint = UiTint.Orange)
+            else AppIcon(UiIcons.MusicNoteFilled, null, Modifier.size(15.dp), tint = Color.White)
         }
         return
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val image = installedArtwork(song.coverPath.takeIf { song.coverUrl.isBlank() }, size)
-    Box(Modifier.size(28.dp).clip(CircleShape).onSizeChanged { size = it }) {
+    Box(Modifier.size(30.dp).clip(CircleShape).onSizeChanged { size = it }) {
         if(image != null) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else CoverImage(song.songId, song.title, Modifier.fillMaxSize(), coverUrl = song.coverUrl)
     }
 }
+
+/** The tab's blue (the Home blue) and its top-rounded shape; its bottom is hidden under the navigation bar. */
+private val MiniPlayerTabColor = UiTint.Blue
+private val MiniPlayerTabShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+/** How much narrower the tab is than the bar on each side (the bar's rounded corners show around it). */
+private val MiniPlayerTabInset = 14.dp
+/** The visible row of controls, above the bar's middle bump. */
+private val MiniPlayerTabContent = 48.dp
+/** Below the controls: the height of the bar's bump plus the part hidden under the bar's flat top. */
+private val MiniPlayerTabTucked = 16.dp + 22.dp
+internal val MiniPlayerTabHeight = MiniPlayerTabContent + MiniPlayerTabTucked
+/** The tab's bottom edge above the bar's bottom: the bar (64dp under its 16dp bump) covers its lowest 22dp. */
+internal val MiniPlayerTabLift = 64.dp - 22.dp

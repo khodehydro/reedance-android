@@ -2565,7 +2565,7 @@ class AssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text()
         for token in ['PlayerRoute -> MusicPlayerScreen(model, targetLanguage, openSong, openPremium) { navigate("explore") }',
                       '"explore" -> exploreReturnPage', 'if(to == "explore" && page != "explore") { exploreReturnPage = page;',
-                      'if(page == "explore") Text(tr("کشف", "Explore")', 'if(started && barPage != PlayerRoute) activePlayback?.let',
+                      'if(page == "explore") Text(tr("کشف", "Explore")', 'val miniSong = activePlayback.takeIf { started && barPage != PlayerRoute }',
                       'if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)']:
             self.assertIn(token, app)
         self.assertNotIn('explorePager.requestScrollToPage(segment)', app)
@@ -2612,6 +2612,13 @@ class AssetTests(unittest.TestCase):
         for token in ['MarqueeText(song.title, Modifier.weight(1f, fill = false)', 'phoneArtwork(it.id, it.uri, it.artworkUri, SmallArt)']:
             self.assertIn(token, mini)
         self.assertIn('track = musicQueue.firstOrNull { it.id == active.songId }', (ui / 'App.kt').read_text())
+        # The app's mini player: a blue tab tucked behind the navigation bar (drawn before it), sliding up from behind it.
+        for token in ['private val MiniPlayerTabColor = UiTint.Blue', 'RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)',
+                      'CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr)']:
+            self.assertIn(token, mini)
+        shell_bar = (ui / 'App.kt').read_text().split('val miniSong = activePlayback')[1]
+        self.assertIn('Modifier.padding(bottom = MiniPlayerTabLift).clipToBounds()', shell_bar)
+        self.assertLess(shell_bar.index('MiniPlayer(active'), shell_bar.index('FloatingNavigation(barPage'))
         # The player card above the bar: only while the playing song's own card is off screen (never both at once).
         for token in ['listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
                       'MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }']:

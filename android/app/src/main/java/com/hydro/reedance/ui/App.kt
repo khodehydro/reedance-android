@@ -350,17 +350,25 @@ import com.hydro.reedance.domain.VocabBook
             val playing by model.playing.collectAsStateWithLifecycle()
             val activePlayback by model.activePlayback.collectAsStateWithLifecycle()
             val musicQueue by model.musicQueue.collectAsStateWithLifecycle()
-            Column(
+            Box(
                 Modifier.fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(top = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                contentAlignment = Alignment.BottomCenter
             ) {
                 // While swiping, the bar's highlight follows the page under the finger.
                 // On ReeView (always dark) the bar fades to dark as well, following the tab under the finger.
                 val barPage = if(onMainTab) mainTabRoutes[mainPager.targetPage] else page
                 // The Player tab has its own, fuller player card; a phone song opens the Player tab, not a song page.
-                if(started && barPage != PlayerRoute) activePlayback?.let { active ->
+                // The mini player is a tab behind the bar (drawn first, the bar over it): it slides up from behind the bar.
+                val miniSong = activePlayback.takeIf { started && barPage != PlayerRoute }
+                var lastMini by remember { mutableStateOf(miniSong) }
+                if(miniSong != null) lastMini = miniSong
+                // Clipped to its own bounds, so while sliding it never shows below the bar; gone (no height) when nothing plays.
+                androidx.compose.animation.AnimatedVisibility(miniSong != null, Modifier.padding(bottom = MiniPlayerTabLift).clipToBounds(),
+                    enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut()) {
+                    val active = miniSong ?: lastMini ?: return@AnimatedVisibility
                     MiniPlayer(active, playing, model::toggleActivePlayback, {
                         if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)
                     }, track = musicQueue.firstOrNull { it.id == active.songId })
