@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -186,7 +188,11 @@ internal val LikeRed = Color(0xFFE5484D)
     }
 }
 
-/** Cover beside title and artist, the Get pill and the free / premium line under them. */
+/**
+ * Cover beside title and artist, the Get pill and the free / premium line under them. Laid out like the English page in
+ * every app language (cover on the left, texts and the pill left-aligned beside it), like the song tiles; the rest of
+ * the page follows the app's direction.
+ */
 @Composable private fun StoreHero(song: JsonObject, songId: String, premium: Boolean, subscribed: Boolean, available: Boolean,
     busy: Boolean, transfer: InstallTransferProgress?, onGet: () -> Unit, onCancel: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -199,7 +205,7 @@ internal val LikeRed = Color(0xFFE5484D)
         "installed" -> tr("دانلود کامل شد", "Download complete")
         else -> tr("در حال آماده‌سازی", "Preparing")
     }
-    StoreHeroLayout(
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { StoreHeroLayout(
         cover = { modifier -> CoverImage(if(song.s("distributionRef") == "gulum-ii") "pending-gulum-ii" else songId, song.s("title"),
             modifier, coverUrl = song.s("coverUrl"), cornerRadius = 26.dp) },
         title = song.s("title"), premium = premium, subtitle = song.s("artist"),
@@ -218,7 +224,7 @@ internal val LikeRed = Color(0xFFE5484D)
             else -> tr("پریمیوم · پیش‌نمایش رایگان", "Premium · Free preview")
         },
         captionColor = when { busy -> colors.primary; premium -> PremiumGold; else -> FreeGreen }
-    )
+    ) }
 }
 
 /** The App Store product header: a 118 dp cover beside the title (crown when premium), a subtitle, the action pill and a caption. */
