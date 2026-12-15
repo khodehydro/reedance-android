@@ -234,7 +234,8 @@ class AssetTests(unittest.TestCase):
         theme = (ui / 'Theme.kt').read_text()
         header = (ui / 'MainHeader.kt').read_text()
         self.assertIn('BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))', theme)
-        self.assertIn('fontFamily = BrandFont, fontWeight = FontWeight.Black', header)
+        # The header's text wordmark gave way to the typographic logo images (test_supplied_header_icon).
+        self.assertIn('R.drawable.reedance_typo_en', header)
         font = (ASSETS / 'main/res/font/estedad_black.ttf').read_bytes()
         tables = struct.unpack_from('>H', font, 4)[0]
         weights = []
@@ -3434,14 +3435,24 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, model)
 
     def test_supplied_header_icon(self):
+        # The header's brand is the two typographic logos from Drop (logo_typo_en / logo_typo_fa) taking turns, as white
+        # RGBA masks tinted with the header's text colour; no "Reedance" text and no mascot in the header any more.
         header = (ASSETS / 'main/java/com/hydro/reedance/ui/MainHeader.kt').read_text()
-        self.assertIn('R.drawable.reedance_header', header)
-        self.assertNotIn('R.drawable.reedance_logo', header)
-        png = (ASSETS / 'main/res/drawable-nodpi/reedance_header.png').read_bytes()
-        self.assertEqual(b'\x89PNG\r\n\x1a\n', png[:8])
-        self.assertEqual(6, png[25])
+        brand = header[header.index('@Composable private fun CyclingBrand('):]
+        for token in ['R.drawable.reedance_typo_fa', 'R.drawable.reedance_typo_en', 'colorFilter = ColorFilter.tint(ink)',
+                      'val ink = LocalContentColor.current', 'targetState = fa != (other && !reduced)', 'delay(3_000)']:
+            self.assertIn(token, brand)
+        for gone in ['R.drawable.reedance_header', 'R.drawable.reedance_logo', 'Text("Reedance"']:
+            self.assertNotIn(gone, header)
         provenance = load(ASSETS / 'main/assets/brand-icons-provenance.json')
+        for name in ['en', 'fa']:
+            png = (ASSETS / f'main/res/drawable-nodpi/reedance_typo_{name}.png').read_bytes()
+            self.assertEqual(b'\x89PNG\r\n\x1a\n', png[:8])
+            self.assertEqual(6, png[25])  # RGBA
+            self.assertEqual(f'https://github.com/khodehydro/Drop/blob/main/logo_typo_{name}.png', provenance[f'logo_typo_{name}']['source'])
+        # The mascot PNG stays for the share cards.
         self.assertTrue(provenance['ico_header']['source'].endswith('/ico_header.png'))
+        self.assertTrue((ASSETS / 'main/res/drawable-nodpi/reedance_header.png').exists())
 
     def test_search_dismissal(self):
         source = ASSETS / 'main/java/com/hydro/reedance'

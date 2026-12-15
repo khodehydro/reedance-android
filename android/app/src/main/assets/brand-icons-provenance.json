@@ -2,5 +2,15 @@
   "ico_header": {
     "source": "https://github.com/khodehydro/reedance/blob/main/ico_header.png",
     "source_sha256": "4dddffd633e232fec342611019ece1cc8bb91461edcda1c14949b649de8db06b"
+  },
+  "logo_typo_en": {
+    "source": "https://github.com/khodehydro/Drop/blob/main/logo_typo_en.png",
+    "source_sha256": "6ec032cb5a0efc7434ae545d37ee3d6bbd68f8d23aa4fda2a5bf8f4beed1111d",
+    "drawable": "reedance_typo_en"
+  },
+  "logo_typo_fa": {
+    "source": "https://github.com/khodehydro/Drop/blob/main/logo_typo_fa.png",
+    "source_sha256": "739f81493147b0bf138f4d4a18d7b7846c359a37dcf49d2168a7f0be8b9e2cde",
+    "drawable": "reedance_typo_fa"
   }
 }

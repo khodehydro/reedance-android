@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.graphics.ColorFilter
 import com.hydro.reedance.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -83,29 +84,35 @@ private val songLanguages = TARGET_LANGUAGES
 }
 
 // The timer and animation state are isolated here: no periodic catalog recomposition.
+// The header's brand: the two typographic logos (Drop's logo_typo_en / logo_typo_fa) take turns every 3 s, starting with
+// the app language's; reduced motion keeps that one. White masks tinted with the header's text colour (light, dark, ReeView).
+private const val TypoEnAspect = 696f / 120f
+private const val TypoFaAspect = 434f / 120f
 @Composable private fun CyclingBrand(modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
     val paused = LocalBackgroundMotion.current.paused
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var showLogo by remember { mutableStateOf(false) }
+    val fa = LocalFa.current
+    var other by remember { mutableStateOf(false) }
     LaunchedEffect(reduced, paused, lifecycle) {
-        if(reduced) showLogo = false
+        if(reduced) other = false
         if(!reduced && !paused) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while(isActive) {
                 delay(3_000)
-                showLogo = !showLogo
+                other = !other
             }
         }
     }
+    val ink = LocalContentColor.current
     Box(modifier.height(48.dp).clipToBounds().clearAndSetSemantics { contentDescription = "Reedance" }, contentAlignment = Alignment.Center) {
-        AnimatedContent(targetState = showLogo && !reduced, contentAlignment = Alignment.Center,
+        AnimatedContent(targetState = fa != (other && !reduced), contentAlignment = Alignment.Center,
             transitionSpec = {
                 (slideInVertically(tween(450)) { it } + fadeIn(tween(450))) togetherWith
                     (slideOutVertically(tween(450)) { -it } + fadeOut(tween(450))) using null
-            }, label = "header-brand") { logo ->
-            if(logo) Image(painterResource(R.drawable.reedance_header), null, Modifier.size(40.dp))
-            else Text("Reedance", maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge.copy(fontFamily = BrandFont, fontWeight = FontWeight.Black))
+            }, label = "header-brand") { persian ->
+            Image(painterResource(if(persian) R.drawable.reedance_typo_fa else R.drawable.reedance_typo_en), null,
+                Modifier.height(if(persian) 24.dp else 22.dp).aspectRatio(if(persian) TypoFaAspect else TypoEnAspect),
+                colorFilter = ColorFilter.tint(ink))
         }
     }
 }
