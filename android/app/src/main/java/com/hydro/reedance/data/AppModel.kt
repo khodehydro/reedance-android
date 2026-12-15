@@ -317,6 +317,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             // A song page plays its song alone: the Player tab's queue, shuffle and repeat-all end here.
             musicQueue.value = emptyList()
             musicNeighbours.value = emptyList()
+            musicUpNext.value = null
             player.shuffleModeEnabled = false
             player.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             player.setMediaItem(MediaItem.Builder().setMediaId(data.s("songId")).setUri(audioUri)
@@ -466,12 +467,16 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
      * once, so the system already holds it) and the Player tab decodes their covers ahead.
      */
     val musicNeighbours = MutableStateFlow<List<MusicTrack>>(emptyList())
+    /** The song «بعدی» plays (the full player's «بعدی» row), or null at the end of the list. */
+    val musicUpNext = MutableStateFlow<MusicTrack?>(null)
     private val warmedTracks = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
     private var warmJob: Job? = null
     private fun updateNeighbours() {
         val p = controller
         val queue = musicQueue.value
-        if(p == null || queue.isEmpty() || p.mediaItemCount != queue.size) { musicNeighbours.value = emptyList(); return }
+        if(p == null || queue.isEmpty() || p.mediaItemCount != queue.size) { musicNeighbours.value = emptyList(); musicUpNext.value = null; return }
+        musicUpNext.value = p.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET && it != p.currentMediaItemIndex }
+            ?.let { index -> p.getMediaItemAt(index).mediaId.let { id -> queue.firstOrNull { it.id == id } } }
         val neighbours = listOf(p.previousMediaItemIndex, p.nextMediaItemIndex).filter { it != C.INDEX_UNSET && it != p.currentMediaItemIndex }
             .mapNotNull { index -> p.getMediaItemAt(index).mediaId.let { id -> queue.firstOrNull { it.id == id } } }.distinctBy { it.id }
         if(neighbours == musicNeighbours.value) return

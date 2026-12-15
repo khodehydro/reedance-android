@@ -2593,6 +2593,13 @@ class AssetTests(unittest.TestCase):
                       'model.musicNeighbours.collectAsStateWithLifecycle()']:
             self.assertIn(token, player)
         self.assertNotIn('produceState<ImageBitmap?>(phoneArtCache.get(id), id)', player)
+        # The look: a top card in the cover's colour (or a start card), one rounded list with numbers and dancing bars,
+        # a search on long lists, the bar only once the top card has scrolled away, and a cover-coloured full player.
+        for token in ['@Composable private fun NowPlayingCard(', '@Composable private fun StartListeningCard(', '@Composable private fun EqualizerBars(',
+                      'internal fun coverTone(source: android.graphics.Bitmap): Int?', 'val heroGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }',
+                      'AnimatedVisibility(current != null && heroGone', 'CatalogSearchField(query, { query = it }', 'val upNext by model.musicUpNext.collectAsStateWithLifecycle()',
+                      'Brush.verticalGradient(0f to color.copy(', 'val moving = playing && !LocalReducedMotion.current && !LocalBackgroundMotion.current.paused']:
+            self.assertIn(token, player)
         for token in ['listOf(p.previousMediaItemIndex, p.nextMediaItemIndex)', 'private suspend fun warmTrack(track: MusicTrack)',
                       'override fun onTimelineChanged(timeline: Timeline, reason: Int) = updateNeighbours()']:
             self.assertIn(token, model)
