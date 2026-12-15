@@ -18,7 +18,8 @@ val BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))
 internal val EstedadFamily = FontFamily(Font(R.font.estedad, FontWeight.Normal), Font(R.font.estedad_bold, FontWeight.Bold),
     Font(R.font.estedad_black, FontWeight.Black))
 val Deep = Color(0xFF102D5C)
-val Paper = Color(0xFFF2F2F7)
+/** Light mode's page background: a blue close to white (#DDEDFF), so the white cards stand out on the brand blue. */
+val Paper = Color(0xFFDDEDFF)
 // Keep nested elements visibly tighter than the surfaces that contain them.
 internal val DetailShape = RoundedCornerShape(8.dp)
 internal val NestedTileShape = RoundedCornerShape(12.dp)
@@ -81,10 +82,11 @@ internal val GroupedLightColors = lightColorScheme(
     primary = Color(0xFF0090FF), onPrimary = Color.White,
     background = Paper, onBackground = Color(0xFF171719),
     surface = Color.White, onSurface = Color(0xFF171719),
-    surfaceVariant = Color(0xFFE7E7ED), onSurfaceVariant = Color(0xFF55555F),
-    surfaceContainerLow = Color(0xFFF7F7FA), surfaceContainer = Color(0xFFEDEDF2),
-    surfaceContainerHigh = Color(0xFFE4E4EA), surfaceBright = Color.White, surfaceTint = Color.Transparent,
-    secondaryContainer = Color(0xFFEDF4FF), outlineVariant = Color(0xFFCDCDD4)
+    // The soft fills (tracks, inset fields, placeholders) are a pale blue too, not grey, so they sit well on the page.
+    surfaceVariant = Color(0xFFE3ECF7), onSurfaceVariant = Color(0xFF55555F),
+    surfaceContainerLow = Color(0xFFF5F9FF), surfaceContainer = Color(0xFFEAF2FC),
+    surfaceContainerHigh = Color(0xFFE1EBF7), surfaceBright = Color.White, surfaceTint = Color.Transparent,
+    secondaryContainer = Color(0xFFEDF4FF), outlineVariant = Color(0xFFC9D6E6)
 )
 
 @Composable fun tr(fa: String, en: String) = if(LocalFa.current) fa else en
