@@ -144,6 +144,8 @@ internal val LikeRed = Color(0xFFE5484D)
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
             item(key = "store-hero") {
                 StoreHero(song, songId, premium, subscribed, available, busy, transfer, onGet, model::cancelInstall)
+                // The VPN tip sits right under the Get button, before the facts (it used to be at the end of "What's Included").
+                if(available && !busy) VpnTip()
             }
             item(key = "store-facts") {
                 StoreSectionDivider()
@@ -168,7 +170,7 @@ internal val LikeRed = Color(0xFFE5484D)
             }
             item(key = "store-content") {
                 StoreSectionDivider()
-                IncludedContent(song, available && !busy)
+                IncludedContent(song)
             }
             if(similar.isNotEmpty()) item(key = "store-similar") {
                 StoreSectionDivider()
@@ -476,8 +478,15 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
 
 private data class IncludedPart(val icon: Int, val tint: Color, val label: String, val value: String)
 
-/** What the lesson includes (counts and story), and the VPN tip before getting it. */
-@Composable private fun IncludedContent(song: JsonObject, showTip: Boolean) {
+/** The download tip under the store hero's Get button; follows the app's direction like the rest of the page. */
+@Composable private fun VpnTip() {
+    Text(tr("برای دانلود بهتر، VPN را خاموش کنید.", "For a smoother download, turn off your VPN."),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** What the lesson includes (counts and story). */
+@Composable private fun IncludedContent(song: JsonObject) {
     fun count(key: String): String = if(song.has(key)) song.n(key).toString() else "—"
     // Each part in its colour from the account tab's chart (TabTint): words purple, notes teal, expressions amber,
     // questions pink, story indigo.
@@ -517,8 +526,6 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
                 }
             }
         }
-        if(showTip) Text(tr("برای دانلود بهتر، VPN را خاموش کنید.", "For a smoother download, turn off your VPN."),
-            Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
