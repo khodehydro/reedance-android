@@ -469,14 +469,17 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             startMs?.let { player.seekTo(it.coerceAtLeast(0)) }
             val stop = gapStop.value
             // Already at the stop (a line just completed while paused there): nothing to wait for.
-            if(startMs == null && stop != null && player.currentPosition >= stop) return@operation
+            if(startMs == null && stop != null && player.currentPosition >= stop - LineStopLeadMs) return@operation
             started.value = true
             player.play()
             try {
                 while(player.playWhenReady) {
                     val at = gapStop.value
-                    if(at != null && player.currentPosition >= at) { player.pause(); break }
-                    delay(40)
+                    val left = if(at == null) Long.MAX_VALUE else at - LineStopLeadMs - player.currentPosition
+                    if(left <= 0) { player.pause(); break }
+                    // Timed from what's left of the line, so the stop lands on the line's end, not up to a poll later.
+                    val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+                    delay((left / speed).toLong().coerceIn(4, 40))
                 }
             } finally { updateProgress(); checkpoint(force = true) }
         }
@@ -507,15 +510,18 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             linePractice.value = mode
             try {
                 player.setPlaybackSpeed(if(slow) SlowLineSpeed else normal)
-                player.seekTo(start)
-                started.value = true
-                player.play()
-                while(player.playWhenReady) {
-                    if(player.currentPosition >= end) {
-                        if(slow) { player.pause(); break }
-                        delay(LineLoopGapMs); player.seekTo(start)
-                    }
-                    delay(40)
+                // Stopped a hair before the end: the pause itself takes a moment, and the next line must never be heard.
+                val stopAt = (end - LineStopLeadMs).coerceAtLeast(start + 250)
+                while(true) {
+                    player.seekTo(start)
+                    started.value = true
+                    player.play()
+                    // Stopped by anything else (pause, the notification, a headset): the practice ends.
+                    if(!playUntil(player, stopAt)) break
+                    // The line's end: paused right there, so the breath between two rounds is silence, not the next line.
+                    player.pause()
+                    if(slow) break
+                    delay(LineLoopGapMs)
                 }
             } finally {
                 player.setPlaybackSpeed(normal)
@@ -523,6 +529,20 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 updateProgress(); checkpoint(force = true)
             }
         }
+    }
+    /**
+     * Waits while [player] plays until it reaches [stopAt] (true), or false once it stops playing on its own. The wait
+     * is timed from the position left, so it wakes within a few milliseconds of [stopAt] instead of up to a whole poll late.
+     */
+    private suspend fun playUntil(player: MediaController, stopAt: Long): Boolean {
+        while(player.playWhenReady) {
+            val left = stopAt - player.currentPosition
+            if(left <= 0) return true
+            // Real time to go at the current speed; short sleeps near the end.
+            val speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+            delay((left / speed).toLong().coerceIn(4, 40))
+        }
+        return false
     }
     fun seek(ms: Long) { controller?.seekTo(ms.coerceIn(0, duration.value)); position.value = ms.coerceIn(0, duration.value); checkpoint(force = true) }
     fun toggleRepeat() { repeat.value = !repeat.value; controller?.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
@@ -1090,6 +1110,8 @@ data class LinePractice(val lineId: String, val mode: Int) {
 const val SlowLineSpeed = .75f
 /** The breath between two rounds of a repeated line. */
 const val LineLoopGapMs = 350L
+/** A repeated or slow line pauses this long before its end, so not even the start of the next line slips out. */
+const val LineStopLeadMs = 40L
 
 /** Where a lyric line ends: its own endMs, else the next line's start, else [fallbackLengthMs] after its start. */
 fun lyricLineEndMs(lines: List<com.google.gson.JsonObject>, index: Int, fallbackLengthMs: Long = 6_000L): Long {

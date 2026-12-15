@@ -4121,4 +4121,18 @@ class ReeViewAssetTests(unittest.TestCase):
         for token in ['val linesTip = rememberTip(TipKeys.ReeViewLines)', 'AnimatedVisibility(linesTip.shown', 'linesTip::close)']:
             self.assertIn(token, card)
 
+    def test_repeated_line_never_reaches_the_next_line(self):
+        # The user's report: repeat played the line, a bit of the next one, then went back. The line now pauses right
+        # at its end (a hair before it) and the breath between rounds is silence.
+        model = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
+        practice = model[model.index('fun practiceLine('):model.index('fun seek(ms: Long)')]
+        for token in ['val stopAt = (end - LineStopLeadMs).coerceAtLeast(start + 250)', 'if(!playUntil(player, stopAt)) break',
+                      'player.pause()\n                    if(slow) break\n                    delay(LineLoopGapMs)',
+                      'delay((left / speed).toLong().coerceIn(4, 40))']:
+            self.assertIn(token, practice)
+        self.assertNotIn('delay(LineLoopGapMs); player.seekTo(start)', model)
+        self.assertIn('const val LineStopLeadMs = 40L', model)
+        # The gap game's stop is timed the same way.
+        self.assertIn('at - LineStopLeadMs - player.currentPosition', model)
+
 if __name__ == '__main__': unittest.main(verbosity=2)
