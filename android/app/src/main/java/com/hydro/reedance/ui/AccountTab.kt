@@ -88,7 +88,6 @@ internal const val AccountRoute = "account"
 /** One kind's list (words, voices, …) opened from the chart: every item side by side. */
 internal const val CollectionRoute = "collection"
 
-@Composable internal fun accountTabTitle() = tr("حساب من", "Account")
 
 /** Each kind's colour on the chart, its label pill, its legend row and its cards. */
 internal val CollectionKind.color: Color get() = when(this) {
@@ -133,8 +132,8 @@ internal val CollectionKind.icon: Int get() = when(this) {
     val context = LocalContext.current
     val repository = remember(context) { AccountServices.repository(context) }
     val session by repository.session.collectAsStateWithLifecycle()
+    // No big title: the header names the tab («حساب»).
     GroupedPage {
-        PageTitle(accountTabTitle())
         LearningChartCard(collection, openCollection)
         AccountCard(session, repository)
         PremiumCard(openPremium)

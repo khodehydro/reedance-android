@@ -862,6 +862,9 @@ class AssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         self.assertIn('(mainPager.currentPage + mainPager.currentPageOffsetFraction).roundToInt()', app)
         self.assertIn('}, route = headerRoute)', app)
+        # The tab's own big title is gone (it repeated the header's).
+        self.assertNotIn('PageTitle(', (ui / 'StudyHub.kt').read_text(encoding='utf-8'))
+        self.assertNotIn('PageTitle(', (ui / 'AccountTab.kt').read_text(encoding='utf-8'))
 
     def test_film_download_page_matches_the_song_page(self):
         # A film's page: the title follows the page's direction (right in Persian, not always left), a portrait 2:3
@@ -3043,7 +3046,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('AccountTabScreen(model, targetLanguage, openCollection, openPremium)', app)
         self.assertIn('"profile" -> ProfileScreen(model, openPremium)', app)
         hub = (ui / 'StudyHub.kt').read_text()
-        for token in ['GroupedPage(top = 24.dp)', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
+        for token in ['GroupedPage {', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
             self.assertIn(token, hub)
         self.assertIn('GroupedPage(top = 24.dp)', (ui / 'Game.kt').read_text())
 

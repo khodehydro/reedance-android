@@ -81,8 +81,8 @@ private val bookRoutes = setOf(EssentialWordsRoute, Words1100Route, Words4000Rou
         if(active) value = withContext(Dispatchers.IO) { completedLessonsByBook(context) }
     }
     val shown = studyTiles.filter { it.language == null || it.language == targetLanguage }
-    GroupedPage(top = 24.dp) {
-        PageTitle(tr("یادگیری", "Learn"), tr("مرور کن، تمرین کن و به ذخیره‌هات برگرد.", "Review, practise, and revisit what you’ve saved."))
+    // No big «یادگیری» title: the header names the tab.
+    GroupedPage {
         val books = shown.filter { it.route in bookRoutes }
         if(books.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))
