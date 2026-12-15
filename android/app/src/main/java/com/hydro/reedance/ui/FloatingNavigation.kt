@@ -2,7 +2,8 @@ package com.hydro.reedance.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -13,31 +14,30 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 
 private data class Destination(val id: String, val label: String, val outline: Int, val filled: Int)
 
 internal val navigationMenuHorizontalInset = 12.dp
-// Five equal slots (Home, Explore, ReeView, Learn, Account), each with its icon and name; the mini player matches it.
+// Five equal slots (Explore, ReeView, Home in the middle, Learn, Account), each with its icon and name; the mini player matches it.
 internal fun navigationMenuWidth(compact: Boolean) = if(compact) 228.dp else 372.dp
 
 // Clamp the requested floating bar width to the available space.
@@ -47,7 +47,7 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
     layout(child.width, child.height) { child.placeRelative(0, 0) }
 }
 
-/** Each main tab's own colour (the colour-chip look, ColorTabs.kt): its filled icon, its name and its soft capsule. */
+/** Each main tab's own colour (the colour-chip look, ColorTabs.kt): its filled icon and its name. */
 internal fun navigationTint(id: String): Color = when(id) {
     "home" -> UiTint.Blue
     "explore" -> UiTint.Orange
@@ -58,10 +58,42 @@ internal fun navigationTint(id: String): Color = when(id) {
 }
 
 /**
- * The main bar: a white floating capsule without a border, on a soft shadow, with five equal slots — the icon and a
- * small name under it. The open tab's icon is filled and, with its name, in the tab's own colour, on a light capsule
- * of that colour that slides to the next tab and changes colour on the way (it follows the pager while swiping).
- * Slots never change width, so nothing jumps when the tab changes. [compact]: round icon-only slots.
+ * The floating bar's outline: a rounded card whose top edge rises in a soft bump in the middle, where Home's raised
+ * circle sits. [rise] is the bump's height above the flat top (the shape's bounds include it), [bumpHalfWidth] half its
+ * width at the base; both ends of the bump and its peak are flat, so the edge has no corner.
+ */
+internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, private val bumpHalfWidth: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val top = rise.toPx()
+        val w = size.width
+        val h = size.height
+        val r = minOf(corner.toPx(), (h - top) / 2f, w / 2f)
+        val cx = w / 2f
+        val half = minOf(bumpHalfWidth.toPx(), cx - r)
+        val path = Path().apply {
+            moveTo(0f, top + r)
+            arcTo(Rect(0f, top, 2 * r, top + 2 * r), 180f, 90f, false)
+            lineTo(cx - half, top)
+            cubicTo(cx - half * .55f, top, cx - half * .5f, 0f, cx, 0f)
+            cubicTo(cx + half * .5f, 0f, cx + half * .55f, top, cx + half, top)
+            lineTo(w - r, top)
+            arcTo(Rect(w - 2 * r, top, w, top + 2 * r), 270f, 90f, false)
+            lineTo(w, h - r)
+            arcTo(Rect(w - 2 * r, h - 2 * r, w, h), 0f, 90f, false)
+            lineTo(r, h)
+            arcTo(Rect(0f, h - 2 * r, 2 * r, h), 90f, 90f, false)
+            close()
+        }
+        Outline.Generic(path)
+    }
+}
+
+/**
+ * The main bar, floating and detached: a white card with large rounded corners on a soft shadow (no border on white),
+ * five equal slots with an icon and a small name. Home is in the middle as a raised round button in its blue, sitting
+ * in a soft bump of the bar's top edge; Explore and ReeView are together on one side, Learn and Account on the other
+ * (the pager follows the same order, MainTabSwipe.kt). The open tab's icon is filled and, with its name, in the tab's
+ * own colour. Slots never change width, so nothing jumps when the tab changes. [compact]: icons only.
  */
 @Composable fun FloatingNavigation(
     page: String,
@@ -72,99 +104,80 @@ internal fun navigationTint(id: String): Color = when(id) {
     val reduced = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < .5f
-    val destinations = listOf(
-        Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled),
+    val home = Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled)
+    val start = listOf(
         Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled),
-        Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled),
+        Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)
+    )
+    val end = listOf(
         Destination(StudyHubRoute, studySectionTitle(StudyHubRoute), UiIcons.Library, UiIcons.LibraryFilled),
         Destination(AccountRoute, tr("حساب", "Account"), UiIcons.User, UiIcons.UserFilled)
     )
+    val rise = if(compact) 12.dp else 16.dp
+    val barHeight = if(compact) 52.dp else 64.dp
+    val circle = if(compact) 40.dp else 48.dp
+    val shape = remember(rise) { NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp) }
 
-    // Geometry is reset (not animated) when changing between compact and expanded tabs.
-    val bounds = remember(compact) { mutableStateMapOf<String, Rect>() }
-    val leading = remember(compact) { Animatable(0f) }
-    val trailing = remember(compact) { Animatable(0f) }
-    var initialized by remember(compact) { mutableStateOf(false) }
-    val target = bounds[page]
-    LaunchedEffect(leading, trailing, target, reduced) {
-        if(target == null) return@LaunchedEffect
-        if(!initialized || reduced) {
-            leading.snapTo(target.left)
-            trailing.snapTo(target.right)
-            initialized = true
-        } else {
-            val movingRight = target.center.x >= (leading.value + trailing.value) / 2f
-            coroutineScope {
-                launch { leading.animateTo(target.left, spring(dampingRatio = .90f, stiffness = if(movingRight) 290f else 620f)) }
-                launch { trailing.animateTo(target.right, spring(dampingRatio = .90f, stiffness = if(movingRight) 620f else 290f)) }
-            }
+    @Composable fun inkOf(destination: Destination, active: Boolean): Color {
+        // In dark mode the colour is lifted toward white so the red and purple stay readable.
+        val tint = navigationTint(destination.id).let { if(dark) lerp(it, Color.White, .3f) else it }
+        val ink by animateColorAsState(if(active) tint else colors.onSurfaceVariant, if(reduced) snap() else tween(220), label = "nav-ink")
+        return ink
+    }
+
+    @Composable fun Label(destination: Destination, active: Boolean, ink: Color) {
+        if(!compact) Text(
+            destination.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ink,
+            fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+
+    @Composable fun RowScope.Slot(destination: Destination) {
+        val active = page == destination.id
+        val ink = inkOf(destination, active)
+        Column(
+            Modifier.weight(1f).fillMaxHeight().padding(top = rise + 4.dp, bottom = if(compact) 4.dp else 10.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .selectable(active, role = Role.Tab, onClick = { onNavigate(destination.id) })
+                .semantics { contentDescription = destination.label },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if(compact) Arrangement.Center else Arrangement.spacedBy(3.dp, Alignment.Bottom)
+        ) {
+            AppIcon(if(active) destination.filled else destination.outline, null, Modifier.size(22.dp), ink)
+            Label(destination, active, ink)
         }
     }
-    // The capsule's colour travels with it: a light wash of the open tab's colour.
-    val capsule by animateColorAsState(navigationTint(page).copy(alpha = if(dark) .24f else .13f),
-        if(reduced) snap() else tween(260), label = "nav-capsule")
 
-    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = navigationMenuHorizontalInset), contentAlignment = Alignment.BottomCenter) {
-        val compactSize = minOf(44.dp, ((minOf(maxWidth, navigationMenuWidth(true)) - 10.dp) / destinations.size).coerceAtLeast(0.dp))
-        Surface(
-            modifier = Modifier.navigationBarWidth(menuWidth),
-            shape = CircleShape,
-            color = colors.surface,
-            // No border on white; in dark mode a faint edge keeps the bar apart from the page.
-            border = if(dark) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .35f)) else null,
-            contentColor = colors.onSurface,
-            shadowElevation = 8.dp,
-            tonalElevation = 0.dp
-        ) {
-            // The capsule and the tab bounds share the unpadded row's coordinates.
-            Box(Modifier.padding(5.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().drawBehind {
-                        val tab = bounds[page] ?: return@drawBehind
-                        val left = (if(initialized) leading.value else tab.left).coerceIn(0f, size.width)
-                        val right = (if(initialized) trailing.value else tab.right).coerceIn(left, size.width)
-                        drawRoundRect(color = capsule, topLeft = Offset(left, (size.height - tab.height) / 2f), size = Size(right - left, tab.height), cornerRadius = CornerRadius(tab.height / 2f))
-                    }.selectableGroup(),
-                    horizontalArrangement = if(compact) Arrangement.SpaceBetween else Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically
+    Box(Modifier.fillMaxWidth().padding(horizontal = navigationMenuHorizontalInset), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.navigationBarWidth(menuWidth).height(rise + barHeight)) {
+            // The card: white, the bump in the middle of its top edge, on a soft shadow; a faint edge in dark mode only.
+            Box(Modifier.matchParentSize().shadow(8.dp, shape, clip = false).background(colors.surface, shape)
+                .then(if(dark) Modifier.border(1.dp, colors.outlineVariant.copy(alpha = .35f), shape) else Modifier))
+            Row(Modifier.fillMaxSize().padding(horizontal = 6.dp).selectableGroup(), verticalAlignment = Alignment.Bottom) {
+                start.forEach { Slot(it) }
+                // Home: the raised round button in the bump, its name under it like the other slots.
+                val active = page == home.id
+                val ink = inkOf(home, active)
+                val homeBlue = navigationTint(home.id)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().padding(top = 3.dp, bottom = if(compact) 3.dp else 10.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .selectable(active, role = Role.Tab, onClick = { onNavigate(home.id) })
+                        .semantics { contentDescription = home.label },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = if(compact) Arrangement.Center else Arrangement.spacedBy(3.dp, Alignment.Bottom)
                 ) {
-                    destinations.forEach { destination ->
-                        val active = page == destination.id
-                        // In dark mode the colour is lifted toward white so the red and purple stay readable.
-                        val tint = navigationTint(destination.id).let { if(dark) lerp(it, Color.White, .3f) else it }
-                        val ink by animateColorAsState(if(active) tint else colors.onSurfaceVariant,
-                            if(reduced) snap() else tween(220), label = "nav-ink")
-                        val tabShape = if(compact) CircleShape else RoundedCornerShape(26.dp)
-                        Column(
-                            Modifier.then(if(compact) Modifier.size(compactSize) else Modifier.weight(1f).height(54.dp))
-                                .onGloballyPositioned { coordinates ->
-                                    val point = coordinates.positionInParent()
-                                    val rect = Rect(point, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
-                                    // Write only real changes: each write recomposes the bar, which lays out and calls this again.
-                                    if(bounds[destination.id] != rect) bounds[destination.id] = rect
-                                }.clip(tabShape)
-                                .selectable(active, role = Role.Tab, onClick = { onNavigate(destination.id) })
-                                .semantics { contentDescription = destination.label },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
-                        ) {
-                            AppIcon(
-                                if(active) destination.filled else destination.outline,
-                                null,
-                                Modifier.size(22.dp),
-                                ink
-                            )
-                            if(!compact) Text(
-                                destination.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ink,
-                                fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                    Box(Modifier.size(circle).shadow(6.dp, CircleShape, ambientColor = homeBlue, spotColor = homeBlue)
+                        .background(homeBlue, CircleShape), contentAlignment = Alignment.Center) {
+                        AppIcon(UiIcons.HomeFilled, null, Modifier.size(if(compact) 20.dp else 22.dp), Color.White)
                     }
+                    Label(home, active, ink)
                 }
+                end.forEach { Slot(it) }
             }
         }
     }

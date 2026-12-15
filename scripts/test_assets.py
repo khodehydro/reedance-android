@@ -739,16 +739,23 @@ class AssetTests(unittest.TestCase):
                       'AccountRoute -> UiTint.Purple']:
             self.assertIn(token, tints)
         bar = nav[nav.index('@Composable fun FloatingNavigation('):]
-        # A white capsule without a border in light mode, on a soft shadow.
-        for token in ['color = colors.surface,', 'border = if(dark) BorderStroke(', 'shadowElevation = 8.dp',
+        # Floating and detached: a white card with big rounded corners and a bump in its top edge, on a soft shadow,
+        # no border on white; Home in the middle as a raised blue circle in the bump.
+        for token in ['NavigationBarShape(rise, corner = 28.dp, bumpHalfWidth = 54.dp)', '.shadow(8.dp, shape, clip = false).background(colors.surface, shape)',
+                      'if(dark) Modifier.border(', 'start.forEach { Slot(it) }', 'end.forEach { Slot(it) }',
+                      '.background(homeBlue, CircleShape)', 'AppIcon(UiIcons.HomeFilled, null',
                       # five equal slots, each with its icon and name (no width jump)
-                      'Modifier.weight(1f).height(54.dp)', 'style = MaterialTheme.typography.labelSmall',
-                      # the open tab: filled icon and name in its colour, on a light capsule of it that slides and changes colour
-                      'if(active) destination.filled else destination.outline', 'animateColorAsState(if(active) tint else colors.onSurfaceVariant',
-                      'animateColorAsState(navigationTint(page).copy(alpha = if(dark) .24f else .13f)', 'drawRoundRect(color = capsule']:
+                      'Modifier.weight(1f).fillMaxHeight()', 'style = MaterialTheme.typography.labelSmall',
+                      # the open tab: filled icon and name in its colour
+                      'if(active) destination.filled else destination.outline', 'animateColorAsState(if(active) tint else colors.onSurfaceVariant']:
             self.assertIn(token, bar)
-        self.assertNotIn('drawRoundRect(color = Blue', bar)
-        self.assertNotIn('padding(horizontal = if(active) 12.dp else 6.dp)', bar)
+        self.assertNotIn('capsule', bar)
+        # Explore and ReeView together on one side, Learn and Account on the other; the pager has the same order.
+        self.assertLess(bar.index('Destination("explore"'), bar.index('Destination(ReeViewRoute'))
+        self.assertLess(bar.index('val end = listOf('), bar.index('Destination(StudyHubRoute'))
+        self.assertLess(bar.index('Destination(StudyHubRoute'), bar.index('Destination(AccountRoute'))
+        swipe = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/MainTabSwipe.kt').read_text(encoding='utf-8')
+        self.assertIn('listOf("explore", ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
 
     def test_song_player_seek_bar_in_the_app_look(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
@@ -2359,8 +2366,8 @@ class AssetTests(unittest.TestCase):
         self.assertIn('loadResourceBitmap(app, com.hydro.reedance.R.drawable.reedance_setup_mascot, PremiumMascotDecodeWidth)', (ui / 'App.kt').read_text())
         # Typography and shapes are built once, not on every theme recomposition.
         self.assertIn('val typography = remember { appTypography(EstedadFamily) }', (ui / 'Theme.kt').read_text())
-        # Layout callbacks that run every scroll frame don't write snapshot state needlessly.
-        self.assertIn('if(bounds[destination.id] != rect) bounds[destination.id] = rect', (ui / 'FloatingNavigation.kt').read_text())
+        # Layout callbacks that run every scroll frame don't write snapshot state (the bar measures nothing itself).
+        self.assertNotIn('onGloballyPositioned', (ui / 'FloatingNavigation.kt').read_text())
         # App code ships a Baseline Profile; the non-debuggable fastDemo variant is Studio's default.
         profile = (ASSETS / 'main/baseline-prof.txt').read_text()
         self.assertIn('HSPLcom/hydro/reedance/**->**(**)**', profile.splitlines())
@@ -3546,8 +3553,8 @@ class ReeViewAssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         home = (ui / 'ReeViewHome.kt').read_text(encoding='utf-8')
         catalog = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
-        # Between Explore and Learn, out of Learn (the account tab follows Learn).
-        self.assertIn('listOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute)', swipe)
+        # Beside Explore, out of Learn; Home in the middle of the bar (the account tab follows Learn).
+        self.assertIn('listOf("explore", ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
         self.assertIn('Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)', nav)
         self.assertNotIn('ReeViewRoute,', study.split('studySectionRoutes =')[1].split('\n\n')[0])
         self.assertNotIn('loadReeViewFilms', study)

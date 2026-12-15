@@ -236,7 +236,7 @@ import com.hydro.reedance.domain.VocabBook
         })
     }
     BackHandler(page != "home") { goBack() }
-    // Home ⇄ Explore ⇄ Study: one pager that follows the finger (like Playback ⇄ Discussion). The bar or a link
+    // Explore ⇄ ReeView ⇄ Home ⇄ Learn ⇄ Account (the bar's order): one pager that follows the finger (like Playback ⇄ Discussion). The bar or a link
     // slides it; a swipe that settles navigates. Explore's Songs/Artists pager scrolls first (nested scrolling).
     val onMainTab = page in mainTabRoutes
     val mainPager = rememberPagerState(initialPage = mainTabRoutes.indexOf(page).coerceAtLeast(0)) { mainTabRoutes.size }
@@ -264,7 +264,8 @@ import com.hydro.reedance.domain.VocabBook
             if(currentPage in mainTabRoutes && route != currentPage) navigateAction(route)
         }
     }
-    // Entering Explore from Home shows Songs; from Study, Artists (its edge segments meet the neighbours).
+    // Entering Explore from Home (the bar) shows Songs; from ReeView, its neighbour, and the tabs beyond it, Artists
+    // (the segment that meets ReeView).
     // Set only once a neighbour has settled: during a drag Explore is on screen and must not jump.
     LaunchedEffect(mainPager) {
         snapshotFlow { mainPager.settledPage }.collect { index ->
