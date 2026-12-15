@@ -2613,6 +2613,13 @@ class AssetTests(unittest.TestCase):
         self.assertIn('StudyTile("review", UiIcons.Review, UiIcons.ReviewFilled, UiTint.Blue)', hub)
         self.assertIn('val idle = leitnerChip()', (ui / 'EssentialWords.kt').read_text())
 
+    def test_gym_has_no_language_switch_and_match_has_no_audio(self):
+        # The user's calls: no Persian/English switch on Gym questions; a word–meaning match has no play button.
+        quiz = (ASSETS / 'main/java/com/hydro/reedance/ui/Quiz.kt').read_text(encoding='utf-8')
+        self.assertIn('GymQuestionStack(palette, skill, q.questionText("prompt", wording),\n                        bilingual = false,', quiz)
+        self.assertIn('private fun JsonObject.hasNoQuestionAudio(): Boolean = s("type") == "match"', quiz)
+        self.assertEqual(quiz.count('!q.hasNoQuestionAudio()'), 3)
+
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         source = (ui / 'ReviewAnswerButtons.kt').read_text()

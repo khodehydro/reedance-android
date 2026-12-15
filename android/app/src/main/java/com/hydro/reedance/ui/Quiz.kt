@@ -38,6 +38,8 @@ private fun questionPersian(q: JsonObject, chosen: Boolean): Boolean = when {
     q.s("promptEn").isNotBlank() -> false
     else -> true
 }
+/** A word–meaning match isn't about one sung line: it gets no play button (its line would be an unrelated clip). */
+private fun JsonObject.hasNoQuestionAudio(): Boolean = s("type") == "match"
 private fun bilingualQuestion(q: JsonObject) = q.s("promptFa").isNotBlank() && q.s("promptEn").isNotBlank()
 
 private fun formattedAnswer(q: JsonObject, answer: List<String>, fa: Boolean, extras: Map<String, String> = emptyMap()): String = when(q.s("type")) {
@@ -341,7 +343,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     else if(q.s("type") == "choice") PersianText(formattedAnswer(q, correctAnswer(q), choiceLanguage))
                     else Foreign(formattedAnswer(q, correctAnswer(q), fa))
                     q.questionText("explanation", if(q.s("type") == "match") fa else wording).takeIf { it.isNotBlank() }?.let { PersianText(it) }
-                    if(entry.listening == null) {
+                    if(entry.listening == null && !q.hasNoQuestionAudio()) {
                         if(questionAudio != null) questionAudio(entry)
                         else SongCardAudio(model, entry.source, q, "questions", audioAccess(entry), { subscriptionInfo = true })
                     }
@@ -445,10 +447,12 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                 if(palette != null) {
                     // Gym: laid out like the Leitner word card — label and speaker on top, the prompt large, the
                     // context on a sheet tucked beneath, then the answers on their own card.
+                    // No Persian/English switch in Gym: the wording follows the app language.
                     GymQuestionStack(palette, skill, q.questionText("prompt", wording),
-                        bilingual = bilingualQuestion(q), wording = wording, onLanguage = { languageOverride = it },
+                        bilingual = false, wording = wording, onLanguage = { languageOverride = it },
                         speaker = {
-                            if(clip == null && index == questionIndex) {
+                            // Matching words to meanings spans several lines: no song clip to play for it.
+                            if(clip == null && index == questionIndex && !q.hasNoQuestionAudio()) {
                                 if(questionAudio != null) questionAudio(entry)
                                 else SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)
                             }
@@ -473,7 +477,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         if (clip != null && index == questionIndex && checked == null && !busy) {
                             key(entry.key) { ListeningAudio(model, entry, access) { subscriptionInfo = true } }
                         }
-                        if(clip == null && index == questionIndex) {
+                        if(clip == null && index == questionIndex && !q.hasNoQuestionAudio()) {
                             if(questionAudio != null) questionAudio(entry)
                             else SongCardAudio(model, entry.source, q, "questions", access, { subscriptionInfo = true }, tonal = true)
                         }
