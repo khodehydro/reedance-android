@@ -18,7 +18,8 @@ val BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))
 internal val EstedadFamily = FontFamily(Font(R.font.estedad, FontWeight.Normal), Font(R.font.estedad_bold, FontWeight.Bold),
     Font(R.font.estedad_black, FontWeight.Black))
 val Deep = Color(0xFF102D5C)
-val Paper = Color(0xFFF2F2F7)
+/** Light mode's page background: a neutral grey very close to white (#F7F7FA); the white cards still stand out on it. */
+val Paper = Color(0xFFF7F7FA)
 // Keep nested elements visibly tighter than the surfaces that contain them.
 internal val DetailShape = RoundedCornerShape(8.dp)
 internal val NestedTileShape = RoundedCornerShape(12.dp)
@@ -82,7 +83,8 @@ internal val GroupedLightColors = lightColorScheme(
     background = Paper, onBackground = Color(0xFF171719),
     surface = Color.White, onSurface = Color(0xFF171719),
     surfaceVariant = Color(0xFFE7E7ED), onSurfaceVariant = Color(0xFF55555F),
-    surfaceContainerLow = Color(0xFFF7F7FA), surfaceContainer = Color(0xFFEDEDF2),
+    // The softest fill sits just below the page tone so inset panels stay visible on the page and on white cards.
+    surfaceContainerLow = Color(0xFFF0F0F4), surfaceContainer = Color(0xFFEDEDF2),
     surfaceContainerHigh = Color(0xFFE4E4EA), surfaceBright = Color.White, surfaceTint = Color.Transparent,
     secondaryContainer = Color(0xFFEDF4FF), outlineVariant = Color(0xFFCDCDD4)
 )

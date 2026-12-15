@@ -3421,7 +3421,7 @@ class AssetTests(unittest.TestCase):
     def test_all_sheets_follow_active_theme_palette(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         sheet = (ui / 'ReedanceBottomSheet.kt').read_text()
-        for token in ['val colors = MaterialTheme.colorScheme', 'containerColor = colors.surfaceContainerLow', 'contentColor = colors.onSurface', 'color = colors.onSurfaceVariant', 'tonalElevation = 0.dp']:
+        for token in ['val colors = MaterialTheme.colorScheme', 'containerColor = if(colors.background.luminance() < .5f) colors.surfaceContainerLow', 'lerp(colors.surfaceContainerLow, colors.surface, .6f)', 'contentColor = colors.onSurface', 'color = colors.onSurfaceVariant', 'tonalElevation = 0.dp']:
             self.assertIn(token, sheet)
         for name in ['MainHeader.kt', 'LearningCards.kt']:
             source = (ui / name).read_text()

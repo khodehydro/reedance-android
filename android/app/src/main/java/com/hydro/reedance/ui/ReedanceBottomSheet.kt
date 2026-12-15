@@ -5,6 +5,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 internal val LocalSheetDismiss = staticCompositionLocalOf<((() -> Unit) -> Unit)> { { action -> action() } }
 
@@ -39,7 +41,9 @@ internal val LocalSheetDismiss = staticCompositionLocalOf<((() -> Unit) -> Unit)
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             sheetState = sheetState,
-            containerColor = colors.surfaceContainerLow,
+            // Light sheets stay near-white (#F9F9FB, or a faint wash on tinted pages); dark sheets keep the soft charcoal fill.
+            containerColor = if(colors.background.luminance() < .5f) colors.surfaceContainerLow
+                else lerp(colors.surfaceContainerLow, colors.surface, .6f),
             contentColor = colors.onSurface,
             tonalElevation = 0.dp,
             dragHandle = { BottomSheetDefaults.DragHandle(color = colors.onSurfaceVariant) },
