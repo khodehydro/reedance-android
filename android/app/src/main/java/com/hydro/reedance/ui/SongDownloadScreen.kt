@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -532,10 +534,18 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
 
 @Composable private fun SimilarTile(song: JsonObject, installed: Boolean, onClick: () -> Unit) {
     val premium = song.s("access") == "paid"
-    Column(Modifier.width(124.dp).clip(InsetControlShape).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val titleStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+    // Every tile keeps two lines for the title, so the artist and the free/premium line sit on one line across the row
+    // whether a title takes one line or two.
+    val measurer = rememberTextMeasurer()
+    val twoLines = with(LocalDensity.current) { remember(titleStyle, measurer) { measurer.measure("Ag\nAg", titleStyle).size.height }.toDp() }
+    // No clip on the tile: a rounded clip used to cut the first letter of «رایگان» at the bottom corner.
+    Column(Modifier.width(124.dp).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         CoverImage(songCoverId(song), song.s("title"), Modifier.size(124.dp), coverUrl = song.s("coverUrl"), cornerRadius = 24.dp)
         Spacer(Modifier.height(2.dp))
-        SongTitle(song.s("title"), premium, MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+        Box(Modifier.fillMaxWidth().height(twoLines), contentAlignment = Alignment.TopStart) {
+            SongTitle(song.s("title"), premium, titleStyle)
+        }
         // The artist starts at the left like the title, in Persian too.
         Text(song.s("artist"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Left)
@@ -543,8 +553,8 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
             installed -> tr("دریافت‌شده", "Downloaded")
             premium -> tr("پریمیوم", "Premium")
             else -> tr("رایگان", "Free")
-        }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-            color = when { installed -> MaterialTheme.colorScheme.primary; premium -> PremiumGold; else -> FreeGreen })
+        }, Modifier.fillMaxWidth().padding(horizontal = 2.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+            color = when { installed -> MaterialTheme.colorScheme.primary; premium -> PremiumGold; else -> FreeGreen }, maxLines = 1)
     }
 }
 

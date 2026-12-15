@@ -825,6 +825,11 @@ class AssetTests(unittest.TestCase):
         similar = download[download.index('@Composable private fun SimilarTile('):]
         self.assertIn('textDirection = TextDirection.Ltr', similar)
         self.assertIn('textAlign = TextAlign.Left', similar)
+        similar = similar[:similar.index('\n}\n')]
+        # Two title lines are always reserved so the status lines align; no rounded clip cuts the status text.
+        self.assertIn('Box(Modifier.fillMaxWidth().height(twoLines)', similar)
+        self.assertIn('measurer.measure("Ag\\nAg", titleStyle)', similar)
+        self.assertNotIn('.clip(', similar)
 
     def test_persian_interface_shows_persian_digits_everywhere(self):
         main = ROOT / 'android/app/src/main/java/com/hydro/reedance'
