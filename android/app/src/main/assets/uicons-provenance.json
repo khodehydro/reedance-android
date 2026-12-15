@@ -585,6 +585,36 @@
       "codepoint": "0xf987",
       "drawable": "uicon_music_note_filled",
       "style": "Solid Rounded"
+    },
+    "Equalizer": {
+      "glyph": "sliders-v",
+      "codepoint": "0xfc40",
+      "drawable": "uicon_equalizer",
+      "style": "Regular Rounded"
+    },
+    "EqualizerFilled": {
+      "glyph": "sliders-v",
+      "codepoint": "0xfc1a",
+      "drawable": "uicon_equalizer_filled",
+      "style": "Solid Rounded"
+    },
+    "SpeakerFilled": {
+      "glyph": "speaker",
+      "codepoint": "0xfc5f",
+      "drawable": "uicon_speaker_filled",
+      "style": "Solid Rounded"
+    },
+    "WaveformFilled": {
+      "glyph": "waveform",
+      "codepoint": "0xfec8",
+      "drawable": "uicon_waveform_filled",
+      "style": "Solid Rounded"
+    },
+    "RotateLeft": {
+      "glyph": "rotate-left",
+      "codepoint": "0xfb68",
+      "drawable": "uicon_rotate_left",
+      "style": "Regular Rounded"
     }
   }
 }

@@ -26,7 +26,7 @@ import com.hydro.reedance.data.*
  * Settings, in the account tab's grouped look (GroupedUi.kt): appearance, the app's language and text size, playback,
  * the team and support. The account and Premium live in the account tab; the library is on Home.
  */
-@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit) {
+@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf("") }
@@ -46,6 +46,9 @@ import com.hydro.reedance.data.*
             SettingsAction(UiIcons.GlobeFilled, tr("زبان رابط", "App language"), languages[languageIndex], UiTint.Blue) { picker = "language" }
             GroupedDivider()
             SettingsAction(UiIcons.WordModeFilled, tr("اندازهٔ نوشته", "Text size"), sizes[sizeIndex], UiTint.Purple) { picker = "size" }
+            GroupedDivider()
+            // The song equalizer (songs only): ten bands, bass and depth, on its own page.
+            SettingsAction(UiIcons.EqualizerFilled, tr("اکولایزر", "Equalizer"), equalizerSummary(), UiTint.Orange, onClick = openEqualizer)
         }
         SettingsSection(tr("پخش", "Playback")) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {

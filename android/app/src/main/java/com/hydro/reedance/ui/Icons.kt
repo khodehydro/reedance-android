@@ -117,6 +117,12 @@ object UiIcons {
     val SparklesFilled = R.drawable.uicon_sparkles_filled
     val PlanetFilled = R.drawable.uicon_planet_filled
     val MusicNoteFilled = R.drawable.uicon_music_note_filled
+    // The song equalizer (Settings): sliders-v, speaker (bass knob), waveform (depth knob), rotate-left (reset).
+    val Equalizer = R.drawable.uicon_equalizer
+    val EqualizerFilled = R.drawable.uicon_equalizer_filled
+    val SpeakerFilled = R.drawable.uicon_speaker_filled
+    val WaveformFilled = R.drawable.uicon_waveform_filled
+    val RotateLeft = R.drawable.uicon_rotate_left
 }
 @Composable fun AppIcon(icon: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     Icon(painterResource(icon), contentDescription, modifier, tint)

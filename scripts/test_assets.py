@@ -2620,6 +2620,36 @@ class AssetTests(unittest.TestCase):
         self.assertIn('private fun JsonObject.hasNoQuestionAudio(): Boolean = s("type") == "match"', quiz)
         self.assertEqual(quiz.count('!q.hasNoQuestionAudio()'), 3)
 
+    def test_song_equalizer_is_songs_only_with_bands_and_knobs(self):
+        # Settings → Equalizer, right under text size: ten vertical bands, bass and depth knobs, no presets, icons only;
+        # only PlaybackService's (song) player gets the processor.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        service = (java / 'media/PlaybackService.kt').read_text(encoding='utf-8')
+        self.assertIn('.setAudioProcessors(arrayOf<AudioProcessor>(SongEqualizerProcessor()))', service)
+        self.assertIn('ExoPlayer.Builder(this, renderers)', service)
+        for other in java.rglob('*.kt'):
+            if other.name not in ('PlaybackService.kt', 'SongEqualizer.kt'):
+                self.assertNotIn('SongEqualizerProcessor', other.read_text(encoding='utf-8'), other.name)
+        dsp = (java / 'media/EqualizerDsp.kt').read_text(encoding='utf-8')
+        self.assertIn('intArrayOf(31, 62, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000)', dsp)
+        self.assertNotIn('Preset', dsp)
+        profile = (java / 'ui/Profile.kt').read_text(encoding='utf-8')
+        size = profile.index('tr("اندازهٔ نوشته", "Text size")')
+        eq = profile.index('tr("اکولایزر", "Equalizer")')
+        self.assertLess(size, eq)
+        self.assertEqual(profile[size:eq].count('SettingsAction('), 1)
+        screen = (java / 'ui/EqualizerScreen.kt').read_text(encoding='utf-8')
+        for token in ['EqualizerBar(', 'EqualizerKnob(tr("بیس", "Bass")', 'EqualizerKnob(tr("عمق", "Depth")', 'UiIcons.RotateLeft', 'detectVerticalDragGestures', 'atan2(']:
+            self.assertIn(token, screen)
+        self.assertNotIn('Preset', screen)
+        self.assertNotIn('پیش‌تنظیم', screen)
+        self.assertIsNone(re.search('[\U0001F300-\U0001FAFF\u2600-\u27BF]', screen))
+        provenance = json.loads((ASSETS / 'main/assets/uicons-provenance.json').read_text(encoding='utf-8'))
+        drawables = json.dumps(provenance)
+        for name in ['uicon_equalizer', 'uicon_equalizer_filled', 'uicon_speaker_filled', 'uicon_waveform_filled', 'uicon_rotate_left']:
+            self.assertTrue((ASSETS / f'main/res/drawable/{name}.xml').exists(), name)
+            self.assertIn(name, drawables)
+
     def test_review_answer_buttons_share_shape_and_equal_row_geometry(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         source = (ui / 'ReviewAnswerButtons.kt').read_text()
@@ -3043,7 +3073,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('GroupedRow(icon, color, title, subtitle = subtitle, value = value, onClick = onClick)', components)
         self.assertIn('@Composable fun Heading(title: String, subtitle: String = "") = PageTitle(title, subtitle)', (ui / 'Components.kt').read_text())
         profile = (ui / 'Profile.kt').read_text()
-        self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit)', profile)
+        self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {})', profile)
         for gone in ['tr("فضای من", "My space")', 'UiIcons.Library', 'tr("عضویت پریمیوم"', 'StarterActivity', 'library: () -> Unit']:
             self.assertNotIn(gone, profile)
         for token in ['GroupedPage(', 'PageTitle(tr("تنظیمات", "Settings")', 'UiTint.Purple', 'UiTint.Sky', 'IconBadge(UiIcons.LyricsFilled, UiTint.Pink)', 'GroupedDivider()']:
@@ -3076,7 +3106,7 @@ class AssetTests(unittest.TestCase):
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).is_file(), name)
         app = (ui / 'App.kt').read_text()
         for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)', 'CollectionRoute -> AccountRoute',
-                      'page in listOf("quiz", "profile", CollectionRoute)', 'openCollection = openCollectionAction']:
+                      'page in listOf("quiz", "profile", EqualizerRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
             self.assertIn(token, app)
         tab = (ui / 'AccountTab.kt').read_text()
         # The chart: rounded slices that grow in one after the other (once on screen), pills around, songs in the middle.

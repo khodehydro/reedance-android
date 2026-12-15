@@ -139,7 +139,7 @@ import com.hydro.reedance.domain.VocabBook
     val explorePager = rememberPagerState { 2 }
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
-    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", "quiz") + studySectionRoutes }
+    val mainPageTypes = remember { setOf("home", "explore", ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", EqualizerRoute, "quiz") + studySectionRoutes }
     val songPageTypes = remember { setOf("song-download", "song-playback", "song-story", "song-class") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
@@ -221,7 +221,7 @@ import com.hydro.reedance.domain.VocabBook
     // The next main-tab change jumps instead of sliding (Home ⇄ a film page: no slide through Explore).
     val mainJump = remember { booleanArrayOf(false) }
     val reeViewPage = page == ReeViewRoute && reeViewDeep
-    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "profile", CollectionRoute)
+    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "profile", EqualizerRoute, CollectionRoute)
     fun goBack() {
         if(artistDetail) exploreArtistKey = null
         else navigate(when(page) {
@@ -230,6 +230,7 @@ import com.hydro.reedance.domain.VocabBook
             "song-download", "song-playback" -> songReturnPage
             "quiz" -> "song-playback"
             "profile" -> profileReturnPage
+            EqualizerRoute -> "profile"
             CollectionRoute -> AccountRoute
             Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
             Words4000Book6Route -> Words4000Route // a 4000 book goes back to the six-book shelf
@@ -297,8 +298,9 @@ import com.hydro.reedance.domain.VocabBook
                 val shown = if(!onMainTab) 0f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f)
                 drawRect(headerBackground.copy(alpha = headerBackground.alpha * (1f - shown)))
             }) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if(page == "profile" || studySection || page == CollectionRoute) {
+            if(page == "profile" || studySection || page == CollectionRoute || page == EqualizerRoute) {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+                if(page == EqualizerRoute) Text(tr("اکولایزر", "Equalizer"), style = MaterialTheme.typography.titleLarge)
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
                 if(page == CollectionRoute) Text(tr("یادگیری من", "My learning"), style = MaterialTheme.typography.titleLarge)
             } else {
@@ -534,7 +536,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Words4000Book5Route -> EssentialWordsScreen(model, VocabBook.E4000B5)
         Words4000Book6Route -> EssentialWordsScreen(model, VocabBook.E4000B6)
         "library" -> LibraryScreen(model, openSong)
-        "profile" -> ProfileScreen(model, openPremium)
+        "profile" -> ProfileScreen(model, openPremium) { navigate(EqualizerRoute) }
+        EqualizerRoute -> EqualizerScreen()
         // The account tab (after Learn) and one kind's list from its chart.
         AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)
         CollectionRoute -> key(collectionVisit) {
