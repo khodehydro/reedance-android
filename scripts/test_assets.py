@@ -2587,6 +2587,17 @@ class AssetTests(unittest.TestCase):
                       'override fun onMediaItemTransition(', 'musicQueue.value = emptyList()', 'if(isLocalTrackId(id)) return',
                       'internal suspend fun reedanceTracks(targetLanguage: String)']:
             self.assertIn(token, model)
+        # A changed song never keeps the old cover (the art is keyed by the song); the neighbours are loaded ahead:
+        # the next song by the player's own preload, both warmed in AppModel, their covers decoded in the Player tab.
+        for token in ['var art by remember(key) { mutableStateOf(phoneArtCache.get(key)', 'LaunchedEffect(key) {', 'PrefetchNeighbourArt(model)',
+                      'model.musicNeighbours.collectAsStateWithLifecycle()']:
+            self.assertIn(token, player)
+        self.assertNotIn('produceState<ImageBitmap?>(phoneArtCache.get(id), id)', player)
+        for token in ['listOf(p.previousMediaItemIndex, p.nextMediaItemIndex)', 'private suspend fun warmTrack(track: MusicTrack)',
+                      'override fun onTimelineChanged(timeline: Timeline, reason: Int) = updateNeighbours()']:
+            self.assertIn(token, model)
+        service = (ASSETS / 'main/java/com/hydro/reedance/media/PlaybackService.kt').read_text()
+        self.assertIn('preloadConfiguration = ExoPlayer.PreloadConfiguration(10_000_000L)', service)
         provenance = json.loads((ASSETS / 'main/assets/uicons-provenance.json').read_text())['icons']
         for name in ['MusicNote', 'Phone', 'PhoneFilled', 'ListMusic', 'Shuffle', 'RepeatOne', 'PreviousFilled', 'NextFilled']:
             self.assertTrue((ASSETS / 'main/res/drawable' / (provenance[name]['drawable'] + '.xml')).exists(), name)

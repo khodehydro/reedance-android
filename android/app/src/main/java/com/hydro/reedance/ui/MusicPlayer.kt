@@ -163,6 +163,7 @@ private val PhoneTabTint = UiTint.Teal
                 }
             }
         }
+        if(current != null) PrefetchNeighbourArt(model)
         if(current != null) MusicBar(model, current, queue.firstOrNull { it.id == current.songId }, playing,
             if(isLocalTrackId(current.songId)) PhoneTabTint else ReedanceTabTint,
             { fullPlayer = true }, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 8.dp))
@@ -239,35 +240,73 @@ private val MusicBarHeight = 72.dp
         SongArtwork(songId, title, coverPath, modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh), coverUrl = coverUrl, cornerRadius = radius)
         return
     }
-    val art = if(uri != null) phoneArtwork(id, uri, artworkUri) else null
+    val art = if(uri != null) phoneArtwork(id, uri, artworkUri, if(radius >= 20.dp) LargeArt else SmallArt) else null
     Box(modifier.clip(shape).background(tint.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
         if(art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else AppIcon(UiIcons.MusicNoteFilled, null, Modifier.fillMaxSize(.42f), tint = tint)
     }
 }
 
-private val phoneArtCache = object : LruCache<String, ImageBitmap>(12 * 1024 * 1024) {
+private const val SmallArt = 256
+private const val LargeArt = 720
+private val phoneArtCache = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) {
     override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
 }
 private val phoneArtMissing = java.util.Collections.synchronizedSet(HashSet<String>())
+private fun phoneArtKey(id: String, px: Int) = "$id@$px"
 
-/** A phone song's embedded or album art, small and cached; null while loading or when it has none. */
-@Composable private fun phoneArtwork(id: String, uri: String, artworkUri: String?): ImageBitmap? {
-    val context = LocalContext.current
-    return produceState<ImageBitmap?>(phoneArtCache.get(id), id) {
-        if(value != null || id in phoneArtMissing) return@produceState
-        value = withContext(Dispatchers.IO) {
-            try {
-                val bitmap = if(Build.VERSION.SDK_INT >= 29)
-                    context.contentResolver.loadThumbnail(Uri.parse(uri), android.util.Size(256, 256), null)
-                else artworkUri?.let { art ->
-                    context.contentResolver.openInputStream(Uri.parse(art))?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 2 }) }
+/** Decodes (once) a phone song's embedded or album art at about [px] pixels into the cache; null when it has none. */
+private suspend fun loadPhoneArt(context: android.content.Context, id: String, uri: String, artworkUri: String?, px: Int): ImageBitmap? {
+    val key = phoneArtKey(id, px)
+    phoneArtCache.get(key)?.let { return it }
+    if(id in phoneArtMissing) return null
+    val image = withContext(Dispatchers.IO) {
+        try {
+            val bitmap = if(Build.VERSION.SDK_INT >= 29)
+                context.contentResolver.loadThumbnail(Uri.parse(uri), android.util.Size(px, px), null)
+            else artworkUri?.let { art ->
+                context.contentResolver.openInputStream(Uri.parse(art))?.use {
+                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = if(px <= SmallArt) 2 else 1 })
                 }
-                bitmap?.asImageBitmap()?.also { phoneArtCache.put(id, it) }
-            } catch(_: Exception) { null }
+            }
+            bitmap?.asImageBitmap()?.also { phoneArtCache.put(key, it) }
+        } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { null }
+    }
+    if(image == null) phoneArtMissing += id
+    return image
+}
+
+/**
+ * A phone song's art, cached. Keyed by the song: when the song changes (next, previous, the end of a song) the old
+ * cover never stays on screen. A large cover starts from the small one while it decodes.
+ */
+@Composable private fun phoneArtwork(id: String, uri: String, artworkUri: String?, px: Int): ImageBitmap? {
+    val context = LocalContext.current
+    val key = phoneArtKey(id, px)
+    var art by remember(key) { mutableStateOf(phoneArtCache.get(key) ?: phoneArtCache.get(phoneArtKey(id, SmallArt))) }
+    LaunchedEffect(key) {
+        if(phoneArtCache.get(key) == null) loadPhoneArt(context, id, uri, artworkUri, px)?.let { art = it }
+    }
+    return art
+}
+
+/**
+ * The songs before and after the current one (in the queue's shuffle order): their covers are decoded ahead (the phone's
+ * art at both sizes, a Reedance cover from the internet), so «قبلی» and «بعدی» show their cover at once.
+ */
+@Composable private fun PrefetchNeighbourArt(model: AppModel) {
+    val context = LocalContext.current
+    val neighbours by model.musicNeighbours.collectAsStateWithLifecycle()
+    LaunchedEffect(neighbours) {
+        neighbours.forEach { track ->
+            if(track.songId == null) {
+                loadPhoneArt(context, track.id, track.uri, track.artworkUri, SmallArt)
+                loadPhoneArt(context, track.id, track.uri, track.artworkUri, LargeArt)
+            } else if(track.coverUrl.isNotBlank() && cachedRemoteCover(track.coverUrl) == null) {
+                try { remoteCover(context, track.coverUrl) } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { }
+            }
         }
-        if(value == null) phoneArtMissing += id
-    }.value
+    }
 }
 
 /** The player card above the bar: cover, name, previous / play / next, and a thin progress line. Tap: the full player. */

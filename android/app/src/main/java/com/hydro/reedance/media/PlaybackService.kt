@@ -30,6 +30,9 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, ExoPlayer.Builder(this, renderers).build().apply {
             setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_MEDIA).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             setHandleAudioBecomingNoisy(true)
+            // The Player tab's queue: the next song is prepared and its first 10 s buffered while this one plays, so
+            // «بعدی» (or the end of a song) starts at once. (Media3 preloads forward only; AppModel warms the previous.)
+            preloadConfiguration = ExoPlayer.PreloadConfiguration(10_000_000L)
         }).build()
         session?.let { lyricsOverlay = PlaybackLyricsOverlay(this, it.player) }
     }

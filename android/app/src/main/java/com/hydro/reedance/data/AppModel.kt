@@ -295,7 +295,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     override fun onPlayerError(error: PlaybackException) { message.value = "پخش ناموفق / Playback failed" }
                     // The Player tab's queue moved on (next, previous, the end of a song, the notification).
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { onTrackChanged(mediaItem); updateProgress() }
-                    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { if(musicQueue.value.isNotEmpty()) shuffle.value = shuffleModeEnabled }
+                    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                        if(musicQueue.value.isNotEmpty()) shuffle.value = shuffleModeEnabled
+                        updateNeighbours()
+                    }
+                    // Repeat all makes the first and last songs neighbours; a new or changed queue moves them too.
+                    override fun onRepeatModeChanged(repeatMode: Int) = updateNeighbours()
+                    override fun onTimelineChanged(timeline: Timeline, reason: Int) = updateNeighbours()
                 })
             }
         }
@@ -310,6 +316,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             val saved = dao.playback(data.s("songId"))?.positionMs ?: 0L
             // A song page plays its song alone: the Player tab's queue, shuffle and repeat-all end here.
             musicQueue.value = emptyList()
+            musicNeighbours.value = emptyList()
             player.shuffleModeEnabled = false
             player.repeatMode = if(repeat.value) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             player.setMediaItem(MediaItem.Builder().setMediaId(data.s("songId")).setUri(audioUri)
@@ -449,8 +456,47 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     val musicRepeat = MutableStateFlow(0)
     private fun musicRepeatMode(mode: Int) = when(mode) { 1 -> Player.REPEAT_MODE_ALL; 2 -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
     private fun onTrackChanged(item: MediaItem?) {
+        updateNeighbours()
         val track = item?.mediaId?.let { id -> musicQueue.value.firstOrNull { it.id == id } } ?: return
         activePlayback.value = ActivePlayback(track.id, track.title, track.artist, track.coverPath, track.coverUrl)
+    }
+    /**
+     * The songs «قبلی» and «بعدی» would play (the player's own order: shuffle and repeat included). The next one is
+     * also prepared by the player itself (PlaybackService's preload); both are warmed here (the start of the file read
+     * once, so the system already holds it) and the Player tab decodes their covers ahead.
+     */
+    val musicNeighbours = MutableStateFlow<List<MusicTrack>>(emptyList())
+    private val warmedTracks = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+    private var warmJob: Job? = null
+    private fun updateNeighbours() {
+        val p = controller
+        val queue = musicQueue.value
+        if(p == null || queue.isEmpty() || p.mediaItemCount != queue.size) { musicNeighbours.value = emptyList(); return }
+        val neighbours = listOf(p.previousMediaItemIndex, p.nextMediaItemIndex).filter { it != C.INDEX_UNSET && it != p.currentMediaItemIndex }
+            .mapNotNull { index -> p.getMediaItemAt(index).mediaId.let { id -> queue.firstOrNull { it.id == id } } }.distinctBy { it.id }
+        if(neighbours == musicNeighbours.value) return
+        musicNeighbours.value = neighbours
+        warmJob?.cancel()
+        warmJob = viewModelScope.launch(Dispatchers.IO) { neighbours.forEach { warmTrack(it) } }
+    }
+    /** Reads the first 512 KiB of a song's file once, so starting it later doesn't wait for the storage. */
+    private suspend fun warmTrack(track: MusicTrack) {
+        if(!warmedTracks.add(track.id)) return
+        synchronized(warmedTracks) { while(warmedTracks.size > 64) warmedTracks.remove(warmedTracks.first()) }
+        try {
+            val uri = android.net.Uri.parse(track.uri)
+            val input = if(uri.scheme == "file") File(java.net.URI(track.uri)).inputStream()
+                else getApplication<Application>().contentResolver.openInputStream(uri) ?: return
+            input.use { stream ->
+                val buffer = ByteArray(64 * 1024)
+                var left = 512 * 1024
+                while(left > 0 && currentCoroutineContext().isActive) {
+                    val read = stream.read(buffer, 0, minOf(buffer.size, left))
+                    if(read < 0) break
+                    left -= read
+                }
+            }
+        } catch(cancelled: CancellationException) { warmedTracks.remove(track.id); throw cancelled } catch(_: Exception) { }
     }
     /**
      * The downloaded Reedance songs of [targetLanguage] (newest catalog order), each from its installed package. A
@@ -492,6 +538,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 started.value = true
                 player.play()
                 onTrackChanged(player.currentMediaItem)
+                updateNeighbours()
                 updateProgress()
             }
         }
