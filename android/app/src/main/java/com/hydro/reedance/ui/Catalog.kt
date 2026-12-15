@@ -146,13 +146,15 @@ private const val HomeSongsBeforePremium = 4
     // Home: pull down to refresh (new songs and artists once the content server is connected).
     val refreshing by model.refreshing.collectAsStateWithLifecycle()
     val refreshState = rememberPullToRefreshState()
+    // Under the floating header (test) the feed runs behind the header: it starts below it and the pull indicator drops from under it.
+    val headerInset = LocalOverlayTopInset.current
     PullToRefreshBox(refreshing, model::refreshContent, Modifier.fillMaxSize(), state = refreshState,
         indicator = {
-            PullToRefreshDefaults.Indicator(state = refreshState, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter),
+            PullToRefreshDefaults.Indicator(state = refreshState, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter).padding(top = headerInset),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, color = MaterialTheme.colorScheme.primary)
         }) {
         LazyVerticalGrid(columns = GridCells.Fixed(2), state = grid, modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp + LocalOverlayBottomInset.current), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp + headerInset, bottom = 20.dp + LocalOverlayBottomInset.current), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             if(homeArtists.isNotEmpty()) {
                 // A section title like the films' and the songs' («آرتیست‌ها», «همه ›» opens Explore's artists).
                 item(key = "home-artists", span = { GridItemSpan(maxLineSpan) }) {

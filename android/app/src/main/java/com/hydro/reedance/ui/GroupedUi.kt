@@ -45,10 +45,10 @@ private const val GroupedDigits = "۰۱۲۳۴۵۶۷۸۹"
 @Composable internal fun appNumber(value: Int): String =
     if(LocalFa.current) "$value".map { if(it in '0'..'9') GroupedDigits[it - '0'] else it }.joinToString("") else "%,d".format(value)
 
-/** A main page's scrolling column: the same side margins, spacing and room for the floating bar everywhere. */
+/** A main page's scrolling column: the same side margins, spacing and room for the floating bar (and, under the floating header test, the header) everywhere. */
 @Composable internal fun GroupedPage(modifier: Modifier = Modifier, top: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(start = 20.dp, end = 20.dp, top = top, bottom = 28.dp + LocalOverlayBottomInset.current),
+        .padding(start = 20.dp, end = 20.dp, top = top + LocalOverlayTopInset.current, bottom = 28.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(24.dp), content = content)
 }
 

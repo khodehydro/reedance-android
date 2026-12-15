@@ -2562,6 +2562,23 @@ class AssetTests(unittest.TestCase):
         # The Leitner card is white (dark grey in dark mode): its speaker is the tonal round button.
         self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)', (ui / 'ReviewScreen.kt').read_text())
 
+    def test_main_header_floats_like_the_navigation_and_pages_run_behind_it(self):
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        header = (ui / 'FloatingHeader.kt').read_text()
+        for token in ['internal const val FloatingHeaderTest = true', 'val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }',
+                      '.navigationBarWidth { navigationMenuWidth(false) }', '.shadow(8.dp, FloatingHeaderShape, clip = false)',
+                      'lerp(surface, CharcoalDarkColors.surface, night())', 'RoundedCornerShape(28.dp)',
+                      'padding(horizontal = navigationMenuHorizontalInset)']:
+            self.assertIn(token, header)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('if(FloatingHeaderTest) FloatingHeaderBar(reeViewShown) {', app)
+        # Pages behind the header drop the outer top padding and start their scroll content at the header's height instead.
+        self.assertEqual(app.count('CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp)'), 2)
+        grouped = (ui / 'GroupedUi.kt').read_text()
+        self.assertIn('top = top + LocalOverlayTopInset.current', grouped)
+        catalog = (ui / 'Catalog.kt').read_text()
+        self.assertIn('top = 20.dp + headerInset', catalog)
+
     def test_leitner_and_gym_wear_the_app_grouped_look(self):
         # Leitner and Gym follow the app's current look: the app header (back + «لایتنر»/«باشگاه») instead of their own
         # big gradient title, the plain background without a colour wash, flat cards without shadows, and the Learn
@@ -2603,7 +2620,7 @@ class AssetTests(unittest.TestCase):
         for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
             self.assertIn(token, buttons)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('!reeViewPage && !ownStudyHeader) ReeViewDarkThemeIf(headerOverReeView) { Surface(', app)
+        self.assertIn('if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', app)
         self.assertIn('val ownStudyHeader = page in studyStyledRoutes || page == "quiz"', app)
         self.assertIn('"review" -> ReviewScreen(model, onBack = closeStudySection)', app)
         self.assertIn('"gym" -> GymScreen(model, onBack = closeStudySection)', app)

@@ -306,12 +306,10 @@ import com.hydro.reedance.domain.VocabBook
       // The tab whose name the header shows: the one mostly on screen while swiping, so the title changes at the halfway point.
       val headerRoute by remember(onMainTab, page) { derivedStateOf {
           if(!onMainTab) page else mainTabRoutes[(mainPager.currentPage + mainPager.currentPageOffsetFraction).roundToInt().coerceIn(0, mainTabRoutes.lastIndex)] } }
-      Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) ReeViewDarkThemeIf(headerOverReeView) { Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.drawBehind {
-                val shown = if(!onMainTab) 0f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f)
-                drawRect(headerBackground.copy(alpha = headerBackground.alpha * (1f - shown)))
-            }) { Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+      // How far the ReeView tab is in (0…1, following the finger): the header's background fades out over its films.
+      val reeViewShown = { if(!onMainTab) 0f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f) }
+      // The header's row: back + title on Settings and sub-pages, the flag, brand or tab name and the gear on main tabs.
+      val headerContent: @Composable RowScope.() -> Unit = {
             if(page == "profile") {
                 // Settings: back at the start, its name in the middle of the header (balanced by an empty slot at the end).
                 PressIconButton(::goBack, Modifier.size(48.dp)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
@@ -332,8 +330,23 @@ import com.hydro.reedance.domain.VocabBook
                     navigate("profile")
                 }, route = headerRoute)
             }
+      }
+      Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
+        if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {
+            // Test (FloatingHeader.kt): a floating card like the bottom bar; content runs behind it on some pages.
+            if(FloatingHeaderTest) FloatingHeaderBar(reeViewShown) {
+                ReeViewDarkThemeIf(headerOverReeView) {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, content = headerContent)
+                    }
+                }
+            }
+            else ReeViewDarkThemeIf(headerOverReeView) { Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.drawBehind { drawRect(headerBackground.copy(alpha = headerBackground.alpha * (1f - reeViewShown()))) }) {
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, content = headerContent)
+            } }
         }
-        } }
     }, bottomBar = {
         if(!independent) {
             val started by model.started.collectAsStateWithLifecycle()
@@ -377,7 +390,11 @@ import com.hydro.reedance.domain.VocabBook
                         val route = mainTabRoutes[index]
                         pageStates.SaveableStateProvider(route) {
                             CompositionLocalProvider(LocalPageActive provides (page == route)) {
-                                Box(Modifier.fillMaxSize().padding(top = if(route == ReeViewRoute) 0.dp else topPadding)) {
+                                // Behind the floating header (test): no top padding, the page's scroll content starts at the
+                                // header's height instead and then runs behind it.
+                                val behind = FloatingHeaderTest && route in behindHeaderRoutes
+                                Box(Modifier.fillMaxSize().padding(top = if(route == ReeViewRoute || behind) 0.dp else topPadding)) {
+                                  CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp) {
                                     ShellPageContent(
                                         page = route,
                                         model = model,
@@ -408,6 +425,7 @@ import com.hydro.reedance.domain.VocabBook
                                             else { mainJump[0] = true; navigateAction("home") }
                                         }
                                     )
+                                  }
                                 }
                             }
                         }
@@ -418,7 +436,9 @@ import com.hydro.reedance.domain.VocabBook
                     key(mountedPage) {
                         pageStates.SaveableStateProvider(mountedPage) {
                             CompositionLocalProvider(LocalPageActive provides active) {
-                                Box(Modifier.visiblePageLayout(active).padding(top = topPadding)) {
+                                val behind = FloatingHeaderTest && mountedPage in behindHeaderRoutes
+                                Box(Modifier.visiblePageLayout(active).padding(top = if(behind) 0.dp else topPadding)) {
+                                  CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp) {
                                     ShellPageContent(
                                         page = mountedPage,
                                         model = model,
@@ -438,6 +458,7 @@ import com.hydro.reedance.domain.VocabBook
                                         collectionKind = collectionKind,
                                         collectionVisit = collectionVisit
                                     )
+                                  }
                                 }
                             }
                         }
