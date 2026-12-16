@@ -21,6 +21,12 @@ android {
         versionCode = 12
         versionName = "0.1.11"
         buildConfigField("String", "BUILD_DATE", "\"${LocalDate.now(ZoneOffset.UTC)}\"")
+        // The commit the APK was built from (logged at start, shown on Setup in test builds), to tell which code a phone runs.
+        val gitCommit = runCatching {
+            providers.exec { commandLine("git", "rev-parse", "--short=7", "HEAD"); isIgnoreExitValue = true }
+                .standardOutput.asText.get().trim()
+        }.getOrDefault("").ifEmpty { "unknown" }
+        buildConfigField("String", "GIT_COMMIT", buildConfigString(gitCommit))
         val instagramAppId = providers.gradleProperty("REEDANCE_INSTAGRAM_APP_ID")
             .orElse(providers.environmentVariable("REEDANCE_INSTAGRAM_APP_ID")).getOrElse("")
         buildConfigField("String", "INSTAGRAM_APP_ID", buildConfigString(instagramAppId))

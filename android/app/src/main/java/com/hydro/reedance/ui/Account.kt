@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hydro.reedance.AppLog
+import com.hydro.reedance.BuildConfig
 import com.hydro.reedance.R
 import com.hydro.reedance.account.*
 import com.hydro.reedance.comments.JalaliText
@@ -372,6 +374,10 @@ private class PhoneGrouping(private val persian: Boolean) : VisualTransformation
     // The field's own text is already in Persian digits (not only the drawn one), so what is typed shows ۰…۹ on every
     // phone and keyboard; [phoneFieldDigits] turns it back into the 10 ASCII digits the app keeps.
     val shownDigits = if(fa) JalaliText.digits(digits, true) else digits
+    // Without the number itself: whether the field holds Persian digits, to check it from logcat (tag Reedance).
+    LaunchedEffect(digits.length, fa) {
+        if(digits.isNotEmpty()) AppLog.d("setup", "phone field: ${digits.length} digits, fa=$fa, shown in Persian=${shownDigits.none { it in '0'..'9' }}")
+    }
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainer,
         border = if(invalid) BorderStroke(1.5.dp, colors.error) else null) {
         // Phone numbers read left to right in both languages.
@@ -442,6 +448,9 @@ private class PhoneGrouping(private val persian: Boolean) : VisualTransformation
         Spacer(Modifier.height(16.dp))
         TestNotice(tr("نسخهٔ آزمایشی: تا آماده شدن سرور پیامکی فرستاده نمی‌شه و کد تأیید در صفحهٔ بعد نشون داده می‌شه.",
             "Test version: no SMS is sent until the server is ready; the code is shown on the next page."))
+        // Which build this is, to check that a phone runs the latest code.
+        Text("${BuildConfig.VERSION_NAME} · ${BuildConfig.GIT_COMMIT}", Modifier.fillMaxWidth().padding(top = 8.dp),
+            style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
     }
     Spacer(Modifier.height(24.dp))
 }

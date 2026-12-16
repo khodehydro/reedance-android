@@ -34,7 +34,7 @@ class ReedanceApp : Application() {
         super.onCreate()
         // First: a crash anywhere after this (a screen, a timer, a background job) is kept and offered on the next launch.
         CrashLog.install(this)
-        AppLog.i("app", "start ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE}, " +
+        AppLog.i("app", "start ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE} @${BuildConfig.GIT_COMMIT}, " +
             "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${memory()}")
         // The crash kept from the last run, in full, so it can be read from logcat too.
         CrashLog.pending(this)?.let { AppLog.long("crash", "last crash (kept from the previous run)", it) }
