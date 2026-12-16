@@ -117,7 +117,9 @@ private fun downloadCover(link: String): CoverDownload = try {
             }
         }
     }
-} catch(_: IOException) { CoverDownload.Failed }
+// Anything else from the network stack (a filtered or intercepted connection, a broken TLS provider) is a failed
+// download too, retried later: a cover never closes the app.
+} catch(_: IOException) { CoverDownload.Failed } catch(_: RuntimeException) { CoverDownload.Failed }
 
 /** The decoded (already downsampled) cover as a small file: PNG when it has transparency, else JPEG. */
 private fun compactCover(bitmap: Bitmap): ByteArray? = try {
@@ -134,7 +136,11 @@ private fun artworkDir(context: Context): File {
     return File(context.noBackupFilesDir, "remote-artwork")
 }
 
-private fun decodeRemoteCover(bytes: ByteArray): Bitmap? {
+/** Null for anything that does not decode, including too little memory for it (the tile keeps its placeholder). */
+private fun decodeRemoteCover(bytes: ByteArray): Bitmap? = try { decodeRemoteCoverUnsafe(bytes) }
+    catch(_: OutOfMemoryError) { null } catch(_: RuntimeException) { null }
+
+private fun decodeRemoteCoverUnsafe(bytes: ByteArray): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     if(bounds.outWidth !in 1..8192 || bounds.outHeight !in 1..8192) return null
