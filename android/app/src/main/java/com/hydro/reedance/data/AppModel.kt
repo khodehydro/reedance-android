@@ -254,11 +254,19 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 }
             }
         }
-        // A paid song is Premium as a whole: when the subscription ends, its playback stops (no free part).
+        // A paid song is Premium as a whole: when the subscription ends, its playback stops and its notification goes
+        // (no free part, PREMIUM_ACCESS_ANDROID_FA.md §9.2); one snackbar says so, progress is kept.
         viewModelScope.launch {
+            var wasActive = PremiumEntitlement.active.value
             PremiumEntitlement.active.collect { subscribed ->
                 val current = controller?.currentMediaItem?.mediaId
-                if(!subscribed && current != null && isPaidSong(current)) pause()
+                if(!subscribed && current != null && contentPremium(current)) {
+                    pause()
+                    mediaMutex.withLock { controller?.clearMediaItems() }
+                    started.value = false; playing.value = false; activePlayback.value = null
+                }
+                if(wasActive && !subscribed) message.value = SubscriptionEndedMessage
+                wasActive = subscribed
             }
         }
         viewModelScope.launch {
@@ -965,7 +973,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }
         val sources = catalog.value.filter { song ->
             song.s("id") in installedIds && song.s("language") == targetLanguage &&
-                (subscribed || song.s("access") != "paid")
+                (subscribed || !isPaidSong(song.s("id")))
         }.sortedBy { it.s("id") }
         val definitions = buildList {
             sources.forEach { song ->
@@ -1024,7 +1032,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         val items = mutableListOf<CollectionItem>()
         for(row in rows) {
             val song = songs.getValue(row.songId)
-            if(song.s("access") == "paid" && !subscribed) continue
+            if(!subscribed && isPaidSong(row.songId)) continue
             val lesson = try { content.installedLesson(row.songId) }
                 catch(cancelled: CancellationException) { throw cancelled }
                 catch(_: Exception) { null } ?: continue
@@ -1036,7 +1044,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** SpellPad words: key words (`highlights.vocabulary`) of installed songs in [targetLanguage], open cards only. */
     internal suspend fun spellingWords(targetLanguage: String): List<SpellingWord> {
         val subscribed = PremiumEntitlement.active.value
-        val paid = catalog.value.filter { it.s("access") == "paid" }.map { it.s("id") }.toSet()
+        val paid = catalog.value.map { it.s("id") }.filter { isPaidSong(it) }.toSet()
         val words = mutableListOf<SpellingWord>()
         for(row in withContext(Dispatchers.IO) { dao.installedPackages() }.sortedBy { it.songId }) {
             val source = try { content.installedLesson(row.songId) }
@@ -1228,3 +1236,6 @@ fun lyricLineEndMs(lines: List<com.google.gson.JsonObject>, index: Int, fallback
 /** The same word in another song or film (Leitner shows it to vary the example): its sentence and source. */
 data class SharedWordExample(val songId: String, val lexemeId: String, val title: String, val artist: String,
     val text: String, val translationFa: String, val translationEn: String)
+
+/** §9.2: said once when the subscription ends while the app is open. */
+internal const val SubscriptionEndedMessage = "اشتراکت تمام شد. محتوای پریمیوم تا تمدید قفله. پیشرفتت محفوظه. / Your subscription ended. Premium content is locked until you renew; your progress is kept."

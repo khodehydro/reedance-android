@@ -6,25 +6,81 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Process-wide entitlement state, from two verified sources only: the purchase verifier ([updateFromVerifiedStore]) and
- * the account server's invite reward ([updateFromVerifiedInviteReward]: three days of Premium per successful invite).
- * No user-facing/debug switch may grant Premium. Both are refreshed after a purchase, on startup and when the account
- * tab reads the invite stats.
+ * Process-wide Premium, from two verified sources only (no user-facing or debug switch may grant it):
+ * - the server's signed subscription envelope ([Entitlement], PREMIUM_ACCESS_ANDROID_FA.md §5–§7), kept encrypted on
+ *   the device and judged offline with a clock that never goes back ([refreshLocal]);
+ * - the account server's invite reward ([updateFromVerifiedInviteReward]: three days of Premium per successful invite).
+ * [active] is true while either one is. Until [attach] (Application.onCreate) nothing is active.
  */
 object PremiumEntitlement {
-    private var storeActive = false
+    /** Where the envelope lives and how this phone tells time; the Android side is `EntitlementRuntime`. */
+    interface Source {
+        val deviceId: String
+        val verify: Verify
+        fun read(): StoredEntitlement?
+        fun write(stored: StoredEntitlement)
+        fun clear()
+        fun clock(): DeviceClock
+    }
+
+    private var source: Source? = null
     private var rewardEnd: Long? = null
+    private var lastSavedHighWater = 0L
+    private val mutableState = MutableStateFlow<EntEvaluation?>(null)
+    /** The last judgement of the envelope (null before the first [refreshLocal]: Premium content waits, it never opens). */
+    val state: StateFlow<EntEvaluation?> = mutableState.asStateFlow()
     private val mutableActive = MutableStateFlow(false)
     val active: StateFlow<Boolean> = mutableActive.asStateFlow()
     private val mutableRewardUntil = MutableStateFlow<Long?>(null)
     /** When the Premium earned with invites ends (epoch ms), if any is left; shown in the account tab and the sheet. */
     val inviteRewardUntil: StateFlow<Long?> = mutableRewardUntil.asStateFlow()
 
-    @Synchronized
-    fun updateFromVerifiedStore(isActive: Boolean) {
-        storeActive = isActive
-        publish(System.currentTimeMillis())
+    @Synchronized fun attach(source: Source) {
+        this.source = source
+        refreshLocal()
     }
+
+    /**
+     * Judges the stored envelope now. Saves the highest trusted time it has seen when it moved a minute or more (or the
+     * subscription is off), so turning the clock back later does not bring days back (§7.1).
+     */
+    @Synchronized fun refreshLocal() {
+        val source = source ?: return publish(System.currentTimeMillis())
+        val clock = source.clock()
+        val stored = runCatching { source.read() }.getOrNull()
+        val result = Entitlement.evaluate(stored, source.deviceId, clock, source.verify)
+        if(stored != null && result.nextHighWaterMs > stored.highWaterMs &&
+            (result.nextHighWaterMs - lastSavedHighWater >= 60_000 || !result.active)) {
+            runCatching { source.write(stored.copy(highWaterMs = result.nextHighWaterMs)) }
+                .onSuccess { lastSavedHighWater = result.nextHighWaterMs }
+        }
+        mutableState.value = result
+        publish(result.trustedNowMs)
+    }
+
+    /** A fresh envelope from a purchase, a refresh or a sign-in: kept (true) or refused (the reason). */
+    @Synchronized fun accept(envelope: EntEnvelope): AcceptResult {
+        val source = source ?: return AcceptResult.Refused("not-ready")
+        val previous = runCatching { source.read() }.getOrNull()
+        val result = Entitlement.accept(envelope, previous, source.deviceId, source.clock(), source.verify)
+        if(result is AcceptResult.Ok) {
+            source.write(result.stored)
+            lastSavedHighWater = result.stored.highWaterMs
+            refreshLocal()
+        }
+        return result
+    }
+
+    /** Sign-out (§6.4): the envelope and the invite reward go; packs and progress stay. */
+    @Synchronized fun signOut() {
+        runCatching { source?.clear() }
+        rewardEnd = null
+        lastSavedHighWater = 0L
+        refreshLocal()
+    }
+
+    /** What the next sync sends as `knownSeq` (0: nothing kept). */
+    @Synchronized fun knownSeq(): Long = runCatching { source?.read()?.highestSeq }.getOrNull() ?: 0L
 
     /** The end of the invite reward as the account server computed it ([untilMs] null or past: nothing left). */
     @Synchronized
@@ -36,7 +92,7 @@ object PremiumEntitlement {
     private fun publish(nowMs: Long) {
         val reward = rewardEnd?.takeIf { it > nowMs }
         mutableRewardUntil.value = reward
-        mutableActive.value = storeActive || reward != null
+        mutableActive.value = mutableState.value?.active == true || reward != null
     }
 }
 

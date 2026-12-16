@@ -112,7 +112,9 @@ internal object ReviewWidgets {
         val dao = database.learning()
         val look = SettingsRepository(app).flow.map { Triple(it.theme, it.language, it.targetLanguage) }.distinctUntilChanged()
         scope.launch {
-            combine(dao.reviews(), dao.installedIds(), look) { _, _, _ -> Unit }.collectLatest {
+            // The subscription and the recorded tiers too: Premium cards leave the widget at the end and come back on renewal.
+            combine(dao.reviews(), dao.installedIds(), look, com.hydro.reedance.domain.PremiumEntitlement.active,
+                com.hydro.reedance.install.ContentAccessStore.get(app).changes) { _, _, _, _, _ -> Unit }.collectLatest {
                 delay(250) // coalesce bursts (e.g. a quiz saving several missed words)
                 try { if(ids(app).isNotEmpty()) render(app, ids(app)) }
                 catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
@@ -176,8 +178,14 @@ internal object ReviewWidgets {
             else -> null // "system": the layout's values-night resources follow the launcher
         }
         val cards = dao.reviews().first()
+        val subscribed = com.hydro.reedance.domain.PremiumEntitlement.active.value
+        val access = com.hydro.reedance.install.ContentAccessStore.get(app)
         val songs = buildMap {
             for(songId in cards.map { it.songId }.distinct()) {
+                // Premium content without the subscription: its cards wait (PREMIUM_ACCESS_ANDROID_FA.md §9.2); a word
+                // that is also in an open song still shows through that song.
+                val accessKey = if(isReeViewSongId(songId)) com.hydro.reedance.domain.reeViewAccessKey(reeViewMovieId(songId)) else songId
+                if(!com.hydro.reedance.domain.isContentOpen(access.tierOf(accessKey), subscribed)) continue
                 // 504 Essential Words cards come from the bundled lessons, not from an installed pack.
                 val lesson = try { when {
                     isEssentialSongId(songId) -> VocabStore.lesson(app, songId)?.source

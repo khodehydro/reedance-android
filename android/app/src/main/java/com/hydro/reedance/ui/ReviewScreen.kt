@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -119,7 +120,14 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val dueWords = remember(due) { due.distinctWords().size }
     // 504 Essential Words cards are bundled, so they never need an install.
     // ReeView films are not in Room's installed packages: lessonForReview reads the film (null while it is removed).
-    val candidates = remember(due, installed) { due.filter { it.songId in installed || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }.distinctWords() }
+    // Premium cards wait while there is no subscription (their progress stays): a word is shown by any open card of it.
+    val accessVersion by model.contentAccess.changes.collectAsStateWithLifecycle()
+    val opened = remember(due, installed, subscribed, accessVersion) {
+        due.filter { it.songId in installed || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }
+            .openWords { songId -> subscribed || !model.contentPremium(songId) }
+    }
+    val candidates = opened.first
+    val lockedWords = opened.second
     // Keep the answered card on screen until the next one is loaded, so the deck animates
     // between them instead of collapsing to the empty state and rebuilding the page.
     var loadedFor by remember { mutableStateOf<List<ReviewCard>?>(null) }
@@ -211,12 +219,18 @@ internal val ReviewBlue = Color(0xFF3557F5)
                     Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(palette, when {
+                candidates.isEmpty() && lockedWords > 0 -> tr("کارت‌های امروزت همه از محتوای پریمیومن. با تمدید اشتراک برمی‌گردن؛ پیشرفتت حفظ شده.",
+                    "Today's cards are all from Premium content. They come back when you renew; your progress is kept.")
                 reviews.isEmpty() -> tr("در تب لغت‌های آهنگ یا در بخش «۵۰۴ واژه»، واژه‌ای رو نشان کن تا به جعبه‌ات بیاد.", "Save a word in a song lesson or in 504 Words to start your collection.")
                 due.any { isReeViewSongId(it.songId) } && due.all { isReeViewSongId(it.songId) || it.songId !in installed && !isEssentialSongId(it.songId) } ->
                     tr("برای دیدن این کارت‌ها، فیلم رو دوباره دانلود کن. پیشرفتت حفظ شده.", "Download the film again to see these cards. Your progress is kept.")
                 due.any { it.songId !in installed && !isEssentialSongId(it.songId) && !isReeViewSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ رو دوباره نصب کن. پیشرفتت حفظ شده.", "Reinstall the song to view these cards. Your progress is preserved.")
                 else -> tr("عالی بود! واژه‌ها در موعد بعدی برمی‌گردن.", "All caught up! Your words will return when they are due.")
             }, celebrate = reviews.isNotEmpty() && due.isEmpty())
+            if(lockedWords > 0) Text(tr("${appNumber(lockedWords)} کارت از محتوای پریمیوم قفله — تمدید اشتراک",
+                "${appNumber(lockedWords)} cards from Premium content are locked — renew"),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { subscriptionInfo = true }.padding(8.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
                     tr("بلد نیستم: به خانهٔ اول برمی‌گرده، فردا دوباره میاد و از این به بعد زودتر تکرار می‌شه.", "Don't know: back to stage one, due again tomorrow, and repeated more often from now on."),

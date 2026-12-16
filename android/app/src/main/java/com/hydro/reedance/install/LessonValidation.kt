@@ -5,8 +5,12 @@ import com.hydro.reedance.data.*
 
 /** Evaluator for the bundled contract's JSON-schema vocabulary; no remote refs. */
 class LessonValidation(private val root: JsonObject) {
+    private val requiresAccess = root.getAsJsonArray("required")?.any { it.isJsonPrimitive && it.asString == "access" } == true
     fun validate(value: JsonElement) {
         if(value.isJsonObject) emptyPracticeLists(value.asJsonObject)
+        // `access` first, with its own reason (PREMIUM_ACCESS_ANDROID_FA.md §3): the schema alone says only "Failed
+        // requirement." for a missing or wrong one. Only for schemas that require it (the lesson's).
+        if(value.isJsonObject && requiresAccess) com.hydro.reedance.domain.PackAccessReader.read(value.asJsonObject)
         check(value, root, 0)
     }
 

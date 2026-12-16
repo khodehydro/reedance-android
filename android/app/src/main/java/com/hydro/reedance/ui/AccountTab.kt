@@ -505,6 +505,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
                     Text(if(active) tr("همهٔ آهنگ‌ها، درس‌ها و فیلم‌های پریمیوم برات بازه.", "Every Premium song, lesson and film is open to you.")
                         else tr("با پریمیوم، فراتر یاد بگیر.", "Take your learning further with Premium."),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    SubscriptionStatusLines()
                 }
             }
             GroupedDivider()
@@ -532,6 +533,32 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
                 }
             }
         }
+    }
+}
+
+/**
+ * Under the Premium card's title: until when the subscription runs (the signed envelope's end, in the Jalali calendar)
+ * and what the last sync could not do. Nothing when there is no subscription.
+ */
+@Composable private fun SubscriptionStatusLines() {
+    val fa = LocalFa.current
+    val state by PremiumEntitlement.state.collectAsStateWithLifecycle()
+    val problem by com.hydro.reedance.install.EntitlementRuntime.problem.collectAsStateWithLifecycle()
+    val current = state
+    if(current?.active == true) {
+        val date = com.hydro.reedance.comments.JalaliText.date(
+            com.hydro.reedance.comments.JalaliDate.of(current.expiresAtMs, java.time.ZoneId.systemDefault()), fa)
+        Text(tr("اشتراکت تا $date فعاله", "Your subscription runs until $date"),
+            style = MaterialTheme.typography.bodySmall, color = UiTint.Green)
+    }
+    problem?.let {
+        Text(when(it) {
+            com.hydro.reedance.install.EntitlementSyncProblem.SIGN_IN_AGAIN ->
+                tr("برای به‌روز شدن اشتراک، دوباره وارد حسابت شو.", "Sign in again to update your subscription.")
+            com.hydro.reedance.install.EntitlementSyncProblem.DEVICE_LIMIT ->
+                tr("اشتراکت روی همهٔ دستگاه‌های مجاز فعاله؛ روی یکی‌شون از حسابت خارج شو.",
+                    "Your subscription is on as many devices as allowed. Sign out on one of them.")
+        }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }
 

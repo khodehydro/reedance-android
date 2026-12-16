@@ -284,7 +284,7 @@ private val PhoneTabTint = PlayerTint
             .map { ArtistPick(it.id, it.title, it, "", false) }
         else catalog.filter { it.s("language") == targetLanguage && it.s("id") != song.songId && same(it.s("artist")) }.take(15).map { item ->
             val id = item.s("id")
-            ArtistPick(id, item.s("title"), reedance?.firstOrNull { it.id == id }, item.s("coverUrl"), item.s("access") == "paid")
+            ArtistPick(id, item.s("title"), reedance?.firstOrNull { it.id == id }, item.s("coverUrl"), model.isPaidSong(id))
         }
     }
     if(fullPlayer && current != null) FullPlayerSheet(model, current, currentTrack, coverColor, { fullPlayer = false }, openSong, picks,
@@ -365,7 +365,7 @@ private val MusicBarHeight = 72.dp
 @Composable private fun NewSongCard(song: JsonObject, track: MusicTrack?, playing: Boolean, subscribed: Boolean, tint: Color, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val id = song.s("id")
-    val premium = song.s("access") == "paid" && !subscribed
+    val premium = tilePremium(song) && !subscribed
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(Modifier.width(140.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.fillMaxWidth().height(170.dp).shadow(10.dp, RoundedCornerShape(22.dp), ambientColor = tint.copy(alpha = .5f), spotColor = tint.copy(alpha = .5f))) {

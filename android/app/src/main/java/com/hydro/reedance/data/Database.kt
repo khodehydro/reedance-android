@@ -35,6 +35,16 @@ data class ReviewCard(
 val ReviewCard.reviewKey: String get() = wordKey.ifEmpty { "$songId|$lexemeId" }
 /** Each word once, in the list's order (the first card stands for its siblings, which share its memory). */
 fun List<ReviewCard>.distinctWords(): List<ReviewCard> = distinctBy { it.reviewKey }
+/**
+ * Each word once, by a card the learner may open, and how many words are locked (PREMIUM_ACCESS_ANDROID_FA.md §9.2):
+ * a word is open while any of its sources is ([open] by songId), so a word in a free and a Premium song stays.
+ */
+fun List<ReviewCard>.openWords(open: (String) -> Boolean): Pair<List<ReviewCard>, Int> {
+    val chosen = mutableListOf<ReviewCard>()
+    var locked = 0
+    for(cards in groupBy { it.reviewKey }.values) cards.firstOrNull { open(it.songId) }?.let { chosen += it } ?: locked++
+    return chosen to locked
+}
 @Entity(primaryKeys = ["targetLanguage", "stepId"])
 data class StarterProgress(val targetLanguage: String, val stepId: Int, val completedAt: Long = System.currentTimeMillis())
 @Entity data class SongPlayback(@PrimaryKey val songId: String, val positionMs: Long)

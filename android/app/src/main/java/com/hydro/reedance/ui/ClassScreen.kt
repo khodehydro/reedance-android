@@ -112,7 +112,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     val song = catalog.find { it.s("id") == songId } ?: JsonObject()
     // §1: full lesson access is full class access; a preview plays only the first chapter.
-    val preview = LessonAccess(premium = song.s("access") == "paid", subscribed = subscribed).locked
+    val preview = LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed).locked
     val versionCode by produceState(-1L, songId) { value = model.installedVersion(songId) }
     if(versionCode < 0) return
     var progress by remember(versionCode) {

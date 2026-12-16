@@ -131,7 +131,7 @@ internal val LikeRed = Color(0xFFE5484D)
         val bundled = song.get("bundledPack")?.asBoolean == true
         val bundledReady = song.get("bundledPackReady")?.asBoolean == true
         val available = if(bundled) bundledReady else song.get("remotePackReady")?.asBoolean == true
-        val premium = song.s("access") == "paid"
+        val premium = tilePremium(song)
         // The account was made in Setup (the app is not entered without one): getting a song just starts. A Premium song
         // is Premium as a whole: without a subscription Get opens the Premium sheet instead of downloading.
         val onGet: () -> Unit = { when {
@@ -550,7 +550,7 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
 }
 
 @Composable private fun SimilarTile(song: JsonObject, installed: Boolean, onClick: () -> Unit) {
-    val premium = song.s("access") == "paid"
+    val premium = tilePremium(song)
     val titleStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
     // Every tile keeps two lines for the title, so the artist and the free/premium line sit on one line across the row
     // whether a title takes one line or two.

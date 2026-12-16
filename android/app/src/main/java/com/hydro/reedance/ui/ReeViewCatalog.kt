@@ -73,7 +73,13 @@ import kotlin.math.roundToInt
  * language are skipped; a film without a valid package has no download button. Empty in release for now.
  */
 internal suspend fun loadReeViewFilms(context: Context, language: String): List<ReeViewFilm> = withContext(Dispatchers.IO) {
-    ReeViewCatalogAsset.films(context).filter { it.language == language }
+    // An installed film is Premium or free by the tier recorded from its own pack (PREMIUM_ACCESS_ANDROID_FA.md A-5),
+    // not by today's catalog: every tile, badge and lock below reads `film.premium`, so it is set here once.
+    val access = com.hydro.reedance.install.ContentAccessStore.get(context)
+    ReeViewCatalogAsset.films(context).filter { it.language == language }.map { film ->
+        access.recorded(com.hydro.reedance.domain.reeViewAccessKey(film.movieId))
+            ?.let { film.copy(premium = it.tier == com.hydro.reedance.domain.AccessTier.PREMIUM) } ?: film
+    }
 }
 
 /** Card progress of one film, re-read whenever [revision] changes (after watching, practising or a restart). */

@@ -65,7 +65,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     val song = catalog.find { it.s("id") == songId } ?: JsonObject()
-    val access = LessonAccess(premium = song.s("access") == "paid", subscribed = subscribed)
+    val access = LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed)
     var subscriptionInfo by remember { mutableStateOf(false) }
     // The song quiz is an in-page tab now (QUIZ_TAB); a preview still asks for Premium. The song pauses for its questions.
     val openQuiz = { if(access.locked) subscriptionInfo = true else { if(tab != QUIZ_TAB) model.pause(); setTab(QUIZ_TAB) } }

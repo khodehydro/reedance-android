@@ -19,12 +19,15 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var lyricsOverlay: PlaybackLyricsOverlay? = null
     private var session: MediaSession? = null
     private var lineStop: LineStopper? = null
+    private val scope = kotlinx.coroutines.MainScope()
     override fun onCreate() {
         super.onCreate()
         SongEqualizer.ensureLoaded(this)
@@ -71,9 +74,26 @@ class PlaybackService : MediaSessionService() {
             }
         }).build()
         session?.let { lyricsOverlay = PlaybackLyricsOverlay(this, it.player) }
+        // Premium content never plays without the subscription, even with no screen open (the notification, a headset):
+        // at the end it stops and its notification goes (PREMIUM_ACCESS_ANDROID_FA.md §9.2). Only packs with a recorded
+        // Premium tier count: the phone's own songs are never touched.
+        val access = com.hydro.reedance.install.ContentAccessStore.get(this)
+        fun lockedNow(): Boolean {
+            val id = exo.currentMediaItem?.mediaId ?: return false
+            val key = if(com.hydro.reedance.domain.isReeViewSongId(id))
+                com.hydro.reedance.domain.reeViewAccessKey(com.hydro.reedance.domain.reeViewMovieId(id)) else id
+            return !com.hydro.reedance.domain.PremiumEntitlement.active.value &&
+                access.recorded(key)?.tier == com.hydro.reedance.domain.AccessTier.PREMIUM
+        }
+        fun stopLocked() { if(lockedNow()) { exo.pause(); exo.clearMediaItems() } }
+        exo.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if(isPlaying) stopLocked() }
+        })
+        scope.launch { com.hydro.reedance.domain.PremiumEntitlement.active.collect { stopLocked() } }
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
     override fun onDestroy() {
+        scope.cancel()
         lyricsOverlay?.close()
         lyricsOverlay = null
         lineStop?.clear()

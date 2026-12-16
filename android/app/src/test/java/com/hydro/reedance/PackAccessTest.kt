@@ -65,6 +65,22 @@ class PackAccessTest {
         }
     }
 
+    /** A pack whose `access` is missing or wrong is refused by the lesson validator itself, with the access reason (not a bare schema failure). */
+    @Test fun theValidatorNamesTheAccessProblem() {
+        val index = json(resource("access-packs/index.json").decodeToString())
+        val bad = index.getAsJsonObject("packs").entrySet().map { it.value.asJsonObject }.map { content(it.get("path").asString) }
+            .filter { (name, content) -> name == "lesson.json" && PackAccessReader.readOrNull(content) == null }
+        assertTrue("the fixture has access-invalid lessons", bad.isNotEmpty())
+        bad.forEach { (_, content) ->
+            val message = try { validator.validate(content); null } catch(e: IllegalArgumentException) { e.message }
+            assertTrue("$message", message != null && message.contains("access"))
+        }
+        // A lesson with a good access still goes on to the schema.
+        val good = content(index.getAsJsonObject("packs").entrySet().map { it.value.asJsonObject }
+            .first { PackAccessReader.readOrNull(content(it.get("path").asString).second) != null }.get("path").asString)
+        validator.validate(good.second)
+    }
+
     @Test fun theReaderAcceptsOnlyOneTierKey() {
         assertEquals(AccessTier.PREMIUM, PackAccessReader.read(obj("""{"access":{"tier":"premium"}}""")))
         assertEquals(AccessTier.FREE, PackAccessReader.read(obj("""{"access":{"tier":"free"}}""")))

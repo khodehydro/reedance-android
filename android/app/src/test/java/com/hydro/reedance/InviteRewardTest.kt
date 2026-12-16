@@ -37,7 +37,7 @@ class InviteRewardTest {
     }
 
     @Test fun aRunningRewardTurnsPremiumOnAndAnEndedOneOff() {
-        PremiumEntitlement.updateFromVerifiedStore(false)
+        PremiumEntitlement.signOut() // no envelope, no reward
         PremiumEntitlement.updateFromVerifiedInviteReward(now + 5 * day, now)
         assertTrue(PremiumEntitlement.active.value)
         assertEquals(now + 5 * day, PremiumEntitlement.inviteRewardUntil.value)

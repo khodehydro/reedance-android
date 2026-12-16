@@ -1377,7 +1377,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('database.gradeReview(card.lexemeId, card.songId, card.stage, card.dueAt, grade)', (source / 'data/AppModel.kt').read_text())
         self.assertIn('ReviewWidgets.watchIfPlaced(context, database)', (source / 'data/Database.kt').read_text())
         widget = (source / 'widget/ReviewWidget.kt').read_text()
-        for token in ['LearningDatabase.get(app).gradeReview(lexeme, song,', 'combine(dao.reviews(), dao.installedIds(), look)',
+        for token in ['LearningDatabase.get(app).gradeReview(lexeme, song,', 'combine(dao.reviews(), dao.installedIds(), look, com.hydro.reedance.domain.PremiumEntitlement.active',
                       'alarms.set(AlarmManager.RTC, at + 1_000, wakeIntent(context))', 'PendingIntent.FLAG_IMMUTABLE',
                       'setInt(id, "setImageAlpha"', 'ActivityRepository(app).complete()']:
             self.assertIn(token, widget)
@@ -2902,7 +2902,7 @@ class AssetTests(unittest.TestCase):
                       'if(songLocked(data.s("songId"), data)) { premiumRequired.tryEmit(Unit); return@withLock null }',
                       'else if(songLocked(current.mediaId)) premiumRequired.tryEmit(Unit)',
                       'if(isPlaying && current != null && songLocked(current)) { p.pause(); premiumRequired.tryEmit(Unit); return }',
-                      'if(!subscribed && current != null && isPaidSong(current)) pause()',
+                      'if(!subscribed && current != null && contentPremium(current)) {',
                       'if(row.songId in paid && !subscribed) continue', 'if (!subscribed && isPaidSong(row.songId, source)) continue']:
             self.assertIn(token, model)
         app = (java / 'ui/App.kt').read_text(encoding='utf-8')
@@ -3319,7 +3319,7 @@ class AssetTests(unittest.TestCase):
         java = ASSETS / 'main/java/com/hydro/reedance'
         sub = (java / 'domain/Subscription.kt').read_text()
         for token in ['internal const val InviteRewardDays = 3', 'fun updateFromVerifiedInviteReward(untilMs: Long?',
-                      'mutableActive.value = storeActive || reward != null', 'val start = maxOf(currentUntilMs ?: nowMs, nowMs)',
+                      'mutableActive.value = mutableState.value?.active == true || reward != null', 'val start = maxOf(currentUntilMs ?: nowMs, nowMs)',
                       'internal fun inviteRewardDaysLeft(untilMs: Long?, nowMs: Long): Int']:
             self.assertIn(token, sub)
         account = (java / 'account/Account.kt').read_text()
@@ -3336,6 +3336,53 @@ class AssetTests(unittest.TestCase):
                       'inviteShareText(code, fa = true)']:
             self.assertIn(token, premium)
         self.assertTrue((ASSETS / 'test/java/com/hydro/reedance/InviteRewardTest.kt').exists())
+
+    def test_premium_locks_everywhere_when_the_subscription_ends(self):
+        # PREMIUM_ACCESS_ANDROID_FA.md §9.2: playback stops (also with no screen open), one snackbar, Leitner and the
+        # widget skip locked cards (a word in an open song stays), bookmarks show only the title and a lock.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        model = (java / 'data/AppModel.kt').read_text(encoding='utf-8')
+        for token in ['controller?.clearMediaItems()', 'if(wasActive && !subscribed) message.value = SubscriptionEndedMessage',
+                      'اشتراکت تمام شد. محتوای پریمیوم تا تمدید قفله. پیشرفتت محفوظه.']:
+            self.assertIn(token, model)
+        service = (java / 'media/PlaybackService.kt').read_text(encoding='utf-8')
+        for token in ['PremiumEntitlement.active.collect { stopLocked() }', 'access.recorded(key)?.tier == com.hydro.reedance.domain.AccessTier.PREMIUM']:
+            self.assertIn(token, service)
+        self.assertIn('fun List<ReviewCard>.openWords(open: (String) -> Boolean)', (java / 'data/Database.kt').read_text(encoding='utf-8'))
+        review = (java / 'ui/ReviewScreen.kt').read_text(encoding='utf-8')
+        self.assertIn('.openWords { songId -> subscribed || !model.contentPremium(songId) }', review)
+        self.assertIn('کارت از محتوای پریمیوم قفله — تمدید اشتراک', review)
+        self.assertIn('if(!com.hydro.reedance.domain.isContentOpen(access.tierOf(accessKey), subscribed)) continue',
+                      (java / 'widget/ReviewWidget.kt').read_text(encoding='utf-8'))
+        self.assertIn('if(access.locked) {', (java / 'ui/LibraryBookmarkCard.kt').read_text(encoding='utf-8'))
+        # Tiles: the recorded tier (installed) or the catalog, where anything but free is Premium; never `== "paid"`.
+        for path in (java / 'ui').glob('*.kt'):
+            self.assertNotIn('s("access") == "paid"', path.read_text(encoding='utf-8'), path.name)
+        self.assertNotIn('s("access") == "paid"', model)
+        self.assertIn('film.copy(premium = it.tier == com.hydro.reedance.domain.AccessTier.PREMIUM)', (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8'))
+
+    def test_offline_subscription_is_a_signed_envelope_judged_on_the_device(self):
+        # PREMIUM_ACCESS_ANDROID_FA.md §5–§8: Premium comes from a server-signed Ed25519 envelope kept encrypted in
+        # noBackupFilesDir, judged offline with a clock that never goes back; release never trusts the test key.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        ent = (java / 'domain/Entitlement.kt').read_text()
+        for token in ['const val DOMAIN = "reedance-entitlement-v1\\n"', 'CLOCK_TOLERANCE_MS = 5 * 60 * 1000L', 'if(now >= payload.expiresAtMs)',
+                      'fun isContentOpen(tier: AccessTier, active: Boolean)']:
+            self.assertIn(token, ent)
+        store = (java / 'install/EntitlementStore.kt').read_text()
+        for token in ['noBackupFilesDir', '"entitlement.bin"', '"reedance_entitlement_v1"', '"install_id"', 'Ed25519Signer()',
+                      'if(includeTest) mapOf("ent-test-1"', 'includeTest: Boolean = BuildConfig.DEMO_BUILD']:
+            self.assertIn(token, store)
+        self.assertNotIn('ANDROID_ID', store)
+        runtime = (java / 'install/EntitlementRuntime.kt').read_text()
+        for token in ['ProcessLifecycleOwner', 'Intent.ACTION_TIME_CHANGED', 'delay(minOf(30_000L, left + 50))', 'PremiumEntitlement.signOut()',
+                      'addProperty("knownSeq"', 'MAX_RESPONSE = 65_536L']:
+            self.assertIn(token, runtime)
+        manifest = (ASSETS / 'main/AndroidManifest.xml').read_text()
+        self.assertIn('android:name=".ReedanceApp"', manifest)
+        self.assertIn('EntitlementRuntime.start(this)', (java / 'ReedanceApp.kt').read_text())
+        self.assertIn('org.bouncycastle:bcprov-jdk18on', (ROOT / 'android/app/build.gradle.kts').read_text())
+        self.assertTrue((ROOT / 'contracts/v1/fixtures/entitlement/vectors.json').exists())
 
     def test_premium_is_a_persian_bottom_sheet_in_the_grouped_look(self):
         # Premium is no longer a page: every way to it (locked songs, films, topics, Settings, the account tab, the

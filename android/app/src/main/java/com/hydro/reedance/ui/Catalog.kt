@@ -136,7 +136,7 @@ private const val HomeSongsBeforePremium = 4
     val filtered = remember(catalog, targetLanguage, home, access, installedIds, query) { catalog.filter { s ->
         (s.s("language") == targetLanguage) &&
         (home || query.isBlank() || listOf(s.s("title"), s.s("artist")).any { it.contains(query.trim(), ignoreCase = true) }) && when(if(home) 0 else access) {
-            1 -> s.s("access") == "free"; 2 -> s.s("access") == "paid"; 3 -> s.s("id") in installedIds; else -> true
+            1 -> !model.isPaidSong(s.s("id")); 2 -> model.isPaidSong(s.s("id")); 3 -> s.s("id") in installedIds; else -> true
         }
     }.let { if(home) latestSongs(it) else it } }
     // Home: the ReeView films of this language (an empty list hides the section).
@@ -455,6 +455,13 @@ private val HomeArtistPhotoSize = 74.dp
 
 internal fun songCoverId(song: JsonObject): String = song.s("id")
 
+/**
+ * A catalog tile's Premium mark (the same answer as AppModel.isPaidSong for a tile): an installed song's tile carries
+ * the tier recorded from its pack (LocalContentRepository), the others the catalog's value, where anything but `free`
+ * counts as Premium (PREMIUM_ACCESS_ANDROID_FA.md §4.5).
+ */
+internal fun tilePremium(song: JsonObject): Boolean = com.hydro.reedance.domain.catalogAccessOf(song) != "free"
+
 @Composable private fun SongTile(song: JsonObject, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
@@ -464,7 +471,7 @@ internal fun songCoverId(song: JsonObject): String = song.s("id")
         // Title, artist and details always start at the left, in Persian too (they're the song's own, foreign text).
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SongTitle(song.s("title"), premium = song.s("access") == "paid")
+                SongTitle(song.s("title"), premium = tilePremium(song))
                 Text(song.s("artist"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Left)
                 if(!compact) Text("${targetLanguageOf(song.s("language"))?.emoji.orEmpty()}  ${song.s("level")}  ·  ${localDigits(song.s("duration"))}",

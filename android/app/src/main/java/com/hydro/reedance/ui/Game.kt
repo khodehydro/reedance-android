@@ -195,7 +195,7 @@ private val gameTiles = listOf(
         wordKey to letterBoard.restoredSolvedPath(wordKey, saved)
     }
     val matchingInstalledSongs = catalog.filter { it.s("id") in installedIds && it.s("language") == settings.targetLanguage }
-    val canUseAnyInstalledSong = matchingInstalledSongs.any { subscribed || it.s("access") != "paid" }
+    val canUseAnyInstalledSong = matchingInstalledSongs.any { subscribed || !model.isPaidSong(it.s("id")) }
     val noDownloads = installedIds.isEmpty()
     val scroll = rememberScrollState()
 

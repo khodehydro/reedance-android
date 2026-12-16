@@ -1,5 +1,6 @@
 package com.hydro.reedance.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -73,6 +74,22 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
             else Spacer(Modifier.weight(1f))
             ItemBookmarkButton(true) { model.removeBookmark(mark) }
         }
+    }
+    if(access.locked) {
+        // Premium content without the subscription (PREMIUM_ACCESS_ANDROID_FA.md §9.2): only the title and a lock;
+        // tapping it opens the subscription, and the mark can still be removed. Nothing of the content shows.
+        Panel {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.weight(1f).clickable { subscriptionInfo = true }, verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppIcon(UiIcons.Lock, tr("قفل", "Locked"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(source, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                ItemBookmarkButton(true) { model.removeBookmark(mark) }
+            }
+        }
+        return
     }
     if(mark.itemType == "voice") {
         // A teacher voice box (SONG_VOICES_FA.md §6.6): title, note and song name; «گوش دادن» opens the song's voices tab
