@@ -2669,8 +2669,11 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, app)
         self.assertNotIn('explorePager.requestScrollToPage(segment)', app)
         player = (ui / 'MusicPlayer.kt').read_text()
-        self.assertIn('private val ReedanceTabTint = UiTint.Blue', player)
-        self.assertIn('private val PhoneTabTint = UiTint.Orange', player)
+        # One colour for the whole tab (the user's later call): «گوشی» blue like «ری‌دنس», no purple or orange marks.
+        for token in ['private val PlayerTint = UiTint.Blue', 'private val ReedanceTabTint = PlayerTint', 'private val PhoneTabTint = PlayerTint']:
+            self.assertIn(token, player)
+        for token in ['UiTint.Orange', 'UiTint.Purple', 'UiTint.Pink', 'UiTint.Green']:
+            self.assertNotIn(token, player)
         for token in ['internal const val PlayerRoute = "player"', 'PillOption(tr("ری‌دنس", "Reedance")', 'PillOption(tr("گوشی", "Phone")',
                       'ActivityResultContracts.RequestPermission()', 'model.playMusic(list, track)', 'model::musicPrevious', 'model::musicNext',
                       'model::toggleShuffle', 'model::cycleMusicRepeat', 'WaveSeekBar(', 'tr("رفتن به درس این آهنگ"',
@@ -2720,7 +2723,7 @@ class AssetTests(unittest.TestCase):
         self.assertLess(shell_bar.index('MiniPlayer(active'), shell_bar.index('FloatingNavigation(barPage'))
         # The player card above the bar: only while the playing song's own card is off screen (never both at once).
         for token in ['listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
-                      'MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }']:
+                      'MusicBar(model, song, currentTrack, playing, PlayerTint) { fullPlayer = true }']:
             self.assertIn(token, player)
         # The full player: a full-screen sheet edge to edge (never part-way into the status bar), the cover's colour from
         # the very top, a handle and «بستن», and the singer's other songs.

@@ -95,9 +95,12 @@ import kotlinx.coroutines.withContext
  */
 internal const val PlayerRoute = "player"
 
-// «ری‌دنس» is blue (the app's own colour), «گوشی» orange.
-private val ReedanceTabTint = UiTint.Blue
-private val PhoneTabTint = UiTint.Orange
+// One colour for the whole Player tab (the user's call: «یک‌دست», not colourful): the app's blue, so «ری‌دنس» and
+// «گوشی», their lists, the section headers and the Premium marks all match. Only the covers bring their own colours.
+private val PlayerTint = UiTint.Blue
+private val PlayerTintDeep = Color(0xFF0066CC)
+private val ReedanceTabTint = PlayerTint
+private val PhoneTabTint = PlayerTint
 
 @Composable internal fun MusicPlayerScreen(model: AppModel, targetLanguage: String, openSong: (String) -> Unit,
     openPremium: () -> Unit, openExplore: () -> Unit) {
@@ -185,7 +188,7 @@ private val PhoneTabTint = UiTint.Orange
                 item(key = "player:greeting") { Greeting(tint, playable.isNotEmpty(), shuffleAll) }
                 if(recent.isNotEmpty()) item(key = "player:recent") {
                     Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        HomeSectionHeader(tr("اخیراً گوش دادی", "Recently played"), null, UiIcons.RotateLeft, UiTint.Blue)
+                        HomeSectionHeader(tr("اخیراً گوش دادی", "Recently played"), null, UiIcons.RotateLeft, PlayerTint)
                         recent.chunked(2).forEach { pair ->
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 pair.forEach { track ->
@@ -199,7 +202,7 @@ private val PhoneTabTint = UiTint.Orange
                 if(newest.isNotEmpty()) item(key = "player:newest") {
                     Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         HomeSectionHeader(tr("تازه‌های ری‌دنس", "New on Reedance"), tr("دانلودشده‌ها همین‌جا پخش می‌شن", "Downloaded ones play right here"),
-                            UiIcons.SparklesFilled, UiTint.Purple, tr("همه", "All"), openExplore)
+                            UiIcons.SparklesFilled, PlayerTint, tr("همه", "All"), openExplore)
                         LazyRow(Modifier.fillMaxWidth().padding(horizontal = 0.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(newest, key = { it.s("id") }) { song ->
                                 val id = song.s("id")
@@ -266,7 +269,8 @@ private val PhoneTabTint = UiTint.Orange
         AnimatedVisibility(current != null && !currentOnScreen, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 8.dp),
             enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
             val song = current ?: return@AnimatedVisibility
-            MusicBar(model, song, currentTrack, playing, coverColor) { fullPlayer = true }
+            // The bar in the tab keeps the tab's one colour; only the full player takes on the cover's.
+            MusicBar(model, song, currentTrack, playing, PlayerTint) { fullPlayer = true }
         }
     }
     // The full player's «بیشتر از …»: the playing singer's other songs.
@@ -315,7 +319,7 @@ private val MusicBarHeight = 72.dp
     val profile = remember(context) { CommentServices.profile(context) }
     val name by profile.name.collectAsStateWithLifecycle()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(UiTint.Blue, UiTint.Purple))),
+        Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(PlayerTint, PlayerTintDeep))),
             contentAlignment = Alignment.Center) {
             val initial = name?.trim()?.firstOrNull()?.uppercase()
             if(initial != null) Text(initial, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = Color.White)
@@ -376,7 +380,7 @@ private val MusicBarHeight = 72.dp
                         else -> AppIcon(UiIcons.CloudDownloadFilled, tr("دریافت", "Get"), Modifier.size(20.dp), tint = tint)
                     }
                 }
-                if(premium) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(UiTint.Purple),
+                if(premium) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp).clip(CircleShape).background(PlayerTint),
                     contentAlignment = Alignment.Center) { AppIcon(UiIcons.CrownFilled, tr("با اشتراک", "Premium"), Modifier.size(14.dp), tint = Color.White) }
                 if(track != null && !playing) Box(Modifier.align(Alignment.BottomStart).padding(8.dp).clip(CircleShape)
                     .background(Color.Black.copy(alpha = .45f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
@@ -441,8 +445,8 @@ private val MusicBarHeight = 72.dp
                         AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, if(playing) tr("مکث", "Pause") else tr("پخش", "Play"),
                             Modifier.size(16.dp), tint = tint)
                     }
-                    track.locked -> Box(Modifier.background(UiTint.Purple.copy(alpha = .12f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                        Text(tr("اشتراک", "Premium"), style = MaterialTheme.typography.labelSmall, color = UiTint.Purple, fontWeight = FontWeight.Bold)
+                    track.locked -> Box(Modifier.background(PlayerTint.copy(alpha = .12f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text(tr("اشتراک", "Premium"), style = MaterialTheme.typography.labelSmall, color = PlayerTint, fontWeight = FontWeight.Bold)
                     }
                     track.durationMs > 0 -> Box(Modifier.background(tint.copy(alpha = .1f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)) {
                         Text(clock(track.durationMs), style = MaterialTheme.typography.labelSmall, color = tint, fontWeight = FontWeight.Bold)
@@ -801,7 +805,7 @@ internal fun artistNames(artist: String): Set<String> =
                                 if(track != null) AppIcon(UiIcons.PlayFilled, tr("پخش", "Play"), Modifier.size(13.dp), tint = tint)
                                 else AppIcon(UiIcons.CloudDownloadFilled, tr("دریافت", "Get"), Modifier.size(15.dp), tint = tint)
                             }
-                            if(pick.premium && !subscribed) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(24.dp).clip(CircleShape).background(UiTint.Purple),
+                            if(pick.premium && !subscribed) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(24.dp).clip(CircleShape).background(PlayerTint),
                                 contentAlignment = Alignment.Center) { AppIcon(UiIcons.CrownFilled, tr("با اشتراک", "Premium"), Modifier.size(12.dp), tint = Color.White) }
                         }
                         Text(pick.title, Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
