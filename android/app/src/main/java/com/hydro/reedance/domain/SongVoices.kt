@@ -159,7 +159,7 @@ object VoiceTiming {
     const val FEEDBACK_VOLUME_UNDER_VOICE = .35f
 }
 
-/** Boxes a learner may open: all, or the first only on a preview (LessonAccess.limit("voices")). */
+/** Boxes a learner may open: all, or none for a locked Premium song (LessonAccess.limit("voices") = 0, P10). */
 fun openVoiceBoxes(voices: SongVoices, limit: Int): Int = voices.boxes.size.coerceAtMost(limit.coerceAtLeast(0))
 
 /** «پخش همه»: the open boxes in order (finished ones too, for review). The caller shows the subscription sheet after the last when boxes stay locked. */

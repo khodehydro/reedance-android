@@ -85,12 +85,17 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val motionDuration = if(reducedMotion) 0 else 180
     val hasStory = remember(lesson, songId) { lessonStory(lesson, songId) != null }
     val openStory = if(!access.locked && hasStory) story else null
-    // The class is open in preview too: it then plays only its first chapter (SONG_CLASS_FA.md §1).
+    // P10: a locked Premium song has no free chapter — the class button asks for a subscription, like the quiz.
     val hasClass = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.has("class") == true }
     // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §9): what still works with the audio the learner removed.
     val features = rememberSongFeatures(model, lesson?.takeIf { it.s("songId") == songId })
     val classNeedsAudio = tr("کلاس به صوت نیاز داره؛ از منوی ⋮ «دانلود صوت» رو بزن.", "The class needs the audio; tap «Download audio» in the ⋮ menu.")
-    val openClass = if(!hasClass) null else if(features.classLesson) songClass else ({ model.message.value = classNeedsAudio })
+    val openClass = when {
+        !hasClass -> null
+        access.locked -> ({ subscriptionInfo = true })
+        features.classLesson -> songClass
+        else -> ({ model.message.value = classNeedsAudio })
+    }
     // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab for a lesson that carries `voices`; packs without it are unchanged.
     val voices = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.let { data ->
         try { SongVoices.parse(data) } catch(_: RuntimeException) { null }

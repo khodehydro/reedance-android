@@ -287,14 +287,14 @@ data class ClassQuestion(val step: ClassStep.Check, val order: List<String>, val
 
 data class ClassUiState(val stepIndex: Int = 0, val chapter: Int = 0, val board: BoardState = BoardState(), val caption: String? = null,
     val playingLine: String? = null, val pause: ClassPause? = null, val waitingTap: Boolean = false, val chapterCard: Int? = null,
-    val replaying: Boolean = false, val question: ClassQuestion? = null, val finished: Boolean = false, val previewEnded: Boolean = false)
+    val replaying: Boolean = false, val question: ClassQuestion? = null, val finished: Boolean = false)
 
 /**
  * Runs a [ClassPlan] from a step index. Navigation (previous / next / repeat / chapter) is done by the caller:
  * cancel the running coroutine and call [run] again. [onStep], [onDone] and [onResult] persist progress.
  */
 class ClassEngine(val plan: ClassPlan, private val audio: ClassAudio, private val locale: String,
-    private val random: Random = Random.Default, private val previewChapters: Int? = null,
+    private val random: Random = Random.Default,
     private val onStep: (ClassStep) -> Unit = {}, private val onDone: (ClassStep) -> Unit = {},
     private val onResult: (ClassStep.Check, CheckResult, ClassGrade?) -> Unit = { _, _, _ -> },
     /** Saved results (§5.7): a question answered in an earlier session is not asked again either, only its result shown. */
@@ -333,10 +333,6 @@ class ClassEngine(val plan: ClassPlan, private val audio: ClassAudio, private va
         while(index < plan.steps.size) {
             val step = plan.steps[index]
             val chapter = plan.chapterOf(index)
-            if(previewChapters != null && chapter >= previewChapters) {
-                _state.update { it.copy(previewEnded = true, caption = null) }
-                return
-            }
             _state.update { it.copy(stepIndex = index, chapter = chapter, replaying = false, question = null, waitingTap = false, pause = null) }
             if(plan.isChapterStart(index)) chapterCard(chapter)
             onStep(step)

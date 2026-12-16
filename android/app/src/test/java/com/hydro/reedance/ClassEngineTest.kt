@@ -280,16 +280,6 @@ class ClassEngineTest {
         repeat(50) { assertNotEquals(order.map { it.id }, shuffledOrder(order, Random(it))) }
     }
 
-    @Test fun previewPlaysOnlyTheFirstChapter() = runBlocking {
-        val audio = FakeAudio()
-        val e = ClassEngine(ClassPlan(songClass, false), audio, "en-GB", Random(1), previewChapters = 1)
-        e.run(0)
-        assertTrue(e.state.value.previewEnded)
-        assertFalse(e.state.value.finished)
-        val firstChapter = songClass.chapters[0].steps.map { it.id }
-        assertEquals(firstChapter.toSet(), songClass.steps.filter { s -> s is ClassStep.Teach && s.cues.any { c -> c.say != null && "say:${c.say}" in audio.log } }.map { it.id }.toSet())
-    }
-
     @Test fun aQuestionAnsweredInAnEarlierSessionIsNotAskedAgain() = runBlocking {
         val audio = FakeAudio(blockSleeps = true)
         val results = mutableListOf<Pair<String, CheckResult>>()

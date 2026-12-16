@@ -111,8 +111,13 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val subscribed by PremiumEntitlement.active.collectAsStateWithLifecycle()
     val song = catalog.find { it.s("id") == songId } ?: JsonObject()
-    // §1: full lesson access is full class access; a preview plays only the first chapter.
-    val preview = LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed).locked
+    // P10 (PREMIUM_ACCESS_ANDROID_FA.md §9.2): a Premium song without a subscription opens nothing — no chapter is
+    // free. App.kt sends a locked song to its store page; until then (or the moment a subscription ends mid-class)
+    // nothing is composed, so the class audio is released at once.
+    if(LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed).locked) {
+        LaunchedEffect(Unit) { model.premiumRequired.tryEmit(Unit) }
+        return
+    }
     val versionCode by produceState(-1L, songId) { value = model.installedVersion(songId) }
     if(versionCode < 0) return
     var progress by remember(versionCode) {
@@ -131,7 +136,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
         onDispose { view.keepScreenOn = false }
     }
     when(phase) {
-        PhaseIntro -> ClassIntro(songClass, progress, preview, quick, { quick = it }, back,
+        PhaseIntro -> ClassIntro(songClass, progress, quick, { quick = it }, back,
             start = { fresh ->
                 if(fresh) save(ClassProgress(versionCode, quick))
                 else if(progress.quick != quick) save(progress.copy(quick = quick))
@@ -143,7 +148,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
         PhaseClass -> key(session) {
             BackHandler { phase = PhaseIntro }
             val plan = remember(songClass, quick) { ClassPlan(songClass, quick) }
-            ClassPlayer(model, songId, lesson, songClass, plan, { progress }, save, preview,
+            ClassPlayer(model, songId, lesson, songClass, plan, { progress }, save,
                 startStepId = startFrom, resumed = resumed, close = { phase = PhaseIntro },
                 finished = { save(it.copy(finished = true)); phase = PhaseReport })
         }
@@ -159,7 +164,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     }
 }
 
-@Composable internal fun ClassIntro(c: SongClass, progress: ClassProgress, preview: Boolean, quick: Boolean, setQuick: (Boolean) -> Unit,
+@Composable internal fun ClassIntro(c: SongClass, progress: ClassProgress, quick: Boolean, setQuick: (Boolean) -> Unit,
     back: () -> Unit, start: (fresh: Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val plan = remember(c, quick) { ClassPlan(c, quick) }
@@ -191,8 +196,6 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
             val short = minutes(ClassTiming.estimateMs(c, quick = true))
             SegmentedControl(listOf(SegmentOption("کامل · ${persianDigits(full)} دقیقه"), SegmentOption("سریع · ${persianDigits(short)} دقیقه")),
                 if(quick) 1 else 0, { setQuick(it == 1) }, height = 48.dp)
-            if(preview) PersianText("در پیش‌نمایش فقط فصل اول پخش می‌شه؛ کلاس کامل با اشتراک.",
-                style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant))
             Text("فصل‌ها", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
             c.chapters.forEachIndexed { index, chapter ->
                 val ids = plan.steps.filter { c.chapterOf(it.id) == index }.map { it.id }
@@ -206,7 +209,6 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
                     PersianText(chapter.titleFa, Modifier.weight(1f), MaterialTheme.typography.bodyLarge)
                     when {
                         complete -> AppIcon(UiIcons.Check, null, Modifier.size(20.dp), tint = scheme.primary)
-                        preview && index > 0 -> AppIcon(UiIcons.Lock, null, Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
                         done > 0 -> Text("${persianDigits(done)}/${persianDigits(ids.size)}", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                     }
                 }
@@ -221,7 +223,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable private fun ClassPlayer(model: AppModel, songId: String, lesson: JsonObject, c: SongClass, plan: ClassPlan, progress: () -> ClassProgress,
-    save: (ClassProgress) -> Unit, preview: Boolean, startStepId: String?, resumed: Boolean, close: () -> Unit, finished: (ClassProgress) -> Unit) {
+    save: (ClassProgress) -> Unit, startStepId: String?, resumed: Boolean, close: () -> Unit, finished: (ClassProgress) -> Unit) {
     val context = LocalContext.current
     // Saved with the screen: true once this class session has played, so a recreated screen (system theme change,
     // the system closing the app) knows it is a restore. Read before the files load, so it is the restored value.
@@ -263,7 +265,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     var elapsed by remember { mutableLongStateOf(progress().elapsedMs) }
     val locale = lesson.s("targetLanguage").ifBlank { "en" }
     val engine = remember(plan, audio) {
-        ClassEngine(plan, audio, locale, previewChapters = if(preview) 1 else null,
+        ClassEngine(plan, audio, locale,
             onStep = { step ->
                 val chapter = c.chapterOf(step.id)?.let { c.chapters[it].id }
                 save(progress().copy(stepId = step.id, chapterId = chapter, quick = plan.quick, elapsedMs = elapsed,
@@ -296,7 +298,7 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
     LaunchedEffect(engine) {
         while(true) {
             delay(1_000)
-            if(!audio.paused.value && !engine.state.value.finished && !engine.state.value.previewEnded) elapsed += 1_000
+            if(!audio.paused.value && !engine.state.value.finished) elapsed += 1_000
         }
     }
     LaunchedEffect(state.finished) {
@@ -323,8 +325,6 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
             }
         })
     var chapters by remember { mutableStateOf(false) }
-    var subscription by remember { mutableStateOf(false) }
-    LaunchedEffect(state.previewEnded) { if(state.previewEnded) subscription = true }
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().background(scheme.background).safeDrawingPadding()) {
         // Top: close, chapter, chapter list.
@@ -357,21 +357,18 @@ private fun minutes(ms: Long): Int = (ms / 60_000.0).roundToInt().coerceAtLeast(
         c.chapters.forEachIndexed { index, chapter ->
             val ids = plan.steps.filter { c.chapterOf(it.id) == index }.map { it.id }
             val complete = ids.isNotEmpty() && ids.all { it in progress().done }
-            val locked = preview && index > 0
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) {
                     chapters = false
-                    if(locked) subscription = true else plan.chapterStart(index)?.let { jump(it) }
+                    plan.chapterStart(index)?.let { jump(it) }
                 }.padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(persianDigits(index + 1), color = scheme.primary)
                 PersianText(chapter.titleFa, Modifier.weight(1f), MaterialTheme.typography.bodyLarge)
                 if(complete) AppIcon(UiIcons.Check, "تمام‌شده", Modifier.size(20.dp), tint = scheme.primary)
-                else if(locked) AppIcon(UiIcons.Lock, "قفل", Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(24.dp))
     }
-    if(subscription) ClipSubscriptionInfo(model) { subscription = false; if(state.previewEnded) close() }
 }
 
 /** Progress bar split into chapters (§6.1.3). */

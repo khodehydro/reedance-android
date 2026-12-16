@@ -1540,7 +1540,13 @@ class AssetTests(unittest.TestCase):
         self.assertIn('"song-class" -> "song-playback"', app)
         self.assertIn('if(active) SongClassScreen(model, routeSongId', app)
         screen = (ui / 'ClassScreen.kt').read_text()
-        for token in ['LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl', 'previewChapters = if(preview) 1 else null',
+        # P10: a locked Premium song has no free class chapter (PREMIUM_ACCESS_ANDROID_FA.md §9.2).
+        self.assertIn('if(LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed).locked) {', screen)
+        self.assertIn('access.locked -> ({ subscriptionInfo = true })', song)
+        for source in [screen, (main / 'domain/ClassEngine.kt').read_text()]:
+            self.assertNotIn('previewChapters', source)
+            self.assertNotIn('previewEnded', source)
+        for token in ['LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl',
                       'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true; tapJob[0]?.cancel() }',
                       'ClassTracks.Missing', 'mutableIntStateOf(plan.resumeIndex(if(restored) progress().stepId else startStepId', 'model.recordClassMisses(songId, step.about.lexemeIds)',
                       '"مرور این‌ها"', '"کلاس دوباره"', '"برو به آهنگ"', '"نوبت توست 🎤"', 'ANIMATOR_DURATION_SCALE']:
