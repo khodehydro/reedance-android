@@ -1,8 +1,5 @@
 package com.hydro.reedance.ui
 
-import android.icu.util.Calendar
-import android.icu.util.TimeZone
-import android.icu.util.ULocale
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -28,27 +25,6 @@ import com.hydro.reedance.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
-import java.time.Instant
-import java.time.ZoneId
-
-internal data class PersianMonth(val year: Int, val month: Int, val today: Int, val offset: Int, val days: List<Long>)
-internal fun currentPersianMonth(now: Long = System.currentTimeMillis()): PersianMonth {
-    val zone = ZoneId.systemDefault()
-    val calendar = Calendar.getInstance(TimeZone.getTimeZone(zone.id), ULocale("fa_IR@calendar=persian"))
-    calendar.timeInMillis = now
-    val year = calendar.get(Calendar.YEAR)
-    val month = calendar.get(Calendar.MONTH)
-    val today = calendar.get(Calendar.DAY_OF_MONTH)
-    val count = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-    calendar.set(Calendar.DAY_OF_MONTH, 1)
-    calendar.set(Calendar.HOUR_OF_DAY, 12)
-    val offset = calendar.get(Calendar.DAY_OF_WEEK) % 7 // Saturday first.
-    val days = (1..count).map { day ->
-        calendar.set(Calendar.DAY_OF_MONTH, day)
-        Instant.ofEpochMilli(calendar.timeInMillis).atZone(zone).toLocalDate().toEpochDay()
-    }
-    return PersianMonth(year, month, today, offset, days)
-}
 
 /** One Home banner: artwork (4:5), its accessible label, and where a tap leads. */
 internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes val artwork: Int,

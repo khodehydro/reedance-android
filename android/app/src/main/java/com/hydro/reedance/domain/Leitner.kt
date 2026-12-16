@@ -48,7 +48,6 @@ data class Schedule(
     val lapses: Int = 0,
 )
 
-const val LeitnerBoxes = 5
 const val DefaultEase = 2.5
 const val MinEase = 1.3
 const val MaxEase = 3.5

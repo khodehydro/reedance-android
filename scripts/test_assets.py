@@ -54,13 +54,9 @@ class AssetTests(unittest.TestCase):
         self.assertIn('.clip(MiniPlayerTabShape).background(MiniPlayerTabColor)', mini)
         self.assertIn('private val MiniPlayerTabColor = UiTint.Blue', mini)
         self.assertNotIn('BannerGradient(', mini)
-        gradient = (ui / 'BannerGradient.kt').read_text()
-        self.assertIn('MIDNIGHT_FLUID_SHADER', gradient)
-        self.assertNotIn('seconds * if(palette == FluidPalette.Midnight) .35f', gradient)
-        self.assertIn('position.x / resolution.x - 0.5', gradient)
-        self.assertIn('float t = time * 0.30', gradient)
-        self.assertIn('val drift = if(midnight) .55f else .14f', gradient)
-        self.assertIn('if(palette == FluidPalette.Midnight) 66_000_000L', gradient)
+        # The animated banner gradient and its shaders are gone with the old Home banner.
+        self.assertFalse((ui / 'BannerGradient.kt').exists())
+        self.assertFalse((ui / 'BannerMessages.kt').exists())
         self.assertIn('if(playing) tr("مکث", "Pause") else tr("پخش", "Play"), Modifier.size(17.dp), tint = Color.White)', mini)
         self.assertIn('UiIcons.PauseFilled else UiIcons.PlayFilled', mini)
         self.assertIn('Modifier.size(18.dp)', mini)
@@ -3983,9 +3979,10 @@ class AssetTests(unittest.TestCase):
     def test_home_pager_and_real_persian_activity_ledger(self):
         source = ASSETS / 'main/java/com/hydro/reedance'
         pager = (source / 'ui/HomePager.kt').read_text()
-        # Home's banners (artwork pages; more slide once there are several) and the Persian month of the activity record.
-        for token in ['HorizontalPager(', 'rememberPagerState { pages.size }', 'fa_IR@calendar=persian', 'getActualMaximum(Calendar.DAY_OF_MONTH)', 'TimeZone.getTimeZone(zone.id)']:
+        # Home's banners (artwork pages; more slide once there are several). The old banner's Persian month grid is gone.
+        for token in ['HorizontalPager(', 'rememberPagerState { pages.size }']:
             self.assertIn(token, pager)
+        self.assertNotIn('currentPersianMonth', pager)
         activity = (source / 'data/ActivityRepository.kt').read_text()
         self.assertIn('ACTIVE_DAY_MILLIS = 120_000L', activity)
         self.assertIn('date.plusDays(1).atStartOfDay(zone)', activity)
@@ -4023,7 +4020,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, sheet)
         self.assertLess(sheet.index('sheetState.hide()'), sheet.index('afterHidden()'))
         self.assertIn('dismissSheet { onLanguage(language.code) }', (ui / 'MainHeader.kt').read_text())
-        for name in ['BannerGradient.kt', 'BannerMessages.kt', 'MainHeader.kt']:
+        for name in ['MainHeader.kt']:
             source = (ui / name).read_text()
             self.assertIn('LocalBackgroundMotion.current.paused', source)
             self.assertIn('!paused', source)
