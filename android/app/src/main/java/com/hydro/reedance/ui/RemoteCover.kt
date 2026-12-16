@@ -119,7 +119,7 @@ private fun downloadCover(link: String): CoverDownload = try {
     }
 // Anything else from the network stack (a filtered or intercepted connection, a broken TLS provider) is a failed
 // download too, retried later: a cover never closes the app.
-} catch(_: IOException) { CoverDownload.Failed } catch(_: RuntimeException) { CoverDownload.Failed }
+} catch(error: IOException) { com.hydro.reedance.AppLog.d("cover", "no answer for $link: $error"); CoverDownload.Failed } catch(error: RuntimeException) { com.hydro.reedance.AppLog.w("cover", "download failed for $link", error); CoverDownload.Failed }
 
 /** The decoded (already downsampled) cover as a small file: PNG when it has transparency, else JPEG. */
 private fun compactCover(bitmap: Bitmap): ByteArray? = try {
@@ -138,7 +138,7 @@ private fun artworkDir(context: Context): File {
 
 /** Null for anything that does not decode, including too little memory for it (the tile keeps its placeholder). */
 private fun decodeRemoteCover(bytes: ByteArray): Bitmap? = try { decodeRemoteCoverUnsafe(bytes) }
-    catch(_: OutOfMemoryError) { null } catch(_: RuntimeException) { null }
+    catch(error: OutOfMemoryError) { com.hydro.reedance.AppLog.w("cover", "out of memory decoding ${bytes.size} bytes", error); null } catch(error: RuntimeException) { com.hydro.reedance.AppLog.w("cover", "could not decode ${bytes.size} bytes", error); null }
 
 private fun decodeRemoteCoverUnsafe(bytes: ByteArray): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

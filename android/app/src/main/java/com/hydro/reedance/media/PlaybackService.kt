@@ -30,6 +30,7 @@ class PlaybackService : MediaSessionService() {
     private val scope = kotlinx.coroutines.MainScope()
     override fun onCreate() {
         super.onCreate()
+        com.hydro.reedance.AppLog.i("player", "service created")
         SongEqualizer.ensureLoaded(this)
         // Songs only: this player's audio sink runs the equalizer (Settings → Equalizer); every other sound in the app
         // has its own player without it.
@@ -93,6 +94,7 @@ class PlaybackService : MediaSessionService() {
     }
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
     override fun onDestroy() {
+        com.hydro.reedance.AppLog.i("player", "service destroyed")
         scope.cancel()
         lyricsOverlay?.close()
         lyricsOverlay = null

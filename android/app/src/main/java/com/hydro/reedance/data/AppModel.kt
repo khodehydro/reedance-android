@@ -204,8 +204,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     withTimeoutOrNull(StartupWaitMs) { settingsLoaded.first { it } }
                     withTimeoutOrNull(StartupWaitMs) { catalogTask.join(); artistsTask.join() }
                 }
-            } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" } finally { ready.value = true }
+            } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" } finally {
+                ready.value = true
+                com.hydro.reedance.AppLog.i("model", "ready${if(gamesOnly) " (game)" else ""}: ${catalog.value.size} songs, ${artists.value.size} artists")
+            }
         }
+        // Every message the app shows (a snackbar: a failed save, load or download) goes to logcat too.
+        viewModelScope.launch { message.collect { text -> if(text.isNotBlank()) com.hydro.reedance.AppLog.w("model", "message: $text") } }
         // Cards saved before shared words: link the same word across songs (ReviewGrading.kt) once ready.
         if(!gamesOnly) viewModelScope.launch {
             ready.first { it }
@@ -1261,6 +1266,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }
     }
     override fun onCleared() {
+        com.hydro.reedance.AppLog.i("model", "cleared")
         speech?.close()
         controllerFuture?.let { MediaController.releaseFuture(it) }
         checkpoints.close()

@@ -551,7 +551,7 @@ class AssetTests(unittest.TestCase):
         # before the splash ends; the catalog and artists get a bounded wait.
         self.assertIn('.catch { settingsLoaded.value = true }', model)
         self.assertIn('withTimeoutOrNull(StartupWaitMs) { catalogTask.join(); artistsTask.join() }', model)
-        start = model[model.index('Nothing slow may hold the splash'):model.index('finally { ready.value = true }')]
+        start = model[model.index('Nothing slow may hold the splash'):model.index('ready.value = true')]
         self.assertNotIn('.await()', start)
         app = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text()
         self.assertIn('LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }', app)
@@ -3437,6 +3437,20 @@ class AssetTests(unittest.TestCase):
         self.assertIn('CoroutineScope(SupervisorJob() + Dispatchers.IO + failures)', runtime)
         self.assertIn('CoroutineExceptionHandler {', runtime)
         self.assertIn('catch(error: Exception) { CrashLog.recordCaught(app, "EntitlementRuntime.refresh", error) }', runtime)
+        # Diagnostics in logcat under one tag (AppLog): start, activities, pages, memory and a 10 s heartbeat (demo builds),
+        # the crash itself and the one kept from the last run. Never the phone number, the token or content.
+        applog = (java / 'AppLog.kt').read_text()
+        self.assertIn('const val TAG = "Reedance"', applog)
+        for token in ['registerActivityLifecycleCallbacks', 'AppLog.i("alive"', 'HEARTBEAT_MS = 10_000L', 'override fun onTrimMemory',
+                      'AppLog.long("crash", "last crash (kept from the previous run)"', 'BuildConfig.DEMO_BUILD']:
+            self.assertIn(token, app)
+        self.assertIn('AppLog.e("crash", "FATAL in thread', log)
+        self.assertIn('com.hydro.reedance.AppLog.i("page", page)', (java / 'ui/App.kt').read_text())
+        for path in java.rglob('*.kt'):
+            for line in path.read_text().splitlines():
+                if 'AppLog.' in line:
+                    for secret in ['session.token', '.phone', 'testCode', 'Authorization']:
+                        self.assertNotIn(secret, line, path.name)
 
     def test_premium_is_a_persian_bottom_sheet_in_the_grouped_look(self):
         # Premium is no longer a page: every way to it (locked songs, films, topics, Settings, the account tab, the
@@ -3623,7 +3637,7 @@ class AssetTests(unittest.TestCase):
                       'BackHandler(enabled = step == AccountStep.CODE) { back() }',
                       'SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)',
                       'SetupFieldLabel(tr("کد دعوت", "Invite code"), tr("اختیاری", "Optional"), required = false)',
-                      'Text("+98"', 'KeyboardType.Phone', 'KeyboardType.NumberPassword', 'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"',
+                      'Text(if(fa) "+۹۸" else "+98"', 'PhoneGrouping(persian = fa)', 'JalaliText.digits(test, fa)', 'KeyboardType.Phone', 'KeyboardType.NumberPassword', 'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"',
                       'challenge.testCode?.let', 'PressButton(onClick', '@Composable internal fun AccountSettingsSection()', 'repository.signOut()']:
             self.assertIn(token, ui)
         for gone in ['AccountSheetHost', 'tr("انصراف", "Cancel"), fontWeight', 'inviteOpen', 'tr("کد دعوت دارم"']:

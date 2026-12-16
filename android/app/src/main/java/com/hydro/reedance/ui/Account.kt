@@ -325,11 +325,16 @@ private const val SetupMascotCenterScale = 1.35f
     Spacer(Modifier.height(28.dp))
 }
 
-/** `912 345 6789` while typing; the field keeps only the 10 national digits. */
-private object PhoneGrouping : VisualTransformation {
+/**
+ * `912 345 6789` while typing (`۹۱۲ ۳۴۵ ۶۷۸۹` in the Persian interface: Setup shows the number in Persian digits); the
+ * field keeps only the 10 national ASCII digits, so validation and the account server never see Persian ones. Same
+ * length either way, so the cursor mapping is the same.
+ */
+private class PhoneGrouping(private val persian: Boolean) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
-        return TransformedText(AnnotatedString(groupPhoneDigits(raw)), object : OffsetMapping {
+        val grouped = groupPhoneDigits(raw).let { if(persian) JalaliText.digits(it, true) else it }
+        return TransformedText(AnnotatedString(grouped), object : OffsetMapping {
             override fun originalToTransformed(offset: Int): Int = when {
                 offset <= 3 -> offset
                 offset <= 6 -> offset + 1
@@ -362,6 +367,8 @@ private object PhoneGrouping : VisualTransformation {
     SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)
     val invalid = digits.length == 10 && phone == null || digits.isNotEmpty() && !digits.startsWith("9")
     val label = tr("شمارهٔ موبایل", "Mobile number")
+    val fa = LocalFa.current
+    val phoneGrouping = remember(fa) { PhoneGrouping(persian = fa) }
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainer,
         border = if(invalid) BorderStroke(1.5.dp, colors.error) else null) {
         // Phone numbers read left to right in both languages.
@@ -369,18 +376,18 @@ private object PhoneGrouping : VisualTransformation {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("🇮🇷", fontSize = 22.sp)
                 Spacer(Modifier.width(8.dp))
-                Text("+98", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(if(fa) "+۹۸" else "+98", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(12.dp))
                 VerticalDivider(Modifier.height(28.dp), color = colors.outlineVariant)
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if(digits.isEmpty()) Text("912 345 6789", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant.copy(alpha = .45f))
+                    if(digits.isEmpty()) Text(if(fa) "۹۱۲ ۳۴۵ ۶۷۸۹" else "912 345 6789", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant.copy(alpha = .45f))
                     BasicTextField(digits, onDigits, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
                         singleLine = true, enabled = !loading,
                         textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onSurface, textDirection = TextDirection.Ltr, letterSpacing = 1.sp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { if(phone != null) onContinue() }),
-                        visualTransformation = PhoneGrouping, cursorBrush = SolidColor(colors.primary))
+                        visualTransformation = phoneGrouping, cursorBrush = SolidColor(colors.primary))
                 }
                 if(phone != null) AppIcon(UiIcons.CheckFilled, null, Modifier.size(20.dp), FreeGreen)
             }
@@ -529,7 +536,7 @@ private object PhoneGrouping : VisualTransformation {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(tr("کد آزمایشی", "Test code"), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(test, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
+                        Text(JalaliText.digits(test, fa), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, letterSpacing = 6.sp)
                     }
                     Text(tr("تا آماده شدن سرور، پیامک فرستاده نمی‌شه.", "No SMS is sent until the server is ready."),
                         style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)

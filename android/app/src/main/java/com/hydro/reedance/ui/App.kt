@@ -272,8 +272,12 @@ import com.hydro.reedance.domain.VocabBook
     // All three tabs stay composed once the app is idle, so no tab is built in the middle of a swipe
     // (with one neighbour only, Study was composed while the finger moved from Home to Explore).
     var mainBeyond by remember { mutableIntStateOf(1) }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(1_200); mainBeyond = mainTabRoutes.size - 1 }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1_200); mainBeyond = mainTabRoutes.size - 1
+        com.hydro.reedance.AppLog.i("page", "all main tabs composed: ${mainTabRoutes.joinToString()}")
+    }
     LaunchedEffect(page) {
+        com.hydro.reedance.AppLog.i("page", page)
         val index = mainTabRoutes.indexOf(page)
         val slide = lastShellPage in mainTabRoutes
         lastShellPage = page

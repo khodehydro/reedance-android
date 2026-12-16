@@ -59,7 +59,9 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             while(isActive) {
                 delay(5_000)
                 if(!pager.isScrollInProgress) {
-                    pager.animateScrollToPage((pager.currentPage + 1) % pager.pageCount.coerceAtLeast(1))
+                    val next = (pager.currentPage + 1) % pager.pageCount.coerceAtLeast(1)
+                    com.hydro.reedance.AppLog.d("home", "banners auto-advance to ${next + 1}/${pager.pageCount}")
+                    pager.animateScrollToPage(next)
                 }
             }
         }

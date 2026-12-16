@@ -8,12 +8,12 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.gson.JsonObject
+import com.hydro.reedance.AppLog
 import com.hydro.reedance.BuildConfig
 import com.hydro.reedance.CrashLog
 import com.hydro.reedance.account.AccountServices
@@ -57,7 +57,6 @@ internal enum class EntitlementSyncProblem { SIGN_IN_AGAIN, DEVICE_LIMIT }
  * Nothing here can turn Premium on by itself: only an envelope signed with a key in [EntitlementKeys] does.
  */
 internal object EntitlementRuntime {
-    private const val TAG = "Entitlement"
     private const val SIX_HOURS = 6 * 3_600_000L
     private const val DAY = 24 * 3_600_000L
     private const val MAX_BACKOFF = 3_600_000L
@@ -69,7 +68,7 @@ internal object EntitlementRuntime {
      * kept envelope stays, and the 30 s timer and the next sync carry on.
      */
     private val failures = CoroutineExceptionHandler { _, error ->
-        appContext?.let { CrashLog.recordCaught(it, "EntitlementRuntime", error) } ?: Log.w(TAG, "background failure", error)
+        appContext?.let { CrashLog.recordCaught(it, "EntitlementRuntime", error) } ?: AppLog.w("entitlement", "background failure", error)
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + failures)
     private val syncLock = Mutex()
@@ -100,7 +99,7 @@ internal object EntitlementRuntime {
         val app = context.applicationContext
         appContext = app
         // A broken keystore must never crash the app: Premium just stays off.
-        val source = runCatching { AndroidSource(app) }.onFailure { Log.w(TAG, "no store", it) }.getOrNull() ?: return
+        val source = runCatching { AndroidSource(app) }.onFailure { AppLog.w("entitlement", "no store", it) }.getOrNull() ?: return
         PremiumEntitlement.attach(source)
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -116,11 +115,16 @@ internal object EntitlementRuntime {
                 override fun onAvailable(network: Network) { sync(app, onlyIfDue = true) }
             })
         }
+        AppLog.i("entitlement", "started: ${PremiumEntitlement.state.value?.let { "active=${it.active} (${it.reason})" } ?: "no state"}")
         scope.launch {
+            var lastSeen: String? = null
             while(isActive) {
                 // One failed judgement (a damaged file, the keystore) must not end the timer.
                 try { PremiumEntitlement.refreshLocal() } catch(cancelled: CancellationException) { throw cancelled }
                     catch(error: Exception) { CrashLog.recordCaught(app, "EntitlementRuntime.refresh", error) }
+                // Only a change is written (the timer runs every 30 s).
+                val seen = PremiumEntitlement.state.value?.let { "active=${it.active} (${it.reason})" }
+                if(seen != lastSeen) { AppLog.i("entitlement", "subscription now $seen"); lastSeen = seen }
                 val left = PremiumEntitlement.state.value?.takeIf { it.active }?.remainingMs ?: Long.MAX_VALUE
                 delay(minOf(30_000L, left + 50))
             }
@@ -179,15 +183,15 @@ internal object EntitlementRuntime {
                     val body = response.body?.source()?.let { src -> src.request(MAX_RESPONSE + 1); src.buffer.takeIf { it.size <= MAX_RESPONSE }?.readUtf8() }
                     response.code to body
                 }
-            }.getOrElse { Log.w(TAG, "sync failed", it); null }
+            }.getOrElse { AppLog.w("entitlement", "sync failed", it); null }
             val text = outcome?.second
             when(outcome?.first) {
                 200 -> {
                     val envelope = runCatching { Entitlement.envelopeOf(com.google.gson.JsonParser.parseString(text!!).asJsonObject.getAsJsonObject("envelope")) }.getOrNull()
                     when(val result = envelope?.let { PremiumEntitlement.accept(it) }) {
                         is AcceptResult.Ok -> { lastSyncOkElapsed = now; backoffMs = 30_000L; retryAtElapsed = 0L; mutableProblem.value = null }
-                        is AcceptResult.Refused -> Log.w(TAG, "refused: ${result.reason}")
-                        null -> Log.w(TAG, "broken answer")
+                        is AcceptResult.Refused -> AppLog.w("entitlement", "refused: ${result.reason}")
+                        null -> AppLog.w("entitlement", "broken answer")
                     }
                 }
                 401 -> mutableProblem.value = EntitlementSyncProblem.SIGN_IN_AGAIN

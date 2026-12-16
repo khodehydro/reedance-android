@@ -2,7 +2,6 @@ package com.hydro.reedance
 
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,7 +15,6 @@ import java.util.TimeZone
  * app version and the phone model go in the report: no account, phone number or content.
  */
 internal object CrashLog {
-    private const val TAG = "CrashLog"
     private const val FILE = "last_crash.txt"
     /** A trace is a few KB; a runaway cause chain is cut here. */
     internal const val MAX_CHARS = 48_000
@@ -29,6 +27,7 @@ internal object CrashLog {
         val dir = context.applicationContext.noBackupFilesDir
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            AppLog.e("crash", "FATAL in thread ${thread.name}: the app closes", error)
             try { write(dir, report(thread.name, error, System.currentTimeMillis())) } catch(_: Throwable) { }
             if(previous != null) previous.uncaughtException(thread, error)
             else { android.os.Process.killProcess(android.os.Process.myPid()); kotlin.system.exitProcess(10) }
@@ -37,7 +36,7 @@ internal object CrashLog {
 
     /** A failure caught in the background (it did not close the app): kept the same way, so it can be sent too. */
     fun recordCaught(context: Context, where: String, error: Throwable) {
-        Log.w(TAG, "caught in $where", error)
+        AppLog.w("crash", "caught in $where (the app stays open)", error)
         // A real crash waiting to be sent is never replaced by a caught one.
         if(pending(context) != null) return
         try { write(context.applicationContext.noBackupFilesDir, report("$where (caught)", error, System.currentTimeMillis())) }

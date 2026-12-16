@@ -142,7 +142,11 @@ private const val HomeFeaturedFilms = 5
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while(isActive) {
                 delay(6_000)
-                if(!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % pager.pageCount.coerceAtLeast(1))
+                if(!pager.isScrollInProgress) {
+                    val next = (pager.currentPage + 1) % pager.pageCount.coerceAtLeast(1)
+                    com.hydro.reedance.AppLog.d("home", "film cards auto-advance to ${next + 1}/${pager.pageCount}")
+                    pager.animateScrollToPage(next)
+                }
             }
         }
     }
