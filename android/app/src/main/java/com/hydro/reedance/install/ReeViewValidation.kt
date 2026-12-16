@@ -85,11 +85,6 @@ internal object ReeViewValidation {
             card.a("questions").filter { it.s("type") == "choice" }.forEach { question ->
                 require(question.s("correctId") in question.a("options").map { it.s("id") }) { RV10 }
             }
-            // A film's speaking question (PRACTICE_GAMES_FA.md §2): something to say, no repeated alternatives.
-            card.a("questions").filter { it.s("type") == "speak" }.forEach { question ->
-                val texts = (listOf(question.s("text")) + question.strings("accepted")).map { com.hydro.reedance.domain.speechWords(it, film.s("locale")).joinToString(" ") }
-                require(texts.none { it.isBlank() } && texts.toSet().size == texts.size) { RV10 }
-            }
         }
     }
 

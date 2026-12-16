@@ -11,7 +11,7 @@
 
 - فرگمنت در `contracts/v1/fragments/lesson-practice.fragment.json` است و با `python3 scripts/merge_practice_fragment.py` در این فایل‌ها ادغام می‌شود (اجرای دوباره کاری نمی‌کند):
   - `contracts/v1/lesson.schema.json` و کپی یکسانش `android/app/src/main/assets/lesson.schema.json`؛
-  - `contracts/reeview/reeview.android.schema.json` و کپی یکسانش `android/app/src/main/assets/reeview.schema.json`. ری‌ویو فقط `speakQuestion` را می‌گیرد و `gapFill` ندارد.
+  - schema ری‌ویو (`contracts/reeview/reeview.android.schema.json` و کپی یکسانش `android/app/src/main/assets/reeview.schema.json`) ادغام نمی‌شود: بایت‌به‌بایت همان کپی استودیو است و سؤال گفتاری ندارد.
 - `properties` به ویژگی‌های ریشه، `$defs` به `$defs`، `questionTypes` به enum فیلد `questionBase.type` و `questionBranches` به انتهای `question.oneOf` اضافه می‌شوند.
 - استودیو باید همین فایل ادغام‌شده را vendor کند. sha256 فعلی schema درس در `scripts/test_assets.py` ثبت شده است.
 
@@ -48,7 +48,7 @@
 - **درس** (`LessonValidation.kt`):
   - `text` و هر `accepted` بعد از عادی‌سازی (`speechWords`) خالی نباشند و تکراری هم نباشند. خطا: `Invalid speak question`.
   - `lineId` نباید خطی به زبان دیگر (خط‌های خارجی آهنگ) باشد. خطا: `Speak line in another language`.
-- **ری‌ویو** (`ReeViewValidation.kt`): همان قاعدهٔ متن، با خطای `RV10`.
+- **ری‌ویو**: سؤال گفتاری ندارد؛ schema استودیو `speak` را رد می‌کند.
 
 ### ۲.۳ تشخیص گفتار (کاملاً آفلاین)
 

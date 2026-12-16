@@ -1451,8 +1451,9 @@ class AssetTests(unittest.TestCase):
         validation = (java / 'install/LessonValidation.kt').read_text()
         for token in ['"speak" ->', 'practiceKey(', 'gapFill', 'echo']:
             self.assertIn(token, validation)
-        self.assertIn('"speak"', (java / 'install/ReeViewValidation.kt').read_text())
-        self.assertIn('"speakQuestion"', (ASSETS / 'main/assets/reeview.schema.json').read_text())
+        # Films have no speaking question: Studio's ReeView schema has none, so neither does the app's copy or validation.
+        self.assertNotIn('"speak"', (java / 'install/ReeViewValidation.kt').read_text())
+        self.assertNotIn('speakQuestion', (ASSETS / 'main/assets/reeview.schema.json').read_text())
         # Offline only: on-device recogniser on Android 12+, else the system one with EXTRA_PREFER_OFFLINE.
         speech = (java / 'speech/OfflineSpeech.kt').read_text()
         for token in ['SpeechRecognizer.createOnDeviceSpeechRecognizer(context)', 'SpeechRecognizer.isOnDeviceRecognitionAvailable(context)',
@@ -4075,12 +4076,18 @@ class AssetTests(unittest.TestCase):
         self.assertIn('model.dueReviewCards()', quiz)
 
 class ReeViewAssetTests(unittest.TestCase):
-    # REEVIEW_ANDROID_FA.md §13: the bundled schema is Studio's self-contained copy plus the speak question
-    # (lesson-practice.fragment.json, scripts/merge_practice_fragment.py), byte-identical to the contract copy.
+    # REEVIEW_ANDROID_FA.md §13: the bundled schema is Studio's self-contained copy, byte for byte, with nothing merged
+    # in; the contract copy is the same file.
     SCHEMA = ASSETS / 'main/assets/reeview.schema.json'
+    # sha256 of Studio 1.0.62's contracts/reeview.android.schema.json (reedance-desktop). A new Studio copy changes it.
+    STUDIO_SHA256 = '21f9e5071070aed3d8bc90d344652aa71d2acf38c7ab560beb08ad1715284750'
 
     def test_schema_matches_contract_copy(self):
         self.assertEqual(self.SCHEMA.read_bytes(), (ROOT / 'contracts/reeview/reeview.android.schema.json').read_bytes())
+
+    def test_schema_is_studios_copy(self):
+        for path in [ROOT / 'contracts/reeview/reeview.android.schema.json', self.SCHEMA]:
+            self.assertEqual(self.STUDIO_SHA256, hashlib.sha256(path.read_bytes()).hexdigest(), path)
 
     def test_fixture_film_is_valid(self):
         schema = load(self.SCHEMA)
