@@ -6,13 +6,12 @@ import com.hydro.reedance.data.*
 /**
  * One entry of a song's `highlights` (Studio 1.0.26), resolved to its card.
  * [type] is the lesson section (`vocabulary`, `grammar`, `idioms`, `sentences`), the same name that
- * bookmarks, card audio and [LessonAccess.limit] use. [sourceIndex] is the card's place in the list its
- * own tab shows, so preview locking is judged exactly as in that tab, never by its rank among highlights.
+ * bookmarks and card audio use. [sourceIndex] is the card's place in the list its own tab shows.
  */
 internal data class HighlightItem(val type: String, val id: String, val card: JsonObject,
     val reasonFa: String, val reasonEn: String, val sourceIndex: Int) {
-    /** Open in the preview when the card is open in its own tab. */
-    fun unlocked(access: LessonAccess): Boolean = sourceIndex < access.limit(type)
+    /** Open unless the Premium pack is locked (§9.1: a locked pack has no free card at any position). */
+    fun unlocked(access: LessonAccess): Boolean = !access.locked
 }
 
 internal data class LessonHighlights(val vocabulary: List<HighlightItem>, val grammar: List<HighlightItem>,

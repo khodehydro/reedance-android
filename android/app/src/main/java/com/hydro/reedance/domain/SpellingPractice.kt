@@ -99,7 +99,7 @@ internal fun pickSpellingRound(words: List<SpellingWord>, stats: Map<String, Spe
 
 /**
  * Key words of one installed lesson for spelling: its `highlights.vocabulary`, in the studio's order, only cards
- * open with [access] (as in the song's own tabs). Songs without `highlights` (older packs) give nothing.
+ * open with [access] (as in the song's own tabs). Songs without `highlights` give nothing.
  */
 internal fun JsonObject.spellingWords(songId: String, access: LessonAccess): List<SpellingWord> {
     val highlights = lessonHighlights() ?: return emptyList()

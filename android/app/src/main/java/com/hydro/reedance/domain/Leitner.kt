@@ -55,13 +55,6 @@ const val MaxEase = 3.5
 const val MaxIntervalDays = 365
 private const val DayMs = 86_400_000L
 
-/** The old fixed boxes (0, 1, 2, 4, 8, 16 days), only to read cards saved before the adaptive schedule. */
-private val legacyIntervalDays = intArrayOf(0, 1, 2, 4, 8, 16)
-
-fun legacyMemory(stage: Int, dueAt: Long = 0L): MemoryState {
-    val box = stage.coerceIn(1, LeitnerBoxes)
-    return MemoryState(box, if(box == 1) 0 else legacyIntervalDays[box], DefaultEase, box - 1, 0, dueAt)
-}
 
 /** The visible box of an interval: 1 (≤ a day), 2 (2–3), 3 (4–7), 4 (8–15), 5 (16+). */
 fun leitnerStage(intervalDays: Int): Int = when {
@@ -106,12 +99,6 @@ fun schedule(state: MemoryState, grade: ReviewGrade, now: Long): Schedule {
 /** A word missed in a quiz or class: box one and due now (reviewed right away), and a little harder from now on. */
 fun lapse(state: MemoryState, now: Long): Schedule =
     Schedule(1, now, 0, (state.ease - .2).coerceIn(MinEase, MaxEase), state.reps, state.lapses + 1)
-
-/** Kept for the widget and older callers: the card's box only (as saved before the adaptive schedule). */
-fun schedule(stage: Int, grade: ReviewGrade, now: Long): Schedule = schedule(legacyMemory(stage), grade, now)
-
-fun schedule(stage: Int, remembered: Boolean, now: Long): Schedule =
-    schedule(stage, if(remembered) ReviewGrade.Know else ReviewGrade.DontKnow, now)
 
 /**
  * The word a card teaches, the same in every song, film and word book: the language and the normalised lemma

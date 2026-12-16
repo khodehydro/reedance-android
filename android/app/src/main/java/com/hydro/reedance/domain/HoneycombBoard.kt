@@ -22,7 +22,7 @@ data class HoneycombLetterBoard(
         return drawn.takeIf { spellsPlannedWord(planned, it) }
     }
 
-    /** Legacy saves may reference fillers that have changed. */
+    /** A saved path that no longer spells the word on this board falls back to the planned path. */
     fun restoredSolvedPath(word: String, saved: List<Int>): List<Int> =
         acceptedSolvedPath(word, saved) ?: wordPaths[word].orEmpty()
 }

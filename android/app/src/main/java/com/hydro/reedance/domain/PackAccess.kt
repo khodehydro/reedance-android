@@ -35,7 +35,7 @@ object PackAccessReader {
         return requireNotNull(tier) { "access.tier must be \"free\" or \"premium\"" }
     }
 
-    /** The tier of an already installed pack, or null when it has none (an older pack): never throws. */
+    /** The tier of an already installed pack, or null when the stored lesson cannot be read: never throws. */
     fun readOrNull(content: JsonObject): AccessTier? = try { read(content) } catch(_: IllegalArgumentException) { null }
 }
 

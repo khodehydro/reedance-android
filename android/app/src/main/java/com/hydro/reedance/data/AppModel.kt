@@ -166,15 +166,6 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     private val checkpoints = Channel<SongPlayback>(Channel.CONFLATED)
 
     init {
-        // Retire work and notifications already scheduled by older installations.
-        WorkManager.getInstance(app).apply {
-            cancelUniqueWork("learning-reminders")
-            cancelUniqueWork("learning-reminder-stages")
-        }
-        app.getSystemService(android.app.NotificationManager::class.java)?.apply {
-            cancel(2401)
-            deleteNotificationChannel("learning_reminders")
-        }
         viewModelScope.launch {
             try {
                 if(gamesOnly) {
@@ -435,7 +426,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         lesson.value = content.installedLesson(id)
     }
     suspend fun songCoverPath(id: String, data: JsonObject): String? = content.coverPath(id, data)
-    // A Premium song is downloaded only with a subscription (no free preview to get).
+    // A Premium song is downloaded only with a subscription (nothing of it is free).
     // The catalog's access goes with the work: the installer refuses a pack whose access.tier differs (A-4).
     fun installBundledPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("bundledSong" to id, "catalogAccess" to catalogAccessFor(id))) }
     fun installPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("songId" to id, "catalogAccess" to catalogAccessFor(id))) }

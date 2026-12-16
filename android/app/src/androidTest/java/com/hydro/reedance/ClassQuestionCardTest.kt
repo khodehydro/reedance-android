@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * Song class UI (SONG_CLASS_FA.md §12.5): every check type answered right, wrong and «نمی‌دونم»; an answered check
- * shows only its result card; the intro (full / quick, resume, preview) and the report card. The texts of the result
+ * shows only its result card; the intro (full / quick, resume) and the report card. The texts of the result
  * card are unit-tested in ClassCardTextTest; quick mode, resume and the engine timings in ClassEngineTest.
  */
 class ClassQuestionCardTest {

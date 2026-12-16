@@ -41,7 +41,6 @@ class CardClipsTest {
         assertEquals(SongCardClips(emptyList(), true), songCardClips(lesson, listOf("c"), access))
         val overlapping = lesson.deepCopy().apply { a("lyrics")[1].addProperty("endMs", 310) }
         assertEquals(SongCardClips(emptyList(), true), songCardClips(overlapping, listOf("b"), access))
-        assertEquals(listOf(CardClip(100, 200)), groupCardClips(listOf(ClipUnit("x", 100, 200), ClipUnit("y", 201, 300)), listOf("x", "y"), 1))
     }
 
     @Test fun foreignLyricContributesNeitherWordsNorPractice() {

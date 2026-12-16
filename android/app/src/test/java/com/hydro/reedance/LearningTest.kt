@@ -9,9 +9,10 @@ class LearningTest {
     private val day = 86400000L
     @Test fun adaptiveLeitnerStartsWithShortStepsAndGrowsByEase() {
         // A new word (old box 1): Hard 1, Know 2, Easy 4 days.
-        assertEquals(Schedule(2, 1000 + 2 * day, 2, 2.5, 1, 0), schedule(1, true, 1000))
-        assertEquals(Schedule(1, 1000 + day, 1, 2.35, 1, 0), schedule(legacyMemory(1), ReviewGrade.Hard, 1000))
-        assertEquals(Schedule(3, 1000 + 4 * day, 4, 2.65, 1, 0), schedule(legacyMemory(1), ReviewGrade.Easy, 1000))
+        val fresh = MemoryState()
+        assertEquals(Schedule(2, 1000 + 2 * day, 2, 2.5, 1, 0), schedule(fresh, ReviewGrade.Know, 1000))
+        assertEquals(Schedule(1, 1000 + day, 1, 2.35, 1, 0), schedule(fresh, ReviewGrade.Hard, 1000))
+        assertEquals(Schedule(3, 1000 + 4 * day, 4, 2.65, 1, 0), schedule(fresh, ReviewGrade.Easy, 1000))
         // Remembered after 16 days at ease 2.5: 40 days (box 5), and the intervals keep growing past the old 16-day cap.
         val strong = MemoryState(5, 16, 2.5, 5, 0, 1000)
         assertEquals(40, nextIntervalDays(strong, ReviewGrade.Know, 1000))
@@ -20,7 +21,7 @@ class LearningTest {
         assertEquals(MaxIntervalDays, nextIntervalDays(MemoryState(5, 300, 3.5, 9, 0, 1000), ReviewGrade.Easy, 1000))
     }
     @Test fun answerIntervalsAreOrderedAndALapseResetsTheBox() {
-        for(state in listOf(legacyMemory(1), legacyMemory(3), MemoryState(4, 9, 1.3, 4, 3, 1000), MemoryState(5, 60, 3.1, 8, 0, 1000))) {
+        for(state in listOf(MemoryState(), MemoryState(3, 2, DefaultEase, 2, 0, 0), MemoryState(4, 9, 1.3, 4, 3, 1000), MemoryState(5, 60, 3.1, 8, 0, 1000))) {
             val hard = nextIntervalDays(state, ReviewGrade.Hard, 1000)
             val good = nextIntervalDays(state, ReviewGrade.Know, 1000)
             val easy = nextIntervalDays(state, ReviewGrade.Easy, 1000)

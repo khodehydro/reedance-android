@@ -148,7 +148,7 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
 
 @Composable private fun GapLevelPicker(lesson: JsonObject, onPick: (GapLevel) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    // How many gaps each level has in this song (a preview counts only its free lines).
+    // How many gaps each level has in this song.
     val counts = remember(lesson) { GapLevel.entries.associateWith { level -> gapLines(lesson, level).sumOf { it.gaps.size } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {

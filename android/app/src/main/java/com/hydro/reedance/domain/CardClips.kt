@@ -7,11 +7,11 @@ internal data class CardClip(val startMs: Long, val endMs: Long)
 internal data class ClipUnit(val id: String, val startMs: Long?, val endMs: Long?)
 internal data class SongCardClips(val playable: List<CardClip>, val locked: Boolean)
 
-internal fun groupCardClips(units: List<ClipUnit>, ids: Collection<String>, limit: Int = Int.MAX_VALUE): List<CardClip> {
+internal fun groupCardClips(units: List<ClipUnit>, ids: Collection<String>): List<CardClip> {
     val linked = ids.toHashSet()
     val result = mutableListOf<CardClip>()
     var previous = -2
-    units.take(limit).forEachIndexed { index, unit ->
+    units.forEachIndexed { index, unit ->
         val start = unit.startMs ?: return@forEachIndexed
         val end = unit.endMs ?: return@forEachIndexed
         if(unit.id !in linked || start < 0 || end <= start) return@forEachIndexed
@@ -46,16 +46,9 @@ internal fun songCardClips(lesson: JsonObject, lineIds: Collection<String>, acce
         if(lesson.isForeignLyric(line)) ClipUnit(line.s("id"), null, null)
         else ClipUnit(line.s("id"), line.n("startMs", -1), line.n("endMs", -1))
     }
-    val limit = access.limit("lyrics")
-    // A hand-authored end can overlap a locked line. Never play it past that boundary.
-    val firstLockedStart = lesson.a("lyrics").drop(limit).map { it.n("startMs", -1) }
-        .filter { it >= 0 }.minOrNull()
-    val previewUnits = if(firstLockedStart == null) units else units.map { unit ->
-        if(unit.endMs != null && unit.endMs > firstLockedStart) unit.copy(endMs = null) else unit
-    }
-    val playable = groupCardClips(previewUnits, lineIds, limit)
-    val locked = access.locked && playable.isEmpty() && groupCardClips(units, lineIds).isNotEmpty()
-    return SongCardClips(playable, locked)
+    val clips = groupCardClips(units, lineIds)
+    // A locked Premium pack plays no line at all (PREMIUM_ACCESS_ANDROID_FA.md §9.1); it shows the lock instead.
+    return if(access.locked) SongCardClips(emptyList(), clips.isNotEmpty()) else SongCardClips(clips, false)
 }
 
 internal fun songWordLineIds(lesson: JsonObject, word: JsonObject): List<String> {

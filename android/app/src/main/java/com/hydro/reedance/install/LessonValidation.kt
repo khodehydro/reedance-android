@@ -79,7 +79,7 @@ class LessonValidation(private val root: JsonObject) {
     private fun validateStoryTiming(lesson: JsonObject) {
         val pages = lesson.obj("story").getAsJsonArray("pages") ?: return
         val lines = pages.filter { it.isJsonObject }.flatMap { it.asJsonObject.a("lines") }
-        if(lines.none { it.has("startMs") || it.has("endMs") }) return // Legacy narration.
+        if(lines.none { it.has("startMs") || it.has("endMs") }) return // An untimed story: nothing to sync.
         val media = lesson.obj("media")
         require(media.has("storyAudio")) { "Story timing requires narration" }
         require(pages.all { it.isJsonObject }) { "Timed story requires line pages" }

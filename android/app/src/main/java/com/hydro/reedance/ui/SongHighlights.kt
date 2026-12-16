@@ -186,7 +186,7 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
             SongHighlightCard(model, data, item, access, onUnlock, onWord)
         }
     }
-    // Locked by the card's place in its own tab, never by its rank: highlights don't widen the preview.
+    // A locked Premium pack opens no highlight (§9.1).
     if(item.unlocked(access)) content() else LockedLessonItem(onUnlock = onUnlock) { content() }
 }
 

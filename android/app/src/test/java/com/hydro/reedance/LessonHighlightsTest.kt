@@ -89,16 +89,16 @@ class LessonHighlightsTest {
     }
 
     // PREMIUM_ACCESS_ANDROID_FA.md §9.1: a locked Premium pack has no free card at any position.
-    @Test fun previewLockingUsesTheCardsOwnPositionNeverItsRank() {
-        val preview = LessonAccess(premium = true)
+    @Test fun aLockedPackOpensNoHighlightAtAnyPosition() {
+        val locked = LessonAccess(premium = true)
         val subscribed = LessonAccess(premium = true, subscribed = true)
         val sixthWord = HighlightItem("vocabulary", "en:x", JsonObject(), "", "", sourceIndex = 5)
-        assertFalse(sixthWord.unlocked(preview))
+        assertFalse(sixthWord.unlocked(locked))
         assertTrue(sixthWord.unlocked(subscribed))
-        assertFalse(sixthWord.copy(sourceIndex = 0).unlocked(preview))
-        assertFalse(HighlightItem("grammar", "g", JsonObject(), "", "", sourceIndex = 2).unlocked(preview))
-        assertFalse(HighlightItem("idioms", "i", JsonObject(), "", "", sourceIndex = 0).unlocked(preview))
-        assertTrue(withHighlights(all).lessonHighlights()!!.vocabulary.none { it.unlocked(preview) })
+        assertFalse(sixthWord.copy(sourceIndex = 0).unlocked(locked))
+        assertFalse(HighlightItem("grammar", "g", JsonObject(), "", "", sourceIndex = 2).unlocked(locked))
+        assertFalse(HighlightItem("idioms", "i", JsonObject(), "", "", sourceIndex = 0).unlocked(locked))
+        assertTrue(withHighlights(all).lessonHighlights()!!.vocabulary.none { it.unlocked(locked) })
         assertTrue(withHighlights(all).lessonHighlights()!!.vocabulary.all { it.unlocked(subscribed) })
     }
 

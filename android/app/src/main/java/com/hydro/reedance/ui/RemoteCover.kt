@@ -32,7 +32,6 @@ private val remoteCovers = object : LruCache<String, Bitmap>(
 // are already on disk.
 private val urlLocks = ConcurrentHashMap<String, Mutex>()
 private val diskLock = Mutex()
-@Volatile private var legacyCacheMoved = false
 // No whole-call limit: a big cover on a slow connection keeps downloading while bytes arrive;
 // only a stalled connection (no data for 20 s) fails.
 private val coverClient = OkHttpClient.Builder().followRedirects(false)
@@ -132,14 +131,7 @@ private fun coverFile(dir: File, key: String): File = File(dir, MessageDigest.ge
     .joinToString("") { "%02x".format(it.toInt() and 255) })
 
 private fun artworkDir(context: Context): File {
-    val dir = File(context.noBackupFilesDir, "remote-artwork")
-    if(!legacyCacheMoved) {
-        legacyCacheMoved = true
-        // Earlier builds kept these in cacheDir; keep what was already downloaded.
-        val legacy = File(context.cacheDir, "remote-artwork-v1")
-        if(legacy.isDirectory && !dir.exists() && !legacy.renameTo(dir)) legacy.deleteRecursively()
-    }
-    return dir
+    return File(context.noBackupFilesDir, "remote-artwork")
 }
 
 private fun decodeRemoteCover(bytes: ByteArray): Bitmap? {

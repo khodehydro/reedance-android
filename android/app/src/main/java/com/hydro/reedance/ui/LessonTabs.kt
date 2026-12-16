@@ -60,7 +60,7 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
             .padding(4.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { index, option ->
                 val id = ids[index]
-                // The quiz is a tab like the others; [onQuiz] decides (Premium for a preview, else the tab).
+                // The quiz is a tab like the others; [onQuiz] decides (the subscription info for a locked song, else the tab).
                 LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f), compact = compact) {
                     if(id == QUIZ_TAB) onQuiz() else onTab(id)
                 }

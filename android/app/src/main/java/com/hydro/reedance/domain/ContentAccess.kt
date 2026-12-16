@@ -4,12 +4,11 @@ import com.google.gson.JsonObject
 import com.hydro.reedance.data.s
 import java.time.Instant
 
-/** Newest publication first; legacy undated entries retain server/feed order. */
+/** Newest publication first; entries without a date keep the server's order, after the dated ones. */
 fun latestSongs(songs: List<JsonObject>): List<JsonObject> = songs.sortedByDescending {
     runCatching { Instant.parse(it.s("publishedAt")).toEpochMilli() }.getOrDefault(Long.MIN_VALUE)
 }.take(40)
 
-/** Audio availability is deliberately independent of the educational preview. */
 data class LessonAccess(val premium: Boolean, val subscribed: Boolean = false) {
     /** A Premium pack without the subscription. */
     val locked: Boolean get() = premium && !subscribed

@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.*
 private val Context.settingsStore by preferencesDataStore("settings")
 data class Settings(val language: String = "fa", val theme: String = "light", val textSize: Int = 1, val reduceMotion: Boolean = false, val rating: Int = 0, val targetLanguage: String = "en", val onboardingComplete: Boolean = false, val lyricsOverlay: Boolean = false, val lyricsOverlayMode: Int = 0)
 /** A saved song language is kept if the app knows it (de/fr/ru included); otherwise English. */
-// A saved song language that is no longer offered (Turkish, chosen in an older version) falls back to English.
 internal fun storedTargetLanguage(code: String?): String = code?.takeIf { it in LAUNCHED_LANGUAGE_CODES } ?: "en"
 class SettingsRepository(private val context: Context) {
     private val lyricsOverlay = booleanPreferencesKey("lyrics_overlay")

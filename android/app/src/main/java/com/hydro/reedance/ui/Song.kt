@@ -67,7 +67,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val song = catalog.find { it.s("id") == songId } ?: JsonObject()
     val access = LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed)
     var subscriptionInfo by remember { mutableStateOf(false) }
-    // The song quiz is an in-page tab now (QUIZ_TAB); a preview still asks for Premium. The song pauses for its questions.
+    // The song quiz is an in-page tab (QUIZ_TAB); a locked Premium song opens the subscription info. The song pauses for its questions.
     val openQuiz = { if(access.locked) subscriptionInfo = true else { if(tab != QUIZ_TAB) model.pause(); setTab(QUIZ_TAB) } }
     var mode by rememberSaveable(songId) { mutableIntStateOf(0) }
     var singleLyric by rememberSaveable(songId) { mutableStateOf(false) }
@@ -116,7 +116,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     LaunchedEffect(loadedLesson, features.songAudio) { if(loadedLesson?.s("songId") == songId && features.songAudio) model.preparePlayback() }
     // A saved tab index of a song with voices on a song without them falls back to the lyrics.
     LaunchedEffect(tab, voices, lesson) { if(tab == VOICES_TAB && lesson?.s("songId") == songId && voices == null) setTab(0) }
-    // A saved quiz tab on a song that is only a preview falls back to the lyrics.
+    // A saved quiz tab on a locked Premium song falls back to the lyrics.
     LaunchedEffect(tab, access.locked) { if(tab == QUIZ_TAB && access.locked) setTab(0) }
     // A voice bookmark in the library: the voices tab, scrolled to its box (player and tab slots come first).
     LaunchedEffect(voiceTarget, voicesTab) {

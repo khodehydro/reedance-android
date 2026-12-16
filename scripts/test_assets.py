@@ -1169,7 +1169,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, validation)
         model = (source / 'domain/LessonHighlights.kt').read_text()
         for token in ['resolve("vocabulary", "lexemeId", teachingVocabulary(), "lexemeId")',
-                      'filterNot { it.s("lineId") in foreignIds }', 'sourceIndex < access.limit(type)']:
+                      'filterNot { it.s("lineId") in foreignIds }', 'fun unlocked(access: LessonAccess): Boolean = !access.locked']:
             self.assertIn(token, model)
         song = (source / 'ui/Song.kt').read_text()
         for token in ['lesson?.lessonHighlights()', 'SongHighlightsEntry(it) { showHighlights = true }',
@@ -3920,8 +3920,9 @@ class AssetTests(unittest.TestCase):
         self.assertFalse((source / 'ui/PermissionSetup.kt').exists())
         self.assertNotIn('ReminderControls', (source / 'ui/Profile.kt').read_text())
         model = (source / 'data/AppModel.kt').read_text()
-        for token in ['cancelUniqueWork("learning-reminders")', 'cancelUniqueWork("learning-reminder-stages")', 'deleteNotificationChannel("learning_reminders")']:
-            self.assertIn(token, model)
+        # No build with reminders was ever published, so nothing scheduled by one needs retiring.
+        self.assertNotIn('learning-reminder', model)
+        self.assertNotIn('learning_reminders', model)
 
     def test_supplied_header_icon(self):
         # The header's brand is the two typographic logos from Drop (logo_typo_en / logo_typo_fa) taking turns, as white
