@@ -3637,7 +3637,7 @@ class AssetTests(unittest.TestCase):
                       'BackHandler(enabled = step == AccountStep.CODE) { back() }',
                       'SetupFieldLabel(tr("شمارهٔ موبایل", "Mobile number"), tr("الزامی", "Required"), required = true)',
                       'SetupFieldLabel(tr("کد دعوت", "Invite code"), tr("اختیاری", "Optional"), required = false)',
-                      'Text(if(fa) "+۹۸" else "+98"', 'PhoneGrouping(persian = fa)', 'JalaliText.digits(test, fa)', 'KeyboardType.Phone', 'KeyboardType.NumberPassword', 'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"',
+                      'Text(if(fa) "+۹۸" else "+98"', 'PhoneGrouping(persian = fa)', 'val shownDigits = if(fa) JalaliText.digits(digits, true) else digits', 'BasicTextField(shownDigits, onDigits', 'JalaliText.digits(test, fa)', 'KeyboardType.Phone', 'KeyboardType.NumberPassword', 'tr("ویرایش شماره", "Edit number")', 'tr("ارسال دوباره کد"',
                       'challenge.testCode?.let', 'PressButton(onClick', '@Composable internal fun AccountSettingsSection()', 'repository.signOut()']:
             self.assertIn(token, ui)
         for gone in ['AccountSheetHost', 'tr("انصراف", "Cancel"), fontWeight', 'inviteOpen', 'tr("کد دعوت دارم"']:

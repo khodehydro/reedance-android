@@ -369,6 +369,9 @@ private class PhoneGrouping(private val persian: Boolean) : VisualTransformation
     val label = tr("شمارهٔ موبایل", "Mobile number")
     val fa = LocalFa.current
     val phoneGrouping = remember(fa) { PhoneGrouping(persian = fa) }
+    // The field's own text is already in Persian digits (not only the drawn one), so what is typed shows ۰…۹ on every
+    // phone and keyboard; [phoneFieldDigits] turns it back into the 10 ASCII digits the app keeps.
+    val shownDigits = if(fa) JalaliText.digits(digits, true) else digits
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surfaceContainer,
         border = if(invalid) BorderStroke(1.5.dp, colors.error) else null) {
         // Phone numbers read left to right in both languages.
@@ -382,7 +385,7 @@ private class PhoneGrouping(private val persian: Boolean) : VisualTransformation
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if(digits.isEmpty()) Text(if(fa) "۹۱۲ ۳۴۵ ۶۷۸۹" else "912 345 6789", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant.copy(alpha = .45f))
-                    BasicTextField(digits, onDigits, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
+                    BasicTextField(shownDigits, onDigits, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
                         singleLine = true, enabled = !loading,
                         textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onSurface, textDirection = TextDirection.Ltr, letterSpacing = 1.sp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
