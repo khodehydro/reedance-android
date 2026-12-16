@@ -19,19 +19,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      # TEMPORARY diagnosis of the old failure: run setup-android again with its output captured as annotations.
-      - id: oldsetup
-        uses: android-actions/setup-android@v3
-        continue-on-error: true
-      - name: Capture setup-android output
-        if: steps.oldsetup.outcome == 'failure'
+      # The runner image already carries the Android SDK in $ANDROID_HOME (no setup action: android-actions/setup-android@v3
+      # always failed here, its default package list asks sdkmanager for the retired 'tools' package). Install only what
+      # compileSdk 35 / AGP 8.9's default build-tools need if an image ever lacks them.
+      - name: Android SDK (runner's own)
         run: |
-          dir=$(ls -d /home/runner/work/_actions/android-actions/setup-android/v3 2>/dev/null || true)
-          echo "action dir: $dir" > setup-android.log
-          (cd "$dir" && env 'INPUT_CMDLINE-TOOLS-VERSION=12266719' 'INPUT_ACCEPT-ANDROID-SDK-LICENSES=true' \
-            'INPUT_LOG-ACCEPTED-ANDROID-SDK-LICENSES=false' 'INPUT_PACKAGES=tools platform-tools' node dist/index.js) >> setup-android.log 2>&1 || echo "exit $?" >> setup-android.log
-          { echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"; } >> setup-android.log 2>&1
-          tail -c 5500 setup-android.log | python3 -c "import sys; t=sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'); print('::warning title=setup-android output::'+t)"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          missing=()
+          [ -d "$ANDROID_HOME/platforms/android-35" ] || missing+=("platforms;android-35")
+          [ -d "$ANDROID_HOME/build-tools/35.0.0" ] || missing+=("build-tools;35.0.0")
+          if [ ${#missing[@]} -gt 0 ]; then yes | "$sdkmanager" --licenses > /dev/null; "$sdkmanager" "${missing[@]}"; fi
+          echo "ANDROID_HOME=$ANDROID_HOME; platforms: $(ls "$ANDROID_HOME/platforms" | tr '\n' ' ')"
       - uses: gradle/actions/setup-gradle@v5
       - name: Gradle checks
         run: |

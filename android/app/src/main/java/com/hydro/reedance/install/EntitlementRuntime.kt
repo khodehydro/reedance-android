@@ -16,6 +16,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.gson.JsonObject
 import com.hydro.reedance.BuildConfig
 import com.hydro.reedance.account.AccountServices
+import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.domain.AcceptResult
 import com.hydro.reedance.domain.DeviceClock
 import com.hydro.reedance.domain.Entitlement
