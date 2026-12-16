@@ -4,8 +4,8 @@ jobs:
   assets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: pip install -r scripts/requirements-test.txt
@@ -14,22 +14,44 @@ jobs:
   debug:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
+      # TEMPORARY diagnosis of the old failure: run setup-android again with its output captured as annotations.
+      - id: oldsetup
+        uses: android-actions/setup-android@v3
+        continue-on-error: true
+      - name: Capture setup-android output
+        if: steps.oldsetup.outcome == 'failure'
+        run: |
+          dir=$(ls -d /home/runner/work/_actions/android-actions/setup-android/v3 2>/dev/null || true)
+          echo "action dir: $dir" > setup-android.log
+          (cd "$dir" && env 'INPUT_CMDLINE-TOOLS-VERSION=12266719' 'INPUT_ACCEPT-ANDROID-SDK-LICENSES=true' \
+            'INPUT_LOG-ACCEPTED-ANDROID-SDK-LICENSES=false' 'INPUT_PACKAGES=tools platform-tools' node dist/index.js) >> setup-android.log 2>&1 || echo "exit $?" >> setup-android.log
+          { echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"; } >> setup-android.log 2>&1
+          tail -c 5500 setup-android.log | python3 -c "import sys; t=sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'); print('::warning title=setup-android output::'+t)"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Gradle checks
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue --stacktrace 2>&1 | tee ../gradle.log
         working-directory: android
+      - name: Annotate the Gradle failure
+        if: failure()
+        run: |
+          python3 scripts/ci_annotate.py gradle gradle.log
+          python3 scripts/ci_annotate.py tests 'android/app/build/test-results/testDebugUnitTest/*.xml'
+          python3 scripts/ci_annotate.py lint android/app/build/reports/lint-results-debug.txt
       - name: Report debug APK size
         run: |
           for apk in android/app/build/outputs/apk/debug/*.apk; do
             bytes=$(wc -c < "$apk")
             printf -- '- `%s`: %s bytes (debug, not a release download estimate)\n' "$(basename "$apk")" "$bytes" | tee -a "$GITHUB_STEP_SUMMARY"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: reedance-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
