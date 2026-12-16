@@ -1522,7 +1522,7 @@ class AssetTests(unittest.TestCase):
         install = (main / 'install/PackInstaller.kt').read_text()
         self.assertIn('PackMedia.checkTypeAndMagic(kind, file, item.s("mimeType"))', install)
         media = (main / 'install/PackMedia.kt').read_text()
-        for token in ['"classTeacher"', '"classModel"', '"audio.${file.extension}"', '"m4a" -> magic.substring(4, 8) == "ftyp"']:
+        for token in ['"classTeacher"', '"classModel"', '"audio.${file.extension}"', '"m4a", "mp4" -> magic.substring(4, 8) == "ftyp"']:
             self.assertIn(token, media)
         zip_rules = (main / 'install/StrictPackZip.kt').read_text()
         self.assertIn('require(teachers == models && teachers <= 1)', zip_rules)
