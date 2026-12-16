@@ -10,6 +10,8 @@ import com.hydro.reedance.install.EntitlementRuntime
 class ReedanceApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // First: a crash anywhere after this (a screen, a timer, a background job) is kept and offered on the next launch.
+        CrashLog.install(this)
         EntitlementRuntime.start(this)
     }
 }

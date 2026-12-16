@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.gson.JsonObject
 import com.hydro.reedance.BuildConfig
+import com.hydro.reedance.CrashLog
 import com.hydro.reedance.account.AccountServices
 import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.domain.AcceptResult
@@ -22,6 +23,8 @@ import com.hydro.reedance.domain.DeviceClock
 import com.hydro.reedance.domain.Entitlement
 import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.StoredEntitlement
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,7 +63,15 @@ internal object EntitlementRuntime {
     private const val MAX_BACKOFF = 3_600_000L
     private const val MAX_RESPONSE = 65_536L
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var appContext: Context? = null
+    /**
+     * Nothing in this process-wide scope may close the app: a failed refresh or sync is logged and kept (CrashLog), the
+     * kept envelope stays, and the 30 s timer and the next sync carry on.
+     */
+    private val failures = CoroutineExceptionHandler { _, error ->
+        appContext?.let { CrashLog.recordCaught(it, "EntitlementRuntime", error) } ?: Log.w(TAG, "background failure", error)
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + failures)
     private val syncLock = Mutex()
     @Volatile private var started = false
     @Volatile private var lastSyncOkElapsed = Long.MIN_VALUE / 2
@@ -87,6 +98,7 @@ internal object EntitlementRuntime {
         if(started) return
         started = true
         val app = context.applicationContext
+        appContext = app
         // A broken keystore must never crash the app: Premium just stays off.
         val source = runCatching { AndroidSource(app) }.onFailure { Log.w(TAG, "no store", it) }.getOrNull() ?: return
         PremiumEntitlement.attach(source)
@@ -106,7 +118,9 @@ internal object EntitlementRuntime {
         }
         scope.launch {
             while(isActive) {
-                local()
+                // One failed judgement (a damaged file, the keystore) must not end the timer.
+                try { PremiumEntitlement.refreshLocal() } catch(cancelled: CancellationException) { throw cancelled }
+                    catch(error: Exception) { CrashLog.recordCaught(app, "EntitlementRuntime.refresh", error) }
                 val left = PremiumEntitlement.state.value?.takeIf { it.active }?.remainingMs ?: Long.MAX_VALUE
                 delay(minOf(30_000L, left + 50))
             }

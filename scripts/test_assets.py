@@ -3416,6 +3416,28 @@ class AssetTests(unittest.TestCase):
         self.assertIn('org.bouncycastle:bcprov-jdk18on', (ROOT / 'android/app/build.gradle.kts').read_text())
         self.assertTrue((ROOT / 'contracts/v1/fixtures/entitlement/vectors.json').exists())
 
+    def test_a_crash_is_kept_and_offered_and_background_jobs_cannot_close_the_app(self):
+        # The app closed by itself on the main screen with no log to read: every crash is now written to the phone
+        # (CrashLog, installed first in ReedanceApp) and offered once on the next launch to send or copy.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        app = (java / 'ReedanceApp.kt').read_text()
+        self.assertLess(app.index('CrashLog.install(this)'), app.index('EntitlementRuntime.start(this)'))
+        log = (java / 'CrashLog.kt').read_text()
+        for token in ['Thread.setDefaultUncaughtExceptionHandler', 'previous.uncaughtException(thread, error)', 'noBackupFilesDir',
+                      'if(pending(context) != null) return']:
+            self.assertIn(token, log)
+        prompt = (java / 'ui/CrashReport.kt').read_text()
+        for token in ['Intent.ACTION_SEND', 'clipboard.setText', 'CrashLog.clear(context)', 'LayoutDirection.Ltr, LocalFa provides false',
+                      '"دفعهٔ قبل برنامه یهو بسته شد"', '"فرستادن گزارش"']:
+            self.assertIn(token, prompt)
+        self.assertNotIn('TextButton(onClick', prompt.replace('PressTextButton(onClick', ''))
+        self.assertIn('if(destination == null && ready && !showBrandSplash) CrashReportPrompt()', (java / 'ui/App.kt').read_text())
+        # The subscription's process-wide scope: a failed refresh or sync is caught, never fatal; the 30 s timer goes on.
+        runtime = (java / 'install/EntitlementRuntime.kt').read_text()
+        self.assertIn('CoroutineScope(SupervisorJob() + Dispatchers.IO + failures)', runtime)
+        self.assertIn('CoroutineExceptionHandler {', runtime)
+        self.assertIn('catch(error: Exception) { CrashLog.recordCaught(app, "EntitlementRuntime.refresh", error) }', runtime)
+
     def test_premium_is_a_persian_bottom_sheet_in_the_grouped_look(self):
         # Premium is no longer a page: every way to it (locked songs, films, topics, Settings, the account tab, the
         # premium-required event) opens PremiumSheet over the current page. It is Persian only (RTL) and lists ReeView's films.

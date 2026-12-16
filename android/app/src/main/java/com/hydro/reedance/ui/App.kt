@@ -96,6 +96,8 @@ import com.hydro.reedance.domain.VocabBook
                     else -> MainShell(model, shortcutSong, onShortcutHandled, reviewRequest, onReviewHandled)
                 }
                 if(showBrandSplash) BrandSplash(ready = ready, onEntered = { brandSplashEntered = true }) { brandSplash = false }
+                // The last crash (CrashLog), offered once the app is on screen; main screen only.
+                if(destination == null && ready && !showBrandSplash) CrashReportPrompt()
             } }
         }
     }
