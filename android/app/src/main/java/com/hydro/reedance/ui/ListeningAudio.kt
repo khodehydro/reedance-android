@@ -173,7 +173,7 @@ internal object ClipPlaybackOwner {
     if(count > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for(index in 0 until minOf(count, 8)) {
             val number = (index + 1).toString()
-            FilterChip(selected = index == selected, enabled = enabled, onClick = { select(index) },
+            PressFilterChip(selected = index == selected, enabled = enabled, onClick = { select(index) },
                 label = { Text(tr(number.map { "۰۱۲۳۴۵۶۷۸۹"[it - '0'] }.joinToString(""), number)) })
         }
     }

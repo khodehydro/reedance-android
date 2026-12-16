@@ -3713,17 +3713,10 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, feedback)
         import re
         # A RadioButton with onClick = null is only a mark inside a selectable row (the row gets the press feedback).
-        # Known raw controls (reported, not fixed here: app code is out of scope for the test clean-up): the clip
-        # number chips in ListeningAudio.kt (FilterChip) and the Close of the settings picker dialog
-        # (ProfileSettingsComponents.kt, TextButton). The global ripple is off for them too; only the press scale is missing.
-        known = {('ListeningAudio.kt', 'FilterChip('), ('ProfileSettingsComponents.kt', 'TextButton(')}
         for path in (ASSETS / 'main/java/com/hydro/reedance/ui').glob('*.kt'):
             if path.name != 'PressFeedback.kt':
                 text = re.sub(r'\bRadioButton\(selected = [^,()]+, onClick = null\)', '', path.read_text())
-                for match in re.finditer(r'\b(?:Button|TextButton|OutlinedButton|IconButton|FilledIconButton|RadioButton|Switch|FilterChip)\(', text):
-                    self.assertIn((path.name, match.group(0)), known, str(path))
-        self.assertEqual(1, (ASSETS / 'main/java/com/hydro/reedance/ui/ListeningAudio.kt').read_text().count('FilterChip('))
-        self.assertEqual(1, len(re.findall(r'\bTextButton\(', (ASSETS / 'main/java/com/hydro/reedance/ui/ProfileSettingsComponents.kt').read_text())))
+                self.assertIsNone(re.search(r'\b(?:Button|TextButton|OutlinedButton|IconButton|FilledIconButton|RadioButton|Switch|FilterChip)\(', text), str(path))
         nav = (ASSETS / 'main/java/com/hydro/reedance/ui/FloatingNavigation.kt').read_text()
         self.assertNotIn('secondaryContainer', nav)
 

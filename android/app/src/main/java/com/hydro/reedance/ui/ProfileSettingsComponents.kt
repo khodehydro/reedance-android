@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
                 }
             }
         }
-    }, confirmButton = { TextButton(onClick = dismiss) { Text(tr("بستن", "Close")) } })
+    }, confirmButton = { PressTextButton(onClick = dismiss) { Text(tr("بستن", "Close")) } })
 }
 
 @Composable internal fun AppearancePicker(theme: String, onTheme: (String) -> Unit) {
