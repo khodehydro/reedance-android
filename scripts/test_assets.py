@@ -1219,8 +1219,11 @@ class AssetTests(unittest.TestCase):
                       'release(lesson, payload.n("contentVersionCode"))', 'direct -> "DIRECT"',
                       'if(manifest != null || direct) dao.saveSeen(', 'it.state in InstalledStates.USABLE']:
             self.assertIn(token, installer)
-        self.assertIn('object InstalledStates { val USABLE = setOf("VERIFIED", "BUNDLED", "DIRECT", "LOCAL_PASSWORD") }',
+        # Only states some path writes (PackInstaller: VERIFIED / DIRECT / BUNDLED); the local-password import is gone.
+        self.assertIn('object InstalledStates { val USABLE = setOf("VERIFIED", "BUNDLED", "DIRECT") }',
                       (source / 'data/Database.kt').read_text())
+        for path in source.rglob('*.kt'):
+            self.assertNotIn('LOCAL_PASSWORD', path.read_text(), str(path))
         validation = (source / 'install/LessonValidation.kt').read_text()
         for token in ['fun release(lesson: JsonObject, contentVersionCode: Long)', '"Unknown story word"', '"Story word not in the song"']:
             self.assertIn(token, validation)

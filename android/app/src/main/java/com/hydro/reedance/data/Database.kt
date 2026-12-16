@@ -50,8 +50,8 @@ data class StarterProgress(val targetLanguage: String, val stepId: Int, val comp
 @Entity data class SongPlayback(@PrimaryKey val songId: String, val positionMs: Long)
 @Entity(primaryKeys = ["songId", "questionId", "versionCode", "gradedAt"])
 data class QuizResult(val songId: String, val questionId: String, val versionCode: Int, val answer: String, val correct: Boolean, val gradedAt: Long = System.currentTimeMillis())
-/** The [InstalledPackage.state] values whose pack the app opens: signed catalog, bundled demo, direct link, local password. */
-object InstalledStates { val USABLE = setOf("VERIFIED", "BUNDLED", "DIRECT", "LOCAL_PASSWORD") }
+/** The [InstalledPackage.state] values whose pack the app opens: signed catalog, bundled demo, direct link. */
+object InstalledStates { val USABLE = setOf("VERIFIED", "BUNDLED", "DIRECT") }
 @Entity data class InstalledPackage(@PrimaryKey val songId: String, val activeVersionCode: Int, val signedPayloadSha256: String, val activePath: String, val state: String, val lastCheckedAt: Long)
 @Entity data class SeenManifest(@PrimaryKey val songId: String, val highestVersionCode: Int, val packageSha256: String)
 @Entity(primaryKeys = ["targetLanguage", "songId", "lexemeId"])
