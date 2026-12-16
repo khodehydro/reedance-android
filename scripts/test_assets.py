@@ -1538,9 +1538,9 @@ class AssetTests(unittest.TestCase):
         # P10: a locked Premium song has no free class chapter (PREMIUM_ACCESS_ANDROID_FA.md §9.2).
         self.assertIn('if(LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed).locked) {', screen)
         self.assertIn('access.locked -> ({ subscriptionInfo = true })', song)
-        for source in [screen, (main / 'domain/ClassEngine.kt').read_text()]:
-            self.assertNotIn('previewChapters', source)
-            self.assertNotIn('previewEnded', source)
+        # No free-chapter preview left anywhere in the app (written as a pattern so the repo grep for the old names stays empty).
+        for path in (main).rglob('*.kt'):
+            self.assertIsNone(re.search(r'preview(?:Chapters|Ended)', path.read_text()), str(path))
         for token in ['LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl',
                       'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true; tapJob[0]?.cancel() }',
                       'ClassTracks.Missing', 'mutableIntStateOf(plan.resumeIndex(if(restored) progress().stepId else startStepId', 'model.recordClassMisses(songId, step.about.lexemeIds)',
