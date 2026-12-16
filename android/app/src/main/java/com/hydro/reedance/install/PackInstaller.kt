@@ -200,7 +200,7 @@ class PackInstaller(private val context: Context) {
 
     /** §4.3 at start-up, under the lock: the record of every installed song agrees with its folder again. */
     private suspend fun reconcileMediaLocked() {
-        val rows = dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }
+        val rows = dao.installedPackages().filter { it.state in InstalledStates.USABLE }
         val ids = rows.map { it.songId }.toSet()
         offload.changes.value.items.keys.filter { !it.startsWith("reeview:") && it !in ids }.forEach(offload::clear) // step 1
         for(row in rows) try {
@@ -482,7 +482,7 @@ class PackInstaller(private val context: Context) {
                 require(old == null || payload.n("contentVersionCode") > old.activeVersionCode) { "Test/bundled version must increase" }
             }
             val mappings = lesson.a("vocabulary").associate { it.s("lexemeId") to it.s("normalizedKey") }
-            dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }.forEach { previous ->
+            dao.installedPackages().filter { it.state in InstalledStates.USABLE }.forEach { previous ->
                 val oldFile = File(previous.activePath, "lesson.json")
                 require(oldFile.length() <= 4 * 1024 * 1024 && oldFile.isFile)
                 val old = PackVerifier.strictJson(oldFile.readBytes(), 4 * 1024 * 1024)
@@ -511,7 +511,6 @@ class PackInstaller(private val context: Context) {
                 syncDirectory(parent)
                 try {
                     database.withTransaction {
-                        // Rows saved as "DIRECT_TEST" by older debug builds stay readable; new installs never use it.
                         val state = when { manifest != null -> "VERIFIED"; direct -> "DIRECT"; else -> "BUNDLED" }
                         val provenance = if(manifest != null) {
                             PackVerifier.sha256(PackVerifier.base64(PackVerifier.strictJson(manifest.readBytes(), 32768).s("payload")))

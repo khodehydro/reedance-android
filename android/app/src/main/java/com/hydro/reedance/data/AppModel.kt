@@ -320,7 +320,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         if(song.has("catalogAccess")) song.s("catalogAccess") else com.hydro.reedance.domain.catalogAccessOf(song)
     }
     private suspend fun repairContentAccess() = withContext(Dispatchers.IO) {
-        val missing = dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") &&
+        val missing = dao.installedPackages().filter { it.state in InstalledStates.USABLE &&
             contentAccess.recorded(it.songId) == null }
         if(missing.isEmpty()) return@withContext
         contentAccess.repair(missing.mapNotNull { row ->
@@ -979,7 +979,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** Index new installed-song vocabulary once; assigned levels and solved words survive restarts. */
     suspend fun syncGameWords(targetLanguage: String, subscribed: Boolean): List<GameWordDefinition> {
         val installedIds = withContext(Dispatchers.IO) {
-            dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }
+            dao.installedPackages().filter { it.state in InstalledStates.USABLE }
                 .map { it.songId }.toSet()
         }
         val sources = catalog.value.filter { song ->
@@ -1038,7 +1038,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         val subscribed = PremiumEntitlement.active.value
         val songs = catalog.value.filter { it.s("language") == targetLanguage }.associateBy { it.s("id") }
         val rows = withContext(Dispatchers.IO) { dao.installedPackages() }
-            .filter { it.songId in songs && it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }
+            .filter { it.songId in songs && it.state in InstalledStates.USABLE }
             .sortedBy { it.songId }
         val items = mutableListOf<CollectionItem>()
         for(row in rows) {

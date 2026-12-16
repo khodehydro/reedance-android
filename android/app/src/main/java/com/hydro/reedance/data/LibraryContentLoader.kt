@@ -39,7 +39,7 @@ internal class LibraryContentLoader(private val dao: LearningDao, private val co
     suspend fun load(mark: Bookmark): LibraryItemContent? = lock.withLock {
         if(isReeViewSongId(mark.songId)) return@withLock loadReeView(mark)
         val row = dao.installed(mark.songId)
-        if(row == null || row.state !in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD")) {
+        if(row == null || row.state !in InstalledStates.USABLE) {
             synchronized(cache) { cache.remove(mark.songId) }
             return@withLock null
         }

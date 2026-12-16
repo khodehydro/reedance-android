@@ -58,7 +58,7 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
             if(actualId.isNotEmpty()) song.addProperty("id", actualId)
         }
         val replacedPreviewIds = mutableSetOf<String>()
-        val installed = dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }.mapNotNull { row ->
+        val installed = dao.installedPackages().filter { it.state in InstalledStates.USABLE }.mapNotNull { row ->
             installedLesson(row.songId)?.let { data ->
                 // Metadata match is only for merging a display placeholder; identity always comes from lesson.json.
                 val preview = songs.firstOrNull { it.s("id") == row.songId } ?: songs.firstOrNull {
@@ -73,7 +73,6 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
                     preview?.let { com.hydro.reedance.domain.catalogAccessOf(it) }?.let { addProperty("catalogAccess", it) }
                     addProperty("access", access.tierOf(row.songId).catalogValue)
                     addProperty("bundled", row.state == "BUNDLED")
-                    addProperty("directTest", row.state == "DIRECT_TEST")
                     // What is on the device, for the update button (never inferred from the catalog).
                     addProperty("installedVersion", row.activeVersionCode)
                     // Media offload: what the learner removed (the «بدون صوت» badge, «دانلود صوت» instead of «به‌روزرسانی»).
@@ -100,7 +99,7 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
     suspend fun installedLesson(id: String): JsonObject? = withContext(io) {
         val row = dao.installed(id) ?: run { lessonCache.remove(id); return@withContext null }
         val file = File(row.activePath, "lesson.json")
-        check(file.isFile && row.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD")) { "Installed package is unavailable" }
+        check(file.isFile && row.state in InstalledStates.USABLE) { "Installed package is unavailable" }
         require(file.length() <= 4 * 1024 * 1024)
         lessonCache[id]?.takeIf { it.row == row }?.let { return@withContext it.data }
         val bytes = file.inputStream().use { it.readBytes() }

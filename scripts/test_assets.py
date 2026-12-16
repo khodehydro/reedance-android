@@ -1225,13 +1225,15 @@ class AssetTests(unittest.TestCase):
         installer = (source / 'install/PackInstaller.kt').read_text()
         for token in ['if(DirectSongPack.isDirect(source))', 'private suspend fun installDirect(', 'require(name.sha256 == null || sha256 == name.sha256)',
                       'release(lesson, payload.n("contentVersionCode"))', 'direct -> "DIRECT"',
-                      'if(manifest != null || direct) dao.saveSeen(', '"VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD"']:
+                      'if(manifest != null || direct) dao.saveSeen(', 'it.state in InstalledStates.USABLE']:
             self.assertIn(token, installer)
+        self.assertIn('object InstalledStates { val USABLE = setOf("VERIFIED", "BUNDLED", "DIRECT", "LOCAL_PASSWORD") }',
+                      (source / 'data/Database.kt').read_text())
         validation = (source / 'install/LessonValidation.kt').read_text()
         for token in ['fun release(lesson: JsonObject, contentVersionCode: Long)', '"Unknown story word"', '"Story word not in the song"']:
             self.assertIn(token, validation)
         for name in ['data/AppModel.kt', 'data/LibraryContentLoader.kt', 'data/LocalContentRepository.kt']:
-            self.assertIn('"DIRECT"', (source / name).read_text(), name)
+            self.assertIn('InstalledStates.USABLE', (source / name).read_text(), name)
         stories = (source / 'ui/StorySync.kt').read_text()
         self.assertIn('internal fun storyBoldRanges(line: StoryLine): List<IntRange>', stories)
         self.assertIn('ignoreCase = true', stories)
@@ -2606,16 +2608,17 @@ class AssetTests(unittest.TestCase):
         installer = (java / 'install/PackInstaller.kt').read_text()
         self.assertIn('val publicKeys = StudioEmbeddedKeys.publicKeys()', installer)
         self.assertNotIn('studioDebugConfig', installer)
-        self.assertNotIn('installDirectTestPack', installer)
         gradle = (ASSETS.parent / 'build.gradle.kts').read_text()
         for token in ['REEDANCE_ENC_MAIN_KEY', 'PACK_ENC_MAIN_KEY', 'PACK_ENC_TEST_KEY', 'debugTestPackKey']:
             self.assertNotIn(token, gradle)
         for path in java.rglob('*.kt'):
             text = path.read_text()
-            for token in ['PACK_ENC_TEST_KEY', 'PACK_ENC_MAIN_KEY', 'studio_embedded_pack.json', 'pack_direct_test.json']:
+            for token in ['PACK_ENC_TEST_KEY', 'PACK_ENC_MAIN_KEY', 'studio_embedded_pack.json']:
                 self.assertNotIn(token, text, path)
+            # The removed debug-only direct test pack (its install path, state and asset) leaves no trace.
+            self.assertIsNone(re.search(r'(?i)direct.?test', text), path)
         self.assertFalse((ASSETS / 'debug/assets/studio_embedded_pack.json').exists())
-        self.assertFalse((ASSETS / 'debug/assets/pack_direct_test.json').exists())
+        self.assertEqual([], [p.name for p in ASSETS.rglob('*.json') if re.search(r'(?i)direct.?test', p.name)])
 
     def test_mixed_persian_english_lines_lay_out_by_their_own_text(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
