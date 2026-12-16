@@ -33,4 +33,19 @@ class LibrarySearchTest {
         assertEquals(listOf(second, first), prepareLibraryRows(rows, "phrases", request.copy(order = LibraryOrder.SOURCE), catalog) { error("Unexpected load") })
         assertEquals(listOf(first), prepareLibraryRows(rows, "phrases", request.copy(songId = first.songId), catalog) { error("Unexpected load") })
     }
+
+    /** PREMIUM_ACCESS §9.2: a locked source is found by its title only, never by the words or meanings inside. */
+    @Test fun aLockedSourceIsFoundByItsTitleOnly() = runBlocking {
+        val rows = listOf(first, second)
+        val locked = { songId: String -> songId == "z-song" }
+        val byMeaning = LibraryRequest("tr", 3, "راه", "", LibraryOrder.NEWEST)
+        assertEquals(emptyList<Bookmark>(), prepareLibraryRows(rows, "phrases", byMeaning, catalog, locked) { mark ->
+            if(mark == first) error("A locked pack is never opened for search")
+            LibraryItemContent("", JsonObject())
+        })
+        val byItem = byMeaning.copy(query = "one")
+        assertEquals(emptyList<Bookmark>(), prepareLibraryRows(rows, "phrases", byItem, catalog, locked) { LibraryItemContent("", JsonObject()) })
+        val byTitle = byMeaning.copy(query = "zebra")
+        assertEquals(listOf(first), prepareLibraryRows(rows, "phrases", byTitle, catalog, locked) { LibraryItemContent("", JsonObject()) })
+    }
 }

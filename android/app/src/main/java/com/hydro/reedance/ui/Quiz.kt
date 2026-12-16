@@ -125,6 +125,7 @@ private fun songQuizSession(model: AppModel, data: JsonObject, store: PracticePr
     }
     key(prepared) {
         PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done, listeningWithoutAudio = prepared.listeningWithoutAudio,
+            restoreAudio = { model.restoreSongMedia(prepared.source.s("songId")) },
             onGrade = { entry, answer, result -> model.record(entry.question, answer, result) },
             initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }) {
             Action(tr("بازگشت", "Back"), Modifier.fillMaxWidth(), onClick = done)
@@ -150,6 +151,7 @@ private fun songQuizSession(model: AppModel, data: JsonObject, store: PracticePr
         if(prepared == null) QuizLoading()
         else key(prepared, round) {
             PracticeSession(model, prepared.questions, prepared.skipped, listeningWithoutAudio = prepared.listeningWithoutAudio,
+            restoreAudio = { model.restoreSongMedia(prepared.source.s("songId")) },
                 onGrade = { entry, answer, result -> model.record(entry.question, answer, result) },
                 initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }) {
                 Action(tr("آزمون دوباره", "Quiz again"), Modifier.fillMaxWidth()) { round++ }
@@ -254,6 +256,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
 @Composable private fun PracticeSession(
     model: AppModel, entries: List<GymQuestion>, skipped: Int, look: PracticeLook? = null, onBack: () -> Unit = {},
     listeningWithoutAudio: Int = 0,
+    restoreAudio: (() -> Unit)? = null,
     onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit,
     initial: PracticeProgress? = null,
     onProgress: ((PracticeProgress?) -> Unit)? = null,
@@ -382,7 +385,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(edges).padding(start = side, end = side, top = top, bottom = 24.dp + inset), verticalArrangement = Arrangement.spacedBy(if(gym) 16.dp else 20.dp)) {
             if(palette != null && look != null) PracticeHeading(palette, look, index.toFloat() / questionCount.coerceAtLeast(1), onBack)
             if(skipped > 0) SkippedPracticeQuestions(skipped)
-            if(listeningWithoutAudio > 0) ListeningNeedsAudio(listeningWithoutAudio)
+            if(listeningWithoutAudio > 0) ListeningNeedsAudio(listeningWithoutAudio, restoreAudio)
             val questionIndex = index
             val entry = entries[questionIndex]
             val q = entry.question
@@ -723,11 +726,15 @@ private fun listeningMeaning(entry: GymQuestion): String? =
     (entry.meaningAfter ?: entry.question.s("translationFa")).trim().takeIf { it.isNotEmpty() && entry.question.s("chunksLanguage") != "fa" }
 
 /** «n سؤال شنیداری صوت آهنگ رو لازم داره» (ANDROID_PACKS_HANDOFF_FA.md §B7.3); the audio's download comes with part C. */
-@Composable private fun ListeningNeedsAudio(count: Int) {
+/** §B7.3: the listening questions left out of this round, with the same «دانلود صوت» as the song page (part C). */
+@Composable private fun ListeningNeedsAudio(count: Int, restoreAudio: (() -> Unit)?) {
     val fa = LocalFa.current
-    PersianText(if(fa) "${JalaliText.digits(count, true)} سؤال شنیداری صوت آهنگ رو لازم داره." else
-        "$count listening ${if(count == 1) "question needs" else "questions need"} the song's audio.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, persian = fa)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PersianText(if(fa) "${JalaliText.digits(count, true)} سؤال شنیداری صوت آهنگ رو لازم داره." else
+            "$count listening ${if(count == 1) "question needs" else "questions need"} the song's audio.",
+            Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, persian = fa)
+        if(restoreAudio != null) PressTextButton(restoreAudio, Modifier.heightIn(min = 48.dp)) { Text(tr("دانلود صوت", "Download audio")) }
+    }
 }
 
 @Composable private fun SkippedPracticeQuestions(skipped: Int) {

@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit) {
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
+    val subscribed by com.hydro.reedance.domain.PremiumEntitlement.active.collectAsStateWithLifecycle()
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val types = listOf("song", "vocabulary", "grammar", "phrases", "voice")
     val pagerState = rememberPagerState(pageCount = { types.size })
@@ -105,8 +106,9 @@ import kotlinx.coroutines.flow.collectLatest
                     if(page == pagerState.settledPage && !pagerState.isScrollInProgress) compact = collapsed
                 }
             }
-            val preparedEntries by produceState<PreparedLibraryEntries?>(null, bookmarks, requestKey, catalogById) {
-                val rows = prepareLibraryRows(bookmarks, types[page], requestKey, catalogById, model::libraryItem)
+            val preparedEntries by produceState<PreparedLibraryEntries?>(null, bookmarks, requestKey, catalogById, subscribed) {
+                val rows = prepareLibraryRows(bookmarks, types[page], requestKey, catalogById,
+                    locked = { !subscribed && model.contentPremium(it) }, load = model::libraryItem)
                 val initialWindow = libraryInitialWindow(rows, model::libraryItem)
                 value = PreparedLibraryEntries(requestKey, rows, initialWindow)
             }

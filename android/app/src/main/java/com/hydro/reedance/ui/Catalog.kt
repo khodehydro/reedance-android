@@ -139,6 +139,7 @@ private const val HomeSongsBeforePremium = 4
             1 -> !model.isPaidSong(s.s("id")); 2 -> model.isPaidSong(s.s("id")); 3 -> s.s("id") in installedIds; else -> true
         }
     }.let { if(home) latestSongs(it) else it } }
+    val entitlementState by com.hydro.reedance.domain.PremiumEntitlement.state.collectAsStateWithLifecycle()
     // Home: the ReeView films of this language (an empty list hides the section).
     val homeFilms = if(home) rememberHomeFilms(model, targetLanguage) else emptyList()
     // Home: pull down to refresh (new songs and artists once the content server is connected).
@@ -153,6 +154,10 @@ private const val HomeSongsBeforePremium = 4
         }) {
         LazyVerticalGrid(columns = GridCells.Fixed(2), state = grid, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp + headerInset, bottom = 20.dp + LocalOverlayBottomInset.current), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            // §10.3 of PREMIUM_ACCESS_ANDROID_FA.md: 3 days and 1 day before the subscription ends.
+            if(home && openPremium != null && com.hydro.reedance.domain.expiryReminderThreshold(entitlementState) != null) {
+                item(key = "expiry-reminder", span = { GridItemSpan(maxLineSpan) }) { ExpiryReminderBanner(openPremium) }
+            }
             if(homeArtists.isNotEmpty()) {
                 // A section title like the films' and the songs' («آرتیست‌ها», «همه ›» opens Explore's artists).
                 item(key = "home-artists", span = { GridItemSpan(maxLineSpan) }) {

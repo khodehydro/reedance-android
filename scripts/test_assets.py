@@ -4315,7 +4315,9 @@ class ReeViewAssetTests(unittest.TestCase):
                       'BackHandler(enabled = playingGame, onBack = toStart)', 'UiIcons.Turtle']:
             self.assertIn(token, sheet)
         song = (root / 'ui/Song.kt').read_text()
-        self.assertIn('EchoGameEntry { model.pause(); showEchoGame = true }', song)
+        # Without the song's audio (removed, part C) the entry stays and downloads it (ANDROID_PACKS_HANDOFF_FA.md §B8/§B9).
+        self.assertIn('EchoGameEntry(!features.songAudio) {', song)
+        self.assertIn('if(features.songAudio) { model.pause(); showEchoGame = true } else model.restoreSongMedia(songId)', song)
         self.assertIn('LyricEchoSheet(model, lesson, access.limit("lyrics")) { showEchoGame = false }', song)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

@@ -168,7 +168,11 @@ internal val LikeRed = Color(0xFFE5484D)
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if(premium && !subscribed) item(key = "store-premium") { PremiumNote(openPremium) }
+            if(premium && !subscribed) item(key = "store-premium") {
+                // Installed but locked now (PREMIUM_ACCESS_ANDROID_FA.md §10.2): when it ended, and that it all comes back.
+                if(songId in installedIds) PremiumNote(openPremium, tr("این محتوا پریمیومه", "This is premium content"), lockedContentText())
+                else PremiumNote(openPremium)
+            }
             item(key = "store-likes") {
                 LikesAndComments(likes, comments, commentsOn, commentsConfig, store.toggleLike,
                     seeAll = seeAll, write = write, subjectFa = "این آهنگ", subjectEn = "this song")

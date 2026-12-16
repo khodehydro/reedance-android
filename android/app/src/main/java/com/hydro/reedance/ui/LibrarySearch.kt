@@ -21,8 +21,13 @@ private fun searchText(text: String): String = accents.replace(Normalizer.normal
     .lowercase(Locale.ROOT).replace('ي', 'ی').replace('ى', 'ی').replace('ك', 'ک')
     .replace(searchBreaks, " ").trim()
 
+/**
+ * [locked]: a source the learner can't open now (Premium without a subscription, PREMIUM_ACCESS_ANDROID_FA.md §9.2):
+ * its marks are found by the source's title and artist only — never by the word, the meaning or the note inside.
+ */
 internal suspend fun prepareLibraryRows(bookmarks: List<Bookmark>, tab: String, request: LibraryRequest,
-    catalog: Map<String, JsonObject>, load: suspend (Bookmark) -> LibraryItemContent?): List<Bookmark> = withContext(Dispatchers.Default) {
+    catalog: Map<String, JsonObject>, locked: (String) -> Boolean = { false },
+    load: suspend (Bookmark) -> LibraryItemContent?): List<Bookmark> = withContext(Dispatchers.Default) {
     val rows = bookmarks.filter { matchesLibraryTab(it, tab) && (request.songId.isEmpty() || it.songId == request.songId) }
     val terms = searchText(request.query).split(' ').filter { it.isNotBlank() }
     fun matches(base: String, additional: String = ""): Boolean {
@@ -33,6 +38,10 @@ internal suspend fun prepareLibraryRows(bookmarks: List<Bookmark>, tab: String, 
         // Group reads by song so the per-package cache is not thrashed by date order.
         rows.groupBy { it.songId }.forEach { (songId, marks) ->
             val meta = catalog[songId]
+            if(locked(songId)) {
+                if(matches("${meta?.s("title").orEmpty()} ${meta?.s("artist").orEmpty()}")) addAll(marks)
+                return@forEach
+            }
             for(mark in marks) {
                 ensureActive()
                 val base = "$songId ${meta?.s("title").orEmpty()} ${meta?.s("artist").orEmpty()} ${mark.itemId}"

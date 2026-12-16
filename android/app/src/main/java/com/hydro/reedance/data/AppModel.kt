@@ -310,7 +310,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     }
     /** A song, a ReeView film or one of its cards (`reeview:<movieId>[#card]`): Premium as a whole? */
     internal fun contentPremium(key: String, lessonData: JsonObject? = null): Boolean =
-        if(isReeViewSongId(key)) reeViewFilm(reeViewMovieId(key))?.let(::reeViewPremium) ?: true else isPaidSong(key, lessonData)
+        if(isReeViewSongId(key)) reeViewKeyPremium(reeViewMovieId(key)) else isPaidSong(key, lessonData)
+    /** An installed film's tier is its pack's (P5), even after the catalog dropped the film; else the catalog's. */
+    private fun reeViewKeyPremium(movieId: String): Boolean =
+        contentAccess.recorded(com.hydro.reedance.domain.reeViewAccessKey(movieId))?.let { it.tier == com.hydro.reedance.domain.AccessTier.PREMIUM }
+            ?: reeViewFilm(movieId)?.premium ?: true
     /** What the catalog itself says about [songId] (`catalogAccess` on an installed tile), for the install check (A-4). */
     private fun catalogAccessFor(songId: String): String? = catalog.value.firstOrNull { it.s("id") == songId }?.let { song ->
         if(song.has("catalogAccess")) song.s("catalogAccess") else com.hydro.reedance.domain.catalogAccessOf(song)
@@ -851,8 +855,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         } else {
             val subscribed = PremiumEntitlement.active.value
             // A ReeView film's access comes from the ReeView catalog, not the song catalog (§9.3).
-            val isPremiumSong = if(isReeViewSongId(song)) reeViewFilm(reeViewMovieId(song))?.let(::reeViewPremium) ?: true
-                else isPaidSong(song)
+            val isPremiumSong = contentPremium(song)
             val access = LessonAccess(premium = isPremiumSong, subscribed = subscribed)
             if(!access.canBookmarkContent() || !access.canAddBookmark(dao.bookmarkCount(type))) {
                 premiumRequired.tryEmit(Unit)

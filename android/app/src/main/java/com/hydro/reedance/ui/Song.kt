@@ -296,9 +296,13 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                             // "Listen and fill in" (LyricGapGameSheet.kt) and "Listen and say" (LyricEchoSheet.kt): only when
                             // the pack has gapFill / echo lines (ANDROID_PACKS_HANDOFF_FA.md §B8, §B9); the app makes none.
-                            // Both play the song's own lines: hidden while its audio is removed.
-                            if(features.songAudio && data.has("gapFill")) GapGameEntry { model.pause(); showGapGame = true }
-                            if(features.songAudio && data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry { model.pause(); showEchoGame = true }
+                            // Both play the song's own lines: while its audio is removed the entry says so and downloads it.
+                            if(data.has("gapFill")) GapGameEntry(!features.songAudio) {
+                                if(features.songAudio) { model.pause(); showGapGame = true } else model.restoreSongMedia(songId)
+                            }
+                            if(data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry(!features.songAudio) {
+                                if(features.songAudio) { model.pause(); showEchoGame = true } else model.restoreSongMedia(songId)
+                            }
                         }
                     }
                     // The open tab's items in its chip's colour (ColorTabs.kt): voices orange, words purple, …
