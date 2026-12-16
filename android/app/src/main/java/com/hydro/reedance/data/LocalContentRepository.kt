@@ -13,6 +13,7 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
     private val cpu: CoroutineDispatcher = Dispatchers.Default) {
     private val app = context.applicationContext
     private val access = com.hydro.reedance.install.ContentAccessStore.get(app)
+    private val offload = com.hydro.reedance.install.MediaOffloadStore.get(app)
     // Bound retained parsed lessons; catalog reads must not grow memory with the whole library.
     private data class CachedLesson(val row: InstalledPackage, val data: JsonObject)
     private val lessonCache = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, CachedLesson>(4, .75f, true) {
@@ -75,6 +76,10 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
                     addProperty("directTest", row.state == "DIRECT_TEST")
                     // What is on the device, for the update button (never inferred from the catalog).
                     addProperty("installedVersion", row.activeVersionCode)
+                    // Media offload: what the learner removed (the «بدون صوت» badge, «دانلود صوت» instead of «به‌روزرسانی»).
+                    val removed = offload.removed(row.songId)
+                    if(removed.isNotEmpty()) addProperty("mediaRemoved", true)
+                    if(com.hydro.reedance.domain.MediaGroup.SONG in removed) addProperty("audioRemoved", true)
                     com.hydro.reedance.install.PackVersions.installedSha256(row.activePath, row.signedPayloadSha256)?.let { addProperty("installedSha256", it) }
                 }
             }
@@ -102,9 +107,12 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         withContext(cpu) { com.hydro.reedance.contract.PackVerifier.strictJson(bytes, 4 * 1024 * 1024) }
             .also { lessonCache[id] = CachedLesson(row, it) }
     }
-    suspend fun audioFile(id: String, lesson: JsonObject): File = withContext(io) {
+    /** The song's audio, or null when the learner removed it to free space (MEDIA_OFFLOAD_ANDROID_FA.md §5, never an error). */
+    suspend fun audioFile(id: String, lesson: JsonObject): File? = withContext(io) {
         val row = dao.installed(id) ?: error("Package not installed")
-        File(row.activePath, lesson.obj("media").obj("audio").s("path")).also { require(it.isFile) }
+        val name = lesson.obj("media").obj("audio").s("path")
+        require(name.isNotBlank() && '/' !in name && '\\' !in name)
+        File(row.activePath, name).takeIf { it.isFile }
     }
     suspend fun storyAudioFile(id: String, lesson: JsonObject): File? = withContext(io) {
         val row = dao.installed(id) ?: return@withContext null

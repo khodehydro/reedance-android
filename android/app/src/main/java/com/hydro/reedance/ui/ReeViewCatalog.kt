@@ -190,6 +190,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
         tween(if(LocalReducedMotion.current) 0 else 180), label = "reeview-bar-title")
     var menu by remember { mutableStateOf(false) }
     var confirmRemove by remember(movieId) { mutableStateOf(false) }
+    var confirmRemoveClips by remember(movieId) { mutableStateOf(false) }
     var confirmRestart by remember(movieId) { mutableStateOf(false) }
     // «بررسی نسخهٔ تازه»: a fixed-name pack (01.rdpack) announces no version, so the app can only tell by downloading.
     var recheck by remember(movieId) { mutableIntStateOf(0) }
@@ -226,6 +227,9 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
                                 leadingIcon = { AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp)) })
                             if(film.pack != null && film.pack.version == null) DropdownMenuItem({ Text(tr("بررسی نسخهٔ تازه", "Check for a new version")) },
                                 { menu = false; recheck++ }, leadingIcon = { AppIcon(UiIcons.CloudDownload, null, Modifier.size(18.dp)) })
+                            // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §8): only the clips go; the cards' text, words and practice stay.
+                            if(active.clips.isNotEmpty()) DropdownMenuItem({ Text(tr("حذف ویدئوها", "Remove videos")) }, { menu = false; confirmRemoveClips = true },
+                                leadingIcon = { AppIcon(UiIcons.Film, null, Modifier.size(18.dp)) })
                             DropdownMenuItem({ Text(tr("حذف فیلم", "Remove film")) }, { menu = false; confirmRemove = true },
                                 leadingIcon = { AppIcon(UiIcons.Trash, null, Modifier.size(18.dp)) })
                         }
@@ -267,6 +271,19 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
             }
         }) { Text(tr("حذف", "Remove"), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { PressTextButton({ confirmRemove = false }) { Text(tr("انصراف", "Cancel")) } })
+    if(confirmRemoveClips && film != null) AlertDialog(onDismissRequest = { confirmRemoveClips = false },
+        title = { Text(tr("حذف ویدئوها؟", "Remove the videos?")) },
+        text = { Text(tr("ویدئوی صحنه‌ها از گوشی پاک می‌شن. متن، واژه‌ها، تمرین‌ها و پیشرفتت می‌مونن و هر وقت خواستی ویدئوها رو دوباره دانلود می‌کنی.",
+            "The scene videos are deleted from this phone. The text, words, practice and your progress stay; download the videos again any time.")) },
+        confirmButton = { PressTextButton({
+            confirmRemoveClips = false
+            model.pause()
+            scope.launch {
+                try { model.reeView.removeClips(film.movieId) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) {}
+                installedRevision++
+            }
+        }) { Text(tr("حذف", "Remove"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { PressTextButton({ confirmRemoveClips = false }) { Text(tr("انصراف", "Cancel")) } })
     if(confirmRestart && film != null) AlertDialog(onDismissRequest = { confirmRestart = false },
         title = { Text(tr("شروع دوباره؟", "Start over?")) },
         text = { Text(tr("دیده‌شده‌ها و تمرین‌های این فیلم پاک می‌شن. لایتنر و نشان‌ها می‌مونن.",
@@ -465,6 +482,31 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
         }
     }
     LaunchedEffect(recheck) { if(recheck > 0) startInstall() }
+    // Media offload: the learner removed this film's clips; «دانلود ویدئوها» brings back exactly the same ones (§7.2).
+    val clipsRemoved = installed != null && installed.clips.isEmpty() && installed.film.a("cards").isNotEmpty()
+    fun startRestore() {
+        val pack = spec ?: return
+        if(model.reeViewPremium(film) && !PremiumEntitlement.active.value) { openPremium(); return }
+        if(job != null) return
+        failed = false; failure = null; fraction = null; phase = "download"; upToDate = false
+        job = scope.launch {
+            try {
+                model.reeView.restoreClips(pack, allowed = { !model.reeViewPremium(film) || PremiumEntitlement.active.value }) { step, bytes, total ->
+                    phase = step
+                    fraction = if(step == "download" && total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else null
+                }
+                onInstalled()
+            } catch(cancelled: CancellationException) {
+                throw cancelled
+            } catch(error: com.hydro.reedance.install.MediaRestoreException) {
+                failed = true; failure = com.hydro.reedance.install.mediaRestoreMessage(error)
+            } catch(error: Exception) {
+                failed = true; failure = error.message
+            } finally {
+                job = null
+            }
+        }
+    }
     // The three steps of a download (§10.3): «دانلود» with a percentage, «باز کردن» and «بررسی کلیپ‌ها».
     val steps = listOf("download" to tr("دانلود", "Download"), "decrypt" to tr("باز کردن", "Unpack"), "validate" to tr("بررسی کلیپ‌ها", "Checking clips"))
     val stepIndex = steps.indexOfFirst { it.first == phase }.coerceAtLeast(0)
@@ -515,6 +557,13 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
             if(spec != null && !busy && button == ReeViewButton.DOWNLOAD) VpnTip()
         }
         if(busy) item(key = "steps") { ReeViewInstallSteps(steps.map { it.second }, stepIndex) }
+        if(clipsRemoved && !busy) item(key = "clips-removed") {
+            Panel(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text(tr("ویدئوهای این فیلم حذف شده. متن صحنه‌ها، واژه‌ها و تمرین‌ها سر جاشونه.",
+                    "This film's videos were removed. The scenes' text, words and practice are still here."), style = MaterialTheme.typography.bodyMedium)
+                if(spec != null) Action(tr("دانلود ویدئوها", "Download videos"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled) { startRestore() }
+            }
+        }
         item(key = "facts") {
             StoreSectionDivider()
             ReeViewFacts(film, installed, subscribed, sizeText.takeIf { installed == null })

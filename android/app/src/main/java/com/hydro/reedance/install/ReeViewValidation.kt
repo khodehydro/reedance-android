@@ -99,7 +99,7 @@ internal object ReeViewValidation {
      * The files a ReeView folder must hold, exactly (§6.1): reeview.json and one `clip-c-N.mp4` per card. An extra
      * clip (no card declares it) or a missing one is rejected (RV12). Returns card id -> clip file, in card order.
      */
-    fun mediaFiles(dir: File, film: JsonObject): Map<String, File> {
+    fun mediaFiles(dir: File, film: JsonObject, clipsRemoved: Boolean = false): Map<String, File> {
         val clips = LinkedHashMap<String, File>()
         for(card in film.a("cards")) {
             val name = card.obj("clip").s("path")
@@ -107,7 +107,13 @@ internal object ReeViewValidation {
             clips[card.s("id")] = File(dir, name)
         }
         require(clips.values.map { it.name }.toSet().size == clips.size) { RV12 }
-        require(dir.list()?.toSet() == setOf("reeview.json") + clips.values.map { it.name }) { RV12 }
+        val expected = setOf("reeview.json") + clips.values.map { it.name }
+        // MEDIA_OFFLOAD_ANDROID_FA.md §5: the learner removed the clips, so a missing clip is expected (never an extra file).
+        if(clipsRemoved) {
+            require(dir.list()?.toSet().orEmpty().let { "reeview.json" in it && expected.containsAll(it) }) { RV12 }
+            return clips.filterValues { it.isFile && it.length() >= 1024 }
+        }
+        require(dir.list()?.toSet() == expected) { RV12 }
         clips.values.forEach { require(it.parentFile == dir && it.isFile && it.length() >= 1024) { RV12 } }
         return clips
     }

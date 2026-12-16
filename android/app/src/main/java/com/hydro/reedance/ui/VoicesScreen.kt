@@ -465,6 +465,14 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
     val position = if(mine) voice.positionMs.coerceIn(0, duration) else 0L
     var dragging by remember(box.id) { mutableStateOf<Float?>(null) }
     val available = state.files.containsKey(box.id)
+    // Media offload: the learner removed the teacher voices; the box's text and questions stay, the player is hidden.
+    val offload by state.model.mediaOffload.changes.collectAsStateWithLifecycle()
+    val voicesRemoved = com.hydro.reedance.domain.MediaGroup.VOICES in offload.items[state.songId]?.removed.orEmpty()
+    if(voicesRemoved && !available) {
+        Text(tr("ویس‌های این آهنگ حذف شده؛ برای شنیدن، از منوی ⋮ «دانلود صوت» رو بزن.", "This song's voices were removed; tap «Download audio» in the ⋮ menu to hear them."),
+            Modifier.fillMaxWidth().clip(VoiceGroupShape).background(tints.group).padding(12.dp), style = MaterialTheme.typography.bodySmall, color = tints.secondary)
+        return
+    }
     val saved = bookmarks.any { it.songId == state.songId && it.itemType == "voice" && it.itemId == box.id }
     val playing = mine && voice.playWhenReady
     val playLabel = if(playing) tr("مکث ویس", "Pause voice") else tr("پخش ویس معلم", "Play the teacher's voice")

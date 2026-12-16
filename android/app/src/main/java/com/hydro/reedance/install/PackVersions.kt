@@ -29,12 +29,14 @@ internal object PackVersions {
      * The button a content screen shows. [Update.UNKNOWN] (no announced version, e.g. offline or an unreviewed
      * catalog entry) never offers an update; a lower announced version is never a rollback.
      */
-    fun state(announced: Announced, installed: Installed): Update = when {
+    fun state(announced: Announced, installed: Installed, mediaRemoved: Boolean = false): Update = when {
         installed.version == null -> Update.NOT_INSTALLED
         announced.version == null -> Update.UNKNOWN
         announced.version > installed.version -> Update.AVAILABLE
         announced.version < installed.version -> Update.UP_TO_DATE
         announced.sha256 != null && installed.sha256 != null && announced.sha256 != installed.sha256 -> Update.CONFLICT
+        // MEDIA_OFFLOAD_ANDROID_FA.md §7.1: the same pack again puts back only the removed media.
+        mediaRemoved -> Update.RESTORE_MEDIA
         else -> Update.UP_TO_DATE
     }
 
@@ -72,4 +74,4 @@ internal object PackVersions {
     private val GENERATION = Regex("[0-9]+-([a-f0-9]{64})-.+")
 }
 
-internal enum class Update { NOT_INSTALLED, UNKNOWN, UP_TO_DATE, AVAILABLE, CONFLICT }
+internal enum class Update { NOT_INSTALLED, UNKNOWN, UP_TO_DATE, AVAILABLE, CONFLICT, RESTORE_MEDIA }

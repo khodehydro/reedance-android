@@ -87,7 +87,10 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val openStory = if(!access.locked && hasStory) story else null
     // The class is open in preview too: it then plays only its first chapter (SONG_CLASS_FA.md §1).
     val hasClass = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.has("class") == true }
-    val openClass = if(hasClass) songClass else null
+    // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §9): what still works with the audio the learner removed.
+    val features = rememberSongFeatures(model, lesson?.takeIf { it.s("songId") == songId })
+    val classNeedsAudio = tr("کلاس به صوت نیاز داره؛ از منوی ⋮ «دانلود صوت» رو بزن.", "The class needs the audio; tap «Download audio» in the ⋮ menu.")
+    val openClass = if(!hasClass) null else if(features.classLesson) songClass else ({ model.message.value = classNeedsAudio })
     // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab for a lesson that carries `voices`; packs without it are unchanged.
     val voices = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.let { data ->
         try { SongVoices.parse(data) } catch(_: RuntimeException) { null }
@@ -105,7 +108,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
         try { model.openInstalled(songId) } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { loadError = true }
         finally { loading = false }
     }
-    LaunchedEffect(loadedLesson) { if(loadedLesson?.s("songId") == songId) model.preparePlayback() }
+    LaunchedEffect(loadedLesson, features.songAudio) { if(loadedLesson?.s("songId") == songId && features.songAudio) model.preparePlayback() }
     // A saved tab index of a song with voices on a song without them falls back to the lyrics.
     LaunchedEffect(tab, voices, lesson) { if(tab == VOICES_TAB && lesson?.s("songId") == songId && voices == null) setTab(0) }
     // A saved quiz tab on a song that is only a preview falls back to the lyrics.
@@ -233,6 +236,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             }
                         }, enabled = !preparingShortcut) { AppIcon(UiIcons.AddToHome, shortcutLabel) }
                     }
+                    SongMediaMenu(model, songId, lesson?.takeIf { it.s("songId") == songId })
                     BookmarkButton(bookmarks.any { it.songId == songId && it.itemType == "song" && it.itemId == songId }) {
                         model.toggleBookmark("song", songId, songId)
                     }
@@ -243,7 +247,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     enter = fadeIn(tween(motionDuration)) + expandVertically(tween(motionDuration)),
                     exit = fadeOut(tween(motionDuration)) + shrinkVertically(tween(motionDuration))) {
                     Column {
-                        lesson?.let { data -> CompactSongController(model, data, { scope.launch { scroll.animateScrollToItem(0) } }) }
+                        lesson?.takeIf { features.songAudio }?.let { data -> CompactSongController(model, data, { scope.launch { scroll.animateScrollToItem(0) } }) }
                         Box(Modifier.fillMaxWidth().padding(start = CompactPlayerMargin, end = CompactPlayerMargin, bottom = 8.dp)) {
                             LessonTabs(tab, { next ->
                                 if(next != tab) {
@@ -275,7 +279,10 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     } }
                 } else {
                     val data = lesson!!
-                    item(key = "player", contentType = "player") { PlayerPanel(model, data, coverPath, song.s("coverUrl"), songLikes) }
+                    item(key = "player", contentType = "player") {
+                        // The audio was removed: a bar with «دانلود صوت» instead of a player (never a disabled one).
+                        if(features.songAudio) PlayerPanel(model, data, coverPath, song.s("coverUrl"), songLikes) else SongAudioRemovedBar(model, songId)
+                    }
                     item(key = "tabs") {
                         // One list item (lyricListOffset counts it): the update card and the essentials entry share it.
                         if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -289,8 +296,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                             // "Listen and fill in" (LyricGapGameSheet.kt) and "Listen and say" (LyricEchoSheet.kt): only when
                             // the pack has gapFill / echo lines (ANDROID_PACKS_HANDOFF_FA.md §B8, §B9); the app makes none.
-                            if(data.has("gapFill")) GapGameEntry { model.pause(); showGapGame = true }
-                            if(data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry { model.pause(); showEchoGame = true }
+                            // Both play the song's own lines: hidden while its audio is removed.
+                            if(features.songAudio && data.has("gapFill")) GapGameEntry { model.pause(); showGapGame = true }
+                            if(features.songAudio && data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry { model.pause(); showEchoGame = true }
                         }
                     }
                     // The open tab's items in its chip's colour (ColorTabs.kt): voices orange, words purple, …

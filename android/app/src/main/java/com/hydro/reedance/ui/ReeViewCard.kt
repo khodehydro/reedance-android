@@ -198,7 +198,8 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     if(clipFile == null) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-            Text(tr("کلیپ این صحنه پیدا نشد. فیلم رو دوباره دانلود کن.", "This scene's clip is missing. Download the film again."))
+            // Media offload: the learner removed the film's videos; they come back from the film page (§8).
+            Text(tr("ویدئوی این صحنه حذف شده. از صفحهٔ فیلم «دانلود ویدئوها» رو بزن.", "This scene's video was removed. Tap «Download videos» on the film page."))
         }
         return
     }

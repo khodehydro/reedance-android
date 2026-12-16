@@ -77,7 +77,7 @@ internal object ClipPlaybackOwner {
     val songId = source.s("songId")
     val file by produceState<Pair<JsonObject, File>?>(null, source, songId in installed) {
         value = null
-        if(songId in installed) value = try { source to model.listeningAudio(source) }
+        if(songId in installed) value = try { model.listeningAudio(source)?.let { source to it } }
         catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
     }
     val audio = file?.takeIf { it.first === source && songId in installed }?.second ?: return

@@ -26,7 +26,7 @@ import com.hydro.reedance.data.*
  * Settings, in the account tab's grouped look (GroupedUi.kt): appearance, the app's language and text size, playback,
  * the team and support. The account and Premium live in the account tab; the library is on Home.
  */
-@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {}) {
+@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {}, openStorage: () -> Unit = {}) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf("") }
@@ -54,6 +54,9 @@ import com.hydro.reedance.data.*
             // Floating lyrics (Premium): its own page like the equalizer; the old «پخش» section is gone.
             SettingsAction(UiIcons.LyricsFilled, tr("متن شناور آهنگ", "Floating lyrics"), floatingLyricsSummary(model), UiTint.Pink,
                 onClick = openFloatingLyrics)
+            GroupedDivider()
+            // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §8.3): what each download takes and the audio that can go.
+            SettingsAction(UiIcons.CloudDownloadFilled, tr("حافظه و دانلودها", "Storage and downloads"), color = UiTint.Teal, onClick = openStorage)
         }
         SettingsSection(tr("اعضای ری‌دنس", "Reedance team")) {
             ReedanceMember("حمید رضا سلیم وند", "Hamidreza Salimvand", "HS",

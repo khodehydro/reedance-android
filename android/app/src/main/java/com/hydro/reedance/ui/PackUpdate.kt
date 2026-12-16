@@ -28,7 +28,8 @@ import kotlin.math.roundToInt
 /** Update state of a catalog song: catalog `packageVersion`/`packageSha256` against `installedVersion`/`installedSha256`. */
 internal fun songUpdate(song: JsonObject): Update {
     val installed = PackVersions.announced(song, "installedVersion", "installedSha256")
-    return PackVersions.state(PackVersions.announced(song), PackVersions.Installed(installed.version, installed.sha256))
+    return PackVersions.state(PackVersions.announced(song), PackVersions.Installed(installed.version, installed.sha256),
+        mediaRemoved = song.has("mediaRemoved"))
 }
 
 /**

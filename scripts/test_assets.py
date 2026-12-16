@@ -2950,7 +2950,7 @@ class AssetTests(unittest.TestCase):
         self.assertLess(eq, lyrics)
         self.assertLess(lyrics, profile.index('SettingsSection(tr("اعضای ری‌دنس"'))
         app = (ui / 'App.kt').read_text(encoding='utf-8')
-        for token in ['EqualizerRoute, FloatingLyricsRoute -> "profile"', 'FloatingLyricsRoute -> FloatingLyricsScreen(model, openPremium)',
+        for token in ['EqualizerRoute, FloatingLyricsRoute, StorageRoute -> "profile"', 'FloatingLyricsRoute -> FloatingLyricsScreen(model, openPremium)',
                       'if(page == FloatingLyricsRoute) Text(tr("متن شناور آهنگ", "Floating lyrics")']:
             self.assertIn(token, app)
         page = (ui / 'FloatingLyricsScreen.kt').read_text(encoding='utf-8')
@@ -3361,6 +3361,33 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('s("access") == "paid"', model)
         self.assertIn('film.copy(premium = it.tier == com.hydro.reedance.domain.AccessTier.PREMIUM)', (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8'))
 
+    def test_removed_media_comes_back_from_the_same_pack_only(self):
+        # MEDIA_OFFLOAD_ANDROID_FA.md: the learner may remove a pack's audio (or a film's clips) and get exactly the same
+        # files back; the lesson JSON and the cover never go, a missing file is "without audio", never a broken install.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        plan = (java / 'domain/MediaOffload.kt').read_text(encoding='utf-8')
+        for token in ['"older than the installed version (no rollback)"', '"same version with a different sha256 (mismatch)"',
+                      'classLesson = has(MediaGroup.CLASS) && has(MediaGroup.SONG)', 'voicesListenChecks = MediaGroup.VOICES in groups && has(MediaGroup.SONG)']:
+            self.assertIn(token, plan)
+        self.assertIn('"media_offload.json"', (java / 'install/MediaOffloadStore.kt').read_text(encoding='utf-8'))
+        installer = (java / 'install/PackInstaller.kt').read_text(encoding='utf-8')
+        for token in ['offload.put(song, OffloadRecord(', 'files.forEach { File(dir, it.path).delete() }', 'offload.clear(song) // files first, then the record',
+                      'if(hash(File(output, "lesson.json")) != hash(File(active, "lesson.json")))', 'offload.clear(song) // a new install is complete',
+                      'recoverLocked(); reconcileMediaLocked()']:
+            self.assertIn(token, installer)
+        # The record goes before the files are deleted; the files come back before the record is cleared.
+        self.assertLess(installer.index('offload.put(song, OffloadRecord('), installer.index('files.forEach { File(dir, it.path).delete() }'))
+        film = (java / 'install/ReeViewInstaller.kt').read_text(encoding='utf-8')
+        for token in ['suspend fun removeClips(movieId: String)', 'suspend fun restoreClips(spec: ReeViewPackSpec', 'offload.clear(reeViewAccessKey(movieId))']:
+            self.assertIn(token, film)
+        self.assertIn('File(row.activePath, name).takeIf { it.isFile }', (java / 'data/LocalContentRepository.kt').read_text(encoding='utf-8'))
+        model = (java / 'data/AppModel.kt').read_text(encoding='utf-8')
+        self.assertIn('internal fun hasSongAudio(lesson: JsonObject): Boolean = songFeatures(lesson).songAudio', model)
+        self.assertIn('if(groups.isEmpty() || isEssentialSongId(songId)) return', model)
+        song = (java / 'ui/Song.kt').read_text(encoding='utf-8')
+        self.assertIn('if(features.songAudio) PlayerPanel(', song)
+        self.assertIn('Update.RESTORE_MEDIA', (java / 'install/PackVersions.kt').read_text(encoding='utf-8'))
+
     def test_offline_subscription_is_a_signed_envelope_judged_on_the_device(self):
         # PREMIUM_ACCESS_ANDROID_FA.md §5–§8: Premium comes from a server-signed Ed25519 envelope kept encrypted in
         # noBackupFilesDir, judged offline with a clock that never goes back; release never trusts the test key.
@@ -3448,7 +3475,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('GroupedRow(icon, color, title, subtitle = subtitle, value = value, onClick = onClick)', components)
         self.assertIn('@Composable fun Heading(title: String, subtitle: String = "") = PageTitle(title, subtitle)', (ui / 'Components.kt').read_text())
         profile = (ui / 'Profile.kt').read_text()
-        self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {})', profile)
+        self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {}, openStorage: () -> Unit = {})', profile)
         for gone in ['tr("فضای من", "My space")', 'UiIcons.Library', 'tr("عضویت پریمیوم"', 'StarterActivity', 'library: () -> Unit']:
             self.assertNotIn(gone, profile)
         # Settings names itself in the middle of the header (App.kt), not as a big title in the page.
@@ -3486,7 +3513,7 @@ class AssetTests(unittest.TestCase):
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).is_file(), name)
         app = (ui / 'App.kt').read_text()
         for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)', 'CollectionRoute -> AccountRoute',
-                      'page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
+                      'page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
             self.assertIn(token, app)
         tab = (ui / 'AccountTab.kt').read_text()
         # The chart: rounded slices that grow in one after the other (once on screen), pills around, songs in the middle.

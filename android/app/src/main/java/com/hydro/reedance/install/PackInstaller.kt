@@ -9,6 +9,13 @@ import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.data.*
 import com.google.gson.JsonObject
 import com.hydro.reedance.domain.CATALOG_MISMATCH
+import com.hydro.reedance.domain.InstalledMedia
+import com.hydro.reedance.domain.MediaGroup
+import com.hydro.reedance.domain.OffloadRecord
+import com.hydro.reedance.domain.PackKind
+import com.hydro.reedance.domain.PackMediaPlan
+import com.hydro.reedance.domain.RestorePlan
+import com.hydro.reedance.domain.reconcileOffload
 import com.hydro.reedance.domain.PackAccessReader
 import com.hydro.reedance.domain.catalogAccessProblem
 import kotlinx.coroutines.*
@@ -141,9 +148,148 @@ class PackInstaller(private val context: Context) {
             }
         }
     }
-    suspend fun recover() = lock.withLock { withContext(Dispatchers.IO) { recoverLocked() } }
+    suspend fun recover() = lock.withLock { withContext(Dispatchers.IO) { recoverLocked(); reconcileMediaLocked() } }
+
+    // ---- Media offload (MEDIA_OFFLOAD_ANDROID_FA.md): the audio of an installed song may go and come back. ----
+
+    private val offload = MediaOffloadStore.get(context)
+    private fun activeLesson(row: InstalledPackage): JsonObject {
+        val file = File(row.activePath, "lesson.json")
+        require(file.isFile && file.length() <= 4 * 1024 * 1024) { "Installed package is unavailable" }
+        return PackVerifier.strictJson(file.readBytes(), 4 * 1024 * 1024)
+    }
+
+    /**
+     * Deletes the files of [groups] from the installed song (§7.1, M4): the record is written first, then the files go,
+     * all under the install lock and never cancelled halfway. Returns the bytes freed. The lesson, cover, progress,
+     * Leitner and bookmarks stay; the caller stops playback of this song first.
+     */
+    suspend fun removeMedia(song: String, groups: Set<MediaGroup>): Long = lock.withLock { withContext(Dispatchers.IO + NonCancellable) {
+        val row = dao.installed(song) ?: error("Package not installed")
+        val sha = PackVersions.installedSha256(row.activePath, row.signedPayloadSha256) ?: error("Unknown installed package")
+        val dir = File(row.activePath)
+        val files = PackMediaPlan.removable(PackKind.SONG, activeLesson(row)).filter { it.group in groups }
+        if(files.isEmpty()) return@withContext 0L
+        val previous = offload.record(song)?.takeIf { it.version == row.activeVersionCode && it.sha256 == sha }
+        val freed = files.sumOf { File(dir, it.path).takeIf { file -> file.isFile }?.length() ?: 0L }
+        val removed = MediaGroup.entries.filter { it in groups || it in previous?.removed.orEmpty() }
+        offload.put(song, OffloadRecord(row.activeVersionCode, sha, removed, System.currentTimeMillis(), (previous?.freedBytes ?: 0L) + freed))
+        files.forEach { File(dir, it.path).delete() }
+        syncDirectory(dir)
+        freed
+    } }
+
+    /**
+     * Brings the removed audio back from the same pack (§7.2): downloaded (or copied from the APK) exactly like an
+     * install, then only the removed files are copied in, each checked against the installed lesson's sha256. A newer
+     * pack is a normal update; an older one or other bytes under the same version are refused ([MediaRestoreException]).
+     */
+    suspend fun restoreMedia(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        val row = dao.installed(song) ?: error("Package not installed")
+        val freed = offload.record(song)?.freedBytes ?: 0L
+        val needed = freed + 32L * 1024 * 1024
+        if(root.usableSpace <= needed) throw MediaRestoreException(MediaRestoreException.Reason.NO_SPACE, needed)
+        return if(row.state == "BUNDLED") installBundled(song, catalogAccess, progress, restore = true)
+        else install(song, catalogAccess, progress, restore = true)
+    }
+
+    private fun sha256Of(file: File): String = MessageDigest.getInstance("SHA-256").let { digest ->
+        file.inputStream().use { input -> val buffer = ByteArray(65536); while(true) { val n = input.read(buffer); if(n < 0) break; digest.update(buffer, 0, n) } }
+        digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
+    /** §4.3 at start-up, under the lock: the record of every installed song agrees with its folder again. */
+    private suspend fun reconcileMediaLocked() {
+        val rows = dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") }
+        val ids = rows.map { it.songId }.toSet()
+        offload.changes.value.items.keys.filter { !it.startsWith("reeview:") && it !in ids }.forEach(offload::clear) // step 1
+        for(row in rows) try {
+            val dir = File(row.activePath)
+            dir.listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() } // an unfinished restore copy
+            val sha = PackVersions.installedSha256(row.activePath, row.signedPayloadSha256) ?: continue
+            val result = reconcileOffload(PackKind.SONG, activeLesson(row), row.activeVersionCode, sha, offload.record(row.songId),
+                exists = { File(dir, it).isFile }, hashOk = { sha256Of(File(dir, it.path)) == it.sha256 }, now = System.currentTimeMillis())
+            if(result.record != null) offload.put(row.songId, result.record)
+            result.delete.forEach { File(dir, it).delete() }
+            if(result.record == null) offload.clear(row.songId)
+        } catch(cancelled: CancellationException) { throw cancelled } catch(e: Exception) { android.util.Log.w("PackInstaller", "reconcile ${row.songId}: ${e.message}") }
+    }
+
+    /**
+     * The restore half of [validateAndActivate]: [output] is the extracted, validated download. Returns the lesson when
+     * done (or nothing was removed), null when the download is a newer version (a normal update follows).
+     */
+    private suspend fun restoreFromStage(output: File, payload: JsonObject, song: String): JsonObject? {
+        val row = dao.installed(song) ?: return null
+        val active = File(row.activePath)
+        val installedSha = PackVersions.installedSha256(row.activePath, row.signedPayloadSha256)
+            ?: throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
+        val record = offload.record(song)?.takeIf { it.version == row.activeVersionCode && it.sha256 == installedSha }
+        val installed = activeLesson(row)
+        val plan = PackMediaPlan.planMediaRestore(PackKind.SONG, installed, InstalledMedia(row.activeVersionCode, installedSha, record?.removed.orEmpty()),
+            payload.n("contentVersionCode").toInt(), payload.obj("package").s("sha256"))
+        when(plan) {
+            RestorePlan.Update -> return null
+            RestorePlan.NothingRemoved -> return installed
+            is RestorePlan.Refuse -> {
+                android.util.Log.w("PackInstaller", "$song: ${plan.reason}")
+                throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
+            }
+            is RestorePlan.RestoreMedia -> {
+                // The same lesson, byte for byte (M6), then every file against the installed lesson's own sha256.
+                if(hash(File(output, "lesson.json")) != hash(File(active, "lesson.json"))) throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
+                val needed = plan.files.sumOf { File(output, it.path).length() } + 32L * 1024 * 1024
+                if(root.usableSpace <= needed) throw MediaRestoreException(MediaRestoreException.Reason.NO_SPACE, needed)
+                val items = mediaTracks(installed).associateBy { it.second.s("path") }
+                for(file in plan.files) {
+                    val staged = File(output, file.path)
+                    if(!staged.isFile || hash(staged) != file.sha256) throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
+                    val (kind, item) = items[file.path] ?: throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
+                    checkTrack(kind, staged, item)
+                }
+                withContext(NonCancellable) {
+                    for(file in plan.files) {
+                        val part = File(active, "${file.path}.part")
+                        File(output, file.path).copyTo(part, overwrite = true)
+                        java.io.FileOutputStream(part, true).use { it.fd.sync() }
+                        check(part.renameTo(File(active, file.path)))
+                    }
+                    syncDirectory(active)
+                    offload.clear(song) // files first, then the record (§4.2)
+                }
+                return installed
+            }
+        }
+    }
+
+    /** The lesson's media files as (check kind, media item): audio, cover, story, class, then the voice boxes. */
+    private fun mediaTracks(lesson: JsonObject): List<Pair<String, JsonObject>> {
+        val media = lesson.obj("media")
+        return listOf("audio", "cover", "storyAudio", "classTeacher", "classModel").filter { media.has(it) }.map { it to media.obj(it) } +
+            lesson.obj("voices").a("boxes").map { "voice" to it.obj("audio") }
+    }
+
+    /** Mime by extension and magic, then the image bounds or the audio duration against the lesson. */
+    private fun checkTrack(kind: String, file: File, item: JsonObject) {
+        PackMedia.checkTypeAndMagic(kind, file, item.s("mimeType"))
+        if(kind == "cover") {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(file.path, options)
+            require(options.outWidth in 1..8192 && options.outHeight in 1..8192 && options.outWidth.toLong() * options.outHeight <= 32_000_000 && options.outMimeType == item.s("mimeType"))
+        } else {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(file.path)
+                val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: error("Invalid audio")
+                require(kotlin.math.abs(duration - item.n("durationMs")) <= 1000) {
+                    "مدت صوت ${file.name} ($duration ms) با درس (${item.n("durationMs")} ms) نمی‌خونه / Audio duration does not match the lesson"
+                }
+            } finally { retriever.release() }
+        }
+    }
+
     /** [catalogAccess]: the catalog record's raw `access` (null when it has none); it must equal the pack's (§A-4). */
-    suspend fun install(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
+    suspend fun install(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit,
+        restore: Boolean = false): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
         require(song.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*")))
         recoverLocked()
         val config = config()
@@ -154,7 +300,7 @@ class PackInstaller(private val context: Context) {
         // Studio 1.0.28+: a song published as a bare .rdpack (no latest.json). A signed manifest still wins.
         if(DirectSongPack.isDirect(source)) {
             val language = source.s("language"); require(language in TARGET_LANGUAGE_CODES)
-            return@withContext installDirect(song, source, language, config.strings("allowedHosts").toSet(), catalogAccess, progress)
+            return@withContext installDirect(song, source, language, config.strings("allowedHosts").toSet(), catalogAccess, progress, restore)
         }
         require(source.has("manifestUrl") || manifestAsset.isNotEmpty()) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
         require(manifestAsset.isEmpty() || manifestAsset == "packs/$song/latest.json") { "Invalid bundled manifest path" }
@@ -193,7 +339,7 @@ class PackInstaller(private val context: Context) {
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip")
             decrypt(pack, zip, payload)
-            validateAndActivate(stage, zip, payload, song, language, manifest, catalogAccess, progress)
+            validateAndActivate(stage, zip, payload, song, language, manifest, catalogAccess, progress, restore = restore)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
     /**
@@ -202,7 +348,7 @@ class PackInstaller(private val context: Context) {
      * is recorded in SeenManifest only after the pack is active, so an older pack can never replace it.
      */
     private suspend fun installDirect(song: String, source: JsonObject, language: String, hosts: Set<String>,
-        catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit, restore: Boolean = false): JsonObject {
         val packageUrl = source.s("packageUrl")
         val name = DirectSongPack.parse(packageUrl)
         // Version/hash from a versioned name or the catalog (packageVersion/packageSha256) are checked before
@@ -210,6 +356,13 @@ class PackInstaller(private val context: Context) {
         val announced = DirectSongPack.announced(source, name)
         announced.version?.let { version ->
             val installed = dao.installed(song)
+            // A restore downloads the installed version again; only a known mismatch stops it before the download.
+            if(restore && installed != null) {
+                val installedSha = PackVersions.installedSha256(installed.activePath, installed.signedPayloadSha256)
+                if(version < installed.activeVersionCode || version == installed.activeVersionCode && announced.sha256 != null && announced.sha256 != installedSha)
+                    throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
+                return@let
+            }
             DirectSongPack.check(version, installed?.activeVersionCode, dao.seen(song)?.highestVersionCode, announced.sha256,
                 installed?.let { PackVersions.installedSha256(it.activePath, it.signedPayloadSha256) })
         }
@@ -231,11 +384,12 @@ class PackInstaller(private val context: Context) {
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip")
             decrypt(pack, zip, payload)
-            return validateAndActivate(stage, zip, payload, song, language, null, catalogAccess, progress, direct = true)
+            return validateAndActivate(stage, zip, payload, song, language, null, catalogAccess, progress, direct = true, restore = restore)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     }
     /** Bundled bytes are authenticated by the signed APK and use the same app key as network exports. */
-    suspend fun installBundled(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
+    suspend fun installBundled(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit,
+        restore: Boolean = false): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
         require(song.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*")))
         recoverLocked()
         val index = context.assets.open("bundled_packs.json").use { PackVerifier.strictJson(it.readBytes(), 65536) }
@@ -244,10 +398,10 @@ class PackInstaller(private val context: Context) {
         val name = entry.s("fileName")
         require(name.isNotEmpty()) { "No bundled song is available" }
         val language = entry.s("language"); require(language in TARGET_LANGUAGE_CODES)
-        importBundledPack(song, language, name, entry.n("sizeBytes").takeIf { it > 0 }, catalogAccess, progress)
+        importBundledPack(song, language, name, entry.n("sizeBytes").takeIf { it > 0 }, catalogAccess, progress, restore)
     } }
     private suspend fun importBundledPack(song: String, language: String, name: String, expectedSize: Long?,
-        catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit, restore: Boolean = false): JsonObject {
         val match = Regex("^v([0-9]{6,10})-([a-f0-9]{64})\\.rdpack$").matchEntire(name)
             ?: error("Invalid bundled download filename")
         val version = match.groupValues[1].toLong(); require(version in 1..Int.MAX_VALUE.toLong())
@@ -284,12 +438,12 @@ class PackInstaller(private val context: Context) {
             }
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip"); decrypt(pack, zip, payload)
-            return validateAndActivate(stage, zip, payload, song, language, null, catalogAccess, progress)
+            return validateAndActivate(stage, zip, payload, song, language, null, catalogAccess, progress, restore = restore)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     }
     private suspend fun validateAndActivate(stage: File, zip: File, payload: JsonObject,
         expectedSong: String?, expectedLanguage: String?, manifest: File?, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit,
-        direct: Boolean = false): JsonObject {
+        direct: Boolean = false, restore: Boolean = false): JsonObject {
             val output = File(stage, "content"); StrictPackZip.extract(zip, output)
             progress("validate", 0, 0)
             require(File(output, "lesson.json").length() <= 4 * 1024 * 1024)
@@ -306,6 +460,8 @@ class PackInstaller(private val context: Context) {
             require(expectedLanguage == null || language == expectedLanguage) {
                 "زبان بسته ($language) با کاتالوگ ($expectedLanguage) یکی نیست / Pack language does not match the catalog"
             }
+            // Media offload: the same pack again puts back only the removed audio; a newer one installs as usual.
+            if(restore) restoreFromStage(output, payload, song)?.let { return it }
             // Whole-pack access (PREMIUM_ACCESS_ANDROID_FA.md §4.1–4.2): the tier is the pack's own; the catalog record
             // must carry the same value, or nothing is installed. The schema already refused a pack without access.
             val tier = PackAccessReader.read(lesson)
@@ -334,29 +490,13 @@ class PackInstaller(private val context: Context) {
                     mappings[word.s("lexemeId")]?.let { require(it == word.s("normalizedKey") && old.s("targetLanguage") == language) { "Lexeme identity changed" } }
                 }
             }
-            val media = lesson.obj("media")
             val expected = mutableSetOf("lesson.json")
             // Song class (L3): class-teacher.* / class-model.* are checked like storyAudio (mime by `audio.<ext>`, magic, hash, duration).
             // Teacher voices (SONG_VOICES_FA.md §10.2): every box brings voice-<id>.<ext>, checked the same way; V11 fixed its name.
-            val tracks = listOf("audio", "cover", "storyAudio", "classTeacher", "classModel").filter { media.has(it) }.map { it to media.obj(it) } +
-                lesson.obj("voices").a("boxes").map { "voice" to it.obj("audio") }
-            for((kind, item) in tracks) {
+            for((kind, item) in mediaTracks(lesson)) {
                 val file = File(output, item.s("path")); require(file.name !in expected) { "Repeated pack file ${file.name}" }; expected += file.name
-                PackMedia.checkTypeAndMagic(kind, file, item.s("mimeType"))
                 require(file.isFile && hash(file) == item.s("sha256")) { "Media hash mismatch" }
-                if(kind == "cover") {
-                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(file.path, options)
-                    require(options.outWidth in 1..8192 && options.outHeight in 1..8192 && options.outWidth.toLong() * options.outHeight <= 32_000_000 && options.outMimeType == item.s("mimeType"))
-                } else {
-                    val retriever = MediaMetadataRetriever()
-                    try {
-                        retriever.setDataSource(file.path)
-                        val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: error("Invalid audio")
-                        require(kotlin.math.abs(duration - item.n("durationMs")) <= 1000) {
-                            "مدت صوت ${file.name} ($duration ms) با درس (${item.n("durationMs")} ms) نمی‌خونه / Audio duration does not match the lesson"
-                        }
-                    } finally { retriever.release() }
-                }
+                checkTrack(kind, file, item)
             }
             require(output.listFiles()!!.map { it.name }.toSet() == expected) { "فایل‌های بسته با درس نمی‌خوانند / Pack files do not match lesson media" }
             val version = payload.n("contentVersionCode").toInt()
@@ -382,6 +522,7 @@ class PackInstaller(private val context: Context) {
                 } catch(e: Exception) { target.deleteRecursively(); throw e }
                 // Recorded under the same install lock; a crash before this line is repaired at the next start (§4.1).
                 ContentAccessStore.get(context).put(song, tier, version.toLong(), spec.s("sha256"))
+                offload.clear(song) // a new install is complete: no audio is removed from it (§7.3)
                 File(target, ".activation-pending").delete(); syncDirectory(target)
             }
             progress("installed", 0, 0)

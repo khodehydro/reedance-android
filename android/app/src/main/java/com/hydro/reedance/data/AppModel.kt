@@ -37,6 +37,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     private val content = LocalContentRepository(app, dao)
     /** The tier recorded from each installed pack (PREMIUM_ACCESS_ANDROID_FA.md §4.3); after the install it alone decides. */
     internal val contentAccess = com.hydro.reedance.install.ContentAccessStore.get(app)
+    /** Media the learner removed to free space (MEDIA_OFFLOAD_ANDROID_FA.md §4); screens follow [MediaOffloadStore.changes]. */
+    internal val mediaOffload = com.hydro.reedance.install.MediaOffloadStore.get(app)
     /** ReeView films (REEVIEW_ANDROID_FA.md §7): installed packs under filesDir/reeview, never in Room (D1). */
     internal val reeView = com.hydro.reedance.install.ReeViewInstaller(app)
     private val appContext: android.content.Context = app
@@ -187,13 +189,15 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     viewModelScope.launch {
                         try { withContext(Dispatchers.IO) { com.hydro.reedance.install.PackInstaller(app).recover() } }
                         catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
+                        // Media offload §4.3: the removed-media records agree with the film folders again.
+                        try { reeView.reconcileMedia() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
                         // §4.1: an installed pack with no access record (the app stopped right after activation) gets
                         // one from its own lesson.json; until then it counts as Premium.
                         try { repairContentAccess() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
                     }
                     // A tier recorded or removed: the tiles and every list built from the catalog follow.
                     viewModelScope.launch {
-                        contentAccess.changes.drop(1).collect {
+                        merge(contentAccess.changes.drop(1).map { }, mediaOffload.changes.drop(1).map { }).collect {
                             try { catalog.value = content.catalog() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
                         }
                     }
@@ -366,7 +370,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         val data = lesson.value ?: return@withLock null
         if(songLocked(data.s("songId"), data)) { premiumRequired.tryEmit(Unit); return@withLock null }
         val coverPath = content.coverPath(data.s("songId"), data)
-        val audioUri = content.audioFile(data.s("songId"), data).toURI().toString()
+        // The learner removed this song's audio (media offload): the song page shows «دانلود صوت» instead of the player.
+        val audioUri = (content.audioFile(data.s("songId"), data) ?: run { message.value = NoSongAudioMessage; return@withLock null }).toURI().toString()
         val player = connect()
         if(player.currentMediaItem?.mediaId != data.s("songId") || player.currentMediaItem?.localConfiguration?.uri.toString() != audioUri) {
             checkpoint(force = true)
@@ -430,13 +435,14 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     // The catalog's access goes with the work: the installer refuses a pack whose access.tier differs (A-4).
     fun installBundledPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("bundledSong" to id, "catalogAccess" to catalogAccessFor(id))) }
     fun installPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("songId" to id, "catalogAccess" to catalogAccessFor(id))) }
-    private fun enqueuePackWork(input: Data) {
+    private fun enqueuePackWork(input: Data, onDone: (() -> Unit)? = null) {
         if(busy.value) return
         busy.value = true
         val manager = WorkManager.getInstance(getApplication())
         val request = OneTimeWorkRequestBuilder<com.hydro.reedance.install.PackInstallWorker>()
             .setInputData(input)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(if(input.getString("bundledSong") == null) NetworkType.CONNECTED else NetworkType.NOT_REQUIRED).build()).build()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(
+                if(input.getString("bundledSong") == null && input.getString("restoreBundled") != "true") NetworkType.CONNECTED else NetworkType.NOT_REQUIRED).build()).build()
         installRequest = request.id
         val enqueue = manager.enqueueUniqueWork("pack-install", ExistingWorkPolicy.KEEP, request)
         viewModelScope.launch {
@@ -453,6 +459,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                         if(info.state == WorkInfo.State.SUCCEEDED) {
                             lesson.value = content.installedLesson(info.outputData.getString("songId") ?: input.getString("songId") ?: "")
                             catalog.value = content.catalog()
+                            onDone?.invoke()
                         }
                         else if(info.state == WorkInfo.State.FAILED) message.value = info.outputData.getString("error") ?: "Installation failed"
                         true
@@ -751,8 +758,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             val id = song.s("id")
             try {
                 val data = content.installedLesson(id) ?: return@mapNotNull null
+                val audio = content.audioFile(id, data) ?: return@mapNotNull null // audio removed: not in the music list
                 MusicTrack(id = id, title = data.s("title").ifBlank { song.s("title") }, artist = data.s("artist").ifBlank { song.s("artist") },
-                    uri = content.audioFile(id, data).toURI().toString(), durationMs = data.obj("media").obj("audio").n("durationMs"),
+                    uri = audio.toURI().toString(), durationMs = data.obj("media").obj("audio").n("durationMs"),
                     songId = id, coverPath = content.coverPath(id, data), coverUrl = song.s("coverUrl"), locked = songLocked(id, data))
             } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
         }
@@ -1120,14 +1128,72 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         return withContext(Dispatchers.Default) { selectGymRound(candidates, history) }
     }
 
-    /** Whether the song's own audio is on the phone (part C: the learner may remove it to free space). */
-    internal fun hasSongAudio(lesson: JsonObject): Boolean = true
+    /** Whether the song's own audio is on the phone (the learner may remove it to free space, MEDIA_OFFLOAD §9). */
+    internal fun hasSongAudio(lesson: JsonObject): Boolean = songFeatures(lesson).songAudio
+
+    /** What still works for this installed song with the media the learner removed (§9); text always does. */
+    internal fun songFeatures(lesson: JsonObject): com.hydro.reedance.domain.OfflineFeatures {
+        val removed = mediaOffload.removed(lesson.s("songId"))
+        if(removed.isEmpty()) return com.hydro.reedance.domain.OfflineFeatures.ALL
+        return com.hydro.reedance.domain.PackMediaPlan.offlineFeatures(com.hydro.reedance.domain.PackKind.SONG, lesson, removed)
+    }
+
+    /**
+     * «حذف صوت» (§7.1): this song's playback stops first (never a player on a deleted file), then the files of [groups]
+     * go. Progress, Leitner cards and bookmarks stay. Always allowed, also without a subscription; never automatic.
+     */
+    fun removeSongMedia(songId: String, groups: Set<com.hydro.reedance.domain.MediaGroup>) {
+        if(groups.isEmpty() || isEssentialSongId(songId)) return
+        operation("حذف صوت ناموفق / Could not remove the audio") {
+            if(controller?.currentMediaItem?.mediaId == songId) {
+                pause()
+                mediaMutex.withLock { controller?.clearMediaItems() }
+                started.value = false; playing.value = false; activePlayback.value = null
+            }
+            val freed = com.hydro.reedance.install.PackInstaller(appContext).removeMedia(songId, groups)
+            message.value = "صوت حذف شد؛ ${com.hydro.reedance.domain.formatBytes(freed, fa = true)} آزاد شد. / " +
+                "Audio removed; ${com.hydro.reedance.domain.formatBytes(freed, fa = false)} freed."
+        }
+    }
+
+    /** «دانلود صوت» (§7.2): the same pack again, through the install worker (progress, network, cancel). */
+    fun restoreSongMedia(songId: String) {
+        if(songLocked(songId)) { message.value = SubscriptionNeededMessage; premiumRequired.tryEmit(Unit); return }
+        viewModelScope.launch {
+            val bundled = try { withContext(Dispatchers.IO) { dao.installed(songId)?.state } == "BUNDLED" } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { false }
+            if(!bundled && !networkAvailable()) { message.value = OfflineRestoreMessage; return@launch }
+            enqueuePackWork(workDataOf("restoreSong" to songId, "catalogAccess" to catalogAccessFor(songId), "restoreBundled" to bundled.toString()),
+                onDone = { message.value = SongAudioBackMessage })
+        }
+    }
+    private fun networkAvailable(): Boolean {
+        val manager = appContext.getSystemService(android.net.ConnectivityManager::class.java) ?: return true
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    /** «حذف ویدئوها» of an installed film (§8): its cards keep their text, words and practice. */
+    fun removeReeViewClips(movieId: String) {
+        operation("حذف ویدئوها ناموفق / Could not remove the videos") {
+            val freed = reeView.removeClips(movieId)
+            message.value = "ویدئوها حذف شد؛ ${com.hydro.reedance.domain.formatBytes(freed, fa = true)} آزاد شد. / " +
+                "Videos removed; ${com.hydro.reedance.domain.formatBytes(freed, fa = false)} freed."
+        }
+    }
+
+    /** Sizes of an installed song for the removal sheet and the storage page (§8.2), or null when it is not installed. */
+    internal suspend fun songStorage(songId: String): com.hydro.reedance.domain.PackStorage? = withContext(Dispatchers.IO) {
+        val row = dao.installed(songId) ?: return@withContext null
+        val data = content.installedLesson(songId) ?: return@withContext null
+        val sizes = File(row.activePath).listFiles()?.filter { it.isFile && !it.name.startsWith(".") }?.associate { it.name to it.length() }.orEmpty()
+        com.hydro.reedance.domain.PackMediaPlan.packStorage(com.hydro.reedance.domain.PackKind.SONG, data, sizes)
+    }
 
     internal suspend fun storyAudio(lesson: JsonObject): File? = content.storyAudioFile(lesson.s("songId"), lesson)
     /** Song class: the teacher and model voices plus the song itself (null when the pack has no class). */
     internal suspend fun classAudio(lesson: JsonObject): Triple<File, File, File>? {
         val (teacher, model) = content.classAudioFiles(lesson.s("songId"), lesson) ?: return null
-        return Triple(teacher, model, content.audioFile(lesson.s("songId"), lesson))
+        return Triple(teacher, model, content.audioFile(lesson.s("songId"), lesson) ?: return null)
     }
     /** Teacher voices: the file of one box (null when it is missing from the installed pack). */
     internal suspend fun voiceAudio(lesson: JsonObject, box: VoiceBox): File? = content.voiceAudioFile(lesson.s("songId"), box.id, box.audio.path)
@@ -1153,7 +1219,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             activity.complete()
         }
     }
-    internal suspend fun listeningAudio(source: JsonObject): File = content.audioFile(source.s("songId"), source)
+    internal suspend fun listeningAudio(source: JsonObject): File? = content.audioFile(source.s("songId"), source)
 
     internal suspend fun recordGym(entry: GymQuestion, answer: List<String>, grade: Grade) {
         val song = entry.key.songId
@@ -1238,4 +1304,8 @@ data class SharedWordExample(val songId: String, val lexemeId: String, val title
     val text: String, val translationFa: String, val translationEn: String)
 
 /** §9.2: said once when the subscription ends while the app is open. */
+internal const val NoSongAudioMessage = "صوت این آهنگ حذف شده. از منوی ⋮ دوباره دانلودش کن. / This song's audio was removed. Download it again from the ⋮ menu."
+internal const val SongAudioBackMessage = "صوت برگشت. / The audio is back."
+internal const val OfflineRestoreMessage = "برای دانلود صوت به اینترنت وصل شو. / Connect to the internet to download the audio."
+internal const val SubscriptionNeededMessage = "برای دانلود این محتوا اشتراک لازمه. / A subscription is needed to download this."
 internal const val SubscriptionEndedMessage = "اشتراکت تمام شد. محتوای پریمیوم تا تمدید قفله. پیشرفتت محفوظه. / Your subscription ended. Premium content is locked until you renew; your progress is kept."

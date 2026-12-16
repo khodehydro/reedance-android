@@ -467,6 +467,8 @@ internal fun tilePremium(song: JsonObject): Boolean = com.hydro.reedance.domain.
         Box {
             CoverImage(songCoverId(song), song.s("title"), Modifier.fillMaxWidth().aspectRatio(1f), coverUrl = song.s("coverUrl"),
                 cornerRadius = if(compact) 32.dp else GroupedCardRadius)
+            // Media offload: the learner removed this song's audio (its lyrics and words are still here).
+            if(song.has("audioRemoved")) NoAudioBadge(Modifier.align(Alignment.BottomStart).padding(8.dp))
         }
         // Title, artist and details always start at the left, in Persian too (they're the song's own, foreign text).
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
