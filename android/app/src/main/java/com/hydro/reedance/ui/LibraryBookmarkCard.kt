@@ -50,7 +50,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
         data?.detailFa.orEmpty().ifBlank { data?.detailEn.orEmpty() }.ifBlank { null }).joinToString(" · ") { BidiText.isolate(it) }.ifBlank { tr("ری‌ویو", "ReeView") }
         else catalogSong?.s("title") ?: data?.title ?: mark.songId
     val subscribed by PremiumEntitlement.active.collectAsState()
-    val access = LessonAccess(catalogSong?.s("access") == "paid" || data?.lesson?.s("access") == "paid", subscribed)
+    val access = LessonAccess(model.contentPremium(mark.songId, data?.lesson?.takeIf { it.s("songId") == mark.songId }), subscribed)
     var subscriptionInfo by remember(mark) { mutableStateOf(false) }
     if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
     val lesson = data?.lesson?.takeIf { it.s("songId") == mark.songId }

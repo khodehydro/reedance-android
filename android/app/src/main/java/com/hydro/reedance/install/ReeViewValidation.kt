@@ -14,8 +14,9 @@ import java.io.File
  * in place on every release, like song packs): the version is then the pack's own `contentVersionCode`, read from the
  * authenticated pack after the download. [bytes] is approximate, 0 when unknown.
  */
+/** [catalogAccess]: the catalog record's raw `access`; the pack's `access.tier` must match it (PREMIUM_ACCESS §4.2). */
 internal data class ReeViewPackSpec(val movieId: String, val language: String, val url: String, val bytes: Long,
-    val sha256: String?, val version: Int?)
+    val sha256: String?, val version: Int?, val catalogAccess: String? = null)
 
 /**
  * Schema and published-pack rules of `reeview.json` (REEVIEW_ANDROID_FA.md §5). Exactly the rules Studio applies when it

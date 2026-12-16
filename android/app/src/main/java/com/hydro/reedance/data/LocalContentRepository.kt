@@ -12,6 +12,7 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val cpu: CoroutineDispatcher = Dispatchers.Default) {
     private val app = context.applicationContext
+    private val access = com.hydro.reedance.install.ContentAccessStore.get(app)
     // Bound retained parsed lessons; catalog reads must not grow memory with the whole library.
     private data class CachedLesson(val row: InstalledPackage, val data: JsonObject)
     private val lessonCache = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, CachedLesson>(4, .75f, true) {
@@ -66,7 +67,10 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
                 (preview?.deepCopy() ?: JsonObject()).apply {
                     addProperty("id", row.songId); addProperty("title", data.s("title")); addProperty("artist", data.s("artist"))
                     addProperty("language", data.s("targetLanguage")); addProperty("level", data.s("level"))
-                    if(!has("access")) addProperty("access", "free")
+                    // Installed: the tier recorded from the pack itself (PREMIUM_ACCESS_ANDROID_FA.md §4.3, A-5), never the
+                    // catalog's; the catalog's own value is kept apart for the next update's check (A-4).
+                    preview?.let { com.hydro.reedance.domain.catalogAccessOf(it) }?.let { addProperty("catalogAccess", it) }
+                    addProperty("access", access.tierOf(row.songId).catalogValue)
                     addProperty("bundled", row.state == "BUNDLED")
                     addProperty("directTest", row.state == "DIRECT_TEST")
                     // What is on the device, for the update button (never inferred from the catalog).

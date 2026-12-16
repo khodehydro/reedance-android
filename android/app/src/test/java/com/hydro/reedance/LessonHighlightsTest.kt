@@ -88,16 +88,18 @@ class LessonHighlightsTest {
         assertNull(onlyForeign.lessonHighlights())
     }
 
+    // PREMIUM_ACCESS_ANDROID_FA.md §9.1: a locked Premium pack has no free card at any position.
     @Test fun previewLockingUsesTheCardsOwnPositionNeverItsRank() {
         val preview = LessonAccess(premium = true)
         val subscribed = LessonAccess(premium = true, subscribed = true)
         val sixthWord = HighlightItem("vocabulary", "en:x", JsonObject(), "", "", sourceIndex = 5)
         assertFalse(sixthWord.unlocked(preview))
         assertTrue(sixthWord.unlocked(subscribed))
-        assertTrue(sixthWord.copy(sourceIndex = 4).unlocked(preview))
+        assertFalse(sixthWord.copy(sourceIndex = 0).unlocked(preview))
         assertFalse(HighlightItem("grammar", "g", JsonObject(), "", "", sourceIndex = 2).unlocked(preview))
-        assertTrue(HighlightItem("idioms", "i", JsonObject(), "", "", sourceIndex = 1).unlocked(preview))
-        assertTrue(withHighlights(all).lessonHighlights()!!.vocabulary.all { it.unlocked(preview) })
+        assertFalse(HighlightItem("idioms", "i", JsonObject(), "", "", sourceIndex = 0).unlocked(preview))
+        assertTrue(withHighlights(all).lessonHighlights()!!.vocabulary.none { it.unlocked(preview) })
+        assertTrue(withHighlights(all).lessonHighlights()!!.vocabulary.all { it.unlocked(subscribed) })
     }
 
     // Studio 1.0.29: key words are bold in the lyrics, matched by lexemeId only, never on a foreign line.

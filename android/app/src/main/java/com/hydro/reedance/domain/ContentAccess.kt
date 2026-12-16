@@ -18,13 +18,12 @@ data class LessonAccess(val premium: Boolean, val subscribed: Boolean = false) {
     fun canBookmarkContent(): Boolean = !premium || subscribed
     fun canAddBookmark(sectionCount: Int): Boolean = subscribed || sectionCount < FREE_BOOKMARKS_PER_SECTION
 
-    fun limit(section: String): Int = if(!locked) Int.MAX_VALUE else when(section) {
-        "vocabulary" -> 5
-        "lyrics" -> 3
-        "voices" -> 1 // Teacher voices: the first box is free (SONG_VOICES_FA.md §1).
-        "reeview" -> 0 // ReeView: a paid film is Premium as a whole; without a subscription no scene opens (no free first scene).
-        else -> 2
-    }
+    /**
+     * PREMIUM_ACCESS_ANDROID_FA.md §9.1 (A-7): an installed Premium pack without the subscription opens nothing — no
+     * free words, lines, voice box or scene. [section] stays for the call sites.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun limit(section: String): Int = if(locked) 0 else Int.MAX_VALUE
 
     companion object {
         const val FREE_BOOKMARKS_PER_SECTION = 30

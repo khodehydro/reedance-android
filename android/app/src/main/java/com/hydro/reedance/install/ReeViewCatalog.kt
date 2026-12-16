@@ -61,7 +61,7 @@ internal object ReeViewCatalog {
         val bytes = record.get("packageSizeBytes")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
             ?.let { runCatching { it.asBigDecimal.toLong() }.getOrNull() }?.takeIf { it in 1..MAX_BYTES } ?: 0L
         if(name.version != null && (name.version != version || name.sha256 != sha)) return null
-        return ReeViewPackSpec(movieId, language, url, bytes, sha, version)
+        return ReeViewPackSpec(movieId, language, url, bytes, sha, version, com.hydro.reedance.domain.catalogAccessOf(record))
     }
 }
 

@@ -2911,7 +2911,25 @@ class AssetTests(unittest.TestCase):
         store = (java / 'ui/SongDownloadScreen.kt').read_text(encoding='utf-8')
         self.assertNotIn('پیش‌نمایش رایگان', store)
         self.assertNotIn('دریافتش رایگانه', store)
-        self.assertIn('"reeview" -> 0', (java / 'domain/ContentAccess.kt').read_text(encoding='utf-8'))
+        # PREMIUM_ACCESS_ANDROID_FA.md §9.1: a locked Premium pack opens nothing, in every section (films included).
+        access = (java / 'domain/ContentAccess.kt').read_text(encoding='utf-8')
+        self.assertIn('fun limit(section: String): Int = if(locked) 0 else Int.MAX_VALUE', access)
+        for token in ['"vocabulary" -> 5', '"lyrics" -> 3', '"voices" -> 1']:
+            self.assertNotIn(token, access)
+        # The tier of an installed pack comes from the pack (ContentAccessStore), never lesson.s("access") (an object).
+        for name in ['ui/Quiz.kt', 'ui/ReviewScreen.kt', 'ui/LibraryBookmarkCard.kt', 'data/AppModel.kt']:
+            source = (java / name).read_text(encoding='utf-8')
+            for token in ['source.s("access")', 'lesson?.s("access")', 'Lesson?.s("access")', 'lessonData?.s("access")', '?.s("access") == "paid" ||']:
+                self.assertNotIn(token, source, name)
+        installer = (java / 'install/PackInstaller.kt').read_text(encoding='utf-8')
+        for token in ['val tier = PackAccessReader.read(lesson)', 'catalogAccessProblem(tier, catalogAccess)',
+                      'ContentAccessStore.get(context).put(song, tier, version.toLong(), spec.s("sha256"))']:
+            self.assertIn(token, installer)
+        reeview = (java / 'install/ReeViewInstaller.kt').read_text(encoding='utf-8')
+        for token in ['val tier = PackAccessReader.read(result.film)', 'catalogAccessProblem(tier, spec.catalogAccess)',
+                      'ContentAccessStore.get(app).put(reeViewAccessKey(spec.movieId), tier, version.toLong(), sha)',
+                      'ContentAccessStore.get(app).remove(reeViewAccessKey(movieId))']:
+            self.assertIn(token, reeview)
         films = (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8')
         self.assertNotIn('صحنهٔ اول بازه', films)
         self.assertIn('installed != null && cards.isNotEmpty() && film.premium && !subscribed ->', films)

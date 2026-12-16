@@ -266,8 +266,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
     var subscriptionInfo by remember { mutableStateOf(false) }
     if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
     fun audioAccess(entry: GymQuestion): LessonAccess {
-        val paid = catalog.any { it.s("id") == entry.key.songId && it.s("access") == "paid" } || entry.source.s("access") == "paid"
-        return LessonAccess(paid, subscribed)
+        // The tier recorded from the pack (PREMIUM_ACCESS_ANDROID_FA.md §4.3); a pack's own access is an object.
+        return LessonAccess(model.contentPremium(entry.key.songId, entry.source), subscribed)
     }
     val questionCount = entries.size
     var index by remember { mutableIntStateOf(initial?.index ?: 0) }

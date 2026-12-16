@@ -8,6 +8,9 @@ import androidx.room.withTransaction
 import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.data.*
 import com.google.gson.JsonObject
+import com.hydro.reedance.domain.CATALOG_MISMATCH
+import com.hydro.reedance.domain.PackAccessReader
+import com.hydro.reedance.domain.catalogAccessProblem
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -139,7 +142,8 @@ class PackInstaller(private val context: Context) {
         }
     }
     suspend fun recover() = lock.withLock { withContext(Dispatchers.IO) { recoverLocked() } }
-    suspend fun install(song: String, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
+    /** [catalogAccess]: the catalog record's raw `access` (null when it has none); it must equal the pack's (§A-4). */
+    suspend fun install(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
         require(song.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*")))
         recoverLocked()
         val config = config()
@@ -150,7 +154,7 @@ class PackInstaller(private val context: Context) {
         // Studio 1.0.28+: a song published as a bare .rdpack (no latest.json). A signed manifest still wins.
         if(DirectSongPack.isDirect(source)) {
             val language = source.s("language"); require(language in TARGET_LANGUAGE_CODES)
-            return@withContext installDirect(song, source, language, config.strings("allowedHosts").toSet(), progress)
+            return@withContext installDirect(song, source, language, config.strings("allowedHosts").toSet(), catalogAccess, progress)
         }
         require(source.has("manifestUrl") || manifestAsset.isNotEmpty()) { "آدرس latest.json این آهنگ تنظیم نشده / Signed manifest URL missing" }
         require(manifestAsset.isEmpty() || manifestAsset == "packs/$song/latest.json") { "Invalid bundled manifest path" }
@@ -189,7 +193,7 @@ class PackInstaller(private val context: Context) {
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip")
             decrypt(pack, zip, payload)
-            validateAndActivate(stage, zip, payload, song, language, manifest, progress)
+            validateAndActivate(stage, zip, payload, song, language, manifest, catalogAccess, progress)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
     /**
@@ -198,7 +202,7 @@ class PackInstaller(private val context: Context) {
      * is recorded in SeenManifest only after the pack is active, so an older pack can never replace it.
      */
     private suspend fun installDirect(song: String, source: JsonObject, language: String, hosts: Set<String>,
-        progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject {
         val packageUrl = source.s("packageUrl")
         val name = DirectSongPack.parse(packageUrl)
         // Version/hash from a versioned name or the catalog (packageVersion/packageSha256) are checked before
@@ -227,11 +231,11 @@ class PackInstaller(private val context: Context) {
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip")
             decrypt(pack, zip, payload)
-            return validateAndActivate(stage, zip, payload, song, language, null, progress, direct = true)
+            return validateAndActivate(stage, zip, payload, song, language, null, catalogAccess, progress, direct = true)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     }
     /** Bundled bytes are authenticated by the signed APK and use the same app key as network exports. */
-    suspend fun installBundled(song: String, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
+    suspend fun installBundled(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject = lock.withLock { withContext(Dispatchers.IO) {
         require(song.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*")))
         recoverLocked()
         val index = context.assets.open("bundled_packs.json").use { PackVerifier.strictJson(it.readBytes(), 65536) }
@@ -240,10 +244,10 @@ class PackInstaller(private val context: Context) {
         val name = entry.s("fileName")
         require(name.isNotEmpty()) { "No bundled song is available" }
         val language = entry.s("language"); require(language in TARGET_LANGUAGE_CODES)
-        importBundledPack(song, language, name, entry.n("sizeBytes").takeIf { it > 0 }, progress)
+        importBundledPack(song, language, name, entry.n("sizeBytes").takeIf { it > 0 }, catalogAccess, progress)
     } }
     private suspend fun importBundledPack(song: String, language: String, name: String, expectedSize: Long?,
-        progress: suspend (String, Long, Long) -> Unit): JsonObject {
+        catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit): JsonObject {
         val match = Regex("^v([0-9]{6,10})-([a-f0-9]{64})\\.rdpack$").matchEntire(name)
             ?: error("Invalid bundled download filename")
         val version = match.groupValues[1].toLong(); require(version in 1..Int.MAX_VALUE.toLong())
@@ -280,11 +284,11 @@ class PackInstaller(private val context: Context) {
             }
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip"); decrypt(pack, zip, payload)
-            return validateAndActivate(stage, zip, payload, song, language, null, progress)
+            return validateAndActivate(stage, zip, payload, song, language, null, catalogAccess, progress)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     }
     private suspend fun validateAndActivate(stage: File, zip: File, payload: JsonObject,
-        expectedSong: String?, expectedLanguage: String?, manifest: File?, progress: suspend (String, Long, Long) -> Unit,
+        expectedSong: String?, expectedLanguage: String?, manifest: File?, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit,
         direct: Boolean = false): JsonObject {
             val output = File(stage, "content"); StrictPackZip.extract(zip, output)
             progress("validate", 0, 0)
@@ -301,6 +305,13 @@ class PackInstaller(private val context: Context) {
             }
             require(expectedLanguage == null || language == expectedLanguage) {
                 "زبان بسته ($language) با کاتالوگ ($expectedLanguage) یکی نیست / Pack language does not match the catalog"
+            }
+            // Whole-pack access (PREMIUM_ACCESS_ANDROID_FA.md §4.1–4.2): the tier is the pack's own; the catalog record
+            // must carry the same value, or nothing is installed. The schema already refused a pack without access.
+            val tier = PackAccessReader.read(lesson)
+            catalogAccessProblem(tier, catalogAccess)?.let { problem ->
+                android.util.Log.w("PackInstaller", "$song: $problem")
+                throw IllegalArgumentException(CATALOG_MISMATCH)
             }
             val spec = payload.obj("package")
             val bundled = manifest == null && !direct
@@ -369,6 +380,8 @@ class PackInstaller(private val context: Context) {
                         if(manifest != null || direct) dao.saveSeen(SeenManifest(song, version, spec.s("sha256")))
                     }
                 } catch(e: Exception) { target.deleteRecursively(); throw e }
+                // Recorded under the same install lock; a crash before this line is repaired at the next start (§4.1).
+                ContentAccessStore.get(context).put(song, tier, version.toLong(), spec.s("sha256"))
                 File(target, ".activation-pending").delete(); syncDirectory(target)
             }
             progress("installed", 0, 0)

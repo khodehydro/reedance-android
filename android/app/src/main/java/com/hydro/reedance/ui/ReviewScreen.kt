@@ -158,7 +158,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val word = selection?.third
     var subscriptionInfo by remember { mutableStateOf(false) }
     if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
-    val paid = catalog.any { it.s("id") == card?.songId && it.s("access") == "paid" } || reviewLesson?.s("access") == "paid"
+    val paid = card?.songId?.let { model.contentPremium(it, reviewLesson?.takeIf { lesson -> lesson.s("songId") == it }) } ?: false
     val access = LessonAccess(paid, subscribed)
     var relatedWord by remember(card) { mutableStateOf<JsonObject?>(null) }
     val unlockRelated = { relatedWord = null; subscriptionInfo = true }

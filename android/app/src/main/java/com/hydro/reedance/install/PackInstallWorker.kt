@@ -12,8 +12,10 @@ class PackInstallWorker(context: Context, params: WorkerParameters): CoroutineWo
             setProgress(workDataOf("phase" to phase, "bytes" to bytes, "totalBytes" to totalBytes))
         }
         val bundled = inputData.getString("bundledSong")
-        val lesson = if(bundled != null) installer.installBundled(bundled, progress)
-            else installer.install(inputData.getString("songId") ?: error("Missing song identity"), progress)
+        // The catalog record's access, null when it had none (then the install is refused, PREMIUM_ACCESS §4.2).
+        val catalogAccess = inputData.getString("catalogAccess")
+        val lesson = if(bundled != null) installer.installBundled(bundled, catalogAccess, progress)
+            else installer.install(inputData.getString("songId") ?: error("Missing song identity"), catalogAccess, progress)
         Result.success(workDataOf("songId" to lesson.get("songId").asString))
     } catch(cancelled: CancellationException) { throw cancelled } catch(error: Exception) { Result.failure(workDataOf("error" to (error.message ?: "Download failed").take(1000))) }
 }

@@ -35,10 +35,15 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     private val database = LearningDatabase.get(app)
     val dao = database.learning()
     private val content = LocalContentRepository(app, dao)
+    /** The tier recorded from each installed pack (PREMIUM_ACCESS_ANDROID_FA.md §4.3); after the install it alone decides. */
+    internal val contentAccess = com.hydro.reedance.install.ContentAccessStore.get(app)
     /** ReeView films (REEVIEW_ANDROID_FA.md §7): installed packs under filesDir/reeview, never in Room (D1). */
     internal val reeView = com.hydro.reedance.install.ReeViewInstaller(app)
     private val appContext: android.content.Context = app
     /** The bundled ReeView catalog's films (all languages), for access and titles outside the ReeView screen. */
+    /** An installed film: the tier recorded from its pack (A-5); otherwise the catalog's. */
+    internal fun reeViewPremium(film: com.hydro.reedance.install.ReeViewFilm): Boolean =
+        contentAccess.recorded(com.hydro.reedance.domain.reeViewAccessKey(film.movieId))?.let { it.tier == com.hydro.reedance.domain.AccessTier.PREMIUM } ?: film.premium
     internal fun reeViewFilm(movieId: String): com.hydro.reedance.install.ReeViewFilm? =
         com.hydro.reedance.install.ReeViewCatalogAsset.films(appContext).firstOrNull { it.movieId == movieId }
     private val libraryContent = LibraryContentLoader(dao, content) { movieId -> reeView.installed(movieId)?.film }
@@ -182,6 +187,15 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     viewModelScope.launch {
                         try { withContext(Dispatchers.IO) { com.hydro.reedance.install.PackInstaller(app).recover() } }
                         catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
+                        // §4.1: an installed pack with no access record (the app stopped right after activation) gets
+                        // one from its own lesson.json; until then it counts as Premium.
+                        try { repairContentAccess() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
+                    }
+                    // A tier recorded or removed: the tiles and every list built from the catalog follow.
+                    viewModelScope.launch {
+                        contentAccess.changes.drop(1).collect {
+                            try { catalog.value = content.catalog() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
+                        }
                     }
                     val catalogTask = viewModelScope.launch {
                         try { catalog.value = content.catalog() }
@@ -271,10 +285,33 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }, ContextCompat.getMainExecutor(getApplication<Application>()))
         // The future belongs to the ViewModel, not one request; onCleared releases even a late result.
     }
-    /** A song whose access is `paid` (catalog or lesson): wholly Premium, nothing of it is free. */
-    fun isPaidSong(songId: String, lessonData: JsonObject? = null): Boolean =
-        catalog.value.any { it.s("id") == songId && it.s("access") == "paid" } || lessonData?.s("access") == "paid" ||
-            lesson.value?.takeIf { it.s("songId") == songId }?.s("access") == "paid"
+    /**
+     * A Premium song: wholly Premium, nothing of it is free. Installed (a recorded tier, or the pack is open): only the
+     * tier recorded from the pack (PREMIUM_ACCESS_ANDROID_FA.md A-5). Not installed: the catalog, where any value other
+     * than `free` counts as Premium for the download decision (§4.5). Never `lesson.s("access")`: it is an object.
+     */
+    fun isPaidSong(songId: String, lessonData: JsonObject? = null): Boolean {
+        val installed = contentAccess.recorded(songId) != null || lessonData != null ||
+            lesson.value?.s("songId") == songId || catalog.value.any { it.s("id") == songId && it.has("installedVersion") }
+        if(installed) return contentAccess.tierOf(songId) == com.hydro.reedance.domain.AccessTier.PREMIUM
+        return catalog.value.firstOrNull { it.s("id") == songId }?.let { com.hydro.reedance.domain.catalogAccessOf(it) != "free" } ?: false
+    }
+    /** A song, a ReeView film or one of its cards (`reeview:<movieId>[#card]`): Premium as a whole? */
+    internal fun contentPremium(key: String, lessonData: JsonObject? = null): Boolean =
+        if(isReeViewSongId(key)) reeViewFilm(reeViewMovieId(key))?.let(::reeViewPremium) ?: true else isPaidSong(key, lessonData)
+    /** What the catalog itself says about [songId] (`catalogAccess` on an installed tile), for the install check (A-4). */
+    private fun catalogAccessFor(songId: String): String? = catalog.value.firstOrNull { it.s("id") == songId }?.let { song ->
+        if(song.has("catalogAccess")) song.s("catalogAccess") else com.hydro.reedance.domain.catalogAccessOf(song)
+    }
+    private suspend fun repairContentAccess() = withContext(Dispatchers.IO) {
+        val missing = dao.installedPackages().filter { it.state in listOf("VERIFIED", "BUNDLED", "DIRECT", "DIRECT_TEST", "LOCAL_PASSWORD") &&
+            contentAccess.recorded(it.songId) == null }
+        if(missing.isEmpty()) return@withContext
+        contentAccess.repair(missing.mapNotNull { row ->
+            val data = try { content.installedLesson(row.songId) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+            data?.let { Triple(row.songId, it, row.activeVersionCode.toLong() to (com.hydro.reedance.install.PackVersions.installedSha256(row.activePath, row.signedPayloadSha256) ?: "")) }
+        })
+    }
     /** Premium songs are downloaded, opened and played only with a subscription; without one the Premium sheet opens. */
     fun songLocked(songId: String, lessonData: JsonObject? = null): Boolean =
         !PremiumEntitlement.active.value && isPaidSong(songId, lessonData)
@@ -382,8 +419,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     }
     suspend fun songCoverPath(id: String, data: JsonObject): String? = content.coverPath(id, data)
     // A Premium song is downloaded only with a subscription (no free preview to get).
-    fun installBundledPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("bundledSong" to id)) }
-    fun installPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("songId" to id)) }
+    // The catalog's access goes with the work: the installer refuses a pack whose access.tier differs (A-4).
+    fun installBundledPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("bundledSong" to id, "catalogAccess" to catalogAccessFor(id))) }
+    fun installPackage(id: String) { if(songLocked(id)) premiumRequired.tryEmit(Unit) else enqueuePackWork(workDataOf("songId" to id, "catalogAccess" to catalogAccessFor(id))) }
     private fun enqueuePackWork(input: Data) {
         if(busy.value) return
         busy.value = true
@@ -797,8 +835,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         } else {
             val subscribed = PremiumEntitlement.active.value
             // A ReeView film's access comes from the ReeView catalog, not the song catalog (§9.3).
-            val isPremiumSong = if(isReeViewSongId(song)) reeViewFilm(reeViewMovieId(song))?.premium ?: true
-                else catalog.value.any { it.s("id") == song && it.s("access") == "paid" }
+            val isPremiumSong = if(isReeViewSongId(song)) reeViewFilm(reeViewMovieId(song))?.let(::reeViewPremium) ?: true
+                else isPaidSong(song)
             val access = LessonAccess(premium = isPremiumSong, subscribed = subscribed)
             if(!access.canBookmarkContent() || !access.canAddBookmark(dao.bookmarkCount(type))) {
                 premiumRequired.tryEmit(Unit)

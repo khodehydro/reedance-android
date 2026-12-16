@@ -19,7 +19,7 @@ class ReeViewCatalogTest {
 
     @Test fun completeRecordMakesASpec() {
         val film = ReeViewCatalog.film(record())!!
-        assertEquals(ReeViewPackSpec("en-the-lighthouse-keeper", "en", record().s("packageUrl"), 212376, sha1, 1), film.pack)
+        assertEquals(ReeViewPackSpec("en-the-lighthouse-keeper", "en", record().s("packageUrl"), 212376, sha1, 1, "free"), film.pack)
         assertFalse(film.premium)
         assertEquals(5, film.cardCount)
         assertEquals(2024, film.year)

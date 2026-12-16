@@ -35,7 +35,9 @@ class CardClipsTest {
 
     @Test fun previewNeverIncludesLockedUnitsEvenWhenAdjacent() {
         val access = LessonAccess(true)
-        assertEquals(SongCardClips(listOf(CardClip(100, 190)), false), songCardClips(lesson, listOf("b", "c"), access))
+        // A locked Premium pack plays no line at all (PREMIUM_ACCESS_ANDROID_FA.md §9.1).
+        assertEquals(SongCardClips(emptyList(), true), songCardClips(lesson, listOf("b", "c"), access))
+        assertEquals(SongCardClips(listOf(CardClip(100, 190), CardClip(300, 390)), false), songCardClips(lesson, listOf("b", "c"), LessonAccess(true, subscribed = true)))
         assertEquals(SongCardClips(emptyList(), true), songCardClips(lesson, listOf("c"), access))
         val overlapping = lesson.deepCopy().apply { a("lyrics")[1].addProperty("endMs", 310) }
         assertEquals(SongCardClips(emptyList(), true), songCardClips(overlapping, listOf("b"), access))

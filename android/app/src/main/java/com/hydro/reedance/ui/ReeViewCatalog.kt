@@ -161,7 +161,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     }
     if(film != null && active != null && card != null) {
         val index = active.film.a("cards").indexOf(card)
-        val access = LessonAccess(premium = film.premium, subscribed = subscribed)
+        val access = LessonAccess(premium = model.reeViewPremium(film), subscribed = subscribed)
         // A paid film is Premium as a whole: without a subscription no scene opens (limit 0), the Premium sheet does.
         if(index >= access.limit("reeview")) {
             LaunchedEffect(card) { cardId = null; openPremium() }
@@ -431,7 +431,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
     val spec = film.pack
     val update = spec?.let { reeViewUpdate(it, installed) }
     val button = reeViewButton(update)
-    val access = LessonAccess(premium = film.premium, subscribed = subscribed)
+    val access = LessonAccess(premium = model.reeViewPremium(film), subscribed = subscribed)
     fun startInstall() {
         val pack = spec ?: return
         if(film.premium && !PremiumEntitlement.active.value) { openPremium(); return }

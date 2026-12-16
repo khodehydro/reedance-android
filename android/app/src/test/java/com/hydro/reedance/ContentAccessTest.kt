@@ -7,11 +7,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ContentAccessTest {
-    @Test fun premiumPreviewHasSeparateSectionLimits() {
+    @Test fun aLockedPremiumPackOpensNothing() {
+        // PREMIUM_ACCESS_ANDROID_FA.md §9.1: no free part of an installed Premium pack without the subscription.
         val access = LessonAccess(premium = true)
-        assertEquals(5, access.limit("vocabulary"))
-        assertEquals(3, access.limit("lyrics"))
-        listOf("grammar", "idioms", "sentences").forEach { assertEquals(2, access.limit(it)) }
+        listOf("vocabulary", "lyrics", "voices", "grammar", "idioms", "sentences", "reeview").forEach { assertEquals(it, 0, access.limit(it)) }
     }
     @Test fun reeViewPaidFilmHasNoFreeSceneWithoutTheSubscription() {
         assertEquals(0, LessonAccess(true, false).limit("reeview"))

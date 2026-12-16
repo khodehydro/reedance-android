@@ -5,6 +5,10 @@ import android.media.MediaMetadataRetriever
 import com.google.gson.JsonObject
 import com.hydro.reedance.contract.PackVerifier
 import com.hydro.reedance.data.*
+import com.hydro.reedance.domain.CATALOG_MISMATCH
+import com.hydro.reedance.domain.PackAccessReader
+import com.hydro.reedance.domain.catalogAccessProblem
+import com.hydro.reedance.domain.reeViewAccessKey
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -154,6 +158,12 @@ internal class ReeViewInstaller(context: Context) {
             StrictPackZip.extract(zip, output, reeView = true)
             zip.delete()
             val result = readContent(output, spec)
+            // Whole-pack access (PREMIUM_ACCESS_ANDROID_FA.md §4.1–4.2): the pack's own tier, equal to the catalog's.
+            val tier = PackAccessReader.read(result.film)
+            catalogAccessProblem(tier, spec.catalogAccess)?.let { problem ->
+                android.util.Log.w("ReeViewInstaller", "${spec.movieId}: $problem")
+                throw IllegalArgumentException(CATALOG_MISMATCH)
+            }
             // The pack's own version (RV1 already matched a pinned one): never below what is installed or was seen.
             val version = result.version
             PackVersions.requireInstallable(version, sha, installedNow(version, sha), record?.highestSeen)
@@ -167,6 +177,7 @@ internal class ReeViewInstaller(context: Context) {
                 try {
                     saveRecord(spec.movieId, Record(version, sha, maxOf(version, record?.highestSeen ?: 0), false))
                 } catch(e: Exception) { active.deleteRecursively(); throw e }
+                ContentAccessStore.get(app).put(reeViewAccessKey(spec.movieId), tier, version.toLong(), sha)
                 removeReplaced()
             }
             InstalledReeView(result.film, active, result.clips.mapValues { File(active, it.value.name) }, sha)
@@ -181,6 +192,7 @@ internal class ReeViewInstaller(context: Context) {
     suspend fun remove(movieId: String) = lock.withLock { withContext(Dispatchers.IO + NonCancellable) {
         val record = record(movieId) ?: return@withContext
         saveRecord(movieId, record.copy(removed = true))
+        ContentAccessStore.get(app).remove(reeViewAccessKey(movieId))
         removeReplaced()
     } }
 
