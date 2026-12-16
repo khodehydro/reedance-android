@@ -216,7 +216,10 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 Triple(data, active, observed)
             }.collectLatest { (data, active, observed) ->
                 val lines = data?.a("lyrics").orEmpty().map { it.n("startMs") to it.s("id") }
-                fun lineAt(ms: Long) = lines.lastOrNull { ms >= it.first }?.second
+                // A repeated or slow line keeps the highlight (and the list) on itself: the highlight runs a little
+                // ahead of the sound, so near the line's end it would jump to the next line and back every round.
+                fun lineAt(ms: Long) = linePractice.value?.lineId?.takeIf { id -> lines.any { it.second == id } }
+                    ?: lines.lastOrNull { ms >= it.first }?.second
                 if(lines.isEmpty()) { activeLine.value = null; return@collectLatest }
                 when {
                     active && observed -> {
@@ -512,6 +515,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             val end = endMs.coerceIn(start + 300, maximum.coerceAtLeast(start + 300))
             val normal = playbackSpeed.value
             linePractice.value = mode
+            activeLine.value = lineId
             try {
                 player.setPlaybackSpeed(if(slow) SlowLineSpeed else normal)
                 // Stopped a hair before the end, and by the player itself (LineStop.kt): the next line is never heard.
@@ -1133,13 +1137,17 @@ const val LineStopFallbackMs = 150L
 /** A pause this close to the line's end is the line's end (the player's own stop), not the user. */
 const val LineEndToleranceMs = 250L
 
-/** Where a lyric line ends: its own endMs, else the next line's start, else [fallbackLengthMs] after its start. */
+/**
+ * Where a lyric line ends: its own endMs, else the next line's start, else [fallbackLengthMs] after its start. Never
+ * after the next line's start: an endMs that runs into the next line (the schema allows it) would play the next line.
+ */
 fun lyricLineEndMs(lines: List<com.google.gson.JsonObject>, index: Int, fallbackLengthMs: Long = 6_000L): Long {
     val line = lines[index]
     val start = line.get("startMs")?.asLong ?: 0L
     val own = line.get("endMs")?.takeIf { !it.isJsonNull }?.asLong
     val next = lines.getOrNull(index + 1)?.get("startMs")?.asLong
-    return (own ?: next ?: (start + fallbackLengthMs)).coerceAtLeast(start + 300)
+    val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: (start + fallbackLengthMs)
+    return end.coerceAtLeast(start + 300)
 }
 
 /** The same word in another song or film (Leitner shows it to vary the example): its sentence and source. */

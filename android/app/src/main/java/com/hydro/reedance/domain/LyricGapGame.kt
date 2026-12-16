@@ -67,7 +67,9 @@ private fun lyricEnd(lyrics: List<JsonObject>, index: Int, lesson: JsonObject): 
     val own = line.get("endMs")?.takeIf { !it.isJsonNull }?.asLong
     val next = lyrics.getOrNull(index + 1)?.n("startMs")
     val duration = lesson.obj("media").obj("audio").n("durationMs").takeIf { it > start }
-    return (own ?: next ?: duration ?: (start + 6_000L)).coerceAtLeast(start + 300)
+    // Never past the next line's start (an endMs may run into it): the stop must come before the next line is heard.
+    val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: duration ?: (start + 6_000L)
+    return end.coerceAtLeast(start + 300)
 }
 
 /**

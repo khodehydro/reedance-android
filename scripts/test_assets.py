@@ -4150,5 +4150,13 @@ class ReeViewAssetTests(unittest.TestCase):
             self.assertIn(token, service)
         # The gap game's stop goes the same way.
         self.assertIn('if(at != armed) { precise = setLineStop(player, at ?: LineStop.NONE); armed = at }', model)
+        # Still "it goes to the next line and back": the highlight runs LyricClock.LeadMs ahead of the sound, so it (and
+        # the following list) jumped to the next line before the stop. While a line is practised the highlight stays on it.
+        # And an endMs that runs into the next line is cut at the next line's start.
+        self.assertIn('fun lineAt(ms: Long) = linePractice.value?.lineId?.takeIf { id -> lines.any { it.second == id } }', model)
+        self.assertIn('linePractice.value = mode\n            activeLine.value = lineId', model)
+        self.assertIn('val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: (start + fallbackLengthMs)', model)
+        gap = (ASSETS / 'main/java/com/hydro/reedance/domain/LyricGapGame.kt').read_text()
+        self.assertIn('val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: duration', gap)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

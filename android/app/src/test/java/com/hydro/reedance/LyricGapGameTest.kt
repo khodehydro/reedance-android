@@ -39,6 +39,17 @@ class LyricGapGameTest {
         assertEquals(choices.size, choices.map { it.lowercase() }.distinct().size)
     }
 
+    @Test fun aLineThatRunsIntoTheNextStopsAtTheNextLineStart() {
+        // An endMs past the next line's start (the schema allows it) must not play the next line.
+        val overlap = JsonParser.parseString(lesson().toString().replace("\"endMs\":2000", "\"endMs\":3200")).asJsonObject
+        val lines = gapLines(overlap, GapLevel.Easy)
+        assertEquals(2500L, lines[0].endMs)
+        val lyrics = overlap.getAsJsonArray("lyrics").map { it.asJsonObject }
+        assertEquals(2500L, com.hydro.reedance.data.lyricLineEndMs(lyrics, 0))
+        assertEquals(4000L, com.hydro.reedance.data.lyricLineEndMs(lyrics, 1))
+        assertEquals(6000L, com.hydro.reedance.data.lyricLineEndMs(lyrics, 2))
+    }
+
     @Test fun theGameMovesLineByLineAndScoresFirstTries() {
         val lines = gapLines(lesson(), GapLevel.Easy)
         var game = GapGame.start(lines)
