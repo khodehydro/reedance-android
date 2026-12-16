@@ -2941,7 +2941,9 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, reeview)
         films = (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8')
         self.assertNotIn('صحنهٔ اول بازه', films)
-        self.assertIn('installed != null && cards.isNotEmpty() && film.premium && !subscribed ->', films)
+        # The installed film's own recorded tier (A-5) decides its Start button and its Premium note, never the catalog.
+        self.assertIn('installed != null && cards.isNotEmpty() && model.reeViewPremium(film) && !subscribed ->', films)
+        self.assertIn('if(model.reeViewPremium(film) && !subscribed) item(key = "premium") {', films)
         faq = (java / 'ui/SettingsFaq.kt').read_text(encoding='utf-8')
         self.assertNotIn('صحنهٔ اول بازه', faq)
         self.assertNotIn('حالت پیش‌نمایش', faq)

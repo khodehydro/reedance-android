@@ -531,7 +531,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
                         button == ReeViewButton.DOWNLOAD -> if(failed) GetPill({ startInstall() }, tr("تلاش دوباره", "Try again"), UiIcons.Repeat)
                             else GetPill({ startInstall() })
                         // A paid film without a subscription: nothing of it is free, so Start opens the Premium sheet.
-                        installed != null && cards.isNotEmpty() && film.premium && !subscribed ->
+                        installed != null && cards.isNotEmpty() && model.reeViewPremium(film) && !subscribed ->
                             GetPill(openPremium, tr("شروع", "Start"), UiIcons.PlayFilled)
                         installed != null && cards.isNotEmpty() -> {
                             // Downloaded: continue from the last opened scene, or start at the first.
@@ -587,7 +587,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
                 PackUpdateCard(update, spec?.version, busy, fraction.takeIf { phase == "download" }, failed) { startInstall() }
             }
         }
-        if(film.premium && !subscribed) item(key = "premium") {
+        if(model.reeViewPremium(film) && !subscribed) item(key = "premium") {
             PremiumNote(openPremium, tr("فیلم پریمیوم", "Premium film"),
                 tr("این فیلم کامل پریمیومه و بخش رایگان نداره؛ برای دریافت و تماشاش اشتراک لازمه.",
                     "This film is Premium as a whole, with no free part; you need a subscription to get and watch it."))
