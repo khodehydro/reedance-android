@@ -45,10 +45,12 @@ class TargetLanguagesTest {
         assertFalse(targetLanguageOf("tr")!!.launched)
     }
 
-    @Test fun schemaIsTheStudio1017CopyInBothPlaces() {
+    // Studio's vendored schema (1.0.17, 19f7705b…) with the merged fragments up to Studio 1.0.62 (highlights, release,
+    // story words, class, voices, practice v2, access); the same pin as scripts/test_assets.py.
+    @Test fun schemaIsThePinnedMergedCopyInBothPlaces() {
         val bytes = schemaFile.readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        assertEquals("19f7705b4199f33289e25004e7d84cbce8fa0e91dd5086e2e6b9d8d45ea6413a", sha)
+        assertEquals("25ec664ac8a8075a4b046296b40c0326c8f162e8f6779ea555bc7b0cbb7d89e2", sha)
         assertArrayEquals(bytes, File("../../contracts/v1/lesson.schema.json").readBytes())
     }
 

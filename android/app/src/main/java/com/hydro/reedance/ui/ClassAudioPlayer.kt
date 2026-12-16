@@ -65,6 +65,8 @@ internal class ExoClassAudio(context: Context, teacherFile: File, modelFile: Fil
     private val loaded = HashMap<ExoPlayer, Clip>()
     private val busy = HashSet<ExoPlayer>()
 
+    // Media3 marks the extractor flags, constant-bitrate seeking and exact seek parameters as unstable API.
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun player(attributes: AudioAttributes): ExoPlayer {
         val extractors = DefaultExtractorsFactory().setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
             .setConstantBitrateSeekingEnabled(true)

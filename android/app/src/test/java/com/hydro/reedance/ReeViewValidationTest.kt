@@ -102,7 +102,7 @@ class ReeViewValidationTest {
         rv(ReeViewValidation.RV11, { f -> card(f, 1).obj("clip").addProperty("sourceStartMs", 1) })
     }
 
-    @Test fun clipSetMustMatchTheCards() = ReeViewFixtures.temp { root ->
+    @Test fun clipSetMustMatchTheCards() = ReeViewFixtures.temp<Unit> { root -> // <Unit>: JUnit 4 needs a void test method
         val film = ReeViewFixtures.film
         fun dir(vararg names: String) = File(root, "d${names.size}-${names.hashCode()}").apply {
             mkdirs(); names.forEach { File(this, it).writeBytes(ByteArray(2048)) }

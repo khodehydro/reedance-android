@@ -59,7 +59,11 @@ object StrictPackZip {
                     else -> error("Unexpected ZIP path")
                 }
                 require(size in 1..limit && compressed in 1..268435456L)
-                require(name in setOf("lesson.json", "reeview.json") || size <= compressed * 100)
+                // Zip-bomb bound: 100x, as REEVIEW_ANDROID_FA.md §3.3 fixes for clips. A song's WAV is PCM, which Studio's
+                // maximum DEFLATE squeezes far further when it is quiet (the contract fixture's audio.wav is ~516x), so WAV
+                // entries get Studio's own reader bound (crypto/zip.ts readZipStrict: ratio <= 1000 for non-JSON).
+                val maxRatio = if(!reeView && name.endsWith(".wav")) 1000 else 100
+                require(name in setOf("lesson.json", "reeview.json") || size <= compressed * maxRatio)
                 Entry(name, flags, method, crc, compressed, size, offset)
             }
             require(input.filePointer == centralOffset + centralSize)

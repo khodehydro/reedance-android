@@ -116,11 +116,12 @@ class SongVoicesTest {
         assertEquals(1, now.finishedCount(voices))
     }
 
-    @Test fun theFirstBoxIsFreeOnAPreview() {
-        val free = LessonAccess(premium = true)
-        val open = openVoiceBoxes(voices, free.limit("voices"))
-        assertEquals(1, open)
-        assertEquals(listOf("v-1"), playAllQueue(voices, open))
+    // P10 (PREMIUM_ACCESS_ANDROID_FA.md, SONG_VOICES_FA.md §9): a Premium song without a subscription has no free box.
+    @Test fun everyBoxIsLockedOnAPremiumSongWithoutASubscription() {
+        val locked = LessonAccess(premium = true)
+        val open = openVoiceBoxes(voices, locked.limit("voices"))
+        assertEquals(0, open)
+        assertEquals(emptyList<String>(), playAllQueue(voices, open))
         assertEquals(NextVoiceBox.Locked, nextVoiceBox(voices, "v-1", open))
         val paid = openVoiceBoxes(voices, LessonAccess(premium = true, subscribed = true).limit("voices"))
         assertEquals(3, paid)

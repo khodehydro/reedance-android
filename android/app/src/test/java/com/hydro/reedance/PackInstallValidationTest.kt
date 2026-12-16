@@ -53,6 +53,37 @@ class PackInstallValidationTest {
         } finally { root.deleteRecursively() }
     }
 
+    @Test fun quietWavMayDeflateUpToStudiosBoundOtherMediaStayAt100x() = runBlocking {
+        val root = java.nio.file.Files.createTempDirectory("ratio-pack-test").toFile()
+        try {
+            // Deflated silence: 64 000 zero bytes deflate about 800x, 8 MiB about 1028x.
+            // Sizes and CRC up front, so ZipOutputStream writes no data descriptor (StrictPackZip refuses flag bit 3).
+            fun java.util.zip.ZipOutputStream.deflated(name: String, data: ByteArray) {
+                val deflater = java.util.zip.Deflater(java.util.zip.Deflater.DEFAULT_COMPRESSION, true)
+                val packed = java.io.ByteArrayOutputStream().also { out ->
+                    java.util.zip.DeflaterOutputStream(out, deflater).use { it.write(data) }
+                }.size()
+                deflater.end()
+                putNextEntry(java.util.zip.ZipEntry(name).apply {
+                    method = java.util.zip.ZipEntry.DEFLATED
+                    size = data.size.toLong(); compressedSize = packed.toLong()
+                    crc = java.util.zip.CRC32().apply { update(data) }.value
+                })
+                write(data); closeEntry()
+            }
+            fun zip(audioName: String, audioSize: Int): File = File(root, "ratio.zip").apply {
+                java.util.zip.ZipOutputStream(outputStream()).use { output ->
+                    output.deflated("lesson.json", "{}".toByteArray())
+                    output.deflated(audioName, ByteArray(audioSize))
+                }
+            }
+            StrictPackZip.extract(zip("audio.wav", 64_000), File(root, "wav"))
+            assertEquals(64_000L, File(root, "wav/audio.wav").length())
+            reject { runBlocking { StrictPackZip.extract(zip("audio.wav", 8 * 1024 * 1024), File(root, "bomb")) } }
+            reject { runBlocking { StrictPackZip.extract(zip("audio.mp3", 64_000), File(root, "mp3")) } }
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun dialoguePacksAreNotAcceptedAsSongs() = runBlocking {
         // ReeTalk is not in the app: its dialogue.json packs never pass as a song.
         val root = java.nio.file.Files.createTempDirectory("dialogue-pack-test").toFile()

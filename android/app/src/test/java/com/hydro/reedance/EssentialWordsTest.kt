@@ -227,7 +227,13 @@ class EssentialWordsTest {
         }
         assertEquals(null, vocabLessonAsset("en-4000-book5-u1"))
         val spelling = catalog.spellingWords()
-        assertEquals(600, spelling.size)
+        // All 600 words are in the data (wordCount above), but Unit 19's "etc." is the one lemma SpellPad cannot ask
+        // (spellingText allows only letters, spaces, apostrophes and hyphens; the book writes it with its full stop).
+        val etc = catalog.lessons.single { it.number == 19 }.words.single { it.s("lemma") == "etc." }
+        assertEquals("en:etc.", etc.s("lexemeId"))
+        assertEquals(null, spellingText("etc."))
+        assertEquals(599, spelling.size)
+        assertTrue(spelling.none { it.lexemeId == "en:etc." })
         assertEquals("4000 · Book 5 · Unit 01", spelling.first().songTitle)
         assertEquals("4000 · Book 5 · Unit 07", vocabLessonLabel(VocabBook.E4000B5, 7, 0, 0))
     }

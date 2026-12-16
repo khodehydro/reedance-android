@@ -41,7 +41,8 @@ internal fun audioReadPermission(): String =
 internal fun canReadPhoneMusic(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, audioReadPermission()) == PackageManager.PERMISSION_GRANTED
 
-private val AlbumArtRoot: Uri = Uri.parse("content://media/external/audio/albumart")
+// Lazy: a top-level Uri.parse would run when any function of this file is first used (e.g. isLocalTrackId in a JVM test).
+private val AlbumArtRoot: Uri by lazy { Uri.parse("content://media/external/audio/albumart") }
 
 /**
  * The phone's music (MediaStore, music only: no ringtones, notifications or voice notes; at least 20 seconds), newest
