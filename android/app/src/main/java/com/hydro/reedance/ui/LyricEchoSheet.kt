@@ -97,12 +97,12 @@ private enum class EchoPhase { Listening, Ready, Recording, Thinking, Scored }
  * "Listen and say" (LyricEcho.kt), a full-screen sheet like "Listen and fill in": first what the game is and how many
  * lines it has, then line by line — the song plays the line and stops exactly at its end, the learner holds the
  * microphone and says it, the phone's offline recogniser scores each word — and at the end the score. Only the lines
- * the pack names in `echo.lineIds` come up (ANDROID_PACKS_HANDOFF_FA.md §B9). [lineLimit] keeps a preview to its free
- * lines. Inside the game «بازگشت» (the top button or the system back) goes one step back to the start page.
+ * the pack names in `echo.lineIds` come up (ANDROID_PACKS_HANDOFF_FA.md §B9).
+ * Inside the game «بازگشت» (the top button or the system back) goes one step back to the start page.
  */
-@Composable internal fun LyricEchoSheet(model: AppModel, lesson: JsonObject, lineLimit: Int, onDismiss: () -> Unit) {
+@Composable internal fun LyricEchoSheet(model: AppModel, lesson: JsonObject, onDismiss: () -> Unit) {
     val songId = lesson.s("songId")
-    val lines = remember(lesson, lineLimit) { echoLines(lesson, lineLimit) }
+    val lines = remember(lesson) { echoLines(lesson) }
     var playingGame by remember(songId) { mutableStateOf(false) }
     // A new round each time the game starts, so «دوباره» begins at the first line with no scores.
     var round by remember(songId) { mutableIntStateOf(0) }

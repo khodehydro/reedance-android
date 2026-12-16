@@ -302,11 +302,21 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             // "Listen and fill in" (LyricGapGameSheet.kt) and "Listen and say" (LyricEchoSheet.kt): only when
                             // the pack has gapFill / echo lines (ANDROID_PACKS_HANDOFF_FA.md §B8, §B9); the app makes none.
                             // Both play the song's own lines: while its audio is removed the entry says so and downloads it.
-                            if(data.has("gapFill")) GapGameEntry(!features.songAudio) {
-                                if(features.songAudio) { model.pause(); showGapGame = true } else model.restoreSongMedia(songId)
+                            // A locked Premium song (P10) opens neither: the lock comes before the missing audio.
+                            val gamesNeedAudio = !features.songAudio && !access.locked
+                            if(data.has("gapFill")) GapGameEntry(gamesNeedAudio) {
+                                when {
+                                    access.locked -> subscriptionInfo = true
+                                    features.songAudio -> { model.pause(); showGapGame = true }
+                                    else -> model.restoreSongMedia(songId)
+                                }
                             }
-                            if(data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry(!features.songAudio) {
-                                if(features.songAudio) { model.pause(); showEchoGame = true } else model.restoreSongMedia(songId)
+                            if(data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry(gamesNeedAudio) {
+                                when {
+                                    access.locked -> subscriptionInfo = true
+                                    features.songAudio -> { model.pause(); showEchoGame = true }
+                                    else -> model.restoreSongMedia(songId)
+                                }
                             }
                         }
                     }
@@ -473,11 +483,11 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
             key(songId, shareLineId) { LyricShareDialog(model, lesson, song, line) { shareLineId = null } }
         }
     }
-    if(LocalPageActive.current && lesson != null && showGapGame) key(songId) {
-        LyricGapGameSheet(model, lesson, access.limit("lyrics")) { showGapGame = false }
+    if(LocalPageActive.current && lesson != null && showGapGame && !access.locked) key(songId) {
+        LyricGapGameSheet(model, lesson) { showGapGame = false }
     }
-    if(LocalPageActive.current && lesson != null && showEchoGame) key(songId) {
-        LyricEchoSheet(model, lesson, access.limit("lyrics")) { showEchoGame = false }
+    if(LocalPageActive.current && lesson != null && showEchoGame && !access.locked) key(songId) {
+        LyricEchoSheet(model, lesson) { showEchoGame = false }
     }
     if(LocalPageActive.current && lesson != null && showHighlights) highlights?.let { picks ->
         key(songId) { SongHighlightsSheet(model, lesson, picks, access, onUnlock = { showHighlights = false; subscriptionInfo = true },

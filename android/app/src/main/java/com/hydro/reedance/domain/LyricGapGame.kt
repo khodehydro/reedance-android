@@ -45,11 +45,11 @@ data class GapLine(
 private fun isWord(surface: String) = surface.any(Char::isLetterOrDigit)
 
 /** Q8/Q10: only the pack's gapFill; no gapFill or no rows for [level] → no lines (the level / game is hidden). Foreign-language lines are left out. */
-fun gapLines(lesson: JsonObject, level: GapLevel, lineLimit: Int = Int.MAX_VALUE): List<GapLine> {
+fun gapLines(lesson: JsonObject, level: GapLevel): List<GapLine> {
     val rows = lesson.obj("gapFill").obj("levels").getAsJsonArray(level.key)?.map { it.asJsonObject }.orEmpty()
     if(rows.isEmpty()) return emptyList()
     val foreign = lesson.foreignLyricIds()
-    val lyrics = lesson.a("lyrics").take(lineLimit)
+    val lyrics = lesson.a("lyrics")
     val duration = lesson.obj("media").obj("audio").n("durationMs")
     val byLine = rows.associate { it.s("lineId") to (it.getAsJsonArray("tokens").map { t -> t.asInt }.toSet() to it.strings("distractors")) }
     return lyrics.withIndex().filter { (_, line) -> line.s("id") !in foreign }.map { (index, line) ->

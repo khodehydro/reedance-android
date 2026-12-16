@@ -24,7 +24,6 @@ class LyricEchoTest {
         assertEquals(2500L, lines[0].endMs) // never past the next line's start
         assertEquals("i love you", lines[1].target)
         assertTrue(echoLines(lesson().apply { remove("echo") }).isEmpty()) // no echo: no game
-        assertEquals(listOf("l1"), echoLines(lesson(), lineLimit = 3).map { it.lineId }) // a preview's free lines
     }
 
     @Test fun singingSoundsAreNotWords() {

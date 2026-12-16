@@ -82,14 +82,14 @@ data class EchoLine(
     val translationEn: String,
 )
 
-/** Q9/Q10: only echo.lineIds, in the pack's order (validated: lyric order, song language, no repeats). [lineLimit] keeps a preview to its free lines. */
-fun echoLines(lesson: JsonObject, lineLimit: Int = Int.MAX_VALUE): List<EchoLine> {
+/** Q9/Q10: only echo.lineIds, in the pack's order (validated: lyric order, song language, no repeats). */
+fun echoLines(lesson: JsonObject): List<EchoLine> {
     val wanted = lesson.obj("echo").strings("lineIds").toSet()
     if(wanted.isEmpty()) return emptyList()
     val locale = lesson.s("locale")
     val lyrics = lesson.a("lyrics")
     val duration = lesson.obj("media").obj("audio").n("durationMs")
-    return lyrics.take(lineLimit).mapIndexedNotNull { index, line ->
+    return lyrics.mapIndexedNotNull { index, line ->
         if(line.s("id") !in wanted) return@mapIndexedNotNull null
         val text = line.s("text").ifBlank { line.a("tokens").joinToString(" ") { it.s("surface") } }
         val words = echoRealWords(text, locale)

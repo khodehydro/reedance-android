@@ -1465,7 +1465,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('"speak" -> if(checked == null) PracticeSpeakField(q, data.s("locale"), !busy, onListen = model::pause) { submit(it) }', quiz)
         self.assertIn('"speak" -> speakScore(q, answer, locale).passed', (java / 'domain/Learning.kt').read_text())
         song = (ui / 'Song.kt').read_text()
-        self.assertIn('LyricGapGameSheet(model, lesson, access.limit("lyrics")) { showGapGame = false }', song)
+        self.assertIn('LyricGapGameSheet(model, lesson) { showGapGame = false }', song)
         # The full-screen game keeps clear of the status bar (and the navigation bar / keyboard), with a close button.
         gap = (ui / 'LyricGapGameSheet.kt').read_text(encoding='utf-8')
         self.assertIn('ReedanceBottomSheet(onDismiss, fullScreen = true)', gap)
@@ -4322,8 +4322,12 @@ class ReeViewAssetTests(unittest.TestCase):
             self.assertIn(token, sheet)
         song = (root / 'ui/Song.kt').read_text()
         # Without the song's audio (removed, part C) the entry stays and downloads it (ANDROID_PACKS_HANDOFF_FA.md §B8/§B9).
-        self.assertIn('EchoGameEntry(!features.songAudio) {', song)
-        self.assertIn('if(features.songAudio) { model.pause(); showEchoGame = true } else model.restoreSongMedia(songId)', song)
-        self.assertIn('LyricEchoSheet(model, lesson, access.limit("lyrics")) { showEchoGame = false }', song)
+        # A locked Premium song (P10) opens neither game: the lock comes first, then the missing audio.
+        self.assertIn('val gamesNeedAudio = !features.songAudio && !access.locked', song)
+        self.assertIn('EchoGameEntry(gamesNeedAudio) {', song)
+        self.assertIn('GapGameEntry(gamesNeedAudio) {', song)
+        self.assertEqual(2, song.count('access.locked -> subscriptionInfo = true'))
+        self.assertIn('features.songAudio -> { model.pause(); showEchoGame = true }', song)
+        self.assertIn('LyricEchoSheet(model, lesson) { showEchoGame = false }', song)
 
 if __name__ == '__main__': unittest.main(verbosity=2)

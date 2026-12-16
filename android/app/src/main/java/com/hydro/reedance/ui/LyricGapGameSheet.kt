@@ -77,12 +77,12 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
 
 /**
  * The game (LyricGapGame.kt): choose a level, then the song plays and stops at the end of each line that still has a
- * gap; fill it (choices or typing) and the song goes on. [lineLimit] keeps a preview to its free lines.
+ * gap; fill it (choices or typing) and the song goes on.
  * A full-screen sheet: its wash runs behind the status bar while everything else keeps clear of the system bars
  * (and of the keyboard when typing on the hard level). Inside a level, «بازگشت» (the top button or the system back)
  * goes one step back to the levels; only on the levels does it close the sheet.
  */
-@Composable internal fun LyricGapGameSheet(model: AppModel, lesson: JsonObject, lineLimit: Int, onDismiss: () -> Unit) {
+@Composable internal fun LyricGapGameSheet(model: AppModel, lesson: JsonObject, onDismiss: () -> Unit) {
     val songId = lesson.s("songId")
     val locale = lesson.s("locale")
     var level by remember(songId) { mutableStateOf<GapLevel?>(null) }
@@ -105,9 +105,9 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
                     onClose = { dismissSheet {} }, onBack = toLevels,
                     onPlay = { if(playing) model.pause() else model.playGapGame(songId, null) })
                 Crossfade(chosen, Modifier.weight(1f).fillMaxWidth(), animationSpec = if(reduced) snap() else tween(220), label = "gap-level") { shown ->
-                    if(shown == null) GapLevelPicker(lesson, lineLimit) { level = it }
+                    if(shown == null) GapLevelPicker(lesson) { level = it }
                     // While it fades out after «بازگشت», the old level must not start the song again.
-                    else GapGamePlay(model, lesson, songId, locale, shown, lineLimit, playing, active = level == shown, onLevels = toLevels)
+                    else GapGamePlay(model, lesson, songId, locale, shown, playing, active = level == shown, onLevels = toLevels)
                 }
             }
         }
@@ -146,10 +146,10 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
     }
 }
 
-@Composable private fun GapLevelPicker(lesson: JsonObject, lineLimit: Int, onPick: (GapLevel) -> Unit) {
+@Composable private fun GapLevelPicker(lesson: JsonObject, onPick: (GapLevel) -> Unit) {
     val colors = MaterialTheme.colorScheme
     // How many gaps each level has in this song (a preview counts only its free lines).
-    val counts = remember(lesson, lineLimit) { GapLevel.entries.associateWith { level -> gapLines(lesson, level, lineLimit).sumOf { it.gaps.size } } }
+    val counts = remember(lesson) { GapLevel.entries.associateWith { level -> gapLines(lesson, level).sumOf { it.gaps.size } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // The banner: what the game is about.
@@ -227,11 +227,11 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
         style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = tint, maxLines = 1)
 }
 
-@Composable private fun GapGamePlay(model: AppModel, lesson: JsonObject, songId: String, locale: String, level: GapLevel, lineLimit: Int,
+@Composable private fun GapGamePlay(model: AppModel, lesson: JsonObject, songId: String, locale: String, level: GapLevel,
     playing: Boolean, active: Boolean, onLevels: () -> Unit) {
     val stillActive by rememberUpdatedState(active)
     val colors = MaterialTheme.colorScheme
-    val lines = remember(lesson, level, lineLimit) { gapLines(lesson, level, lineLimit) }
+    val lines = remember(lesson, level) { gapLines(lesson, level) }
     var game by remember(lines) { mutableStateOf(GapGame.start(lines)) }
     var typed by remember(game.lineIndex, game.currentGap) { mutableStateOf("") }
     var wrong by remember(game.lineIndex, game.currentGap) { mutableStateOf<String?>(null) }
