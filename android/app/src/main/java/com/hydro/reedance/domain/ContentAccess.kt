@@ -11,13 +11,14 @@ fun latestSongs(songs: List<JsonObject>): List<JsonObject> = songs.sortedByDesce
 
 /** Audio availability is deliberately independent of the educational preview. */
 data class LessonAccess(val premium: Boolean, val subscribed: Boolean = false) {
-    val preview: Boolean get() = premium && !subscribed
+    /** A Premium pack without the subscription. */
+    val locked: Boolean get() = premium && !subscribed
     val allowsBackgroundPlayback: Boolean get() = subscribed
 
     fun canBookmarkContent(): Boolean = !premium || subscribed
     fun canAddBookmark(sectionCount: Int): Boolean = subscribed || sectionCount < FREE_BOOKMARKS_PER_SECTION
 
-    fun limit(section: String): Int = if(!preview) Int.MAX_VALUE else when(section) {
+    fun limit(section: String): Int = if(!locked) Int.MAX_VALUE else when(section) {
         "vocabulary" -> 5
         "lyrics" -> 3
         "voices" -> 1 // Teacher voices: the first box is free (SONG_VOICES_FA.md §1).

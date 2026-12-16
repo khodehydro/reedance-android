@@ -42,12 +42,16 @@ internal object ClipPlaybackOwner {
     fun release(stop: () -> Unit) { if(stopCurrent === stop) stopCurrent = null }
 }
 
-@Composable internal fun ListeningAudio(model: AppModel, entry: GymQuestion, access: LessonAccess, onUnlock: () -> Unit) {
+/**
+ * A listening question's clip, exactly the pack's `listen.startMs`–`endMs` (ANDROID_PACKS_HANDOFF_FA.md §B7.4).
+ * A locked Premium pack plays nothing (the whole pack is locked; there is no free first part). [replay]: the answer
+ * card's «پخش دوباره».
+ */
+@Composable internal fun ListeningAudio(model: AppModel, entry: GymQuestion, access: LessonAccess, replay: Boolean = false, onUnlock: () -> Unit) {
     val clip = entry.listening ?: return
-    val visible = !access.preview || entry.source.a("lyrics").take(access.limit("lyrics")).any { it.n("startMs", -1) == clip.startMs }
-    val clips = if(visible) listOf(CardClip(clip.startMs, clip.endMs)) else emptyList()
-    SongClipButton(model, entry.source, SongCardClips(clips, !visible), onUnlock,
-        label = tr("پخش تکهٔ آهنگ", "Play song clip"), gymStyle = true)
+    val clips = if(access.locked) emptyList() else listOf(CardClip(clip.startMs, clip.endMs))
+    SongClipButton(model, entry.source, SongCardClips(clips, access.locked), onUnlock,
+        label = if(replay) tr("پخش دوباره", "Play again") else tr("پخش تکهٔ آهنگ", "Play song clip"), gymStyle = true)
 }
 
 @Composable internal fun SongCardAudio(model: AppModel, source: JsonObject, card: JsonObject, section: String,

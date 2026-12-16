@@ -517,11 +517,11 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, cards)
         self.assertNotIn('Color(0x', cards)
         song = (ui / 'Song.kt').read_text()
-        self.assertIn('WordLearningContent(word, showTables = !access.preview', song)
+        self.assertIn('WordLearningContent(word, showTables = !access.locked', song)
         self.assertIn('SongWordLearningSheet(model, lesson, word', song)
-        self.assertIn('WordLearningContent(word, showTables = !access.preview', cards)
+        self.assertIn('WordLearningContent(word, showTables = !access.locked', cards)
         self.assertIn('PhraseLearningContent(item)', song)
-        self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)', song)
+        self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.locked)', song)
 
     def test_home_banner_opens_the_songs(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -656,9 +656,9 @@ class AssetTests(unittest.TestCase):
         self.assertIn('QUIZ_TAB -> TabTint.Questions', tabs)
         song = (ui / 'Song.kt').read_text(encoding='utf-8')
         self.assertIn('else { if(tab != QUIZ_TAB) model.pause(); setTab(QUIZ_TAB) }', song)
-        self.assertIn('val quizOpen = tab == QUIZ_TAB && available && !access.preview', song)
+        self.assertIn('val quizOpen = tab == QUIZ_TAB && available && !access.locked', song)
         self.assertIn('if(quizOpen) TabTinted(songTabTint(QUIZ_TAB)) { SongQuizTab(model, lesson!!, modifier.fillMaxWidth(), openReview) }', song)
-        self.assertIn('if(tab == QUIZ_TAB && access.preview) setTab(0)', song)
+        self.assertIn('if(tab == QUIZ_TAB && access.locked) setTab(0)', song)
         quiz = (ui / 'Quiz.kt').read_text(encoding='utf-8')
         self.assertIn('@Composable internal fun SongQuizTab(model: AppModel, data: JsonObject, modifier: Modifier, openReview: () -> Unit)', quiz)
         app = (ui / 'App.kt').read_text(encoding='utf-8')
@@ -1083,7 +1083,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('getSharedPreferences("practice_progress", Context.MODE_PRIVATE)', store)
         self.assertIn('prefs.edit().remove(key).apply()', store)
         quiz = (ui / 'Quiz.kt').read_text()
-        for token in ['restorePracticeOrder(mixPracticeQuestions(questions, prepareListeningQuestions(data)), store.load(key))',
+        for token in ['restorePracticeOrder(mixPracticeQuestions(others, listening), store.load(key))',
                       'initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }',
                       'var index by remember { mutableIntStateOf(initial?.index ?: 0) }',
                       'save(if(index >= questionCount) null else PracticeProgress(order, index,',
@@ -1093,13 +1093,40 @@ class AssetTests(unittest.TestCase):
         gym = quiz.split('@Composable fun GymScreen')[1].split('@Composable private fun PracticeSession')[0]
         self.assertNotIn('onProgress', gym)
 
-    def test_song_practice_has_at_most_five_listening_questions_mixed_in(self):
-        domain = (ASSETS / 'main/java/com/hydro/reedance/domain/ListeningPractice.kt').read_text()
-        for token in ['internal const val MaxListeningQuestions = 5',
-                      'fun prepareListeningQuestions(source: JsonObject, limit: Int = MaxListeningQuestions)',
-                      'evenlySpread(usable, limit)', 'internal fun mixPracticeQuestions(']:
+    def test_song_practice_listening_questions_come_from_the_pack_only(self):
+        # ANDROID_PACKS_HANDOFF_FA.md §B6/§B7: the app makes no listening question, gap or echo line of its own.
+        main = ASSETS / 'main'
+        found = [str(f.relative_to(main)) for f in main.rglob('*.kt')
+                 if re.search(r'prepareListeningQuestions|autoGaps|fun reviewQuestion|MaxListeningQuestions|orderSentenceMeaningFa|hasPracticeV2', f.read_text())]
+        self.assertEqual([], found)
+        java = main / 'java/com/hydro/reedance'
+        domain = (java / 'domain/ListeningPractice.kt').read_text()
+        for token in ['internal fun listeningClipOf(question: JsonObject, lesson: JsonObject): ListeningClip?',
+                      'internal fun mixPracticeQuestions(', 'internal fun orderPieces(q: JsonObject): List<String>',
+                      'java.util.Random(q.s("id").hashCode().toLong())', 'internal fun gradeOrderWithExtras(']:
             self.assertIn(token, domain)
-        self.assertNotIn('index % 3 == 1', domain)
+        gym = (java / 'domain/GymQuestions.kt').read_text()
+        self.assertIn('orderMeaningFa = meaning.takeIf { clip == null }, listening = clip, meaningAfter = meaning', gym)
+        # Without the song's audio the quiz leaves the listening questions out and says so.
+        quiz = (java / 'ui/Quiz.kt').read_text()
+        for token in ['val playable = if(model.hasSongAudio(data)) all else all.filter { it.listening == null }',
+                      'سؤال شنیداری صوت آهنگ رو لازم داره', 'tr("آنچه شنیدی", "What you heard")', 'replay = true',
+                      'if(q.s("type") == "order") orderPieces(q) else practiceOptionOrder(q)']:
+            self.assertIn(token, quiz)
+        self.assertIn('preparePracticeQuestions(source).filter { audio || it.listening == null }', (java / 'data/AppModel.kt').read_text())
+        # The clip is exactly the pack's listen times; a locked Premium pack plays nothing.
+        listening = (java / 'ui/ListeningAudio.kt').read_text()
+        for token in ['val clips = if(access.locked) emptyList() else listOf(CardClip(clip.startMs, clip.endMs))', 'tr("پخش دوباره", "Play again")']:
+            self.assertIn(token, listening)
+        # §B4 rules 1–13 at install, with the field path in the message.
+        validation = (java / 'install/LessonValidation.kt').read_text()
+        for token in ['private fun practice(lesson: JsonObject, foreignIds: Set<String>)', 'expectedClip(lesson, ids)',
+                      'end - start <= 30_000', '"$path.translationFa: an order question needs its Persian meaning"',
+                      'if(level != "hard") require(distractors.size >= 3)', 'echoRealWords(lyrics[lineAt].s("text"), locale).isNotEmpty()']:
+            self.assertIn(token, validation)
+        fixture = load(FIX / 'practice-v2.lesson.json')
+        Draft202012Validator(load(main / 'assets/lesson.schema.json')).validate(fixture)
+        self.assertEqual(3, sum(1 for q in fixture['questions'] if 'listen' in q))
 
     def test_cover_links_accept_any_image_format_and_fall_back_on_the_cdn(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -1175,16 +1202,21 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(story['defs']['storyGloss']['properties']['lexemeId'], schema['$defs']['storyGloss']['properties']['lexemeId'])
         self.assertFalse(schema['$defs']['storyGloss']['additionalProperties'])
         validator = Draft202012Validator(schema)
-        sample = load(ASSETS / 'test/resources/android-0.1.7-sample.lesson.json')
+        sample = load(FIX / 'android-0.1.7-sample.lesson.json')
         validator.validate(sample)
         self.assertEqual(8, sample['release']['contentVersionCode'])
         validator.validate(load(FIX / 'lesson.json'))
         for change in [{'contentVersionCode': 0}, {'displayVersion': '1.2'}, {'releasedAt': '2026-11-25T10:00:00'}, {'channel': 'beta'}]:
             self.assertFalse(validator.is_valid(dict(sample, release=dict(sample['release'], **change))), change)
-        packs = list((ASSETS / 'test/resources').glob('v*.rdpack'))
-        self.assertEqual(1, len(packs))
-        name = re.fullmatch(r'v([0-9]{6})-([a-f0-9]{64})\.rdpack', packs[0].name)
-        self.assertEqual(('000008', hashlib.sha256(packs[0].read_bytes()).hexdigest()), name.groups())
+        # The direct-install test uses the desktop's real song packs (contracts/v1/fixtures/android-packs/song); the old
+        # Studio 1.0.31 pack in test/resources had no access.tier and was removed.
+        self.assertEqual([], list((ASSETS / 'test/resources').glob('v*.rdpack')))
+        packs = sorted((FIX / 'android-packs/song').glob('v*.rdpack'))
+        self.assertEqual(2, len(packs))
+        for pack, version in zip(packs, ('000001', '000002')):
+            name = re.fullmatch(r'v([0-9]{6})-([a-f0-9]{64})\.rdpack', pack.name)
+            self.assertEqual((version, hashlib.sha256(pack.read_bytes()).hexdigest()), name.groups())
+        self.assertIn('bytes("android-packs/song/$packName")', (ASSETS / 'test/java/com/hydro/reedance/DirectSongPackTest.kt').read_text())
         source = ASSETS / 'main/java/com/hydro/reedance'
         direct = (source / 'install/DirectSongPack.kt').read_text()
         for token in ['Regex("^v([0-9]{6,10})-([a-f0-9]{64})\\\\.rdpack$")', 'const val MAX_BYTES = 268_435_456L',
@@ -1214,7 +1246,10 @@ class AssetTests(unittest.TestCase):
         # Song class (Studio 1.0.46, desktop 03026c6): lesson-class.fragment.json merged by scripts/merge_class_fragment.py.
         # Teacher voices (Studio 1.0.48, desktop a1d5403): lesson-voices.fragment.json merged the same way (one-line $defs).
         # Practice games (speak questions and gapFill): lesson-practice.fragment.json by scripts/merge_practice_fragment.py.
-        self.assertEqual('203c611b9bd63a72f2fc3b91748de55b21581d2932e89189188d1a200bc2d3d8', hashlib.sha256(lesson_bytes).hexdigest())
+        # Pack architecture (Studio 1.0.62, ANDROID_PACKS_HANDOFF_FA.md §B5): practice fragment v2 (listen, extraChunks,
+        # chunksLanguage, echo) and lesson-access.fragment.json (required root access.tier, scripts/merge_access_fragment.py);
+        # since v2 both copies are re-serialised as indent-2 JSON.
+        self.assertEqual('25ec664ac8a8075a4b046296b40c0326c8f162e8f6779ea555bc7b0cbb7d89e2', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -1391,7 +1426,7 @@ class AssetTests(unittest.TestCase):
         schema = load(ASSETS / 'main/assets/lesson.schema.json')
         validator = Draft202012Validator(schema)
         fragment = load(ROOT / 'contracts/v1/fragments/lesson-practice.fragment.json')
-        for name in ['gapFill', 'gapFillLevel', 'gapFillLine', 'speakQuestion']:
+        for name in ['gapFill', 'gapFillLevel', 'gapFillLine', 'speakQuestion', 'echo', 'questionListen']:
             self.assertEqual(fragment['$defs'][name], schema['$defs'][name])
         fixture = load(ROOT / 'contracts/v1/fixtures/class.lesson.json')
         def errors(change):
@@ -1412,7 +1447,7 @@ class AssetTests(unittest.TestCase):
         self.assertTrue(errors(lambda l: l.update(gapFill={'version': 2, 'levels': {}})))
         java = ASSETS / 'main/java/com/hydro/reedance'
         validation = (java / 'install/LessonValidation.kt').read_text()
-        for token in ['"speak" ->', 'speechWords(', 'gapFill']:
+        for token in ['"speak" ->', 'practiceKey(', 'gapFill', 'echo']:
             self.assertIn(token, validation)
         self.assertIn('"speak"', (java / 'install/ReeViewValidation.kt').read_text())
         self.assertIn('"speakQuestion"', (ASSETS / 'main/assets/reeview.schema.json').read_text())
@@ -3672,8 +3707,8 @@ class AssetTests(unittest.TestCase):
         for section in ['lyrics', 'grammar', 'vocabulary']:
             self.assertIn('take(access.limit("' + section + '"))', song)
         self.assertIn('take(access.limit(type))', song)
-        self.assertIn('if(access.preview) item(key = "subscription")', song)
-        self.assertIn('if(!access.preview) items(data.a("vocabularyTables")', song)
+        self.assertIn('if(access.locked) item(key = "subscription")', song)
+        self.assertIn('if(!access.locked) items(data.a("vocabularyTables")', song)
         premium = (ui / 'Premium.kt').read_text()
         self.assertIn('Modifier.blur(7.dp)', premium)
         self.assertNotIn('JsonObject', premium)  # never compose hidden lesson text/actions
@@ -3947,7 +3982,7 @@ class ReeViewAssetTests(unittest.TestCase):
     def test_fixture_film_is_valid(self):
         schema = load(self.SCHEMA)
         Draft202012Validator.check_schema(schema)
-        errors = list(Draft202012Validator(schema).iter_errors(load(ASSETS / 'test/resources/reeview/reeview.v1.json')))
+        errors = list(Draft202012Validator(schema).iter_errors(load(FIX / 'android-packs/reeview/reeview.v1.json')))
         self.assertEqual([], [e.message for e in errors])
 
     def test_schema_only_local_refs_and_no_format(self):
@@ -4089,7 +4124,7 @@ class ReeViewAssetTests(unittest.TestCase):
         debug = load(ASSETS / 'debug/assets/reeview_catalog.json')
         self.assertEqual(release['films'], debug['films'][:len(release['films'])])
         film, = [f for f in debug['films'] if f['movieId'] == 'en-the-lighthouse-keeper']
-        pack, = (ASSETS / 'test/resources/reeview').glob('v000001-*.rdpack')
+        pack, = (FIX / 'android-packs/reeview').glob('v000001-*.rdpack')
         self.assertEqual(film['packageSha256'], hashlib.sha256(pack.read_bytes()).hexdigest())
         self.assertEqual(film['packageSizeBytes'], pack.stat().st_size)
         self.assertTrue(film['packageUrl'].startswith('https://raw.githubusercontent.com/khodehydro/reedance-android/'))
@@ -4160,17 +4195,18 @@ class ReeViewAssetTests(unittest.TestCase):
         self.assertIn('linePractice.value = mode\n            activeLine.value = lineId', model)
         self.assertIn('val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: (start + fallbackLengthMs)', model)
         gap = (ASSETS / 'main/java/com/hydro/reedance/domain/LyricGapGame.kt').read_text()
-        self.assertIn('val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: duration', gap)
+        self.assertIn('val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: fallback', gap)
 
     def test_listen_and_say_game_plays_real_lines_and_scores_a_held_microphone(self):
         # The user's feature «گوش بده و بخون»: a line plays, the learner holds the microphone and says it back, the
-        # offline recogniser scores it. Only lines with at least three different words; singing sounds (ooh, oh,
-        # na na na) are not words.
+        # offline recogniser scores it. Only the pack's echo.lineIds (ANDROID_PACKS_HANDOFF_FA.md §B9); singing sounds
+        # (ooh, oh, na na na) are not words and are never asked for.
         root = ASSETS / 'main/java/com/hydro/reedance'
         domain = (root / 'domain/LyricEcho.kt').read_text()
-        for token in ['const val EchoMinDistinctWords = 3', 'if(words.toSet().size < EchoMinDistinctWords || !seen.add(words))',
+        self.assertNotIn('EchoMinDistinctWords', domain)
+        for token in ['val wanted = lesson.obj("echo").strings("lineIds").toSet()', 'if(words.isEmpty()) return@mapIndexedNotNull null',
                       '"ooh"', '"oh"', '"na"', '"la"', '"yeah"', 'private val sometimesVocables', 'if(word in sometimesVocables && (english || repeated)) return true',
-                      'lyricLineEndMs(lyrics, index, fallback)', 'if(line.s("id") in foreign) return@mapIndexedNotNull null',
+                      'lyricLineEndMs(lyrics, index, fallback)',
                       'scoreSpeech(listOf(line.target), hypotheses.map { echoRealWords(it, locale).joinToString(" ") }, locale, EchoPassScore)']:
             self.assertIn(token, domain)
         speech = (root / 'speech/OfflineSpeech.kt').read_text()

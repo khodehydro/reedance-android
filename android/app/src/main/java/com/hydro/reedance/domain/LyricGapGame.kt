@@ -11,16 +11,16 @@ import kotlin.math.roundToInt
  * the end of each line that still has a gap; the learner fills its hidden words — choosing among four words at the
  * easy and medium levels, typing at the hard one — and the song goes on.
  *
- * The gaps come from the lesson's `gapFill.levels.<level>` when the pack has them (authored in the studio); until then
- * the app picks them itself ([autoGaps]): the song's key words first, then its other real words, about [GapLevel.ratio]
- * of each line's words and at least one per line.
+ * The gaps and the wrong choices come only from the lesson's `gapFill.levels.<level>`, authored and reviewed in the
+ * studio (ANDROID_PACKS_HANDOFF_FA.md §B8, Q8/Q10): the app hides no word and adds no choice of its own. A song
+ * without `gapFill` has no game; a level the pack doesn't have is not offered.
  */
-enum class GapLevel(val key: String, val ratio: Double, val typing: Boolean, val labelFa: String, val labelEn: String,
+enum class GapLevel(val key: String, val typing: Boolean, val labelFa: String, val labelEn: String,
     val noteFa: String, val noteEn: String) {
-    // The notes compare the levels only: a pack's own gapFill decides the exact gaps, and the level card shows their count.
-    Easy("easy", .15, false, "آسون", "Easy", "کم‌ترین جای خالی؛ جواب رو از بین گزینه‌ها انتخاب کن", "Fewest gaps; pick the answer from the choices"),
-    Medium("medium", .3, false, "متوسط", "Medium", "جای خالی بیشتر؛ جواب رو از بین گزینه‌ها انتخاب کن", "More gaps; pick the answer from the choices"),
-    Hard("hard", .5, true, "سخت", "Hard", "بیشترین جای خالی؛ جواب رو خودت تایپ کن", "Most gaps; type the answer yourself");
+    // The notes compare the levels only: the pack's gapFill decides the exact gaps, and the level card shows their count.
+    Easy("easy", false, "آسون", "Easy", "کم‌ترین جای خالی؛ جواب رو از بین گزینه‌ها انتخاب کن", "Fewest gaps; pick the answer from the choices"),
+    Medium("medium", false, "متوسط", "Medium", "جای خالی بیشتر؛ جواب رو از بین گزینه‌ها انتخاب کن", "More gaps; pick the answer from the choices"),
+    Hard("hard", true, "سخت", "Hard", "بیشترین جای خالی؛ جواب رو خودت تایپ کن", "Most gaps; type the answer yourself");
 
     companion object { fun of(key: String): GapLevel? = entries.firstOrNull { it.key == key } }
 }
@@ -35,7 +35,7 @@ data class GapLine(
     val tokens: List<GapToken>,
     val translationFa: String,
     val translationEn: String,
-    /** Authored wrong choices for this line (may be empty: the song's other words are used). */
+    /** The pack's wrong choices for this line (at least three at easy and medium; none at hard, where one types). */
     val distractors: List<String>,
 ) {
     val gaps: List<GapToken> get() = tokens.filter { it.gap }
@@ -44,74 +44,64 @@ data class GapLine(
 /** A token that is a word (not only punctuation) — the only kind that can be hidden. */
 private fun isWord(surface: String) = surface.any(Char::isLetterOrDigit)
 
-/** The lines of the game for [level]: authored when the pack has `gapFill`, otherwise [autoGaps]. Foreign-language lines are left out. */
+/** Q8/Q10: only the pack's gapFill; no gapFill or no rows for [level] → no lines (the level / game is hidden). Foreign-language lines are left out. */
 fun gapLines(lesson: JsonObject, level: GapLevel, lineLimit: Int = Int.MAX_VALUE): List<GapLine> {
+    val rows = lesson.obj("gapFill").obj("levels").getAsJsonArray(level.key)?.map { it.asJsonObject }.orEmpty()
+    if(rows.isEmpty()) return emptyList()
     val foreign = lesson.foreignLyricIds()
     val lyrics = lesson.a("lyrics").take(lineLimit)
-    val ends = lyrics.indices.associate { lyrics[it].s("id") to lyricEnd(lyrics, it, lesson) }
-    val authored = lesson.obj("gapFill").obj("levels").getAsJsonArray(level.key)?.map { it.asJsonObject }
-    val rows: Map<String, Pair<Set<Int>, List<String>>> = authored?.associate { row ->
-        row.s("lineId") to (row.getAsJsonArray("tokens").map { it.asInt }.toSet() to row.strings("distractors"))
-    } ?: autoGaps(lesson, level, lineLimit).mapValues { it.value to emptyList() }
-    return lyrics.filter { it.s("id") !in foreign }.map { line ->
-        val (hidden, distractors) = rows[line.s("id")] ?: (emptySet<Int>() to emptyList())
-        GapLine(line.s("id"), line.n("startMs"), ends.getValue(line.s("id")),
+    val duration = lesson.obj("media").obj("audio").n("durationMs")
+    val byLine = rows.associate { it.s("lineId") to (it.getAsJsonArray("tokens").map { t -> t.asInt }.toSet() to it.strings("distractors")) }
+    return lyrics.withIndex().filter { (_, line) -> line.s("id") !in foreign }.map { (index, line) ->
+        val (hidden, distractors) = byLine[line.s("id")] ?: (emptySet<Int>() to emptyList())
+        GapLine(line.s("id"), line.n("startMs"), lineEnd(lyrics, index, duration),
             line.a("tokens").mapIndexed { i, token -> GapToken(i, token.s("surface"), i in hidden && isWord(token.s("surface"))) },
             line.s("translationFa"), line.s("translationEn"), distractors)
     }
 }
 
-private fun lyricEnd(lyrics: List<JsonObject>, index: Int, lesson: JsonObject): Long {
+/**
+ * Where a lyric line stops (src/shared/practice.ts `lineEnd`, ANDROID_PACKS_HANDOFF_FA.md §B3.2): its own end but never
+ * past the next line's start (the stop must come before the next line is heard); else the next start; else the
+ * audio's end; at least 300 ms after the start. The game and the installer's clip check share it.
+ */
+fun lineEnd(lyrics: List<JsonObject>, index: Int, durationMs: Long): Long {
     val line = lyrics[index]
     val start = line.n("startMs")
     val own = line.get("endMs")?.takeIf { !it.isJsonNull }?.asLong
     val next = lyrics.getOrNull(index + 1)?.n("startMs")
-    val duration = lesson.obj("media").obj("audio").n("durationMs").takeIf { it > start }
-    // Never past the next line's start (an endMs may run into it): the stop must come before the next line is heard.
-    val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: duration ?: (start + 6_000L)
+    val fallback = if(durationMs > start) durationMs else start + 6_000L
+    val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: fallback
     return end.coerceAtLeast(start + 300)
 }
 
-/**
- * The app's own gaps for a lesson without `gapFill`: per lyric line, `max(1, round(words × ratio))` words, choosing the
- * song's highlighted words, then vocabulary words, then the longest; ties by position. Deterministic, so a level is
- * the same game every time.
- */
-fun autoGaps(lesson: JsonObject, level: GapLevel, lineLimit: Int = Int.MAX_VALUE): Map<String, Set<Int>> {
-    val foreign = lesson.foreignLyricIds()
-    val highlighted = lesson.obj("highlights").a("vocabulary").map { it.s("lexemeId") }.toSet()
-    return lesson.a("lyrics").take(lineLimit).filter { it.s("id") !in foreign }.associate { line ->
-        val words = line.a("tokens").withIndex().filter { (_, token) -> isWord(token.s("surface")) }
-        val count = if(words.isEmpty()) 0 else (words.size * level.ratio).roundToInt().coerceIn(1, words.size)
-        val chosen = words.sortedWith(compareByDescending<IndexedValue<JsonObject>> { (_, token) ->
-            (if(token.s("lexemeId") in highlighted) 100 else 0) + (if(token.s("lexemeId").isNotBlank()) 50 else 0) +
-                token.s("surface").count(Char::isLetterOrDigit).coerceAtMost(12)
-        }.thenBy { it.index }).take(count).map { it.index }.toSet()
-        line.s("id") to chosen
-    }
+/** The clip a listening question must carry: first line's start → last line's [lineEnd]; null if not consecutive. */
+fun expectedClip(lesson: JsonObject, lineIds: List<String>): Pair<Long, Long>? {
+    val lyrics = lesson.a("lyrics")
+    val first = lyrics.indexOfFirst { it.s("id") == lineIds.firstOrNull() }
+    if(first < 0 || lineIds.isEmpty()) return null
+    val indices = lineIds.indices.map { first + it }
+    if(indices.any { lyrics.getOrNull(it)?.s("id") != lineIds[it - first] }) return null
+    val duration = lesson.obj("media").obj("audio").n("durationMs")
+    return lyrics[first].n("startMs") to lineEnd(lyrics, indices.last(), duration)
 }
+
+/**
+ * The comparison key of a practice text (ANDROID_PACKS_HANDOFF_FA.md §B3.1, the Studio's `practiceKey`): NFC,
+ * lower case in the lesson's locale, curly quotes as `'`, and no spaces or non-letter/digit characters at either end.
+ */
+fun practiceKey(text: String, locale: String = ""): String = Normalizer.normalize(text, Normalizer.Form.NFC)
+    .lowercase(if(locale.isBlank()) Locale.ROOT else Locale.forLanguageTag(locale))
+    .replace('’', '\'').replace('‘', '\'').trim().trim { !it.isLetterOrDigit() }
 
 /** Two answers are the same word: case, accents' composition, quote marks and outer punctuation don't count. */
-fun gapAnswerMatches(expected: String, given: String, locale: String = ""): Boolean {
-    fun clean(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC)
-        .lowercase(if(locale.isBlank()) Locale.ROOT else Locale.forLanguageTag(locale))
-        .replace('’', '\'').replace('‘', '\'').trim().trim { !it.isLetterOrDigit() }
-    return clean(expected).isNotEmpty() && clean(expected) == clean(given)
-}
+fun gapAnswerMatches(expected: String, given: String, locale: String = ""): Boolean =
+    practiceKey(expected, locale).let { it.isNotEmpty() && it == practiceKey(given, locale) }
 
-/**
- * Four choices for a gap (easy/medium): the answer and three wrong words — the line's authored distractors first, then
- * other words of the song (never the same word), in an order that is fixed for the gap.
- */
-fun gapChoices(lines: List<GapLine>, line: GapLine, gap: GapToken, locale: String = ""): List<String> {
-    val seen = HashSet<String>()
-    fun key(text: String) = text.lowercase(Locale.ROOT).trim { !it.isLetterOrDigit() }
-    seen += key(gap.surface)
-    val pool = (line.distractors + lines.flatMap { other -> other.tokens.map { it.surface } }.sortedBy { (it + line.lineId).hashCode() })
-        .map { it.trim { c -> !c.isLetterOrDigit() && c != '\'' } }
-        .filter { isWord(it) && !gapAnswerMatches(gap.surface, it, locale) && seen.add(key(it)) }
-    val wrong = pool.take(3)
+/** Four choices: the answer and the line's first three authored wrong words, in an order fixed for the gap (Q8). */
+fun gapChoices(line: GapLine, gap: GapToken, locale: String = ""): List<String> {
     val clean = gap.surface.trim { !it.isLetterOrDigit() && it != '\'' }
+    val wrong = line.distractors.filterNot { gapAnswerMatches(gap.surface, it, locale) }.take(3)
     return (wrong + clean).sortedBy { (it + line.lineId + gap.index).hashCode() }
 }
 

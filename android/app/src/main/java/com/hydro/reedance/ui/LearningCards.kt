@@ -109,7 +109,7 @@ internal fun openRelatedSongWord(source: JsonObject, id: String, access: LessonA
         key(word) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                WordLearningContent(word, showTables = !access.preview, onRelatedWord = source?.let { lesson ->
+                WordLearningContent(word, showTables = !access.locked, onRelatedWord = source?.let { lesson ->
                     { id -> openRelatedSongWord(lesson, id, access, onUnlock, onOpen) }
                 })
                 CardFooter(source?.let { lesson -> { SongCardAudio(model, lesson, word, "vocabulary", access, onUnlock, tonal = true) } }) { save() }

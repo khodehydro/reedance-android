@@ -68,7 +68,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val access = LessonAccess(premium = song.s("access") == "paid", subscribed = subscribed)
     var subscriptionInfo by remember { mutableStateOf(false) }
     // The song quiz is an in-page tab now (QUIZ_TAB); a preview still asks for Premium. The song pauses for its questions.
-    val openQuiz = { if(access.preview) subscriptionInfo = true else { if(tab != QUIZ_TAB) model.pause(); setTab(QUIZ_TAB) } }
+    val openQuiz = { if(access.locked) subscriptionInfo = true else { if(tab != QUIZ_TAB) model.pause(); setTab(QUIZ_TAB) } }
     var mode by rememberSaveable(songId) { mutableIntStateOf(0) }
     var singleLyric by rememberSaveable(songId) { mutableStateOf(false) }
     var autoScroll by rememberSaveable(songId) { mutableStateOf(true) }
@@ -84,7 +84,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val reducedMotion = LocalReducedMotion.current
     val motionDuration = if(reducedMotion) 0 else 180
     val hasStory = remember(lesson, songId) { lessonStory(lesson, songId) != null }
-    val openStory = if(!access.preview && hasStory) story else null
+    val openStory = if(!access.locked && hasStory) story else null
     // The class is open in preview too: it then plays only its first chapter (SONG_CLASS_FA.md §1).
     val hasClass = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.has("class") == true }
     val openClass = if(hasClass) songClass else null
@@ -99,7 +99,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val available = lesson?.s("songId") == songId
     val entryState = songEntryState(available, loading, loadError)
     // The quiz tab replaces the lesson list; the header then keeps the compact player and the tabs.
-    val quizOpen = tab == QUIZ_TAB && available && !access.preview
+    val quizOpen = tab == QUIZ_TAB && available && !access.locked
     LaunchedEffect(songId, reload) {
         loading = true; loadError = false
         try { model.openInstalled(songId) } catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch(_: Exception) { loadError = true }
@@ -109,7 +109,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     // A saved tab index of a song with voices on a song without them falls back to the lyrics.
     LaunchedEffect(tab, voices, lesson) { if(tab == VOICES_TAB && lesson?.s("songId") == songId && voices == null) setTab(0) }
     // A saved quiz tab on a song that is only a preview falls back to the lyrics.
-    LaunchedEffect(tab, access.preview) { if(tab == QUIZ_TAB && access.preview) setTab(0) }
+    LaunchedEffect(tab, access.locked) { if(tab == QUIZ_TAB && access.locked) setTab(0) }
     // A voice bookmark in the library: the voices tab, scrolled to its box (player and tab slots come first).
     LaunchedEffect(voiceTarget, voicesTab) {
         val target = voiceTarget?.takeIf { it.songId == songId } ?: return@LaunchedEffect
@@ -281,16 +281,16 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                         if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             PackUpdateCard(update, song.get("packageVersion")?.asInt, updateTried && installBusy,
                                 installTransfer?.fraction?.takeIf { installTransfer?.phase == "download" }, updateTried && !installBusy) {
-                                if(access.preview) subscriptionInfo = true
+                                if(access.locked) subscriptionInfo = true
                                 else { updateTried = true; model.installPackage(songId) }
                             }
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
-                            // "Listen and fill in" (LyricGapGameSheet.kt); only for a song with timed lyrics.
-                            if(lines.any { it.a("tokens").isNotEmpty() }) GapGameEntry { model.pause(); showGapGame = true }
-                            // "Listen and say" (LyricEchoSheet.kt): only lines with three different real words come up.
-                            if(lines.isNotEmpty()) EchoGameEntry { model.pause(); showEchoGame = true }
+                            // "Listen and fill in" (LyricGapGameSheet.kt) and "Listen and say" (LyricEchoSheet.kt): only when
+                            // the pack has gapFill / echo lines (ANDROID_PACKS_HANDOFF_FA.md §B8, §B9); the app makes none.
+                            if(data.has("gapFill")) GapGameEntry { model.pause(); showGapGame = true }
+                            if(data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry { model.pause(); showEchoGame = true }
                         }
                     }
                     // The open tab's items in its chip's colour (ColorTabs.kt): voices orange, words purple, …
@@ -326,7 +326,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     onLoop = if(!singleLyric && lineId in visibleLyricIndices) ({ practiceLine(lineId, false) }) else null,
                                     practice = if(linePractice?.lineId == lineId) linePractice?.mode ?: 0 else 0,
                                     onToken = if(foreign) null else { token ->
-                                    if(access.preview && token.s("lexemeId") !in wordsById) subscriptionInfo = true
+                                    if(access.locked && token.s("lexemeId") !in wordsById) subscriptionInfo = true
                                     else selectedWord = wordsById[token.s("lexemeId")] ?: JsonObject().apply {
                                         addProperty("lemma", token.s("surface")); addProperty("translationFa", token.s("translationFa")); addProperty("translationEn", token.s("translationEn"))
                                         add("example", JsonObject().apply {
@@ -359,7 +359,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                 HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
                             }
                         } else { itemsIndexed(data.a("grammar"), key = { _, it -> "grammar-${it.s("id")}" }, contentType = { _, _ -> "note" }) { index, note ->
-                                val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar"), tonal = true) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.preview) } }
+                                val content: @Composable () -> Unit = { LearningNote(note, audio = { SongCardAudio(model, data, note, "grammar", access, { subscriptionInfo = true }, index < access.limit("grammar"), tonal = true) }) { ShareableSaveAction(model, data, note, "grammar", note.s("id"), !access.locked) } }
                                 if(index < access.limit("grammar")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
                             }
                             if(data.a("grammar").size > access.limit("grammar")) item(key = "grammar-preview") { PremiumPreview() }
@@ -372,19 +372,19 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                 HighlightedLessonCard(model, data, index + 1, item, access, unlock, openWord)
                             }
                         } else {
-                            if(!access.preview) items(data.a("vocabularyTables"), contentType = { "table" }) { Panel { LearningTable(it) } }
+                            if(!access.locked) items(data.a("vocabularyTables"), contentType = { "table" }) { Panel { LearningTable(it) } }
                             itemsIndexed(data.teachingVocabulary(), key = { _, it -> "word-${it.s("lexemeId")}" }, contentType = { _, _ -> "word" }) { index, word ->
                                 val content: @Composable () -> Unit = { Panel {
-                                    WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
+                                    WordLearningContent(word, showTables = !access.locked, onRelatedWord = { id ->
                                         openRelatedSongWord(data, id, access, { subscriptionInfo = true }) { selectedWord = it }
                                     })
                                     CardFooter({ SongCardAudio(model, data, word, "vocabulary", access, { subscriptionInfo = true }, index < access.limit("vocabulary"), tonal = true) }) {
-                                        ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.preview)
+                                        ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.locked)
                                     }
                                 } }
                                 if(index < access.limit("vocabulary")) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
                             }
-                            if(data.teachingVocabulary().size > access.limit("vocabulary") || (access.preview && data.a("vocabularyTables").isNotEmpty())) item(key = "words-preview") { PremiumPreview() }
+                            if(data.teachingVocabulary().size > access.limit("vocabulary") || (access.locked && data.a("vocabularyTables").isNotEmpty())) item(key = "words-preview") { PremiumPreview() }
                         }
                         VOICES_TAB -> voicesTab?.let { voicesItems(it) }
                         3 -> if(highlightFilter) {
@@ -403,7 +403,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                 val content: @Composable () -> Unit = { Panel {
                                     PhraseLearningContent(item)
                                     CardFooter({ SongCardAudio(model, data, item, type, access, { subscriptionInfo = true }, index < access.limit(type), tonal = true) }) {
-                                        ShareableSaveAction(model, data, item, type, item.s("id"), !access.preview)
+                                        ShareableSaveAction(model, data, item, type, item.s("id"), !access.locked)
                                     }
                                 } }
                                 if(index < access.limit(type)) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }
@@ -469,7 +469,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     if(LocalPageActive.current) selectedWord?.let { word ->
         SongWordLearningSheet(model, lesson, word, access, onUnlock = { selectedWord = null; subscriptionInfo = true },
             onOpen = { selectedWord = it }, onDismiss = { selectedWord = null }) {
-            if(word.s("lexemeId").isNotEmpty()) ShareableSaveAction(model, lesson, word, "vocabulary", word.s("lexemeId"), !access.preview)
+            if(word.s("lexemeId").isNotEmpty()) ShareableSaveAction(model, lesson, word, "vocabulary", word.s("lexemeId"), !access.locked)
         }
     }
 }

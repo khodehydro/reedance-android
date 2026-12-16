@@ -26,7 +26,7 @@ internal fun lineLearning(lesson: JsonObject, line: JsonObject, access: LessonAc
     val vocabulary = lesson.teachingVocabulary().take(access.limit("vocabulary")).associateBy { it.s("lexemeId") }
     val words = line.a("tokens").mapNotNull { token ->
         val lexeme = token.s("lexemeId")
-        vocabulary[lexeme] ?: if(access.preview && lexeme.isNotBlank()) null else JsonObject().apply {
+        vocabulary[lexeme] ?: if(access.locked && lexeme.isNotBlank()) null else JsonObject().apply {
             addProperty("lemma", token.s("surface"))
             addProperty("translationFa", token.s("translationFa"))
             addProperty("translationEn", token.s("translationEn"))

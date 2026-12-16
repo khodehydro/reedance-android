@@ -158,20 +158,20 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
     val open = item.unlocked(access)
     when(item.type) {
         "grammar" -> LearningNote(card, audio = { SongCardAudio(model, data, card, "grammar", access, onUnlock, open, tonal = true) }) {
-            ShareableSaveAction(model, data, card, "grammar", item.id, !access.preview)
+            ShareableSaveAction(model, data, card, "grammar", item.id, !access.locked)
         }
         "vocabulary" -> Panel {
-            WordLearningContent(card, showTables = !access.preview, onRelatedWord = { id ->
+            WordLearningContent(card, showTables = !access.locked, onRelatedWord = { id ->
                 openRelatedSongWord(data, id, access, onUnlock, onWord)
             })
             CardFooter({ SongCardAudio(model, data, card, "vocabulary", access, onUnlock, open, tonal = true) }) {
-                ShareableSaveAction(model, data, card, "vocabulary", item.id, !access.preview)
+                ShareableSaveAction(model, data, card, "vocabulary", item.id, !access.locked)
             }
         }
         else -> Panel {
             PhraseLearningContent(card)
             CardFooter({ SongCardAudio(model, data, card, item.type, access, onUnlock, open, tonal = true) }) {
-                ShareableSaveAction(model, data, card, item.type, item.id, !access.preview)
+                ShareableSaveAction(model, data, card, item.type, item.id, !access.locked)
             }
         }
     }

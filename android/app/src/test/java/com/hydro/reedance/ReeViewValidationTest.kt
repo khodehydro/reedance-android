@@ -10,7 +10,7 @@ import java.io.File
 
 /** Schema + RV1..RV12 (REEVIEW_ANDROID_FA.md §5) on the Studio fixture and broken copies. */
 class ReeViewValidationTest {
-    private val spec = ReeViewPackSpec("en-the-lighthouse-keeper", "en", "", 1, "c2fb974678a072ce4b8eb50cd48d344bc47e4d177781b28fc4c2039e7b9314ab", 1)
+    private val spec = ReeViewPackSpec("en-the-lighthouse-keeper", "en", "", 1, "8b8356e53a110e723444b88ab3e78cbe326f36ff39f3df4d6c3b317466714b16", 1)
     private val validator = ReeViewFixtures.validator
 
     private fun accepts(film: JsonObject): Boolean = try {

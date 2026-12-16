@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Merge the practice fragment (speaking questions + "complete while playing") into the contracts.
+"""Merge the practice fragment v2 (Studio 1.0.62, ANDROID_PACKS_HANDOFF_FA.md §B5) into the contracts.
 
-lesson v1 (contracts/v1/lesson.schema.json and its asset copy, edited as text so the hand-made layout is kept, each
-new definition on one line): root `gapFill`, the `$defs`, "speak" in questionBase's type enum and the speak branch at
-the end of question.oneOf. ReeView (contracts/reeview/reeview.android.schema.json and its asset copy, plain indent-2
-JSON): the speak question only (films have no lyric timeline for gapFill). Re-running is a no-op.
+lesson v1 (contracts/v1/lesson.schema.json and its asset copy): root `gapFill` and `echo`, the `$defs`, `listen` in
+questionBase, `extraChunks`/`chunksLanguage` on the order branch, "speak" in questionBase's type enum and the speak
+branch at the end of question.oneOf. Both copies are written as indent-2 JSON. ReeView
+(contracts/reeview/reeview.android.schema.json and its asset copy): the speak question only (films have no lyric
+timeline). Re-running is a no-op.
 
     python3 scripts/merge_practice_fragment.py
 """
@@ -17,52 +18,39 @@ LESSON = [ROOT / 'contracts/v1/lesson.schema.json', ROOT / 'android/app/src/main
 REEVIEW = [ROOT / 'contracts/reeview/reeview.android.schema.json', ROOT / 'android/app/src/main/assets/reeview.schema.json']
 
 
-def line(value):
-    return json.dumps(value, ensure_ascii=False, separators=(', ', ': '))
-
-
 def expected(schema, fragment, with_gaps=True):
+    """ANDROID_PACKS_HANDOFF_FA.md §B5: version 2 adds keys inside existing definitions and replaces the fragment's own definitions; re-runs are no-ops."""
     schema = json.loads(json.dumps(schema))
     if with_gaps:
-        schema['properties'].update(fragment['properties'])
-        schema['$defs'].update(fragment['$defs'])
+        for key, value in fragment['properties'].items():
+            schema['properties'][key] = value
+        for key, value in fragment['$defs'].items():
+            schema['$defs'][key] = value
+        base = schema['$defs']['questionBase']['properties']
+        for key, value in fragment.get('questionBaseProperties', {}).items():
+            base[key] = value
+        order = next(b for b in schema['$defs']['question']['oneOf']
+                     if 'allOf' in b and b['allOf'][1]['properties'].get('type') == {'const': 'order'})
+        for key, value in fragment.get('orderProperties', {}).items():
+            order['allOf'][1]['properties'][key] = value
     else:
         schema['$defs']['speakQuestion'] = fragment['$defs']['speakQuestion']
-    schema['$defs']['questionBase']['properties']['type']['enum'] += fragment['questionTypes']
-    schema['$defs']['question']['oneOf'] += fragment['questionBranches']
+    enum = schema['$defs']['questionBase']['properties']['type']['enum']
+    enum += [t for t in fragment['questionTypes'] if t not in enum]
+    branches = schema['$defs']['question']['oneOf']
+    branches += [b for b in fragment['questionBranches'] if b not in branches]
     return schema
 
 
 def merge_lesson(text, fragment):
-    schema = json.loads(text)
-    if 'gapFill' in schema['properties']:
-        return text
-    anchor = '    "voices": {"$ref": "#/$defs/voices"}\n  },\n'
-    assert text.count(anchor) == 1
-    props = ''.join(f',\n    "{k}": {line(v)}' for k, v in fragment['properties'].items())
-    text = text.replace(anchor, anchor[:-len('\n  },\n')] + props + '\n  },\n')
-    enum = '        "type": { "enum": ["choice", "match", "order", "typing"] },\n'
-    assert text.count(enum) == 1
-    types = ', '.join(json.dumps(t) for t in ['choice', 'match', 'order', 'typing'] + fragment['questionTypes'])
-    text = text.replace(enum, f'        "type": {{ "enum": [{types}] }},\n')
-    # The last oneOf branch of question (typing) ends right before "choiceOption".
-    close = '          } ], "unevaluatedProperties": false\n        }\n      ]\n    },\n    "choiceOption": {\n'
-    assert text.count(close) == 1
-    branches = ''.join(f',\n        {line(b)}' for b in fragment['questionBranches'])
-    text = text.replace(close, close.replace('        }\n      ]\n', '        }' + branches + '\n      ]\n', 1))
-    end = '\n  }\n}\n'
-    assert text.endswith(end)
-    defs = ''.join(f',\n    "{k}": {line(v)}' for k, v in fragment['$defs'].items())
-    text = text[:-len(end)] + defs + end
-    assert json.loads(text) == expected(schema, fragment)
-    return text
+    merged = expected(json.loads(text), fragment)
+    # Version 2 adds keys inside existing definitions, so the text-anchor edits of version 1 no longer fit:
+    # both copies are re-serialised the same way (the layout changes once, the content is the merge).
+    return json.dumps(merged, indent=2, ensure_ascii=False) + '\n'
 
 
 def merge_reeview(text, fragment):
-    schema = json.loads(text)
-    if 'speakQuestion' in schema['$defs']:
-        return text
-    merged = expected(schema, fragment, with_gaps=False)
+    merged = expected(json.loads(text), fragment, with_gaps=False)
     return json.dumps(merged, indent=2, ensure_ascii=False) + '\n'
 
 

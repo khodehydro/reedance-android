@@ -5,11 +5,20 @@ import com.hydro.reedance.data.*
 import kotlin.random.Random
 
 internal data class PracticeKey(val songId: String, val questionId: String)
-internal data class GymQuestion(val question: JsonObject, val source: JsonObject, val orderMeaningFa: String? = null, val listening: ListeningClip? = null) {
+/**
+ * One question of a round. [orderMeaningFa]: the Persian meaning shown with an order question before the answer
+ * (not for a listening one: it would give the heard sentence away); [meaningAfter]: the meaning for the answer card.
+ */
+internal data class GymQuestion(val question: JsonObject, val source: JsonObject, val orderMeaningFa: String? = null,
+    val listening: ListeningClip? = null, val meaningAfter: String? = null) {
     val key = PracticeKey(source.s("songId"), question.s("id"))
 }
 
-/** Preserve the package's exact question and grading order. Never guess a Persian translation. */
+/**
+ * The pack's questions exactly as authored (ANDROID_PACKS_HANDOFF_FA.md §B7.2): listening clips from `listen`,
+ * Persian pieces from `chunksLanguage: "fa"`, the meaning of an order question only from its own `translationFa`.
+ * Nothing is generated or guessed.
+ */
 internal fun preparePracticeQuestions(source: JsonObject): List<GymQuestion> {
     val foreignLines = source.foreignLyricIds()
     val foreignWords = source.foreignOnlyLexemes()
@@ -17,34 +26,19 @@ internal fun preparePracticeQuestions(source: JsonObject): List<GymQuestion> {
         if(question.s("lineId") in foreignLines || question.strings("relatedLexemeIds").any { it in foreignWords } ||
             question.a("pairs").any { it.s("lexemeId") in foreignWords }) return@mapNotNull null
         if(!usablePracticeQuestion(question)) return@mapNotNull null
-        val meaning = if(question.s("type") == "order") {
-            orderSentenceMeaningFa(question, source).takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        } else null
-        GymQuestion(question, source, meaning)
+        val clip = listeningClipOf(question, source)
+        // A song pack always has it (§B4 rule 7); a ReeView card's order question may not: then no meaning is shown.
+        val meaning = if(question.s("type") != "order" || question.s("chunksLanguage") == "fa") null
+            else question.s("translationFa").trim().ifEmpty { null }
+        // A listening order question hides the meaning until the answer (it is shown with the heard text).
+        GymQuestion(question, source, orderMeaningFa = meaning.takeIf { clip == null }, listening = clip, meaningAfter = meaning)
     }.distinctBy { it.key }
 }
-
-internal fun orderSentenceMeaningFa(question: JsonObject, lesson: JsonObject): String {
-    question.s("translationFa").trim().takeIf { it.isNotEmpty() }?.let { return it }
-    val sentence = orderText(question.a("chunks").joinToString(" ") { it.s("text") })
-    if (sentence.isBlank()) return ""
-    val lyrics = lesson.a("lyrics").filterNot(lesson::isForeignLyric)
-    val lineId = question.s("lineId")
-    val linked = lyrics.firstOrNull { lineId.isNotBlank() && it.s("id") == lineId }
-    val foreign = lesson.foreignLyricIds()
-    val candidates = listOfNotNull(linked) + lyrics + (lesson.a("sentences") + lesson.a("idioms")).filterNot { it.s("lineId") in foreign } +
-        lesson.teachingVocabulary().map { it.obj("example") }
-    return candidates.firstOrNull { orderText(it.s("text")) == sentence && it.s("translationFa").isNotBlank() }
-        ?.s("translationFa")?.trim().orEmpty()
-}
-
-private val orderWhitespace = Regex("[\\s\\p{Z}]+")
-private fun orderText(text: String): String = normalizeAnswer(text.replace(orderWhitespace, " "))
 
 private enum class GymQuestionType { LISTENING_ORIGINAL, LISTENING_PERSIAN, CHOICE, ORDER, MATCH, TYPING, SPEAK }
 
 private fun GymQuestion.typeForRound(): GymQuestionType? = when {
-    listening?.originalForMeaning != null -> GymQuestionType.LISTENING_PERSIAN
+    listening?.persianPieces == true -> GymQuestionType.LISTENING_PERSIAN
     listening != null -> GymQuestionType.LISTENING_ORIGINAL
     else -> when (question.s("type")) {
         "choice" -> GymQuestionType.CHOICE

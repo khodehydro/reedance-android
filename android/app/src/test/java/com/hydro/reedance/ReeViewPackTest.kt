@@ -12,7 +12,7 @@ import com.hydro.reedance.contract.PackVerifier as V
 
 /** Shared helpers over the real Studio fixtures (REEVIEW_ANDROID_FA.md §12). */
 internal object ReeViewFixtures {
-    fun bytes(path: String) = javaClass.getResourceAsStream("/reeview/$path")!!.readBytes()
+    fun bytes(path: String) = javaClass.getResourceAsStream("/android-packs/reeview/$path")!!.readBytes()
     val index: JsonObject by lazy { JsonParser.parseString(bytes("index.json").toString(Charsets.UTF_8)).asJsonObject }
     val film: JsonObject get() = JsonParser.parseString(bytes("reeview.v1.json").toString(Charsets.UTF_8)).asJsonObject
     val validator by lazy { ReeViewValidation.validator(File("src/main/assets/reeview.schema.json").readText()) }
@@ -66,8 +66,8 @@ class ReeViewPackTest {
     }
 
     @Test fun validPacksHoldTheFilm() = ReeViewFixtures.temp { root ->
-        val file = "v000001-c2fb974678a072ce4b8eb50cd48d344bc47e4d177781b28fc4c2039e7b9314ab.rdpack"
-        val film = ReeViewFixtures.install(file, ReeViewFixtures.specFor(file, 212360), root)
+        val file = "v000001-8b8356e53a110e723444b88ab3e78cbe326f36ff39f3df4d6c3b317466714b16.rdpack"
+        val film = ReeViewFixtures.install(file, ReeViewFixtures.specFor(file, 212376), root)
         assertEquals("en-the-lighthouse-keeper", film.s("movieId"))
         assertEquals(1L, film.n("contentVersionCode"))
         assertEquals(listOf(4, 3, 3, 2, 3), film.a("cards").map { it.a("lines").size })

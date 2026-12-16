@@ -94,8 +94,8 @@ private enum class EchoPhase { Listening, Ready, Recording, Thinking, Scored }
 /**
  * "Listen and say" (LyricEcho.kt), a full-screen sheet like "Listen and fill in": first what the game is and how many
  * lines it has, then line by line — the song plays the line and stops exactly at its end, the learner holds the
- * microphone and says it, the phone's offline recogniser scores each word — and at the end the score. Only lines with
- * at least three different real words come up (no "ooh, oh" or "na na na"). [lineLimit] keeps a preview to its free
+ * microphone and says it, the phone's offline recogniser scores each word — and at the end the score. Only the lines
+ * the pack names in `echo.lineIds` come up (ANDROID_PACKS_HANDOFF_FA.md §B9). [lineLimit] keeps a preview to its free
  * lines. Inside the game «بازگشت» (the top button or the system back) goes one step back to the start page.
  */
 @Composable internal fun LyricEchoSheet(model: AppModel, lesson: JsonObject, lineLimit: Int, onDismiss: () -> Unit) {
@@ -194,8 +194,8 @@ private enum class EchoPhase { Listening, Ready, Recording, Thinking, Scored }
                 Text(if(lines.isEmpty()) tr("این آهنگ خطی برای گفتن نداره", "No lines to say in this song")
                     else tr("${appNumber(lines.size)} خط برای گفتن", if(lines.size == 1) "1 line to say" else "${lines.size} lines to say"),
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(tr("فقط خط‌هایی میان که حداقل سه کلمهٔ متفاوت دارن؛ آواهایی مثل ooh، oh یا na na na حساب نمی‌شن.",
-                    "Only lines with at least three different words come up; sounds like ooh, oh or na na na don't count."),
+                Text(tr("خط‌ها رو برای همین آهنگ انتخاب کردیم؛ آواهایی مثل ooh، oh یا na na na نمره نمی‌گیرن.",
+                    "The lines were picked for this song; sounds like ooh, oh or na na na aren't scored."),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }

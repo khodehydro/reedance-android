@@ -101,7 +101,39 @@
         "text": "A quiet room.",
         "translationFa": "اتاقی آرام.",
         "translationEn": "A calm room."
-      }
+      },
+      "synonyms": [
+        {
+          "text": "calm",
+          "translationFa": "آرام",
+          "translationEn": "peaceful and still",
+          "faReading": "کام",
+          "noteFa": "بیشتر برای حال و هوا و آدم‌ها",
+          "noteEn": "more about mood and people"
+        },
+        {
+          "text": "silent",
+          "translationFa": "ساکت؛ بی‌صدا",
+          "translationEn": "with no sound at all",
+          "faReading": "سایلِنت",
+          "noteFa": "شدیدتر: هیچ صدایی نیست",
+          "noteEn": "stronger: no sound at all"
+        }
+      ],
+      "antonyms": [
+        {
+          "text": "loud",
+          "translationFa": "بلند؛ پرسروصدا",
+          "translationEn": "making a lot of noise",
+          "faReading": "لاود"
+        },
+        {
+          "text": "noisy",
+          "translationFa": "شلوغ؛ پرسروصدا",
+          "translationEn": "full of noise",
+          "faReading": "نویزی"
+        }
+      ]
     },
     {
       "lexemeId": "en:step",
@@ -130,7 +162,25 @@
         "text": "Keep the note.",
         "translationFa": "یادداشت را نگه دار.",
         "translationEn": "Retain the note."
-      }
+      },
+      "synonyms": [
+        {
+          "text": "maintain",
+          "translationFa": "حفظ کردن",
+          "translationEn": "to keep something as it is",
+          "faReading": "مِینتِین",
+          "noteFa": "رسمی‌تر",
+          "noteEn": "more formal"
+        }
+      ],
+      "antonyms": [
+        {
+          "text": "lose",
+          "translationFa": "از دست دادن",
+          "translationEn": "to stop having something",
+          "faReading": "لوز"
+        }
+      ]
     },
     {
       "lexemeId": "en:hope",
@@ -144,7 +194,15 @@
         "text": "There is hope.",
         "translationFa": "امید هست.",
         "translationEn": "Hope remains."
-      }
+      },
+      "antonyms": [
+        {
+          "text": "despair",
+          "translationFa": "ناامیدی",
+          "translationEn": "the complete loss of hope",
+          "faReading": "دیسپِر"
+        }
+      ]
     }
   ],
   "grammar": [
@@ -352,7 +410,8 @@
         "alive",
         "i-keep",
         "hope"
-      ]
+      ],
+      "translationFa": "من امید را زنده نگه می‌دارم."
     },
     {
       "id": "hope-type",
@@ -372,5 +431,94 @@
         "hope"
       ]
     }
-  ]
+  ],
+  "story": {
+    "title": "The quiet step",
+    "pages": [
+      {
+        "id": "page-1",
+        "lines": [
+          {
+            "id": "story-line-1",
+            "text": "One quiet step starts the night.",
+            "translationFa": "یک قدم آرام شب را شروع می‌کند.",
+            "translationEn": "One calm step begins the night.",
+            "tokens": [
+              {
+                "surface": "One",
+                "translationFa": "یک",
+                "translationEn": "one"
+              },
+              {
+                "surface": "quiet",
+                "translationFa": "آرام",
+                "translationEn": "calm",
+                "lexemeId": "en:quiet"
+              },
+              {
+                "surface": "step",
+                "translationFa": "قدم",
+                "translationEn": "step",
+                "lexemeId": "en:step"
+              },
+              {
+                "surface": "starts",
+                "translationFa": "شروع می‌کند",
+                "translationEn": "begins"
+              },
+              {
+                "surface": "the",
+                "translationFa": "—",
+                "translationEn": "the"
+              },
+              {
+                "surface": "night.",
+                "translationFa": "شب.",
+                "translationEn": "night"
+              }
+            ]
+          },
+          {
+            "id": "story-line-2",
+            "text": "Hope stays alive in the dark.",
+            "translationFa": "امید در تاریکی زنده می‌ماند.",
+            "translationEn": "Hope remains alive in the dark.",
+            "tokens": [
+              {
+                "surface": "Hope",
+                "translationFa": "امید",
+                "translationEn": "hope",
+                "lexemeId": "en:hope"
+              },
+              {
+                "surface": "stays",
+                "translationFa": "می‌ماند",
+                "translationEn": "remains"
+              },
+              {
+                "surface": "alive",
+                "translationFa": "زنده",
+                "translationEn": "alive"
+              },
+              {
+                "surface": "in",
+                "translationFa": "در",
+                "translationEn": "in"
+              },
+              {
+                "surface": "the",
+                "translationFa": "—",
+                "translationEn": "the"
+              },
+              {
+                "surface": "dark.",
+                "translationFa": "تاریکی.",
+                "translationEn": "the dark"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

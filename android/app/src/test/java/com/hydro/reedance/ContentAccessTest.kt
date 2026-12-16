@@ -19,8 +19,8 @@ class ContentAccessTest {
         assertEquals(Int.MAX_VALUE, LessonAccess(false).limit("reeview"))
     }
     @Test fun freeAndSubscribedLessonsHaveNoPreviewCap() {
-        assertFalse(LessonAccess(false).preview)
-        assertFalse(LessonAccess(true, subscribed = true).preview)
+        assertFalse(LessonAccess(false).locked)
+        assertFalse(LessonAccess(true, subscribed = true).locked)
         assertEquals(Int.MAX_VALUE, LessonAccess(false).limit("lyrics"))
         assertEquals(Int.MAX_VALUE, LessonAccess(true, true).limit("vocabulary"))
     }

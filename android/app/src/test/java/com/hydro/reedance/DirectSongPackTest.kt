@@ -26,7 +26,8 @@ class DirectSongPackTest {
     private fun rejectWith(message: String, block: () -> Unit) {
         try { block() } catch(error: Exception) { assertEquals(message, error.message); return }; fail("Expected rejection: $message")
     }
-    private val packName = "v000008-5d96c5771e4355616078294ec44d485f96f40c260118222616a89cb0d9099e59.rdpack"
+    // A real Studio 1.0.61 song pack (contracts/v1/fixtures/android-packs, with access.tier): quiet-step version 2.
+    private val packName = "v000002-15cf19166ba2640a3ca813c8573bf74f4a2690f8b35db8e71ef5ab925d53acc6.rdpack"
 
     @Test fun goldenStudioSampleIsAcceptedWithReleaseHighlightsAndStoryWords() {
         val lesson = sample
@@ -93,7 +94,7 @@ class DirectSongPackTest {
 
     @Test fun packNamesAreParsedStrictly() {
         val name = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/07/$packName")
-        assertEquals(8, name.version)
+        assertEquals(2, name.version)
         assertEquals(packName.substring(8, 72), name.sha256)
         assertEquals(1234567, DirectSongPack.parse("https://dl.reedance.ir/a/v1234567-${"a".repeat(64)}.rdpack").version)
         // Our host layout: a fixed name replaced in place on every release. Version and hash come from inside.
@@ -150,10 +151,10 @@ class DirectSongPackTest {
 
     @Test fun directPackDecryptsValidatesAndRejectsTampering() = runBlocking {
         val name = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/07/$packName")
-        val pack = bytes(packName)
+        val pack = bytes("android-packs/song/$packName")
         assertEquals(name.sha256, V.sha256(pack))
         val payload = DirectSongPack.payload("quiet-step", "en", name.version, V.sha256(pack)).apply { obj("package").addProperty("sizeBytes", pack.size) }
-        assertEquals(8L, payload.n("contentVersionCode"))
+        assertEquals(2L, payload.n("contentVersionCode"))
         assertEquals("enc-main", payload.obj("package").s("encryptionKeyId"))
         val key = mapOf("enc-main" to PackDistributionKey.load("enc-main"))
         val root = java.nio.file.Files.createTempDirectory("direct-pack-test").toFile()
@@ -166,14 +167,14 @@ class DirectSongPackTest {
             assertEquals("quiet-step", lesson.s("songId"))
             assertEquals("en", lesson.s("targetLanguage"))
             // The same bytes hosted under a fixed name (songs/en/01/01/01.rdpack): nothing known before the download,
-            // the version (8) comes from release.contentVersionCode inside the authenticated pack.
+            // the version (2) comes from release.contentVersionCode inside the authenticated pack.
             val fixed = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack")
             val fixedPayload = DirectSongPack.payload("quiet-step", "en", fixed.version, V.sha256(pack)).apply { obj("package").addProperty("sizeBytes", pack.size) }
             assertTrue(V.decryptFixture(pack, fixedPayload, key).contentEquals(zip.readBytes()))
-            assertEquals(8, DirectSongPack.version(lesson, fixed.version))
-            validator.release(lesson, 8)
-            DirectSongPack.check(8, null, 1) // the removed in-APK manifest had recorded v1
-            reject { DirectSongPack.check(8, 8, 8) }
+            assertEquals(2, DirectSongPack.version(lesson, fixed.version))
+            validator.release(lesson, 2)
+            DirectSongPack.check(2, null, 1) // the removed in-APK manifest had recorded v1
+            reject { DirectSongPack.check(2, 2, 2) }
             // One flipped byte: the hash in the name no longer matches, and AES-GCM refuses the bytes anyway.
             val tampered = pack.copyOf().also { it[it.size - 40] = (it[it.size - 40].toInt() xor 1).toByte() }
             assertNotEquals(name.sha256, V.sha256(tampered))

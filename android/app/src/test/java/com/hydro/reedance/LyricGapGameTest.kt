@@ -17,41 +17,53 @@ class LyricGapGameTest {
           {"id": "l3", "startMs": 4000, "endMs": 6000, "text": "To the place I belong", "tokens": [
             {"surface": "To"}, {"surface": "the"}, {"surface": "place"}, {"surface": "I"}, {"surface": "belong"}]}
         ]$gapFill}""").asJsonObject
+    private val authored = """, "gapFill": {"version": 1, "levels": {
+        "easy": [{"lineId": "l1", "tokens": [2], "distractors": ["house", "road", "far", "near"]}, {"lineId": "l2", "tokens": [0], "distractors": ["Ah", "Hey", "No"]}],
+        "hard": [{"lineId": "l3", "tokens": [2, 4]}]}}"""
 
-    @Test fun autoGapsPickKeyWordsFirstAndAtLeastOnePerLine() {
-        val easy = autoGaps(lesson(), GapLevel.Easy)
-        assertEquals(setOf(2), easy["l1"]) // the highlighted word
-        assertEquals(setOf(0), easy["l2"])
-        assertEquals(setOf(4), easy["l3"]) // the longest word
-        val hard = autoGaps(lesson(), GapLevel.Hard)
-        assertEquals(setOf(2, 5, 4), hard["l1"]) // 5 words × .5 → 3 (never the comma)
+    @Test fun withoutGapFillThereAreNoGapsAndNoGame() {
+        // The app hides nothing by itself any more (ANDROID_PACKS_HANDOFF_FA.md §B8).
+        GapLevel.entries.forEach { assertTrue(gapLines(lesson(), it).isEmpty()) }
+        assertTrue(gapLines(lesson(authored), GapLevel.Medium).isEmpty()) // a level the pack doesn't have
     }
 
-    @Test fun authoredGapsWinAndLinesStopAtTheirEnd() {
-        val lines = gapLines(lesson(""", "gapFill": {"version": 1, "levels": {"easy": [{"lineId": "l3", "tokens": [2], "distractors": ["face"]}]}}"""), GapLevel.Easy)
-        assertEquals(listOf("l1", "l2", "l3"), lines.map { it.lineId })
-        assertTrue(lines[0].gaps.isEmpty())
-        assertEquals(listOf("place"), lines[2].gaps.map { it.surface })
+    @Test fun onlyTheAuthoredGapsAreHiddenAndLinesStopAtTheirEnd() {
+        val lines = gapLines(lesson(authored), GapLevel.Hard)
+        assertEquals(listOf("l1", "l2", "l3"), lines.map { it.lineId }) // lines without gaps play straight through
+        assertTrue(lines[0].gaps.isEmpty() && lines[1].gaps.isEmpty())
+        assertEquals(listOf("place", "belong"), lines[2].gaps.map { it.surface })
         assertEquals(4000L, lines[1].endMs) // no endMs: the next line's start
-        val choices = gapChoices(lines, lines[2], lines[2].gaps.single(), "en-US")
-        assertEquals(4, choices.size)
-        assertTrue("place" in choices && "face" in choices)
-        assertEquals(choices.size, choices.map { it.lowercase() }.distinct().size)
+    }
+
+    @Test fun choicesAreTheAnswerAndTheLinesFirstThreeWrongWordsOnly() {
+        val line = gapLines(lesson(authored), GapLevel.Easy)[0]
+        val choices = gapChoices(line, line.gaps.single(), "en-US")
+        // "road" is another word of the song, but it is one of the line's authored wrong words: it may come up;
+        // "near" (the fourth) never does, nor any other word of the song such as "country".
+        assertEquals(setOf("home", "house", "road", "far"), choices.toSet())
+        assertEquals(choices, gapChoices(line, line.gaps.single(), "en-US")) // the same order every time
     }
 
     @Test fun aLineThatRunsIntoTheNextStopsAtTheNextLineStart() {
         // An endMs past the next line's start (the schema allows it) must not play the next line.
         val overlap = JsonParser.parseString(lesson().toString().replace("\"endMs\":2000", "\"endMs\":3200")).asJsonObject
-        val lines = gapLines(overlap, GapLevel.Easy)
+        val lines = gapLines(JsonParser.parseString(overlap.toString().dropLast(1) + authored + "}").asJsonObject, GapLevel.Easy)
         assertEquals(2500L, lines[0].endMs)
         val lyrics = overlap.getAsJsonArray("lyrics").map { it.asJsonObject }
         assertEquals(2500L, com.hydro.reedance.data.lyricLineEndMs(lyrics, 0))
         assertEquals(4000L, com.hydro.reedance.data.lyricLineEndMs(lyrics, 1))
         assertEquals(6000L, com.hydro.reedance.data.lyricLineEndMs(lyrics, 2))
+        // The public lineEnd (the Studio's): the same ends, and the audio's end after the last line without endMs.
+        assertEquals(listOf(2500L, 4000L, 6000L), lyrics.indices.map { lineEnd(lyrics, it, 9000) })
+        val open = lyrics.map { it.deepCopy().apply { remove("endMs") } }
+        assertEquals(9000L, lineEnd(open, 2, 9000))
+        assertEquals(10_000L, lineEnd(open, 2, 0)) // unknown duration: six seconds
     }
 
     @Test fun theGameMovesLineByLineAndScoresFirstTries() {
-        val lines = gapLines(lesson(), GapLevel.Easy)
+        val withThird = authored.replace("""{"lineId": "l2", "tokens": [0], "distractors": ["Ah", "Hey", "No"]}]""",
+            """{"lineId": "l2", "tokens": [0], "distractors": ["Ah", "Hey", "No"]}, {"lineId": "l3", "tokens": [4], "distractors": ["along", "below", "song"]}]""")
+        val lines = gapLines(lesson(withThird), GapLevel.Easy)
         var game = GapGame.start(lines)
         assertEquals(0, game.lineIndex)
         assertEquals("home", game.currentGap?.surface)

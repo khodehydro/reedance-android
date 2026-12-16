@@ -39,19 +39,19 @@ import kotlinx.coroutines.launch
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)) {
                     when(page) {
-                        0 -> items(learning.grammar) { note -> LearningNote(note, audio = { SongCardAudio(model, lesson, note, "grammar", access, onUnlock, page == pager.currentPage, tonal = true) }) { ShareableSaveAction(model, lesson, note, "grammar", note.s("id"), !access.preview) } }
+                        0 -> items(learning.grammar) { note -> LearningNote(note, audio = { SongCardAudio(model, lesson, note, "grammar", access, onUnlock, page == pager.currentPage, tonal = true) }) { ShareableSaveAction(model, lesson, note, "grammar", note.s("id"), !access.locked) } }
                         1 -> items(learning.phrases) { (type, phrase) -> Panel {
                             PhraseLearningContent(phrase)
                             CardFooter({ SongCardAudio(model, lesson, phrase, type, access, onUnlock, page == pager.currentPage, tonal = true) }) {
-                                ShareableSaveAction(model, lesson, phrase, type, phrase.s("id"), !access.preview)
+                                ShareableSaveAction(model, lesson, phrase, type, phrase.s("id"), !access.locked)
                             }
                         } }
                         2 -> items(learning.words) { word -> Panel {
-                            WordLearningContent(word, showTables = !access.preview, onRelatedWord = { id ->
+                            WordLearningContent(word, showTables = !access.locked, onRelatedWord = { id ->
                                 openRelatedSongWord(lesson, id, access, { dismiss(); onUnlock() }, onWord)
                             })
                             CardFooter({ SongCardAudio(model, lesson, word, "vocabulary", access, onUnlock, page == pager.currentPage, tonal = true) }) {
-                                if(word.s("lexemeId").isNotBlank()) ShareableSaveAction(model, lesson, word, "vocabulary", word.s("lexemeId"), !access.preview)
+                                if(word.s("lexemeId").isNotBlank()) ShareableSaveAction(model, lesson, word, "vocabulary", word.s("lexemeId"), !access.locked)
                             }
                         } }
                     }

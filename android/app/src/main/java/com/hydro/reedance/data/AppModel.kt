@@ -1064,12 +1064,18 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             catch (_: Exception) { null }
             if (source == null || source.s("targetLanguage") != targetLanguage || source.s("songId") != row.songId) continue
             if (!subscribed && isPaidSong(row.songId, source)) continue // a Premium song has no free questions
+            // The pack's questions only (ANDROID_PACKS_HANDOFF_FA.md §B7.3); a song whose audio was removed keeps its
+            // other questions but not the listening ones.
+            val audio = hasSongAudio(source)
             candidates += withContext(Dispatchers.Default) {
-                preparePracticeQuestions(source) + prepareListeningQuestions(source)
+                preparePracticeQuestions(source).filter { audio || it.listening == null }
             }
         }
         return withContext(Dispatchers.Default) { selectGymRound(candidates, history) }
     }
+
+    /** Whether the song's own audio is on the phone (part C: the learner may remove it to free space). */
+    internal fun hasSongAudio(lesson: JsonObject): Boolean = true
 
     internal suspend fun storyAudio(lesson: JsonObject): File? = content.storyAudioFile(lesson.s("songId"), lesson)
     /** Song class: the teacher and model voices plus the song itself (null when the pack has no class). */

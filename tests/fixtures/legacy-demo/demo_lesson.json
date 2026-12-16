@@ -1189,5 +1189,8 @@
         "en:way"
       ]
     }
-  ]
+  ],
+  "access": {
+    "tier": "free"
+  }
 }

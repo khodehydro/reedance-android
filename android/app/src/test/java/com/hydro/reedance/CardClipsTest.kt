@@ -49,8 +49,5 @@ class CardClipsTest {
         assertTrue(lineLearning(lesson, lesson.a("lyrics")[2], LessonAccess(false)).words.isEmpty())
         assertTrue(lesson.a("questions").all(::usablePracticeQuestion))
         assertEquals(listOf("native-q"), preparePracticeQuestions(lesson).map { it.key.questionId })
-        val listening = prepareListeningQuestions(lesson)
-        assertTrue(listening.isNotEmpty())
-        assertTrue(listening.none { it.listening?.startMs == 200L || it.listening?.distractors?.values?.any { value -> value in setOf("good", "morning") } == true })
     }
 }

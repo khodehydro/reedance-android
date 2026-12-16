@@ -174,7 +174,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     if(pageActive && details && word != null) ReedanceBottomSheet({ details = false }) {
         LeitnerDetails(word, reviewLesson?.let { source ->
             { id: String -> details = false; openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
-        }, showTables = !access.preview)
+        }, showTables = !access.locked)
     }
     // Under the app header (back + «لایتنر»), like the other Learn sections.
     StudyPage(palette) {

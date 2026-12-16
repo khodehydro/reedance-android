@@ -54,7 +54,7 @@ internal fun songCardClips(lesson: JsonObject, lineIds: Collection<String>, acce
         if(unit.endMs != null && unit.endMs > firstLockedStart) unit.copy(endMs = null) else unit
     }
     val playable = groupCardClips(previewUnits, lineIds, limit)
-    val locked = access.preview && playable.isEmpty() && groupCardClips(units, lineIds).isNotEmpty()
+    val locked = access.locked && playable.isEmpty() && groupCardClips(units, lineIds).isNotEmpty()
     return SongCardClips(playable, locked)
 }
 

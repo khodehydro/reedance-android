@@ -15,28 +15,30 @@ class LyricEchoTest {
           {"id": "l4", "startMs": 6000, "text": "Oh oh oh, I love you", "tokens": [{"surface": "Oh"}]},
           {"id": "l5", "startMs": 8000, "text": "Take me home, country road!", "tokens": [{"surface": "Take"}]},
           {"id": "l6", "startMs": 10000, "text": "Baby, baby, baby", "tokens": [{"surface": "Baby"}]}
-        ]}""").asJsonObject
+        ], "echo": {"version": 1, "lineIds": ["l1", "l4", "l6"]}}""").asJsonObject
 
-    @Test fun onlyLinesWithThreeDifferentRealWordsComeUp() {
+    @Test fun onlyThePacksEchoLinesComeUp() {
         val lines = echoLines(lesson())
-        // l2 only sounds, l3 one word, l5 the same words as l1, l6 one word three times.
-        assertEquals(listOf("l1", "l4"), lines.map { it.lineId })
+        // Exactly echo.lineIds (ANDROID_PACKS_HANDOFF_FA.md §B9): l6 has one real word only, but the pack chose it.
+        assertEquals(listOf("l1", "l4", "l6"), lines.map { it.lineId })
         assertEquals(2500L, lines[0].endMs) // never past the next line's start
         assertEquals("i love you", lines[1].target)
+        assertTrue(echoLines(lesson().apply { remove("echo") }).isEmpty()) // no echo: no game
+        assertEquals(listOf("l1"), echoLines(lesson(), lineLimit = 3).map { it.lineId }) // a preview's free lines
     }
 
     @Test fun singingSoundsAreNotWords() {
         for(line in listOf("Ooh, oh", "na na na", "La-la-la", "Oooh, yeahhh, mmm", "Lalala, whoa-oh", "Yeah, yeah, yeah")) {
-            assertFalse(line, isEchoLine(line, "en-US"))
+            assertTrue(line, echoRealWords(line, "en-US").isEmpty())
         }
-        assertTrue(isEchoLine("Hey, I just met you", "en-US"))
+        assertEquals(listOf("i", "just", "met", "you"), echoRealWords("Hey, I just met you", "en-US"))
         assertEquals(listOf("my", "baby"), echoRealWords("Shalala, my baby", "en-US"))
     }
 
     @Test fun soundsThatAreWordsElsewhereCountUnlessSungInARow() {
-        assertTrue(isEchoLine("La casa es mía", "es"))
-        assertFalse(isEchoLine("La la la la", "es"))
-        assertTrue(isEchoLine("Ho visto il mare", "it"))
+        assertEquals(listOf("la", "casa", "es", "mía"), echoRealWords("La casa es mía", "es"))
+        assertTrue(echoRealWords("La la la la", "es").isEmpty())
+        assertEquals(4, echoRealWords("Ho visto il mare", "it").size)
     }
 
     @Test fun scoringIgnoresTheSingingSounds() {
@@ -51,9 +53,9 @@ class LyricEchoTest {
         var game = EchoGame(echoLines(lesson()))
         game = game.record(40).record(90).record(70)
         assertEquals(90, game.best["l1"])
-        game = game.next().skip()
+        game = game.next().skip().skip()
         assertTrue(game.finished)
         assertEquals(1, game.passed)
-        assertEquals(45, game.score)
+        assertEquals(30, game.score)
     }
 }

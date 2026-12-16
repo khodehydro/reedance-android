@@ -1,0 +1,18 @@
+{
+  "$comment": "Reedance lesson v1 extension: `access` (Studio 1.0.59; required since 1.0.62). Merge `properties` into the root `properties` of lesson.schema.json, `$defs` into its `$defs`, and append `required` to its root `required`. The same block is required at the root of ReeTalk dialogue.json and ReeView reeview.json. It lives inside the encrypted pack, so the tier travels with the content and the app can lock an installed pack offline when the subscription ends. Every pack carries it: the Studio refuses an export without a choice, the app refuses a pack without it, and the site panel takes the catalog value (free / paid) from it. Only keywords the Android evaluator supports are used.",
+  "required": ["access"],
+  "properties": {
+    "access": { "$ref": "#/$defs/contentAccess" }
+  },
+  "$defs": {
+    "contentAccess": {
+      "description": "Who may open this content. free = everyone; premium = only with an active subscription (catalog value \"paid\"). Without a subscription a premium pack follows the app's preview limits (LessonAccess); everything learned from it (words, grammar, story, class, voices, review cards) is locked the same way.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier"],
+      "properties": {
+        "tier": { "enum": ["free", "premium"] }
+      }
+    }
+  }
+}

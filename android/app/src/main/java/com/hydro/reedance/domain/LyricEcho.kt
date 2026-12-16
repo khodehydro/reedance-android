@@ -11,11 +11,10 @@ import kotlin.math.roundToInt
  * microphone and says the line back; the phone's offline recogniser (OfflineSpeech.kt) hears it and [scoreSpeech]
  * marks each word heard or missed.
  *
- * Only lines worth saying are played ([echoLines]): at least [EchoMinDistinctWords] different real words. Singing
- * sounds — ooh, oh, yeah, na na na, la-la, mmm, whoa, … ([isVocable]) — don't count as words, so a line made of them
- * (or of one word and them) never comes up, and they are left out of the sentence the learner is scored on.
+ * The lines come only from the lesson's `echo.lineIds`, chosen and reviewed in the studio ([echoLines];
+ * ANDROID_PACKS_HANDOFF_FA.md §B9, Q9/Q10): a song without `echo` has no game. Singing sounds — ooh, oh, yeah,
+ * na na na, la-la, mmm, whoa, … ([isVocable]) — are left out of the sentence the learner is scored on.
  */
-const val EchoMinDistinctWords = 3
 
 /** Singing sounds and fillers in any language (compared lower case, outer apostrophes trimmed). */
 private val vocables = setOf(
@@ -71,12 +70,6 @@ fun echoRealWords(text: String, locale: String = ""): List<String> {
     }
 }
 
-/** How many different real words a line has (case and punctuation don't make a word different). */
-fun echoDistinctWords(text: String, locale: String = ""): Int = echoRealWords(text, locale).toSet().size
-
-/** A line worth saying back: at least [EchoMinDistinctWords] different real words. */
-fun isEchoLine(text: String, locale: String = ""): Boolean = echoDistinctWords(text, locale) >= EchoMinDistinctWords
-
 data class EchoLine(
     val lineId: String,
     val text: String,
@@ -89,22 +82,18 @@ data class EchoLine(
     val translationEn: String,
 )
 
-/**
- * The lines of the game, in song order: target-language lines (foreign ones are left out) with at least
- * [EchoMinDistinctWords] different real words. A line sung again with the same words comes up once only.
- * [lineLimit] keeps a preview to its free lines.
- */
+/** Q9/Q10: only echo.lineIds, in the pack's order (validated: lyric order, song language, no repeats). [lineLimit] keeps a preview to its free lines. */
 fun echoLines(lesson: JsonObject, lineLimit: Int = Int.MAX_VALUE): List<EchoLine> {
+    val wanted = lesson.obj("echo").strings("lineIds").toSet()
+    if(wanted.isEmpty()) return emptyList()
     val locale = lesson.s("locale")
-    val foreign = lesson.foreignLyricIds()
     val lyrics = lesson.a("lyrics")
     val duration = lesson.obj("media").obj("audio").n("durationMs")
-    val seen = HashSet<List<String>>()
     return lyrics.take(lineLimit).mapIndexedNotNull { index, line ->
-        if(line.s("id") in foreign) return@mapIndexedNotNull null
+        if(line.s("id") !in wanted) return@mapIndexedNotNull null
         val text = line.s("text").ifBlank { line.a("tokens").joinToString(" ") { it.s("surface") } }
         val words = echoRealWords(text, locale)
-        if(words.toSet().size < EchoMinDistinctWords || !seen.add(words)) return@mapIndexedNotNull null
+        if(words.isEmpty()) return@mapIndexedNotNull null // guarded by §B4 rule 13
         val start = line.n("startMs")
         val fallback = (duration - start).takeIf { it in 300L..6_000L } ?: 6_000L
         EchoLine(line.s("id"), text, start, lyricLineEndMs(lyrics, index, fallback), words.joinToString(" "),

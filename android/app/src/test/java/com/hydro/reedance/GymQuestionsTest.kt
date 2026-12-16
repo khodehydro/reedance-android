@@ -28,8 +28,8 @@ class GymQuestionsTest {
         val packaged = listOf("choice", "order", "match", "typing").mapIndexed { index, type ->
             question(if(index % 2 == 0) "a" else "b", type, type)
         }
-        val original = ListeningClip(0, 1000, emptyMap())
-        val persian = original.copy(originalForMeaning = "The line from the song.")
+        val original = ListeningClip(0, 1000, "The line from the song.", persianPieces = false)
+        val persian = original.copy(persianPieces = true)
         val alternatives = List(100) { index ->
             question("b", "clip-$index", "order", if(index % 2 == 0) original else persian)
         }
@@ -40,7 +40,7 @@ class GymQuestionsTest {
             assertTrue(picked.containsAll(packaged))
             assertEquals(1, picked.count { it.listening == original })
             assertEquals(1, picked.count { it.listening == persian })
-            picked.map { it.listening?.let { clip -> if(clip.originalForMeaning == null) "original" else "persian" } ?: it.key.questionId }
+            picked.map { it.listening?.let { clip -> if(clip.persianPieces) "persian" else "original" } ?: it.key.questionId }
         }
         assertTrue(orders.toSet().size > 1)
     }

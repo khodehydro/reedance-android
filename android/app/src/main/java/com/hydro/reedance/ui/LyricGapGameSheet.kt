@@ -170,7 +170,8 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
             GapStep(UiIcons.PencilFilled, tr("جای خالی رو پر کن", "Fill the gap"), Modifier.weight(1f))
         }
         Text(tr("سطح رو انتخاب کن", "Pick a level"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        GapLevel.entries.forEach { level ->
+        // Only the levels the pack has (ANDROID_PACKS_HANDOFF_FA.md §B8): the app hides no word of its own.
+        GapLevel.entries.filter { (counts[it] ?: 0) > 0 }.forEach { level ->
             val tint = level.tint()
             val count = counts[level] ?: 0
             val label = tr(level.labelFa, level.labelEn)
@@ -306,7 +307,7 @@ private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green;
                             Text(tr("بررسی", "Check"), fontWeight = FontWeight.Bold)
                         }
                     } else {
-                        val choices = remember(line, gap) { gapChoices(lines, line, gap, locale) }
+                        val choices = remember(line, gap) { gapChoices(line, gap, locale) }
                         // Song-language words: always left to right, the same places in either interface language.
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

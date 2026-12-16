@@ -10,16 +10,16 @@ import java.io.File
 
 /** Catalog record rules and the 15 index.json cases (REEVIEW_ANDROID_FA.md §8.2, §12.2). */
 class ReeViewCatalogTest {
-    private val sha1 = "c2fb974678a072ce4b8eb50cd48d344bc47e4d177781b28fc4c2039e7b9314ab"
+    private val sha1 = "8b8356e53a110e723444b88ab3e78cbe326f36ff39f3df4d6c3b317466714b16"
     private fun record(edit: JsonObject.() -> Unit = {}) = JsonParser.parseString("""{
         "movieId": "en-the-lighthouse-keeper", "language": "en", "titleFa": "نگهبان فانوس دریایی", "titleEn": "The Lighthouse Keeper",
         "level": "B1", "kind": "animation", "year": 2024, "summaryFa": "مایا", "coverUrl": "", "access": "free", "cardCount": 5,
-        "durationMs": 70100, "packageVersion": 1, "packageSha256": "$sha1", "packageSizeBytes": 212360,
+        "durationMs": 70100, "packageVersion": 1, "packageSha256": "$sha1", "packageSizeBytes": 212376,
         "packageUrl": "https://dl.reedance.ir/reeview/en/en-the-lighthouse-keeper/v000001-$sha1.rdpack" }""").asJsonObject.apply(edit)
 
     @Test fun completeRecordMakesASpec() {
         val film = ReeViewCatalog.film(record())!!
-        assertEquals(ReeViewPackSpec("en-the-lighthouse-keeper", "en", record().s("packageUrl"), 212360, sha1, 1), film.pack)
+        assertEquals(ReeViewPackSpec("en-the-lighthouse-keeper", "en", record().s("packageUrl"), 212376, sha1, 1), film.pack)
         assertFalse(film.premium)
         assertEquals(5, film.cardCount)
         assertEquals(2024, film.year)
@@ -52,7 +52,7 @@ class ReeViewCatalogTest {
         assertEquals(0L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 268435457L) })!!.bytes)
         assertEquals(0L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", "48.9 MB") })!!.bytes)
         assertEquals(48900000L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 48.9e6) })!!.bytes)
-        assertEquals(212360L, ReeViewCatalog.spec(record { })!!.bytes)
+        assertEquals(212376L, ReeViewCatalog.spec(record { })!!.bytes)
     }
 
     @Test fun incompleteOrInconsistentRecordsMakeNoSpec() {

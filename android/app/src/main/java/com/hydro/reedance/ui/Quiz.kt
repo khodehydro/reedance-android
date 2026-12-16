@@ -70,8 +70,24 @@ private fun correctAnswer(q: JsonObject): List<String> = when(q.s("type")) {
     "speak" -> listOf(q.s("text"))
     else -> listOf(q.strings("accepted").firstOrNull() ?: "")
 }
+/** [listeningWithoutAudio]: the pack's listening questions left out because the song's audio was removed (not "invalid"). */
 private data class QuizSessionData(val questions: List<GymQuestion>, val skipped: Int, val source: JsonObject,
-    val progress: PracticeProgress?, val progressKey: String)
+    val progress: PracticeProgress?, val progressKey: String, val listeningWithoutAudio: Int = 0)
+
+/**
+ * A song's quiz (ANDROID_PACKS_HANDOFF_FA.md §B7.3): the pack's questions only, its listening questions dealt evenly
+ * between the others. Without the song's audio (removed to free space) the listening ones are left out of the round.
+ */
+private fun songQuizSession(model: AppModel, data: JsonObject, store: PracticeProgressStore): QuizSessionData {
+    val source = data.a("questions")
+    val all = preparePracticeQuestions(data)
+    val playable = if(model.hasSongAudio(data)) all else all.filter { it.listening == null }
+    val (listening, others) = playable.partition { it.listening != null }
+    // Resume where the learner left this song's practice, in the same question order.
+    val key = PracticeProgressStore.songKey(data.s("songId"), data.s("targetLanguage"))
+    val (ordered, progress) = restorePracticeOrder(mixPracticeQuestions(others, listening), store.load(key))
+    return QuizSessionData(ordered, source.size - all.size, data, progress, key, listeningWithoutAudio = all.size - playable.size)
+}
 
 @Composable fun QuizScreen(model: AppModel, done: () -> Unit, openReview: () -> Unit) {
     val lesson by model.lesson.collectAsStateWithLifecycle()
@@ -95,14 +111,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     val context = LocalContext.current
     val store = remember(context) { PracticeProgressStore(context) }
     val session by produceState<QuizSessionData?>(null, data) {
-        value = withContext(Dispatchers.IO) {
-            val source = data.a("questions")
-            val questions = preparePracticeQuestions(data)
-            // Resume where the learner left this song's practice, in the same question order.
-            val key = PracticeProgressStore.songKey(data.s("songId"), data.s("targetLanguage"))
-            val (ordered, progress) = restorePracticeOrder(mixPracticeQuestions(questions, prepareListeningQuestions(data)), store.load(key))
-            QuizSessionData(ordered, source.size - questions.size, data, progress, key)
-        }
+        value = withContext(Dispatchers.IO) { songQuizSession(model, data, store) }
     }
     val prepared = session?.takeIf { it.source === data }
     if(prepared == null) {
@@ -115,7 +124,7 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
         return
     }
     key(prepared) {
-        PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done,
+        PracticeSession(model, prepared.questions, prepared.skipped, look = look, onBack = done, listeningWithoutAudio = prepared.listeningWithoutAudio,
             onGrade = { entry, answer, result -> model.record(entry.question, answer, result) },
             initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }) {
             Action(tr("بازگشت", "Back"), Modifier.fillMaxWidth(), onClick = done)
@@ -134,19 +143,13 @@ private data class QuizSessionData(val questions: List<GymQuestion>, val skipped
     val store = remember(context) { PracticeProgressStore(context) }
     var round by remember(data) { mutableIntStateOf(0) }
     val session by produceState<QuizSessionData?>(null, data, round) {
-        value = withContext(Dispatchers.IO) {
-            val source = data.a("questions")
-            val questions = preparePracticeQuestions(data)
-            val key = PracticeProgressStore.songKey(data.s("songId"), data.s("targetLanguage"))
-            val (ordered, progress) = restorePracticeOrder(mixPracticeQuestions(questions, prepareListeningQuestions(data)), store.load(key))
-            QuizSessionData(ordered, source.size - questions.size, data, progress, key)
-        }
+        value = withContext(Dispatchers.IO) { songQuizSession(model, data, store) }
     }
     val prepared = session?.takeIf { it.source === data }
     Box(modifier) {
         if(prepared == null) QuizLoading()
         else key(prepared, round) {
-            PracticeSession(model, prepared.questions, prepared.skipped,
+            PracticeSession(model, prepared.questions, prepared.skipped, listeningWithoutAudio = prepared.listeningWithoutAudio,
                 onGrade = { entry, answer, result -> model.record(entry.question, answer, result) },
                 initial = prepared.progress, onProgress = { store.save(prepared.progressKey, it) }) {
                 Action(tr("آزمون دوباره", "Quiz again"), Modifier.fillMaxWidth()) { round++ }
@@ -250,6 +253,7 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
 
 @Composable private fun PracticeSession(
     model: AppModel, entries: List<GymQuestion>, skipped: Int, look: PracticeLook? = null, onBack: () -> Unit = {},
+    listeningWithoutAudio: Int = 0,
     onGrade: suspend (GymQuestion, List<String>, Grade) -> Unit,
     initial: PracticeProgress? = null,
     onProgress: ((PracticeProgress?) -> Unit)? = null,
@@ -332,7 +336,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             items(grades.size, key = { "answer:$it" }, contentType = { "answer" }) { gradeIndex ->
                 val entry = entries[gradeIndex]
                 val q = entry.question
-                val meaning = entry.listening?.originalForMeaning
+                val clip = entry.listening
+                val persianPieces = q.s("chunksLanguage") == "fa"
                 val (userAnswer, g) = grades[gradeIndex]
                 val wording = questionPersian(q, appPersian)
                 val choiceLanguage = if(q.s("type") == "choice") wording else fa
@@ -342,22 +347,30 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                         AnswerStatePill(g.correct)
                     }
                     Text(tr("پاسخ تو", "Your answer"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val renderedAnswer = formattedAnswer(q, userAnswer, choiceLanguage, entry.listening?.distractors.orEmpty())
+                    val renderedAnswer = formattedAnswer(q, userAnswer, choiceLanguage, q.extraChunks())
                     if(q.s("type") == "choice") PersianText(renderedAnswer, persian = choiceAnswerPersian(q, userAnswer, choiceLanguage))
-                    else if(meaning != null || q.s("type") == "match") PersianText(renderedAnswer)
+                    else if(persianPieces || q.s("type") == "match") PersianText(renderedAnswer)
                     else Foreign(renderedAnswer)
+                    // A listening question: first what was heard, then the right answer, its meaning and the explanation.
+                    if(clip != null) {
+                        Text(tr("آنچه شنیدی", "What you heard"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Foreign(clip.heardText)
+                    }
                     Text(tr("پاسخ درست", "Correct answer"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if(q.s("type") == "match") MatchBoard(q, correctAnswer(q), true, false, onAnswer = {}, solution = true)
-                    else if(meaning != null) {
-                        Foreign(meaning)
-                        PersianText(formattedAnswer(q, correctAnswer(q), fa))
-                    }
+                    else if(persianPieces) PersianText(formattedAnswer(q, correctAnswer(q), fa))
                     else if(q.s("type") == "choice") PersianText(formattedAnswer(q, correctAnswer(q), choiceLanguage),
                         persian = choiceAnswerPersian(q, correctAnswer(q), choiceLanguage))
                     else Foreign(formattedAnswer(q, correctAnswer(q), fa))
+                    if(clip != null) listeningMeaning(entry)?.let { meaning ->
+                        Text(tr("معنی", "Meaning"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        PersianText(meaning)
+                    }
                     val explanationPersian = if(q.s("type") == "match") fa else wording
                     q.questionText("explanation", explanationPersian).takeIf { it.isNotBlank() }?.let { PersianText(it, persian = q.wordingPersian("explanation", explanationPersian)) }
-                    if(entry.listening == null && !q.hasNoQuestionAudio()) {
+                    // «پخش دوباره»: a listening question replays its own clip.
+                    if(clip != null) key(entry.key) { ListeningAudio(model, entry, audioAccess(entry), replay = true) { subscriptionInfo = true } }
+                    else if(!q.hasNoQuestionAudio()) {
                         if(questionAudio != null) questionAudio(entry)
                         else SongCardAudio(model, entry.source, q, "questions", audioAccess(entry), { subscriptionInfo = true })
                     }
@@ -369,17 +382,16 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).then(edges).padding(start = side, end = side, top = top, bottom = 24.dp + inset), verticalArrangement = Arrangement.spacedBy(if(gym) 16.dp else 20.dp)) {
             if(palette != null && look != null) PracticeHeading(palette, look, index.toFloat() / questionCount.coerceAtLeast(1), onBack)
             if(skipped > 0) SkippedPracticeQuestions(skipped)
+            if(listeningWithoutAudio > 0) ListeningNeedsAudio(listeningWithoutAudio)
             val questionIndex = index
             val entry = entries[questionIndex]
             val q = entry.question
             val data = entry.source
             val clip = entry.listening
-            val meaning = clip?.originalForMeaning
+            val persianPieces = q.s("chunksLanguage") == "fa"
             val wording = questionPersian(q, appPersian)
-            val optionOrder = remember(index, entry) {
-                val options = practiceOptionOrder(q)
-                if (clip == null) options else (options + clip.distractors.keys).shuffled()
-            }
+            // Order pieces: with wrong pieces, shuffled with the question id as the seed (the same after a restart).
+            val optionOrder = remember(index, entry) { if(q.s("type") == "order") orderPieces(q) else practiceOptionOrder(q) }
             val submit: (List<String>) -> Unit = { submitted ->
                 if(index == questionIndex && !busy && checked == null && complete(q, submitted)) {
                     busy = true
@@ -388,7 +400,8 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                     scope.launch {
                         try {
                             val result = withContext(Dispatchers.Default) {
-                                if (clip != null) gradeListening(q, submitted) else grade(q, submitted, data.s("locale"), if(fa) "fa" else "en")
+                                if(q.s("type") == "order" && q.has("extraChunks")) gradeOrderWithExtras(q, submitted)
+                                else grade(q, submitted, data.s("locale"), if(fa) "fa" else "en")
                             }
                             onGrade(entry, submitted, result)
                             checked = result
@@ -418,14 +431,15 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             // The reading direction of each piece follows the language it's actually shown in.
             val skillPersian = q.wordingPersian("skill", wording)
             val promptPersian = q.wordingPersian("prompt", wording)
-            val sentenceMeaning = if(q.s("type") == "typing") typingSentenceMeaning(q, data, fa) else ""
+            // A listening question shows neither the lines nor their meaning before the answer (§B7.4).
+            val sentenceMeaning = if(q.s("type") == "typing" && clip == null) typingSentenceMeaning(q, data, fa) else ""
             // The answer controls, the check and the feedback: the same for every look.
             val answerArea: @Composable () -> Unit = {
                     when(q.s("type")) {
                         "choice" -> PracticeChoices(q, optionOrder, answer.singleOrNull(), checked, busy, persian = wording) { submit(listOf(it)) }
                         "typing" -> PracticeTypingField(answer.firstOrNull().orEmpty(), checked == null && !busy) { answer = listOf(it) }
                         "order" -> SentenceOrder(q, optionOrder, answer, checked, busy,
-                            distractors = clip?.distractors.orEmpty(), persianAnswer = meaning != null) { answer = it }
+                            distractors = q.extraChunks(), persianAnswer = persianPieces) { answer = it }
                         "match" -> MatchBoard(q, answer, checked != null, !busy, onAnswer = { answer = it }, meaningIds = optionOrder)
                         // Offline speaking (SpeakPractice.kt): graded as soon as the recogniser answers (or the typed fallback).
                         "speak" -> if(checked == null) PracticeSpeakField(q, data.s("locale"), !busy, onListen = model::pause) { submit(it) }
@@ -446,12 +460,20 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
                             Text(tr("پاسخ صحیح", "Correct matches"), style = MaterialTheme.typography.titleMedium)
                             MatchBoard(q, correctAnswer(q), true, false, onAnswer = {}, solution = true, meaningIds = optionOrder)
                         }
-                        if(clip != null || (!checked!!.correct && q.s("type") in listOf("order", "typing"))) {
+                        // A listening question: what was heard, the right answer and its meaning (the clip replays).
+                        if(clip != null) {
+                            Text(tr("آنچه شنیدی", "What you heard"), style = MaterialTheme.typography.labelLarge)
+                            Foreign(clip.heardText, large = true)
+                            key(entry.key) { ListeningAudio(model, entry, access, replay = true) { subscriptionInfo = true } }
+                        }
+                        if(clip != null && q.s("type") != "choice" || (!checked!!.correct && q.s("type") in listOf("order", "typing"))) {
                             Text(tr("پاسخ صحیح", "Correct answer"), style = MaterialTheme.typography.labelLarge)
-                            if(meaning != null) {
-                                Foreign(meaning, large = true)
-                                PersianText(formattedAnswer(q, correctAnswer(q), fa), style = MaterialTheme.typography.bodyLarge)
-                            } else Foreign(formattedAnswer(q, correctAnswer(q), fa), large = true)
+                            if(persianPieces) PersianText(formattedAnswer(q, correctAnswer(q), fa), style = MaterialTheme.typography.bodyLarge)
+                            else Foreign(formattedAnswer(q, correctAnswer(q), fa), large = true)
+                        }
+                        if(clip != null) listeningMeaning(entry)?.let { meaning ->
+                            Text(tr("معنی", "Meaning"), style = MaterialTheme.typography.labelLarge)
+                            PersianText(meaning, style = MaterialTheme.typography.bodyLarge)
                         }
                         if(!checked!!.correct) Action(tr("ادامه", "Continue"), Modifier.fillMaxWidth(), enabled = !busy) {
                             val result = checked
@@ -694,6 +716,18 @@ internal class PracticeLook(val tile: Color, val title: String, val subtitle: St
             }
         }
     }
+}
+
+/** The Persian meaning on a listening question's answer card (none for Persian pieces: they are the meaning). */
+private fun listeningMeaning(entry: GymQuestion): String? =
+    (entry.meaningAfter ?: entry.question.s("translationFa")).trim().takeIf { it.isNotEmpty() && entry.question.s("chunksLanguage") != "fa" }
+
+/** «n سؤال شنیداری صوت آهنگ رو لازم داره» (ANDROID_PACKS_HANDOFF_FA.md §B7.3); the audio's download comes with part C. */
+@Composable private fun ListeningNeedsAudio(count: Int) {
+    val fa = LocalFa.current
+    PersianText(if(fa) "${JalaliText.digits(count, true)} سؤال شنیداری صوت آهنگ رو لازم داره." else
+        "$count listening ${if(count == 1) "question needs" else "questions need"} the song's audio.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, persian = fa)
 }
 
 @Composable private fun SkippedPracticeQuestions(skipped: Int) {

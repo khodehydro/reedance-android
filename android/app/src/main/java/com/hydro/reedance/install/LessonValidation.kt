@@ -5,7 +5,23 @@ import com.hydro.reedance.data.*
 
 /** Evaluator for the bundled contract's JSON-schema vocabulary; no remote refs. */
 class LessonValidation(private val root: JsonObject) {
-    fun validate(value: JsonElement) { check(value, root, 0) }
+    fun validate(value: JsonElement) {
+        if(value.isJsonObject) emptyPracticeLists(value.asJsonObject)
+        check(value, root, 0)
+    }
+
+    /**
+     * An empty gapFill level or echo list would fail the schema's minItems with no path; say where it is
+     * (ANDROID_PACKS_HANDOFF_FA.md §B4 rules 9 and 13). Only lists are looked at: any other shape is the schema's job.
+     */
+    private fun emptyPracticeLists(lesson: JsonObject) {
+        (lesson.get("gapFill") as? JsonObject)?.get("levels")?.let { it as? JsonObject }?.entrySet()?.forEach { (level, rows) ->
+            require(!(rows.isJsonArray && rows.asJsonArray.isEmpty)) { "gapFill.levels.$level: an empty level must be removed" }
+        }
+        (lesson.get("echo") as? JsonObject)?.get("lineIds")?.let { ids ->
+            require(!(ids.isJsonArray && ids.asJsonArray.isEmpty)) { "echo.lineIds: at least one line" }
+        }
+    }
     private fun check(v: JsonElement, s: JsonObject, depth: Int): Set<String> {
         require(depth < 80)
         val evaluated = mutableSetOf<String>()
@@ -82,6 +98,129 @@ class LessonValidation(private val root: JsonObject) {
         if(!lesson.has("release")) return
         require(lesson.obj("release").n("contentVersionCode") == contentVersionCode) {
             "نسخهٔ داخل بسته با نام فایل یکی نیست / Pack release version does not match the file name"
+        }
+    }
+
+    /**
+     * Practice rules of the pack architecture (ANDROID_PACKS_HANDOFF_FA.md §B4 rules 1–13), the same list as the
+     * Studio's `practiceIssues` + `publishedPracticeIssues` (src/shared/practice.ts). Messages carry the field path.
+     */
+    private fun practice(lesson: JsonObject, foreignIds: Set<String>) {
+        val locale = lesson.s("locale")
+        val lyrics = lesson.a("lyrics")
+        val lineIndex = lyrics.withIndex().associate { (i, line) -> line.s("id") to i }
+        val duration = lesson.obj("media").obj("audio").n("durationMs")
+        fun isWord(text: String) = text.any(Char::isLetterOrDigit)
+        fun JsonObject.int(key: String): Long? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+            ?.asBigDecimal?.takeIf { it.stripTrailingZeros().scale() <= 0 }?.toLong()
+        lesson.a("questions").forEachIndexed { index, q ->
+            val path = "questions[$index]"
+            val type = q.s("type")
+            if(q.has("listen")) {
+                val listen = q.obj("listen")
+                // 1. Only choice, order and typing questions are listening questions.
+                require(type in setOf("choice", "order", "typing")) { "$path.listen: a $type question cannot be a listening question" }
+                // 2. One to four known, song-language lines, consecutive and in order.
+                val ids = listen.strings("lineIds")
+                require(ids.size in 1..4) { "$path.listen.lineIds: a listening question plays 1–4 lines" }
+                ids.forEachIndexed { at, id ->
+                    require(id in lineIndex) { "$path.listen.lineIds[$at]: unknown line \"$id\"" }
+                    require(id !in foreignIds) { "$path.listen.lineIds[$at]: line \"$id\" is in another language" }
+                }
+                val expected = com.hydro.reedance.domain.expectedClip(lesson, ids)
+                requireNotNull(expected) { "$path.listen.lineIds: the lines must be consecutive lyric lines, in order" }
+                // 3. The clip times are present and equal to the lyric timing.
+                val start = listen.int("startMs"); val end = listen.int("endMs")
+                require(start != null && end != null) { "$path.listen: startMs and endMs are required" }
+                require(start == expected.first && end == expected.second) {
+                    "$path.listen: clip $start–$end does not match the lyric timing (${expected.first}–${expected.second})"
+                }
+                // 4. Inside the audio and at most 30 s.
+                require(end <= duration) { "$path.listen.endMs: the clip ends after the audio" }
+                require(end - start <= 30_000) { "$path.listen: the clip is longer than 30 s" }
+                // 5. A listening order question doesn't show the sentence.
+                if(type == "order") require(q.s("context").isBlank()) { "$path.context: a listening order question must not show the sentence" }
+            }
+            if(type == "order") {
+                val persian = q.s("chunksLanguage") == "fa"
+                val keyLocale = if(persian) "fa" else locale
+                val chunkIds = q.a("chunks").map { it.s("id") }.toSet()
+                val chunkKeys = q.a("chunks").map { com.hydro.reedance.domain.practiceKey(it.s("text"), keyLocale) }.toSet()
+                // 6. Wrong pieces: own ids, a text, never equal to a right piece; no presentationOrder with them.
+                val seen = hashSetOf<String>()
+                q.a("extraChunks").forEachIndexed { at, extra ->
+                    val id = extra.s("id")
+                    require(id !in chunkIds && seen.add(id)) { "$path.extraChunks[$at].id: piece id \"$id\" is used twice" }
+                    val key = com.hydro.reedance.domain.practiceKey(extra.s("text"), keyLocale)
+                    require(key.isNotEmpty()) { "$path.extraChunks[$at].text: a wrong piece needs a text" }
+                    require(key !in chunkKeys) { "$path.extraChunks[$at].text: wrong piece equals a right piece" }
+                }
+                if(q.a("extraChunks").isNotEmpty()) require(!q.has("presentationOrder")) { "$path.presentationOrder: not allowed with extraChunks" }
+                // 7. Pieces in the song's language need the Persian meaning, in every pack.
+                if(!persian) require(q.s("translationFa").isNotBlank()) { "$path.translationFa: an order question needs its Persian meaning" }
+            }
+            // 8. Something to say, no empty or repeated alternative, minScore a whole number from 30 to 100.
+            if(type == "speak") {
+                require(q.s("text").trim().split(Regex("[\\s\\p{Z}]+")).any(::isWord)) { "$path.text: a speaking question needs a sentence to say" }
+                val targets = (listOf(q.s("text")) + q.strings("accepted")).map { com.hydro.reedance.domain.practiceKey(it, locale) }
+                require(targets.none { it.isEmpty() }) { "$path.accepted: accepted answers cannot be empty" }
+                require(targets.toSet().size == targets.size) { "$path.accepted: accepted answers repeat the text or each other" }
+                if(q.has("minScore")) require(q.int("minScore") in 30L..100L) { "$path.minScore: a whole number from 30 to 100" }
+            }
+        }
+        if(lesson.has("gapFill")) {
+            val levels = lesson.obj("gapFill").obj("levels")
+            // 9. At least one level with lines; a level that is there is not empty.
+            require(levels.keySet().any { levels.getAsJsonArray(it)?.size() ?: 0 > 0 }) { "gapFill.levels: at least one level with lines" }
+            levels.keySet().forEach { level ->
+                val rows = levels.getAsJsonArray(level).map { it.asJsonObject }
+                require(rows.isNotEmpty()) { "gapFill.levels.$level: an empty level must be removed" }
+                val seen = hashSetOf<String>()
+                var previous = -1
+                rows.forEachIndexed { at, row ->
+                    val path = "gapFill.levels.$level[$at]"
+                    // 10. A known song-language line, once per level, in lyric order.
+                    val id = row.s("lineId")
+                    val lineAt = requireNotNull(lineIndex[id]) { "$path.lineId: unknown line \"$id\"" }
+                    require(id !in foreignIds) { "$path.lineId: line \"$id\" is in another language" }
+                    require(seen.add(id)) { "$path.lineId: line \"$id\" appears twice in this level" }
+                    require(lineAt > previous) { "$path.lineId: lines must follow the lyric order" }
+                    previous = lineAt
+                    // 11. At least one hidden token, unique, each a word token of the line.
+                    val tokens = lyrics[lineAt].a("tokens")
+                    val hidden = row.getAsJsonArray("tokens")?.map { it.asInt }.orEmpty()
+                    require(hidden.isNotEmpty()) { "$path.tokens: hide at least one word" }
+                    require(hidden.toSet().size == hidden.size) { "$path.tokens: a token is hidden twice" }
+                    hidden.forEachIndexed { t, i ->
+                        require(i in tokens.indices) { "$path.tokens[$t]: token $i is not in line \"$id\"" }
+                        require(isWord(tokens[i].s("surface"))) { "$path.tokens[$t]: token $i is punctuation, not a word" }
+                    }
+                    // 12. Easy and medium: at least three wrong words. All: unique, not empty, never a hidden word.
+                    val distractors = row.strings("distractors")
+                    if(level != "hard") require(distractors.size >= 3) { "$path.distractors: easy and medium lines need at least 3 wrong choices" }
+                    val keys = distractors.map { com.hydro.reedance.domain.practiceKey(it, locale) }
+                    require(keys.none { it.isEmpty() }) { "$path.distractors: a wrong choice cannot be empty" }
+                    require(keys.toSet().size == keys.size) { "$path.distractors: wrong choices repeat each other" }
+                    val hiddenKeys = hidden.map { com.hydro.reedance.domain.practiceKey(tokens[it].s("surface"), locale) }.toSet()
+                    keys.forEachIndexed { d, key -> require(key !in hiddenKeys) { "$path.distractors[$d]: wrong choice \"${distractors[d]}\" is a hidden word of the line" } }
+                }
+            }
+        }
+        // 13. Echo: at least one known song-language line, no repeats, lyric order, each with a real word to say.
+        if(lesson.has("echo")) {
+            val ids = lesson.obj("echo").strings("lineIds")
+            require(ids.isNotEmpty()) { "echo.lineIds: at least one line" }
+            val seen = hashSetOf<String>()
+            var previous = -1
+            ids.forEachIndexed { at, id ->
+                val path = "echo.lineIds[$at]"
+                val lineAt = requireNotNull(lineIndex[id]) { "$path: unknown line \"$id\"" }
+                require(id !in foreignIds) { "$path: line \"$id\" is in another language" }
+                require(seen.add(id)) { "$path: line \"$id\" is listed twice" }
+                require(lineAt > previous) { "$path: lines must follow the lyric order" }
+                previous = lineAt
+                require(com.hydro.reedance.domain.echoRealWords(lyrics[lineAt].s("text"), locale).isNotEmpty()) { "$path: line \"$id\" has no word to say" }
+            }
         }
     }
 
@@ -162,15 +301,12 @@ class LessonValidation(private val root: JsonObject) {
                 "choice" -> { val ids = q.a("options").map { it.s("id") }; require(ids.toSet().size == ids.size && q.s("correctId") in ids) }
                 "match" -> { val ids = q.a("pairs").map { it.s("id") }; require(ids.toSet().size == ids.size && (!q.has("meaningOrder") || q.strings("meaningOrder").toSet() == ids.toSet())) }
                 "order" -> { val ids = q.a("chunks").map { it.s("id") }; require(ids.toSet().size == ids.size && (!q.has("presentationOrder") || q.strings("presentationOrder").toSet() == ids.toSet())) }
-                // Offline speaking (docs/interop/PRACTICE_GAMES_FA.md §2): something to say, no repeated alternatives,
-                // a line to model it that is sung in the song's language.
-                "speak" -> {
-                    val texts = (listOf(q.s("text")) + q.strings("accepted")).map { com.hydro.reedance.domain.speechWords(it, lesson.s("locale")).joinToString(" ") }
-                    require(texts.none { it.isBlank() } && texts.toSet().size == texts.size) { "Invalid speak question" }
-                    if(q.has("lineId")) require(q.s("lineId") !in foreignIds) { "Speak line in another language" }
-                }
+                // Offline speaking (docs/interop/PRACTICE_GAMES_FA.md §2): a line to model it that is sung in the song's
+                // language; the text itself is checked by §B4 rule 8 in practice().
+                "speak" -> if(q.has("lineId")) require(q.s("lineId") !in foreignIds) { "Speak line in another language" }
             }
         }
+        practice(lesson, foreignIds)
         // Studio 1.0.30 song words in the story: a story word may link only a card that is heard in the song,
         // i.e. a vocabulary entry linked from a token on a song-language lyric line (same rule as the studio).
         val songWords = lesson.a("lyrics").filter { it.s("id") !in foreignIds }
@@ -203,26 +339,6 @@ class LessonValidation(private val root: JsonObject) {
                 val refs = highlights.a(list).map { it.s(field) }
                 require(refs.distinct().size == refs.size) { "Repeated $list highlight" }
                 require(refs.all { it in known }) { "Unknown $list highlight" }
-            }
-        }
-        // "Listen and fill in" (PRACTICE_GAMES_FA.md §3): each level names existing lines of the song's language once,
-        // and every hidden index is a real token of its line that has a word in it.
-        if(lesson.has("gapFill")) {
-            val lyrics = lesson.a("lyrics").associateBy { it.s("id") }
-            val levels = lesson.obj("gapFill").obj("levels")
-            require(levels.keySet().isNotEmpty()) { "Empty gapFill" }
-            levels.keySet().forEach { level ->
-                val rows = levels.getAsJsonArray(level).map { it.asJsonObject }
-                require(rows.map { it.s("lineId") }.distinct().size == rows.size) { "Repeated gapFill line" }
-                rows.forEach { row ->
-                    val line = lyrics[row.s("lineId")]
-                    require(line != null && row.s("lineId") !in foreignIds) { "Unknown gapFill line" }
-                    val tokens = line.a("tokens")
-                    row.getAsJsonArray("tokens").forEach { index ->
-                        val i = index.asInt
-                        require(i in tokens.indices && tokens[i].s("surface").any(Char::isLetterOrDigit)) { "Invalid gapFill token" }
-                    }
-                }
             }
         }
         // Studio 1.0.46 song class (docs/interop/SONG_CLASS_FA.md §10): S1–S16 and L1–L2; a lesson without it is unchanged.

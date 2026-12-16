@@ -71,6 +71,7 @@ internal fun essentialWordKey(songId: String, lexemeId: String) = "$songId|$lexe
  * `questions`, `idioms`, `sentences`), so the regular practice, grading and word cards work with it unchanged.
  */
 internal class EssentialLesson(val source: JsonObject) {
+    init { addOrderMeanings(source) }
     val number: Int = source.n("number").toInt()
     /** 1100 Words: the book's week (1–46) and day (1–4); 0 for 504. */
     val week: Int = source.n("week").toInt()
@@ -245,4 +246,22 @@ internal fun Map<String, Pair<Int, Int>>.withEssentialScore(songId: String, corr
     if(total <= 0) return this
     val old = this[songId]
     return if(old != null && old.first > correct) this else this + (songId to (correct to total))
+}
+
+private val sentenceSpace = Regex("[\\s\\p{Z}]+")
+private fun sentenceKey(text: String): String = normalizeAnswer(text.replace(sentenceSpace, " "))
+
+/**
+ * The bundled word books' order questions carry no `translationFa`: like the Studio's export (a song pack's order
+ * question always has it, ANDROID_PACKS_HANDOFF_FA.md §B4 rule 7), it is copied once from the lesson's sentence or
+ * word example whose text is exactly the built sentence. Never guessed; a question without an exact match keeps none.
+ */
+private fun addOrderMeanings(lesson: JsonObject) {
+    val candidates by lazy { lesson.a("lyrics") + lesson.a("sentences") + lesson.a("vocabulary").map { it.obj("example") } }
+    lesson.a("questions").filter { it.s("type") == "order" && it.s("translationFa").isBlank() && it.s("chunksLanguage") != "fa" }.forEach { q ->
+        val sentence = sentenceKey(q.a("chunks").joinToString(" ") { it.s("text") })
+        if(sentence.isBlank()) return@forEach
+        candidates.firstOrNull { sentenceKey(it.s("text")) == sentence && it.s("translationFa").isNotBlank() }
+            ?.let { q.addProperty("translationFa", it.s("translationFa").trim()) }
+    }
 }

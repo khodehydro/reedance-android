@@ -140,7 +140,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                 PersianText("برای دیدن این مورد، بستهٔ آهنگ رو نصب کن. نشان و پیشرفتت حفظ شدن.")
             }
             mark.itemType == "reeview-note" -> ReeViewNoteContent(item)
-            mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.preview,
+            mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.locked,
                 onRelatedWord = lesson?.let { source ->
                     { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
                 })
