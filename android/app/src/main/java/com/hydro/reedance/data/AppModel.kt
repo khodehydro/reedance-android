@@ -1167,13 +1167,20 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     }
 
     /** «حذف ویدئوها» of an installed film (§8): its cards keep their text, words and practice. */
-    fun removeReeViewClips(movieId: String) {
+    /** «حذف ویدئوها» (§7.1): the message says what was freed, or that it failed. Join the job to refresh after it. */
+    fun removeReeViewClips(movieId: String): Job =
         operation("حذف ویدئوها ناموفق / Could not remove the videos") {
             val freed = reeView.removeClips(movieId)
             message.value = "ویدئوها حذف شد؛ ${com.hydro.reedance.domain.formatBytes(freed, fa = true)} آزاد شد. / " +
                 "Videos removed; ${com.hydro.reedance.domain.formatBytes(freed, fa = false)} freed."
         }
-    }
+
+    /** Sizes of an installed film for its «حذف ویدئوها (⟨حجم⟩)» item (§8.1), like [songStorage]. */
+    internal suspend fun reeViewStorage(film: com.hydro.reedance.install.InstalledReeView): com.hydro.reedance.domain.PackStorage =
+        withContext(Dispatchers.IO) {
+            val sizes = film.dir.listFiles()?.filter { it.isFile && !it.name.startsWith(".") }?.associate { it.name to it.length() }.orEmpty()
+            com.hydro.reedance.domain.PackMediaPlan.packStorage(com.hydro.reedance.domain.PackKind.REEVIEW, film.film, sizes)
+        }
 
     /** Sizes of an installed song for the removal sheet and the storage page (§8.2), or null when it is not installed. */
     internal suspend fun songStorage(songId: String): com.hydro.reedance.domain.PackStorage? = withContext(Dispatchers.IO) {

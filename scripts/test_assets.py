@@ -3378,7 +3378,16 @@ class AssetTests(unittest.TestCase):
         for token in ['suspend fun removeClips(movieId: String)', 'suspend fun restoreClips(spec: ReeViewPackSpec', 'offload.clear(reeViewAccessKey(movieId))']:
             self.assertIn(token, film)
         self.assertIn('File(row.activePath, name).takeIf { it.isFile }', (java / 'data/LocalContentRepository.kt').read_text(encoding='utf-8'))
+        # The film page (§8.1): «حذف ویدئوها (⟨حجم⟩)» sized by PackMediaPlan, removed through the model (freed / failure
+        # message), re-read only once the removal has finished.
+        catalog = (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8')
+        self.assertIn('model.removeReeViewClips(film.movieId).join()\n                installedRevision++', catalog)
+        self.assertNotIn('model.reeView.removeClips(', catalog)
+        self.assertIn('Text(tr("حذف ویدئوها", "Remove videos") + (clipsBytes?.let { " (${formatBytes(it, LocalFa.current)})" } ?: ""))', catalog)
+        self.assertIn('model.reeViewStorage(installedFilm).removableBytes', catalog)
         model = (java / 'data/AppModel.kt').read_text(encoding='utf-8')
+        self.assertIn('PackMediaPlan.packStorage(com.hydro.reedance.domain.PackKind.REEVIEW, film.film, sizes)', model)
+        self.assertIn('fun removeReeViewClips(movieId: String): Job =', model)
         self.assertIn('internal fun hasSongAudio(lesson: JsonObject): Boolean = songFeatures(lesson).songAudio', model)
         self.assertIn('if(groups.isEmpty() || isEssentialSongId(songId)) return', model)
         song = (java / 'ui/Song.kt').read_text(encoding='utf-8')

@@ -51,6 +51,7 @@ import com.hydro.reedance.comments.CommentThreadKind
 import com.hydro.reedance.comments.JalaliText
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.LessonAccess
+import com.hydro.reedance.domain.formatBytes
 import com.hydro.reedance.domain.PremiumEntitlement
 import com.hydro.reedance.domain.reeViewCardKey
 import com.hydro.reedance.domain.targetLanguageOf
@@ -125,6 +126,12 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     val film = films?.firstOrNull { it.movieId == movieId }
     val active = film?.let { installed?.get(it.movieId) }
     val card = cardId?.let { id -> active?.film?.a("cards")?.firstOrNull { it.s("id") == id } }
+    // The clips' size on disk for «حذف ویدئوها (⟨حجم⟩)» (MEDIA_OFFLOAD_ANDROID_FA.md §8.1), from PackMediaPlan like a song's.
+    val clipsBytes by produceState<Long?>(null, active) {
+        value = active?.let { installedFilm ->
+            try { model.reeViewStorage(installedFilm).removableBytes.takeIf { it > 0 } } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+        }
+    }
     // One discussion per film (`reeview:<movieId>`), shared by its page and its scenes; it opens over the film page
     // like a song's.
     val commentsOn = remember(context) { CommentServices.config(context).enabledFor(CommentThreadKind.REEVIEW) }
@@ -228,7 +235,9 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
                             if(film.pack != null && film.pack.version == null) DropdownMenuItem({ Text(tr("بررسی نسخهٔ تازه", "Check for a new version")) },
                                 { menu = false; recheck++ }, leadingIcon = { AppIcon(UiIcons.CloudDownload, null, Modifier.size(18.dp)) })
                             // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §8): only the clips go; the cards' text, words and practice stay.
-                            if(active.clips.isNotEmpty()) DropdownMenuItem({ Text(tr("حذف ویدئوها", "Remove videos")) }, { menu = false; confirmRemoveClips = true },
+                            if(active.clips.isNotEmpty()) DropdownMenuItem({
+                                Text(tr("حذف ویدئوها", "Remove videos") + (clipsBytes?.let { " (${formatBytes(it, LocalFa.current)})" } ?: ""))
+                            }, { menu = false; confirmRemoveClips = true },
                                 leadingIcon = { AppIcon(UiIcons.Film, null, Modifier.size(18.dp)) })
                             DropdownMenuItem({ Text(tr("حذف فیلم", "Remove film")) }, { menu = false; confirmRemove = true },
                                 leadingIcon = { AppIcon(UiIcons.Trash, null, Modifier.size(18.dp)) })
@@ -279,7 +288,8 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
             confirmRemoveClips = false
             model.pause()
             scope.launch {
-                try { model.reeView.removeClips(film.movieId) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) {}
+                // The model shows «… آزاد شد» or the failure; the film is re-read once the removal has finished.
+                model.removeReeViewClips(film.movieId).join()
                 installedRevision++
             }
         }) { Text(tr("حذف", "Remove"), color = MaterialTheme.colorScheme.error) } },
