@@ -12,6 +12,9 @@ import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.callbackFlow
 
 /**
@@ -34,7 +37,7 @@ object OfflineSpeech {
     fun onDeviceAvailable(context: Context): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
-    fun intent(languageTag: String, partial: Boolean = true): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    fun intent(languageTag: String, partial: Boolean = true, held: Boolean = false): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
@@ -42,8 +45,9 @@ object OfflineSpeech {
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, partial)
         // A short sentence: stop soon after the learner stops talking.
-        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1_500L)
-        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1_200L)
+        // Held to talk: the learner's release ends the turn, so a breath in the middle of a line mustn't.
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, if(held) 4_000L else 1_500L)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, if(held) 3_000L else 1_200L)
     }
 
     private fun create(context: Context): SpeechRecognizer =
@@ -55,8 +59,11 @@ object OfflineSpeech {
      * One listening turn: [SpeechEvent.Ready], [SpeechEvent.Level] while the learner speaks, [SpeechEvent.Partial] text,
      * then one [SpeechEvent.Result] (best hypothesis first) or [SpeechEvent.Failed]; the flow then ends. Cancelling the
      * collection stops listening and frees the recogniser. Collect on the main thread.
+     *
+     * Hold to talk: with [release], the turn ends when it turns true (the learner let go of the microphone) — the
+     * recogniser stops listening and still gives its [SpeechEvent.Result] for what was said, unlike cancelling.
      */
-    fun listen(context: Context, languageTag: String): Flow<SpeechEvent> = callbackFlow {
+    fun listen(context: Context, languageTag: String, release: StateFlow<Boolean>? = null): Flow<SpeechEvent> = callbackFlow {
         val recognizer = create(context.applicationContext)
         recognizer.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) { trySend(SpeechEvent.Ready) }
@@ -75,7 +82,8 @@ object OfflineSpeech {
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
-        recognizer.startListening(intent(languageTag))
+        recognizer.startListening(intent(languageTag, held = release != null))
+        if(release != null) launch { release.first { it }; runCatching { recognizer.stopListening() } }
         awaitClose {
             runCatching { recognizer.cancel() }
             recognizer.destroy()

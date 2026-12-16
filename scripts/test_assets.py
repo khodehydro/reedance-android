@@ -4159,4 +4159,32 @@ class ReeViewAssetTests(unittest.TestCase):
         gap = (ASSETS / 'main/java/com/hydro/reedance/domain/LyricGapGame.kt').read_text()
         self.assertIn('val end = own?.let { if(next != null) minOf(it, next) else it } ?: next ?: duration', gap)
 
+    def test_listen_and_say_game_plays_real_lines_and_scores_a_held_microphone(self):
+        # The user's feature «گوش بده و بخون»: a line plays, the learner holds the microphone and says it back, the
+        # offline recogniser scores it. Only lines with at least three different words; singing sounds (ooh, oh,
+        # na na na) are not words.
+        root = ASSETS / 'main/java/com/hydro/reedance'
+        domain = (root / 'domain/LyricEcho.kt').read_text()
+        for token in ['const val EchoMinDistinctWords = 3', 'if(words.toSet().size < EchoMinDistinctWords || !seen.add(words))',
+                      '"ooh"', '"oh"', '"na"', '"la"', '"yeah"', 'private val sometimesVocables', 'if(word in sometimesVocables && (english || repeated)) return true',
+                      'lyricLineEndMs(lyrics, index, fallback)', 'if(line.s("id") in foreign) return@mapIndexedNotNull null',
+                      'scoreSpeech(listOf(line.target), hypotheses.map { echoRealWords(it, locale).joinToString(" ") }, locale, EchoPassScore)']:
+            self.assertIn(token, domain)
+        speech = (root / 'speech/OfflineSpeech.kt').read_text()
+        self.assertIn('if(release != null) launch { release.first { it }; runCatching { recognizer.stopListening() } }', speech)
+        model = (root / 'data/AppModel.kt').read_text()
+        echo = model[model.index('fun playEchoLine('):model.index('private fun setLineStop(')]
+        for token in ['val precise = setLineStop(player, stopAt)', 'heard = playUntil(player, stopAt, precise)', 'setLineStop(player, LineStop.NONE)',
+                      'if(heard) onEnd()']:
+            self.assertIn(token, echo)
+        sheet = (root / 'ui/LyricEchoSheet.kt').read_text()
+        for token in ['tr("گوش بده و بخون", "Listen and say")', 'detectTapGestures(onPress = {', 'tryAwaitRelease()',
+                      'OfflineSpeech.listen(context, language, released)', 'permission.launch(Manifest.permission.RECORD_AUDIO)',
+                      'model.playEchoLine(songId, current.startMs, current.endMs, slow)', 'LaunchedEffect(game.index) { if(stillActive && line != null) listen() }',
+                      'BackHandler(enabled = playingGame, onBack = toStart)', 'UiIcons.Turtle']:
+            self.assertIn(token, sheet)
+        song = (root / 'ui/Song.kt').read_text()
+        self.assertIn('EchoGameEntry { model.pause(); showEchoGame = true }', song)
+        self.assertIn('LyricEchoSheet(model, lesson, access.limit("lyrics")) { showEchoGame = false }', song)
+
 if __name__ == '__main__': unittest.main(verbosity=2)

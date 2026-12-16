@@ -205,6 +205,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val setOnlyHighlights: (Boolean) -> Unit = { onlyHighlights = it; highlightPrefs.onlyHighlights = it }
     var showHighlights by rememberSaveable(songId) { mutableStateOf(false) }
     var showGapGame by rememberSaveable(songId) { mutableStateOf(false) }
+    var showEchoGame by rememberSaveable(songId) { mutableStateOf(false) }
     val highlightFilter = highlights != null && onlyHighlights
     val highlightedLexemes = remember(highlights) { highlights?.lexemeIds.orEmpty() }
     val wordsById = remember(lesson, access) { lesson?.teachingVocabulary().orEmpty().take(access.limit("vocabulary")).associateBy { it.s("lexemeId") } }
@@ -288,6 +289,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                             // "Listen and fill in" (LyricGapGameSheet.kt); only for a song with timed lyrics.
                             if(lines.any { it.a("tokens").isNotEmpty() }) GapGameEntry { model.pause(); showGapGame = true }
+                            // "Listen and say" (LyricEchoSheet.kt): only lines with three different real words come up.
+                            if(lines.isNotEmpty()) EchoGameEntry { model.pause(); showEchoGame = true }
                         }
                     }
                     // The open tab's items in its chip's colour (ColorTabs.kt): voices orange, words purple, …
@@ -455,6 +458,9 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     }
     if(LocalPageActive.current && lesson != null && showGapGame) key(songId) {
         LyricGapGameSheet(model, lesson, access.limit("lyrics")) { showGapGame = false }
+    }
+    if(LocalPageActive.current && lesson != null && showEchoGame) key(songId) {
+        LyricEchoSheet(model, lesson, access.limit("lyrics")) { showEchoGame = false }
     }
     if(LocalPageActive.current && lesson != null && showHighlights) highlights?.let { picks ->
         key(songId) { SongHighlightsSheet(model, lesson, picks, access, onUnlock = { showHighlights = false; subscriptionInfo = true },

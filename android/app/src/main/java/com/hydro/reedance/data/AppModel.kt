@@ -540,6 +540,37 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         }
     }
     /**
+     * "Listen and say" (LyricEcho.kt): plays one line once, from [startMs], and the player pauses itself at [endMs]
+     * (LineStop.kt) — the next line is never heard. [slow] plays it at [SlowLineSpeed]. [onEnd] runs once the line was
+     * heard to its end (not when anything else stopped it first, such as the microphone being held).
+     */
+    fun playEchoLine(songId: String, startMs: Long, endMs: Long, slow: Boolean, onEnd: () -> Unit = {}) {
+        playCommand?.cancel()
+        playCommand = operation("پخش خط ناموفق / Could not play this line") {
+            require(lesson.value?.s("songId") == songId)
+            val player = prepareMedia() ?: return@operation
+            require(player.currentMediaItem?.mediaId == songId)
+            val maximum = (player.duration.takeIf { it > 0 } ?: lesson.value!!.obj("media").obj("audio").n("durationMs")).coerceAtLeast(0)
+            val start = startMs.coerceIn(0, maximum)
+            val stopAt = (endMs.coerceIn(start + 300, maximum.coerceAtLeast(start + 300)) - LineStopLeadMs).coerceAtLeast(start + 250)
+            val normal = playbackSpeed.value
+            var heard = false
+            try {
+                player.setPlaybackSpeed(if(slow) SlowLineSpeed else normal)
+                val precise = setLineStop(player, stopAt)
+                player.seekTo(start)
+                started.value = true
+                player.play()
+                heard = playUntil(player, stopAt, precise)
+            } finally {
+                setLineStop(player, LineStop.NONE)
+                player.setPlaybackSpeed(normal)
+                updateProgress(); checkpoint(force = true)
+            }
+            if(heard) onEnd()
+        }
+    }
+    /**
      * Arms (or with [LineStop.NONE] clears) the song player's own pause at [atMs] (LineStop.kt). False when the service
      * doesn't offer it (never expected): then [playUntil] pauses from here, a little less exactly.
      */
