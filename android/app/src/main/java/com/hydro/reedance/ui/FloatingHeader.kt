@@ -89,3 +89,20 @@ internal val FloatingHeaderBlue = UiTint.Blue
         }
     }
 }
+
+/**
+ * The main tabs have no header and run edge to edge under the status bar: this soft wash of the page colour (strong at
+ * the top, gone a little below the status bar) keeps the clock readable over content scrolled behind it. [night]
+ * (0…1, read while drawing) fades it out over ReeView's dark film backdrop.
+ */
+@Composable internal fun StatusBarWash(night: () -> Float) {
+    val wash = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).drawBehind {
+        val fade = 1f - night()
+        if(fade > 0f) {
+            val height = size.height + 12.dp.toPx()
+            drawRect(Brush.verticalGradient(0f to wash.copy(alpha = .85f * fade), .65f to wash.copy(alpha = .55f * fade),
+                1f to Color.Transparent, startY = 0f, endY = height), Offset.Zero, Size(size.width, height))
+        }
+    })
+}

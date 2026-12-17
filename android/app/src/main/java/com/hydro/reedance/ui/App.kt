@@ -390,10 +390,12 @@ import com.hydro.reedance.domain.VocabBook
                         val route = mainTabRoutes[index]
                         pageStates.SaveableStateProvider(route) {
                             CompositionLocalProvider(LocalPageActive provides (page == route)) {
-                                // No header over the main tabs: [topPadding] is only the status bar. ReeView draws its film
-                                // backdrop under the status bar and starts its content below it (reeViewTopInset).
-                                Box(Modifier.fillMaxSize().padding(top = if(route == ReeViewRoute) 0.dp else topPadding)) {
-                                  CompositionLocalProvider(LocalOverlayTopInset provides 0.dp) {
+                                // No header over the main tabs, and edge to edge: each page runs under the status bar
+                                // ([topPadding] is only the status bar), but its scroll content starts below it
+                                // (LocalOverlayTopInset), so nothing sits under the clock before scrolling. ReeView does
+                                // the same with its film backdrop (reeViewTopInset).
+                                Box(Modifier.fillMaxSize()) {
+                                  CompositionLocalProvider(LocalOverlayTopInset provides if(route == ReeViewRoute) 0.dp else topPadding) {
                                     ShellPageContent(
                                         page = route,
                                         model = model,
@@ -499,6 +501,12 @@ import com.hydro.reedance.domain.VocabBook
                 }
             }
         }
+      }
+      // Edge to edge on the main tabs: a soft wash of the page colour under the status bar keeps the clock readable over
+      // content scrolled behind it; it fades out as the (always dark) ReeView tab slides in, following the finger.
+      if(onMainTab) {
+          val reeViewIndex = mainTabRoutes.indexOf(ReeViewRoute)
+          StatusBarWash { (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f) }
       }
       // Sign-in (ورود با شمارهٔ موبایل) slides up over every page when a download needs an account.
       AccountSync()

@@ -844,6 +844,13 @@ class AssetTests(unittest.TestCase):
                       'tr("زبان آهنگ‌ها", "Song language"), value = languageName', 'SongLanguageSheet(targetLanguage, onLanguage) { choosingLanguage = false }']:
             self.assertIn(token, account)
         self.assertLess(account.index('SettingsCard(targetLanguage'), account.index('LearningChartCard(collection'))
+        # Edge to edge: the main tabs run under the status bar (no top padding) and start their scroll content below it.
+        self.assertIn('Box(Modifier.fillMaxSize()) {\n                                  CompositionLocalProvider(LocalOverlayTopInset provides if(route == ReeViewRoute) 0.dp else topPadding) {', app)
+        self.assertIn('if(onMainTab) {', app)
+        self.assertIn('StatusBarWash {', app)
+        self.assertIn('windowInsetsTopHeight(WindowInsets.statusBars)', (ui / 'FloatingHeader.kt').read_text(encoding='utf-8'))
+        for name in ['GroupedUi.kt', 'Catalog.kt', 'MusicPlayer.kt']:
+            self.assertIn('LocalOverlayTopInset.current', (ui / name).read_text(encoding='utf-8'), name)
         # The tab's own big title is gone (it repeated the header's).
         self.assertNotIn('PageTitle(', (ui / 'StudyHub.kt').read_text(encoding='utf-8'))
         self.assertNotIn('PageTitle(', (ui / 'AccountTab.kt').read_text(encoding='utf-8'))
