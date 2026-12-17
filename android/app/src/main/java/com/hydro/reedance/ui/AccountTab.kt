@@ -134,10 +134,11 @@ internal val CollectionKind.icon: Int get() = when(this) {
     val context = LocalContext.current
     val repository = remember(context) { AccountServices.repository(context) }
     val session by repository.session.collectAsStateWithLifecycle()
-    // No big title and no app header over the main tabs: settings and the song language sit here, first.
+    // No big title and no app header over the main tabs. My learning first, then settings and the song language
+    // (the user's order), then the account.
     GroupedPage {
-        SettingsCard(targetLanguage, model::targetLanguage, openSettings)
         LearningChartCard(collection, openSongs, openCollection)
+        SettingsCard(targetLanguage, model::targetLanguage, openSettings)
         AccountCard(session, repository)
         PremiumCard(openPremium)
         InviteCard(session, repository)

@@ -841,7 +841,9 @@ class AssetTests(unittest.TestCase):
         for token in ['SettingsCard(targetLanguage, model::targetLanguage, openSettings)', 'GroupedRow(UiIcons.Gear, UiTint.Gray, tr("تنظیمات اپ", "App settings"), onClick = openSettings)',
                       'tr("زبان آهنگ‌ها", "Song language"), value = languageName', 'SongLanguageSheet(targetLanguage, onLanguage) { choosingLanguage = false }']:
             self.assertIn(token, account)
-        self.assertLess(account.index('SettingsCard(targetLanguage'), account.index('LearningChartCard(collection'))
+        # Order on the Account tab (the user's call): My learning, then settings, then the account.
+        self.assertLess(account.index('LearningChartCard(collection'), account.index('SettingsCard(targetLanguage'))
+        self.assertLess(account.index('SettingsCard(targetLanguage'), account.index('AccountCard(session, repository)'))
         # Edge to edge: the main tabs run under the status bar (no top padding) and start their scroll content below it.
         self.assertIn('Box(Modifier.fillMaxSize()) {\n                                  CompositionLocalProvider(LocalOverlayTopInset provides if(route == ReeViewRoute) 0.dp else topPadding) {', app)
         self.assertIn('if(onMainTab) {', app)
