@@ -103,7 +103,16 @@ class DirectSongPackTest {
         // "Hope" links en:hope, which is then only heard on a lyric line in another language.
         val foreign = sample.apply { a("lyrics")[1].addProperty("language", "ko") }
         validator.validate(foreign)
-        rejectWith("Story word not in the song") { validator.semantics(foreign) }
+        // Studio 1.0.74: a sentence (or a note) on that line is refused first; it teaches nothing in another language.
+        rejectWith("Sentence links an unknown line") { validator.semantics(foreign) }
+        val foreignStoryOnly = foreign.deepCopy().apply {
+            a("sentences")[0].remove("lineId")
+            getAsJsonArray("notes").remove(1) // note-keep-alive names line-2
+        }
+        validator.validate(foreignStoryOnly)
+        rejectWith("Story word not in the song") { validator.semantics(foreignStoryOnly) }
+        val foreignNote = foreign.deepCopy().apply { a("sentences")[0].remove("lineId") }
+        rejectWith("Note links an unknown line") { validator.semantics(foreignNote) }
     }
 
 

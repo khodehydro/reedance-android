@@ -47,11 +47,12 @@ class TargetLanguagesTest {
 
     // Studio's vendored schema (1.0.17, 19f7705b…) with the merged fragments up to Studio 1.0.62 (highlights, release,
     // story words, voices, practice v2, access), without the song class Studio 1.0.67 removed (handoff §D-1), and the
-    // Studio 1.0.72 release block (both keys required, no release date); the same pin as scripts/test_assets.py.
+    // Studio 1.0.72 release block (both keys required, no release date) and Studio 1.0.74's sentences (one list with a
+    // kind, no idioms), notes and highlights.sentences up to 8; the same pin as scripts/test_assets.py.
     @Test fun schemaIsThePinnedMergedCopyInBothPlaces() {
         val bytes = schemaFile.readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        assertEquals("45fa8a98dd21194930397edbdf02c59b14dc4b82a90f149be9d52b34876246fa", sha)
+        assertEquals("2fcdda61cdd3b15baea6a008f879471cf1957d1df0727dbbf903bd678fde8cc5", sha)
         assertArrayEquals(bytes, File("../../contracts/v1/lesson.schema.json").readBytes())
     }
 
