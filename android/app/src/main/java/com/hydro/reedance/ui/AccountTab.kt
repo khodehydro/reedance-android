@@ -127,18 +127,35 @@ internal val CollectionKind.icon: Int get() = when(this) {
 }
 
 @Composable internal fun AccountTabScreen(model: AppModel, targetLanguage: String, openCollection: (CollectionKind) -> Unit,
-    openPremium: () -> Unit) {
+    openPremium: () -> Unit, openSettings: () -> Unit) {
     val collection by rememberLearningCollection(model, targetLanguage)
     val context = LocalContext.current
     val repository = remember(context) { AccountServices.repository(context) }
     val session by repository.session.collectAsStateWithLifecycle()
-    // No big title: the header names the tab («حساب»).
+    // No big title and no app header over the main tabs: settings and the song language sit here, first.
     GroupedPage {
+        SettingsCard(targetLanguage, model::targetLanguage, openSettings)
         LearningChartCard(collection, openCollection)
         AccountCard(session, repository)
         PremiumCard(openPremium)
         InviteCard(session, repository)
     }
+}
+
+// ——— Settings (moved here from the removed header: the gear and the song-language flag) ———
+
+@Composable private fun SettingsCard(targetLanguage: String, onLanguage: (String) -> Unit, openSettings: () -> Unit) {
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
+    val languageName = languageDisplayName(targetLanguage)
+    GroupedSection(tr("تنظیمات", "Settings")) {
+        GroupedRow(UiIcons.GlobeFilled, UiTint.Blue, tr("زبان آهنگ‌ها", "Song language"), value = languageName, trailing = {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(songLanguageFlag(targetLanguage)), null,
+                Modifier.size(24.dp).clip(CircleShape))
+        }) { choosingLanguage = true }
+        GroupedDivider()
+        GroupedRow(UiIcons.Gear, UiTint.Gray, tr("تنظیمات اپ", "App settings"), onClick = openSettings)
+    }
+    if(choosingLanguage) SongLanguageSheet(targetLanguage, onLanguage) { choosingLanguage = false }
 }
 
 // ——— The chart ———

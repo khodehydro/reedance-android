@@ -179,10 +179,9 @@ class AssetTests(unittest.TestCase):
     def test_header_wordmark_uses_real_estedad_black_and_navigation_avoids_fullscreen_alpha(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         theme = (ui / 'Theme.kt').read_text()
-        header = (ui / 'MainHeader.kt').read_text()
         self.assertIn('BrandFont = FontFamily(Font(R.font.estedad_black, FontWeight.Black))', theme)
-        # The header's text wordmark gave way to the typographic logo images (test_supplied_header_icon).
-        self.assertIn('R.drawable.reedance_typo_en', header)
+        # The main tabs have no header any more (test_main_tabs_have_no_header), so no wordmark or logo there.
+        self.assertFalse((ui / 'MainHeader.kt').exists())
         font = (ASSETS / 'main/res/font/estedad_black.ttf').read_bytes()
         tables = struct.unpack_from('>H', font, 4)[0]
         weights = []
@@ -828,18 +827,23 @@ class AssetTests(unittest.TestCase):
         self.assertIn('نظرت رو بنویس یا سؤالت رو بپرس…', (ASSETS / 'main/java/com/hydro/reedance/ui/Comments.kt').read_text(encoding='utf-8'))
         # Only the app's own strings: pack content (book exercises, songs, films) keeps the pack's wording.
 
-    def test_header_names_the_tab_outside_home(self):
-        # Home keeps the brand logos in the header's middle; Explore, ReeView, Learn and Account show their name there,
-        # switching at the swipe's halfway point.
+    def test_main_tabs_have_no_header(self):
+        # The user's request: the main screen's header (flag, brand or tab name, gear) is gone completely; the main tabs
+        # start under the status bar. Settings and the song language moved to the Account tab; sub-pages keep back + title.
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        header = (ui / 'MainHeader.kt').read_text(encoding='utf-8')
-        for token in ['settings: () -> Unit, route: String = "home")', 'val title = mainHeaderTitle(route)', 'if(name == null) CyclingBrand(Modifier.fillMaxWidth())',
-                      'StudyHubRoute -> studySectionTitle(StudyHubRoute)', 'AccountRoute -> tr("حساب", "Account")', '"explore" -> tr("کشف", "Explore")',
-                      'ReeViewRoute -> tr("ری‌ویو", "ReeView")', 'else -> null']:
-            self.assertIn(token, header)
+        self.assertFalse((ui / 'MainHeader.kt').exists())
         app = (ui / 'App.kt').read_text(encoding='utf-8')
-        self.assertIn('(mainPager.currentPage + mainPager.currentPageOffsetFraction).roundToInt()', app)
-        self.assertIn('}, route = headerRoute)', app)
+        for gone in ['MainHeader(', 'mainHeaderTitle', 'CyclingBrand', 'headerRoute', 'headerOverReeView', 'reeViewShown']:
+            self.assertNotIn(gone, app)
+        self.assertIn('if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', app)
+        self.assertIn('if(to == "profile" && page != to) profileReturnPage = page', app)
+        self.assertIn('AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium) { navigate("profile") }', app)
+        self.assertIn('"profile" -> profileReturnPage', app)
+        account = (ui / 'AccountTab.kt').read_text(encoding='utf-8')
+        for token in ['SettingsCard(targetLanguage, model::targetLanguage, openSettings)', 'GroupedRow(UiIcons.Gear, UiTint.Gray, tr("تنظیمات اپ", "App settings"), onClick = openSettings)',
+                      'tr("زبان آهنگ‌ها", "Song language"), value = languageName', 'SongLanguageSheet(targetLanguage, onLanguage) { choosingLanguage = false }']:
+            self.assertIn(token, account)
+        self.assertLess(account.index('SettingsCard(targetLanguage'), account.index('LearningChartCard(collection'))
         # The tab's own big title is gone (it repeated the header's).
         self.assertNotIn('PageTitle(', (ui / 'StudyHub.kt').read_text(encoding='utf-8'))
         self.assertNotIn('PageTitle(', (ui / 'AccountTab.kt').read_text(encoding='utf-8'))
@@ -877,7 +881,7 @@ class AssetTests(unittest.TestCase):
                       '            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {\n'
                       '                ReeViewScreen(', app)
         self.assertIn('val lightSystemBars = MaterialTheme.colorScheme.background.luminance() > .5f && page != ReeViewRoute', app)
-        self.assertIn('ReeViewDarkThemeIf(headerOverReeView) { Surface(', app)
+        self.assertNotIn('headerOverReeView', app)  # no header over the ReeView tab any more
         bar = app[app.index('bottomBar = {'):app.index('}) { padding ->')]
         self.assertIn('FloatingNavigation(barPage, compact = false, onNavigate = navigateAction, overReeView = barPage == ReeViewRoute)', bar)
         nav = (ui / 'FloatingNavigation.kt').read_text(encoding='utf-8')
@@ -2668,7 +2672,7 @@ class AssetTests(unittest.TestCase):
         settings = (ASSETS / 'main/java/com/hydro/reedance/data/Settings.kt').read_text()
         self.assertIn('code?.takeIf { it in LAUNCHED_LANGUAGE_CODES } ?: "en"', settings)
         self.assertIn('require(value in LAUNCHED_LANGUAGE_CODES)', settings)
-        header = (ASSETS / 'main/java/com/hydro/reedance/ui/MainHeader.kt').read_text()
+        header = (ASSETS / 'main/java/com/hydro/reedance/ui/SongLanguageSheet.kt').read_text()
         self.assertIn('val comingSoon = !language.launched', header)
         for path in (ASSETS / 'main/java').rglob('*.kt'):
             self.assertNotIn('gulum', path.read_text().lower(), path.name)
@@ -2781,9 +2785,11 @@ class AssetTests(unittest.TestCase):
                       'padding(horizontal = navigationMenuHorizontalInset)']:
             self.assertIn(token, header)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('if(FloatingHeaderTest) FloatingHeaderBar(reeViewShown) {', app)
-        # Pages behind the header drop the outer top padding and start their scroll content at the header's height instead.
-        self.assertEqual(app.count('CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp)'), 2)
+        self.assertIn('if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {', app)
+        # Sub-pages behind the header drop the outer top padding and start their scroll content at the header's height
+        # instead; the main tabs have no header (their top padding is the status bar only).
+        self.assertEqual(app.count('CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp)'), 1)
+        self.assertIn('internal val behindHeaderRoutes = setOf("profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute)', header)
         grouped = (ui / 'GroupedUi.kt').read_text()
         self.assertIn('top = top + LocalOverlayTopInset.current', grouped)
         catalog = (ui / 'Catalog.kt').read_text()
@@ -2830,7 +2836,7 @@ class AssetTests(unittest.TestCase):
         for token in ['val palette = leitnerColors()', 'if(know) palette.know else palette.repeat', 'RoundedCornerShape(18.dp)']:
             self.assertIn(token, buttons)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', app)
+        self.assertIn('if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', app)
         self.assertIn('val ownStudyHeader = page in studyStyledRoutes || page == "quiz"', app)
         self.assertIn('"review" -> ReviewScreen(model, onBack = closeStudySection)', app)
         self.assertIn('"gym" -> GymScreen(model, onBack = closeStudySection)', app)
@@ -3528,10 +3534,9 @@ class AssetTests(unittest.TestCase):
     def test_account_tab_with_learning_chart_invites_and_settings_gear(self):
         java = ASSETS / 'main/java/com/hydro/reedance'
         ui = java / 'ui'
-        # Settings stay as they were behind the header's gear; the account is a tab of its own after Learn.
-        header = (ui / 'MainHeader.kt').read_text()
-        self.assertIn('AppIcon(UiIcons.Gear, tr("تنظیمات", "Settings")', header)
-        self.assertNotIn('UiIcons.User,', header)
+        # Settings open from the Account tab's gear row (the main header is gone); the account is a tab after Learn.
+        account_tab = (ui / 'AccountTab.kt').read_text(encoding='utf-8')
+        self.assertIn('GroupedRow(UiIcons.Gear, UiTint.Gray, tr("تنظیمات اپ", "App settings"), onClick = openSettings)', account_tab)
         self.assertIn('Destination(AccountRoute, tr("حساب", "Account"), UiIcons.User, UiIcons.UserFilled)', (ui / 'FloatingNavigation.kt').read_text())
         icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
         self.assertEqual('settings', icons['Gear']['glyph'])
@@ -3781,17 +3786,17 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Modifier.weight(1f).fillMaxHeight()', nav)
         self.assertIn('Slots never change width, so nothing jumps.', nav)
 
-    def test_centered_brand_and_persistent_song_language_picker(self):
+    def test_persistent_song_language_picker(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        header = (ui / 'MainHeader.kt').read_text()
-        for token in ['ReedanceBottomSheet', 'Modifier.weight(1f)', 'slideInVertically', 'slideOutVertically', 'repeatOnLifecycle(Lifecycle.State.STARTED)', 'if(!reduced && !paused)', 'clearAndSetSemantics']:
+        header = (ui / 'SongLanguageSheet.kt').read_text()
+        for token in ['ReedanceBottomSheet', 'Modifier.weight(1f)', 'selectableGroup()', 'verticalScroll(rememberScrollState())']:
             self.assertIn(token, header)
         self.assertIn('private val songLanguages = TARGET_LANGUAGES', header)
         languages = (ASSETS / 'main/java/com/hydro/reedance/domain/TargetLanguages.kt').read_text()
         for code in ['en', 'tr', 'es', 'ko', 'de', 'fr', 'ru']:
             self.assertIn('TargetLanguage("' + code + '"', languages)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('MainHeader(settings.targetLanguage, model::targetLanguage', app)
+        self.assertIn('SettingsCard(targetLanguage, model::targetLanguage, openSettings)', (ui / 'AccountTab.kt').read_text(encoding='utf-8'))
         self.assertNotIn('LocalFaValue', app)
         self.assertNotIn('model.language(if', app)
         catalog = (ui / 'Catalog.kt').read_text()
@@ -3952,15 +3957,9 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('learning_reminders', model)
 
     def test_supplied_header_icon(self):
-        # The header's brand is the two typographic logos from Drop (logo_typo_en / logo_typo_fa) taking turns, as white
-        # RGBA masks tinted with the header's text colour; no "Reedance" text and no mascot in the header any more.
-        header = (ASSETS / 'main/java/com/hydro/reedance/ui/MainHeader.kt').read_text()
-        brand = header[header.index('@Composable private fun CyclingBrand('):]
-        for token in ['R.drawable.reedance_typo_fa', 'R.drawable.reedance_typo_en', 'colorFilter = ColorFilter.tint(ink)',
-                      'val ink = LocalContentColor.current', 'targetState = fa != (other && !reduced)', 'delay(3_000)']:
-            self.assertIn(token, brand)
-        for gone in ['R.drawable.reedance_header', 'R.drawable.reedance_logo', 'Text("Reedance"']:
-            self.assertNotIn(gone, header)
+        # The header's brand (Drop's logo_typo_en / logo_typo_fa) went with the main header; the logo files stay in the
+        # app with their provenance for later use.
+        self.assertFalse((ASSETS / 'main/java/com/hydro/reedance/ui/MainHeader.kt').exists())
         provenance = load(ASSETS / 'main/assets/brand-icons-provenance.json')
         for name in ['en', 'fa']:
             png = (ASSETS / f'main/res/drawable-nodpi/reedance_typo_{name}.png').read_bytes()
@@ -4021,7 +4020,7 @@ class AssetTests(unittest.TestCase):
         sheet = (ui / 'ReedanceBottomSheet.kt').read_text()
         for token in ['val colors = MaterialTheme.colorScheme', 'if(colors.background.luminance() < .5f) colors.surfaceContainerLow else lerp(colors.surfaceContainerLow, colors.surface, .6f)', 'containerColor = sheetContainerColor(colors)', 'contentColor = colors.onSurface', 'color = colors.onSurfaceVariant', 'tonalElevation = 0.dp']:
             self.assertIn(token, sheet)
-        for name in ['MainHeader.kt', 'LearningCards.kt']:
+        for name in ['SongLanguageSheet.kt', 'LearningCards.kt']:
             source = (ui / name).read_text()
             self.assertIn('ReedanceBottomSheet(', source)
             self.assertNotIn('ModalBottomSheet(', source)
@@ -4033,11 +4032,7 @@ class AssetTests(unittest.TestCase):
         for token in ['skipPartiallyExpanded = true', 'sheetState.hide()', 'if(!sheetState.isVisible)', 'afterHidden()', 'motion.overlays++', 'motion.overlays--', 'if(!closing)']:
             self.assertIn(token, sheet)
         self.assertLess(sheet.index('sheetState.hide()'), sheet.index('afterHidden()'))
-        self.assertIn('dismissSheet { onLanguage(language.code) }', (ui / 'MainHeader.kt').read_text())
-        for name in ['MainHeader.kt']:
-            source = (ui / name).read_text()
-            self.assertIn('LocalBackgroundMotion.current.paused', source)
-            self.assertIn('!paused', source)
+        self.assertIn('dismissSheet { onLanguage(language.code) }', (ui / 'SongLanguageSheet.kt').read_text())
 
     def test_headers_have_consistent_opaque_background(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -4046,7 +4041,7 @@ class AssetTests(unittest.TestCase):
         for token in ['color = MaterialTheme.colorScheme.background', 'tonalElevation = 0.dp', 'shadowElevation = 0.dp']:
             self.assertIn(token, header)
         # The song page draws its own header; the app header leaves it out.
-        self.assertIn('if(!artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', (ui / 'App.kt').read_text())
+        self.assertIn('if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', (ui / 'App.kt').read_text())
         song = (ui / 'Song.kt').read_text()
         self.assertIn('HeaderSurface {', song)
         self.assertNotIn('shadowElevation = if(collapsed)', song)

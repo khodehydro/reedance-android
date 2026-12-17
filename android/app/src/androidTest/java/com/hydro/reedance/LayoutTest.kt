@@ -17,24 +17,22 @@ import org.junit.Test
 
 class LayoutTest {
     @get:Rule val compose = createComposeRule()
-    @Test fun headerSelectsSongLanguageWithoutChangingInterfaceLanguage() {
+    @Test fun songLanguageSheetSelectsWithoutChangingInterfaceLanguage() {
         var selected by mutableStateOf("en")
-        var openedProfile = false
+        var open by mutableStateOf(true)
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
                 ReedanceTheme(Settings(language = "en")) {
-                    MainHeader(selected, { selected = it }, { openedProfile = true })
+                    if(open) SongLanguageSheet(selected, { selected = it }) { open = false }
                 }
             }
         }
-        compose.onNodeWithContentDescription("Choose song language: English").performClick()
         // Turkish is «coming soon»: it can't be chosen, the song language stays English.
         compose.onNodeWithText("Turkish").assertIsNotEnabled()
         compose.runOnIdle { org.junit.Assert.assertEquals("en", selected) }
         compose.onNodeWithText("English").performClick()
-        compose.onNodeWithContentDescription("Choose song language: English").assertIsDisplayed()
-        compose.onNodeWithContentDescription("My space and settings").performClick()
-        compose.runOnIdle { org.junit.Assert.assertTrue(openedProfile) }
+        compose.waitForIdle()
+        compose.runOnIdle { org.junit.Assert.assertEquals("en", selected); org.junit.Assert.assertFalse(open) }
     }
 
     @Test fun languageSheetListsSevenLanguagesAndTheLastRowScrollsIntoViewAtLargestFont() {
@@ -43,10 +41,9 @@ class LayoutTest {
             val density = androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true,
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, fontScale = 2f)) {
-                ReedanceTheme(Settings(language = "en")) { MainHeader(selected, { selected = it }, {}) }
+                ReedanceTheme(Settings(language = "en")) { SongLanguageSheet(selected, { selected = it }) {} }
             }
         }
-        compose.onNodeWithContentDescription("Choose song language: English").performClick()
         for(name in listOf("English", "Turkish", "Spanish", "Korean", "German", "French", "Russian")) {
             compose.onNodeWithText(name).performScrollTo().assertIsDisplayed()
         }

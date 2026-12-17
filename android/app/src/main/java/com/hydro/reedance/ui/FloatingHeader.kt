@@ -2,7 +2,6 @@ package com.hydro.reedance.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,8 +33,11 @@ internal const val FloatingHeaderTest = true
  */
 val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }
 
-/** Pages whose scroll content runs behind the floating header (their containers add [LocalOverlayTopInset]). */
-internal val behindHeaderRoutes = setOf("home", PlayerRoute, StudyHubRoute, AccountRoute, "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute)
+/**
+ * Pages whose scroll content runs behind the floating header (their containers add [LocalOverlayTopInset]). Only
+ * sub-pages: the main tabs have no header at all.
+ */
+internal val behindHeaderRoutes = setOf("profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute)
 
 private val FloatingHeaderShape = RoundedCornerShape(28.dp)
 internal val FloatingHeaderHeight: Dp = 56.dp
@@ -73,8 +75,8 @@ internal val FloatingHeaderBlue = UiTint.Blue
 }
 
 /**
- * White content on the blue card: the flag, the brand logos (tinted with the content colour), tab names, back and the
- * gear (its round chip a see-through white). Over ReeView ([dark]) the dark scheme's light content is used as before.
+ * White content on the blue card: a sub-page's back button and title (the main tabs have no header). [dark] keeps the
+ * dark scheme's light content.
  */
 @Composable internal fun FloatingHeaderContent(dark: Boolean, content: @Composable () -> Unit) {
     ReeViewDarkThemeIf(dark) {
@@ -83,19 +85,7 @@ internal val FloatingHeaderBlue = UiTint.Blue
             onSurfaceVariant = Color.White.copy(alpha = .82f), primary = Color.White,
             surfaceContainerHigh = Color.White.copy(alpha = .2f))
         MaterialTheme(colorScheme = colors, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
-            CompositionLocalProvider(LocalContentColor provides colors.onSurface, LocalHeaderSheetScheme provides scheme, content = content)
+            CompositionLocalProvider(LocalContentColor provides colors.onSurface, content = content)
         }
-    }
-}
-
-/** The page's own colours, for sheets opened from the header (the language list): not the card's white-on-blue. */
-internal val LocalHeaderSheetScheme = staticCompositionLocalOf<ColorScheme?> { null }
-
-/** Restores the page's colours for a sheet opened from inside the floating header. */
-@Composable internal fun HeaderSheetTheme(content: @Composable () -> Unit) {
-    val scheme = LocalHeaderSheetScheme.current
-    if(scheme == null) content()
-    else MaterialTheme(colorScheme = scheme, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
-        CompositionLocalProvider(LocalContentColor provides scheme.onSurface, LocalHeaderSheetScheme provides null, content = content)
     }
 }
