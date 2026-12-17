@@ -2971,7 +2971,7 @@ class AssetTests(unittest.TestCase):
         self.assertLess(lyrics, profile.index('SettingsSection(tr("اعضای ری‌دنس"'))
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         for token in ['EqualizerRoute, FloatingLyricsRoute, StorageRoute -> "profile"', 'FloatingLyricsRoute -> FloatingLyricsScreen(model, openPremium)',
-                      'if(page == FloatingLyricsRoute) Text(tr("متن شناور آهنگ", "Floating lyrics")']:
+                      'FloatingLyricsRoute -> tr("متن شناور آهنگ", "Floating lyrics")']:
             self.assertIn(token, app)
         page = (ui / 'FloatingLyricsScreen.kt').read_text(encoding='utf-8')
         for token in ['Settings.ACTION_MANAGE_OVERLAY_PERMISSION', 'LifecycleEventEffect(Lifecycle.Event.ON_RESUME)', 'model.lyricsOverlayMode(index)',
@@ -3538,12 +3538,21 @@ class AssetTests(unittest.TestCase):
         self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {}, openStorage: () -> Unit = {})', profile)
         for gone in ['tr("فضای من", "My space")', 'UiIcons.Library', 'tr("عضویت پریمیوم"', 'StarterActivity', 'library: () -> Unit']:
             self.assertNotIn(gone, profile)
-        # Settings names itself in a plain header next to back (App.kt), not as a big title in the page.
+        # Settings names itself in a plain header (App.kt), not as a big title in the page: back at the start and the
+        # name centred. Its own pages and the account's lists (My learning, downloaded songs) share the same header.
         self.assertNotIn('PageTitle(', profile_source := (ASSETS / 'main/java/com/hydro/reedance/ui/Profile.kt').read_text(encoding='utf-8'))
         app_source = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text(encoding='utf-8')
-        self.assertIn('if(page == "profile") {\n                // Settings: a plain header, only back and its name next to it', app_source)
-        self.assertIn('Text(tr("تنظیمات", "Settings"), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,', app_source)
-        self.assertIn('if(page == "profile") Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {', app_source)
+        plain = app_source.split('val plainTitle = when(page) {')[1].split('else -> null')[0]
+        for route, title in [('"profile"', 'tr("تنظیمات", "Settings")'), ('EqualizerRoute', 'tr("اکولایزر", "Equalizer")'),
+                             ('FloatingLyricsRoute', 'tr("متن شناور آهنگ", "Floating lyrics")'), ('StorageRoute', 'tr("حافظه و دانلودها", "Storage and downloads")'),
+                             ('CollectionRoute', 'tr("یادگیری من", "My learning")'), ('DownloadedSongsRoute', 'tr("آهنگ‌های دانلودشده", "Downloaded songs")')]:
+            self.assertIn(f'{route} -> {title}', plain)
+        self.assertIn('if(plainTitle != null) PlainPageHeader(plainTitle, ::goBack)', app_source)
+        self.assertIn('if(plainTitle != null) Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {', app_source)
+        header = app_source.split('private fun RowScope.PlainPageHeader(')[1]
+        for token in ['PressIconButton(back, Modifier.size(48.dp).align(Alignment.CenterStart))', 'Modifier.align(Alignment.Center).padding(horizontal = 52.dp).semantics { heading() }',
+                      'textAlign = TextAlign.Center']:
+            self.assertIn(token, header)
         self.assertIn('else if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {', app_source)
         for token in ['GroupedPage(', 'UiTint.Purple', 'UiTint.Sky', 'UiIcons.LyricsFilled', 'GroupedDivider()']:
             self.assertIn(token, profile)
@@ -3577,7 +3586,7 @@ class AssetTests(unittest.TestCase):
                       'CollectionRoute, DownloadedSongsRoute -> AccountRoute',
                       'page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)',
                       'openCollection = openCollectionAction', 'DownloadedSongsRoute -> DownloadedSongsScreen(model, targetLanguage, openSong)',
-                      'if(page == DownloadedSongsRoute) Text(tr("آهنگ‌های دانلودشده", "Downloaded songs")']:
+                      'DownloadedSongsRoute -> tr("آهنگ‌های دانلودشده", "Downloaded songs")']:
             self.assertIn(token, app)
         # My learning: a «آهنگ‌ها» row (the downloaded songs) above the words, opening the downloaded songs' grid.
         chart = (ui / 'AccountTab.kt').read_text().split('@Composable private fun LearningChartCard(')[1].split('@Composable private fun KindBadge')[0]

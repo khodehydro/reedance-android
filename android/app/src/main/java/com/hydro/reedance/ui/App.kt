@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.layout
 import androidx.compose.material3.*
@@ -302,27 +303,29 @@ import com.hydro.reedance.domain.VocabBook
       val headerBackground = MaterialTheme.colorScheme.background
       // The main tabs (Player, ReeView, Home, Learn, Account) have no app header at all (the user's request): their pages
       // start under the status bar. Settings and the song language live in the Account tab. Sub-pages keep back + title.
+      // Settings, its own pages (equalizer, floating lyrics, storage) and the account's lists (My learning, downloaded
+      // songs) share one plain header: back at the start and the page name centred (the user's request).
+      val plainTitle = when(page) {
+          "profile" -> tr("تنظیمات", "Settings")
+          EqualizerRoute -> tr("اکولایزر", "Equalizer")
+          FloatingLyricsRoute -> tr("متن شناور آهنگ", "Floating lyrics")
+          StorageRoute -> tr("حافظه و دانلودها", "Storage and downloads")
+          CollectionRoute -> tr("یادگیری من", "My learning")
+          DownloadedSongsRoute -> tr("آهنگ‌های دانلودشده", "Downloaded songs")
+          else -> null
+      }
       val headerContent: @Composable RowScope.() -> Unit = {
-            if(page == "profile") {
-                // Settings: a plain header, only back and its name next to it (no floating card, the user's request).
-                PressIconButton(::goBack, Modifier.size(48.dp)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                Text(tr("تنظیمات", "Settings"), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } else {
+            if(plainTitle != null) PlainPageHeader(plainTitle, ::goBack)
+            else {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                 if(page == "explore") Text(tr("کشف", "Explore"), style = MaterialTheme.typography.titleLarge)
-                if(page == EqualizerRoute) Text(tr("اکولایزر", "Equalizer"), style = MaterialTheme.typography.titleLarge)
-                if(page == FloatingLyricsRoute) Text(tr("متن شناور آهنگ", "Floating lyrics"), style = MaterialTheme.typography.titleLarge)
-                if(page == StorageRoute) Text(tr("حافظه و دانلودها", "Storage and downloads"), style = MaterialTheme.typography.titleLarge)
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
-                if(page == CollectionRoute) Text(tr("یادگیری من", "My learning"), style = MaterialTheme.typography.titleLarge)
-                if(page == DownloadedSongsRoute) Text(tr("آهنگ‌های دانلودشده", "Downloaded songs"), style = MaterialTheme.typography.titleLarge)
             }
       }
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {
-            // Settings: a plain flat header in the page colour, under the status bar; the page starts below it.
-            if(page == "profile") Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {
+            // Settings and its kin: a plain flat header in the page colour, under the status bar; the page starts below it.
+            if(plainTitle != null) Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = headerContent)
             }
@@ -600,5 +603,18 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             CollectionScreen(model, targetLanguage, com.hydro.reedance.domain.CollectionKind.of(collectionKind)
                 ?: com.hydro.reedance.domain.CollectionKind.Words, openSong, openStory)
         }
+    }
+}
+
+/**
+ * The plain header of Settings and its kin: back at the start (48 dp) and the page name centred over the whole width
+ * (kept clear of the back button on both sides so a long name never runs under it).
+ */
+@Composable private fun RowScope.PlainPageHeader(title: String, back: () -> Unit) {
+    Box(Modifier.weight(1f).heightIn(min = 48.dp)) {
+        PressIconButton(back, Modifier.size(48.dp).align(Alignment.CenterStart)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+        Text(title, Modifier.align(Alignment.Center).padding(horizontal = 52.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
