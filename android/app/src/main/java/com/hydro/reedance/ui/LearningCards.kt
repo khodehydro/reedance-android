@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.LessonAccess
+import com.hydro.reedance.domain.LessonKinds
 import com.hydro.reedance.domain.teachingVocabulary
 
 /** A low-noise hierarchy using theme roles rather than fixed light-only pastel backgrounds. */
@@ -129,16 +130,46 @@ internal fun openRelatedSongWord(source: JsonObject, id: String, access: LessonA
     }
 }
 
+/**
+ * One item of "Sentences & expressions" (Studio 1.0.74 `sentences[]`, songs and ReeView cards): its kind label (useful
+ * sentence, idiom, expression, phrasal verb, slang), the text, the meaning, the word-for-word meaning when the pack has
+ * one (`literalFa`/`literalEn`, idioms) and the context.
+ */
 @Composable internal fun PhraseLearningContent(phrase: JsonObject) {
     val fa = LearningLanguage.persian
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LessonKinds.sentenceLabel(phrase.s("kind"), fa).takeIf { it.isNotBlank() }?.let { KindLabel(it) }
         if(phrase.s("text").isNotBlank()) Foreign(phrase.s("text"), large = true)
         phrase.tr("translation", fa).takeIf { it.isNotBlank() }?.let { meaning ->
-            LearningSection("معنی", accent = true) { PersianText(meaning, style = MaterialTheme.typography.titleMedium) }
+            LearningSection("معنی", accent = true) {
+                PersianText(meaning, style = MaterialTheme.typography.titleMedium)
+                phrase.tr("literal", fa).takeIf { it.isNotBlank() }?.let { literal ->
+                    PersianText((if(fa) "کلمه‌به‌کلمه: " else "Word for word: ") + literal, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         phrase.tr("context", fa).takeIf { it.isNotBlank() }?.let { context ->
             LearningSection("کاربرد") { PersianText(context) }
         }
         LearningExample(phrase.obj("example"))
+    }
+}
+
+/** The kind of a sentence or a note, small above its card (the tab's colour via TabTinted). */
+@Composable internal fun KindLabel(label: String) {
+    PersianText(label, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+}
+
+/**
+ * A note (Studio 1.0.74 `notes[]` of a song, or a ReeView card's): its kind label, title and body, in the learning
+ * language (Persian; the English fields only when learning in English or when the Persian one is missing).
+ */
+@Composable internal fun LessonNoteContent(note: JsonObject) {
+    val fa = LearningLanguage.persian
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LessonKinds.noteLabel(note.s("kind"), fa).takeIf { it.isNotBlank() }?.let { KindLabel(it) }
+        PersianText(learningFa(note, "title"), style = MaterialTheme.typography.titleLarge)
+        learningFa(note, "body").takeIf { it.isNotBlank() }?.let { PersianText(it) }
     }
 }

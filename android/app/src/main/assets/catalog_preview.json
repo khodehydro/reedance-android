@@ -11,8 +11,11 @@
     "distributionRef": "selena-gomez-a-year-without-rain",
     "vocabularyCount": 103,
     "grammarCount": 27,
-    "idiomCount": 20,
-    "sentenceCount": 3,
+    "counts": {
+      "sentences": {
+        "total": 23
+      }
+    },
     "questionCount": 30,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/01/01.png"
@@ -29,8 +32,11 @@
     "distributionRef": "selena-gomez-come-get-it",
     "vocabularyCount": 77,
     "grammarCount": 25,
-    "idiomCount": 14,
-    "sentenceCount": 3,
+    "counts": {
+      "sentences": {
+        "total": 17
+      }
+    },
     "questionCount": 26,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/02/02.png"
@@ -47,8 +53,11 @@
     "distributionRef": "selena-gomez-it-ain-t-me-with-selena-gomez",
     "vocabularyCount": 71,
     "grammarCount": 20,
-    "idiomCount": 9,
-    "sentenceCount": 3,
+    "counts": {
+      "sentences": {
+        "total": 12
+      }
+    },
     "questionCount": 22,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/03/03.png"
@@ -65,8 +74,11 @@
     "distributionRef": "selena-gomez-kill-em-with-kindness",
     "vocabularyCount": 60,
     "grammarCount": 22,
-    "idiomCount": 12,
-    "sentenceCount": 4,
+    "counts": {
+      "sentences": {
+        "total": 16
+      }
+    },
     "questionCount": 26,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/04/04.png"
@@ -83,8 +95,11 @@
     "distributionRef": "selena-gomez-let-me-get-me",
     "vocabularyCount": 78,
     "grammarCount": 19,
-    "idiomCount": 8,
-    "sentenceCount": 3,
+    "counts": {
+      "sentences": {
+        "total": 11
+      }
+    },
     "questionCount": 18,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/05/05.png"
@@ -101,8 +116,11 @@
     "distributionRef": "selena-gomez-look-at-her-now",
     "vocabularyCount": 90,
     "grammarCount": 30,
-    "idiomCount": 16,
-    "sentenceCount": 3,
+    "counts": {
+      "sentences": {
+        "total": 19
+      }
+    },
     "questionCount": 26,
     "hasStory": true,
     "coverUrl": "https://dl.reedance.ir/songs/en/01/06/06.png"

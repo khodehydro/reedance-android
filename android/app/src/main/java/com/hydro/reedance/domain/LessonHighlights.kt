@@ -5,7 +5,7 @@ import com.hydro.reedance.data.*
 
 /**
  * One entry of a song's `highlights` (Studio 1.0.26), resolved to its card.
- * [type] is the lesson section (`vocabulary`, `grammar`, `idioms`, `sentences`), the same name that
+ * [type] is the lesson section (`vocabulary`, `grammar`, `sentences`), the same name that
  * bookmarks and card audio use. [sourceIndex] is the card's place in the list its own tab shows.
  */
 internal data class HighlightItem(val type: String, val id: String, val card: JsonObject,
@@ -14,17 +14,20 @@ internal data class HighlightItem(val type: String, val id: String, val card: Js
     fun unlocked(access: LessonAccess): Boolean = !access.locked
 }
 
+/**
+ * Studio 1.0.74 (SONG_HIGHLIGHTS_FA.md): words (≤ 12), grammar (≤ 5) and "Sentences & expressions" (≤ 8, idioms
+ * included, by `sentenceId`). Notes are never highlights.
+ */
 internal data class LessonHighlights(val vocabulary: List<HighlightItem>, val grammar: List<HighlightItem>,
-    val idioms: List<HighlightItem>, val sentences: List<HighlightItem>) {
-    val isEmpty: Boolean get() = vocabulary.isEmpty() && grammar.isEmpty() && idioms.isEmpty() && sentences.isEmpty()
+    val sentences: List<HighlightItem>) {
+    val isEmpty: Boolean get() = vocabulary.isEmpty() && grammar.isEmpty() && sentences.isEmpty()
     val lexemeIds: Set<String> get() = vocabulary.map { it.id }.toSet()
-    val phrases: List<HighlightItem> get() = idioms + sentences
-    val count: Int get() = vocabulary.size + grammar.size + idioms.size + sentences.size
+    val count: Int get() = vocabulary.size + grammar.size + sentences.size
 }
 
 /**
  * The lesson's `highlights`, in the order the studio wrote them (the recommended learning order).
- * Words come from [teachingVocabulary] and phrases skip lines in another language, as in their tabs;
+ * Words come from [teachingVocabulary] and sentences skip lines in another language, as in their tabs;
  * a reference whose card is not shown there is dropped. `null` when nothing is left (or no field).
  */
 internal fun JsonObject.lessonHighlights(): LessonHighlights? {
@@ -44,7 +47,6 @@ internal fun JsonObject.lessonHighlights(): LessonHighlights? {
     val result = LessonHighlights(
         vocabulary = resolve("vocabulary", "lexemeId", teachingVocabulary(), "lexemeId"),
         grammar = resolve("grammar", "grammarId", a("grammar"), "id"),
-        idioms = resolve("idioms", "idiomId", a("idioms").filterNot { it.s("lineId") in foreignIds }, "id"),
         sentences = resolve("sentences", "sentenceId", a("sentences").filterNot { it.s("lineId") in foreignIds }, "id"),
     )
     return result.takeUnless { it.isEmpty }

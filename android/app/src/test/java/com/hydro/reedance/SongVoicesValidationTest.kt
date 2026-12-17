@@ -85,8 +85,17 @@ class SongVoicesValidationTest {
     @Test fun v3LinksPointIntoTheLesson() {
         rejects("V3") { box(0).getAsJsonObject("links").add("lexemeIds", json("[\"en:nothing\"]")) }
         rejects("V3") { box(0).getAsJsonObject("links").add("grammarIds", json("[\"no-grammar\"]")) }
-        rejects("V3") { box(2).getAsJsonObject("links").add("idiomIds", json("[\"no-idiom\"]")) }
         rejects("V3") { box(2).getAsJsonObject("links").add("sentenceIds", json("[\"no-sentence\"]")) }
+        // Studio 1.0.74: `noteIds` point at the lesson's notes.
+        rejects("V3") { box(2).getAsJsonObject("links").add("noteIds", json("[\"no-note\"]")) }
+        rejects("V3") { box(2).getAsJsonObject("links").add("noteIds", json("[\"hope-sentence\"]")) } // a sentence is not a note
+    }
+
+    @Test fun noteLinksAreAcceptedAndTheOldIdiomLinksAreAnUnknownKey() {
+        val lesson = fixture.apply { box(2).getAsJsonObject("links").add("noteIds", json("[\"note-keep-alive\"]")) }
+        validator.validate(lesson); validator.semantics(lesson)
+        schemaRejects { box(2).getAsJsonObject("links").add("idiomIds", json("[\"one-step\"]")) }
+        schemaRejects { box(2).getAsJsonObject("links").add("noteIds", json("[\"a\",\"b\",\"c\",\"d\",\"e\"]")) }
     }
 
     @Test fun v4EveryBoxIsTiedToTheSong() = rejects("V4") { box(1).remove("lineIds"); box(1).remove("links") }

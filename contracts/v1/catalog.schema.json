@@ -1,0 +1,1532 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:reedance:catalog:v1",
+  "title": "catalog.json: the content panel record of one Reedance pack",
+  "description": "Written by Reedance Studio (1.0.73+) next to every .rdpack it builds: <archive>/<language>/<id>/catalog.json. Read back from the written pack, deterministic (same pack, same bytes on any machine: fixed key order, no dates, no paths, no Studio version), unsigned. It describes the newest version in the folder. The panel imports it and adds packageUrl itself. Guide: docs/interop/CATALOG_JSON_FA.md; builder: src/shared/catalog.ts.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/song"
+    },
+    {
+      "$ref": "#/$defs/reetalk"
+    },
+    {
+      "$ref": "#/$defs/reeview"
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fileName",
+        "sizeBytes",
+        "sha256",
+        "encryptionKeyId",
+        "entries",
+        "storage"
+      ],
+      "properties": {
+        "fileName": {
+          "type": "string",
+          "pattern": "^v[0-9]{6}\\.rdpack$"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "encryptionKeyId": {
+          "const": "enc-main"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "sizeBytes"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "storage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "keptBytes",
+            "removableBytes"
+          ],
+          "properties": {
+            "keptBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "removableBytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "cover": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fileName",
+            "mimeType",
+            "sizeBytes",
+            "sha256"
+          ],
+          "properties": {
+            "fileName": {
+              "enum": [
+                "cover.jpg",
+                "cover.png",
+                "cover.webp"
+              ]
+            },
+            "mimeType": {
+              "enum": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ]
+            },
+            "sizeBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      ]
+    },
+    "word": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lexemeId",
+        "lemma",
+        "translationFa",
+        "translationEn"
+      ],
+      "properties": {
+        "lexemeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lemma": {
+          "type": "string",
+          "minLength": 1
+        },
+        "translationFa": {
+          "type": "string"
+        },
+        "translationEn": {
+          "type": "string"
+        },
+        "partFa": {
+          "type": "string"
+        },
+        "partEn": {
+          "type": "string"
+        },
+        "ipa": {
+          "type": "string"
+        }
+      }
+    },
+    "grammar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "tagFa",
+        "tagEn",
+        "titleFa",
+        "titleEn"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tagFa": {
+          "type": "string"
+        },
+        "tagEn": {
+          "type": "string"
+        },
+        "titleFa": {
+          "type": "string"
+        },
+        "titleEn": {
+          "type": "string"
+        }
+      }
+    },
+    "sentenceKind": {
+      "enum": [
+        "sentence",
+        "idiom",
+        "expression",
+        "phrasalVerb",
+        "slang"
+      ],
+      "description": "Kind of a sentences & expressions item (lesson.schema.json $defs/sentenceKind)."
+    },
+    "noteKind": {
+      "enum": [
+        "culture",
+        "background",
+        "colloquial",
+        "pronunciation",
+        "usage",
+        "mistake",
+        "humor",
+        "listening"
+      ],
+      "description": "Kind of a note (lesson.schema.json $defs/noteKind)."
+    },
+    "sentence": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One item of \"sentences & expressions\" (1.0.74): a useful sentence, idiom, fixed expression, phrasal verb or slang.",
+      "required": [
+        "id",
+        "kind",
+        "text",
+        "translationFa",
+        "translationEn"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "$ref": "#/$defs/sentenceKind"
+        },
+        "text": {
+          "type": "string"
+        },
+        "translationFa": {
+          "type": "string"
+        },
+        "translationEn": {
+          "type": "string"
+        }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A note that is not grammar (1.0.74): culture, background, colloquial speech, pronunciation, usage, a common mistake, humor or listening.",
+      "required": [
+        "id",
+        "kind",
+        "titleFa"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "$ref": "#/$defs/noteKind"
+        },
+        "titleFa": {
+          "type": "string"
+        },
+        "titleEn": {
+          "type": "string"
+        }
+      }
+    },
+    "sentenceCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Sentences & expressions: total and per kind (every kind present, 0 when absent).",
+      "required": [
+        "total",
+        "byKind"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byKind": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sentence",
+            "idiom",
+            "expression",
+            "phrasalVerb",
+            "slang"
+          ],
+          "properties": {
+            "sentence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "idiom": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "expression": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phrasalVerb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "slang": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "noteCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Notes: total and per kind (every kind present, 0 when absent).",
+      "required": [
+        "total",
+        "byKind"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byKind": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "culture",
+            "background",
+            "colloquial",
+            "pronunciation",
+            "usage",
+            "mistake",
+            "humor",
+            "listening"
+          ],
+          "properties": {
+            "culture": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "background": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "colloquial": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pronunciation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "usage": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mistake": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "humor": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "listening": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "questionCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "listening",
+        "speaking",
+        "byType"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "listening": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "speaking": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byType": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "choice",
+            "match",
+            "order",
+            "typing",
+            "speak"
+          ],
+          "properties": {
+            "choice": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "match": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "order": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "typing": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "speak": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "song": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalogSchemaVersion",
+        "kind",
+        "id",
+        "language",
+        "locale",
+        "level",
+        "access",
+        "accessTier",
+        "packageVersion",
+        "packageSizeBytes",
+        "package",
+        "cover",
+        "songId",
+        "title",
+        "artist",
+        "displayVersion",
+        "durationMs",
+        "credits",
+        "has",
+        "counts",
+        "vocabulary",
+        "grammar",
+        "sentences",
+        "notes",
+        "story",
+        "voices",
+        "highlights"
+      ],
+      "properties": {
+        "catalogSchemaVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "song"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "enum": [
+            "en",
+            "es",
+            "ko",
+            "tr",
+            "de",
+            "fr",
+            "ru"
+          ]
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 2
+        },
+        "level": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        "access": {
+          "enum": [
+            "free",
+            "paid"
+          ]
+        },
+        "accessTier": {
+          "enum": [
+            "free",
+            "premium"
+          ]
+        },
+        "packageVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "packageSizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "package": {
+          "$ref": "#/$defs/package"
+        },
+        "cover": {
+          "$ref": "#/$defs/cover"
+        },
+        "songId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artist": {
+          "type": "string"
+        },
+        "displayVersion": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "credits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "audio",
+            "lyrics"
+          ],
+          "properties": {
+            "audio": {
+              "type": "string"
+            },
+            "lyrics": {
+              "type": "string"
+            },
+            "cover": {
+              "type": "string"
+            }
+          }
+        },
+        "has": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "story",
+            "storyAudio",
+            "voices",
+            "gapFill",
+            "echo",
+            "highlights",
+            "cover"
+          ],
+          "properties": {
+            "story": {
+              "type": "boolean"
+            },
+            "storyAudio": {
+              "type": "boolean"
+            },
+            "voices": {
+              "type": "boolean"
+            },
+            "gapFill": {
+              "type": "boolean"
+            },
+            "echo": {
+              "type": "boolean"
+            },
+            "highlights": {
+              "type": "boolean"
+            },
+            "cover": {
+              "type": "boolean"
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lyricLines",
+            "vocabulary",
+            "grammar",
+            "sentences",
+            "notes",
+            "vocabularyTables",
+            "questions",
+            "storyPages",
+            "storyLines",
+            "voiceBoxes",
+            "voiceChecks",
+            "gapFill",
+            "echoLines"
+          ],
+          "properties": {
+            "lyricLines": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "vocabulary": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "grammar": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sentences": {
+              "$ref": "#/$defs/sentenceCounts"
+            },
+            "notes": {
+              "$ref": "#/$defs/noteCounts"
+            },
+            "vocabularyTables": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "questions": {
+              "$ref": "#/$defs/questionCounts"
+            },
+            "storyPages": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "storyLines": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "voiceBoxes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "voiceChecks": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gapFill": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "easy",
+                "medium",
+                "hard"
+              ],
+              "properties": {
+                "easy": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "medium": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "hard": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "echoLines": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "vocabulary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/word"
+          }
+        },
+        "grammar": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/grammar"
+          }
+        },
+        "sentences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sentence"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/note"
+          }
+        },
+        "story": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "pages",
+                "lines",
+                "audioDurationMs"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "pages": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lines": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "audioDurationMs": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        },
+        "voices": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "teacher",
+                "totalDurationMs",
+                "boxes"
+              ],
+              "properties": {
+                "teacher": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "nameFa",
+                    "gender"
+                  ],
+                  "properties": {
+                    "nameFa": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gender": {
+                      "enum": [
+                        "woman",
+                        "man",
+                        null
+                      ]
+                    }
+                  }
+                },
+                "totalDurationMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "boxes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "titleFa",
+                      "focus",
+                      "durationMs",
+                      "checks"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "titleFa": {
+                        "type": "string"
+                      },
+                      "focus": {
+                        "enum": [
+                          "colloquial",
+                          "sound",
+                          "meaning",
+                          "usage",
+                          "mistake"
+                        ]
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "checks": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "maxItems": 6
+                }
+              }
+            }
+          ]
+        },
+        "highlights": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "vocabulary",
+                "grammar",
+                "sentences"
+              ],
+              "properties": {
+                "vocabulary": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "grammar": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "sentences": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "reetalk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalogSchemaVersion",
+        "kind",
+        "id",
+        "language",
+        "locale",
+        "level",
+        "access",
+        "accessTier",
+        "packageVersion",
+        "packageSizeBytes",
+        "package",
+        "cover",
+        "dialogueId",
+        "categoryId",
+        "titleFa",
+        "titleEn",
+        "objectiveFa",
+        "objectiveEn",
+        "durationMs",
+        "speakers",
+        "counts",
+        "words",
+        "grammar",
+        "sentences",
+        "notes"
+      ],
+      "properties": {
+        "catalogSchemaVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "reetalk"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "enum": [
+            "en",
+            "es",
+            "ko",
+            "tr",
+            "de",
+            "fr",
+            "ru"
+          ]
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 2
+        },
+        "level": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        "access": {
+          "enum": [
+            "free",
+            "paid"
+          ]
+        },
+        "accessTier": {
+          "enum": [
+            "free",
+            "premium"
+          ]
+        },
+        "packageVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "packageSizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "package": {
+          "$ref": "#/$defs/package"
+        },
+        "cover": {
+          "$ref": "#/$defs/cover"
+        },
+        "dialogueId": {
+          "type": "string",
+          "pattern": "^[a-z]{2}-t[0-9]{2}-s[0-9]{2}$"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "titleFa": {
+          "type": "string"
+        },
+        "titleEn": {
+          "type": "string"
+        },
+        "objectiveFa": {
+          "type": "string"
+        },
+        "objectiveEn": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "speakers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "gender"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "gender": {
+                "enum": [
+                  "woman",
+                  "man"
+                ]
+              }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "turns",
+            "words",
+            "grammar",
+            "sentences",
+            "notes",
+            "questions"
+          ],
+          "properties": {
+            "turns": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "words": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "grammar": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sentences": {
+              "$ref": "#/$defs/sentenceCounts"
+            },
+            "notes": {
+              "$ref": "#/$defs/noteCounts"
+            },
+            "questions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "total",
+                "gist",
+                "detail",
+                "review"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "gist": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "detail": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "review": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text",
+              "meaningFa",
+              "meaningEn"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string"
+              },
+              "meaningFa": {
+                "type": "string"
+              },
+              "meaningEn": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "grammar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "titleFa",
+              "titleEn"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "titleFa": {
+                "type": "string"
+              },
+              "titleEn": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "sentences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "text",
+              "meaningFa",
+              "meaningEn"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "$ref": "#/$defs/sentenceKind"
+              },
+              "text": {
+                "type": "string"
+              },
+              "meaningFa": {
+                "type": "string"
+              },
+              "meaningEn": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "titleFa",
+              "titleEn"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "$ref": "#/$defs/noteKind"
+              },
+              "titleFa": {
+                "type": "string"
+              },
+              "titleEn": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "reeview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalogSchemaVersion",
+        "kind",
+        "id",
+        "language",
+        "locale",
+        "level",
+        "access",
+        "accessTier",
+        "packageVersion",
+        "packageSizeBytes",
+        "package",
+        "cover",
+        "movieId",
+        "titleFa",
+        "titleEn",
+        "work",
+        "summaryFa",
+        "cardCount",
+        "durationMs",
+        "speakers",
+        "counts",
+        "cards",
+        "vocabulary",
+        "grammar",
+        "sentences",
+        "notes"
+      ],
+      "properties": {
+        "catalogSchemaVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "reeview"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "enum": [
+            "en",
+            "es",
+            "ko",
+            "tr",
+            "de",
+            "fr",
+            "ru"
+          ]
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 2
+        },
+        "level": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        "access": {
+          "enum": [
+            "free",
+            "paid"
+          ]
+        },
+        "accessTier": {
+          "enum": [
+            "free",
+            "premium"
+          ]
+        },
+        "packageVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "packageSizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "package": {
+          "$ref": "#/$defs/package"
+        },
+        "cover": {
+          "$ref": "#/$defs/cover"
+        },
+        "movieId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "titleFa": {
+          "type": "string"
+        },
+        "titleEn": {
+          "type": "string"
+        },
+        "work": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "originalTitle"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "movie",
+                "animation",
+                "series"
+              ]
+            },
+            "originalTitle": {
+              "type": "string"
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "season": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "episode": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "studio": {
+              "type": "string"
+            }
+          }
+        },
+        "summaryFa": {
+          "type": "string"
+        },
+        "summaryEn": {
+          "type": "string"
+        },
+        "cardCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "speakers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "nameFa": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cards",
+            "lines",
+            "vocabulary",
+            "grammar",
+            "sentences",
+            "notes",
+            "questions"
+          ],
+          "properties": {
+            "cards": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "vocabulary": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "grammar": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sentences": {
+              "$ref": "#/$defs/sentenceCounts"
+            },
+            "notes": {
+              "$ref": "#/$defs/noteCounts"
+            },
+            "questions": {
+              "$ref": "#/$defs/questionCounts"
+            }
+          }
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "titleFa",
+              "titleEn",
+              "durationMs",
+              "lines",
+              "vocabulary",
+              "grammar",
+              "sentences",
+              "notes",
+              "questions"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "titleFa": {
+                "type": "string"
+              },
+              "titleEn": {
+                "type": "string"
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lines": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "vocabulary": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "grammar": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sentences": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "notes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "questions": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "vocabulary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/word"
+          }
+        },
+        "grammar": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/grammar"
+          }
+        },
+        "sentences": {
+          "type": "array",
+          "description": "Every sentence/expression of the film once (first card wins by id), in card order.",
+          "items": {
+            "$ref": "#/$defs/sentence"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "description": "Every note of the film with the card it belongs to, in card order.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cardId",
+              "id",
+              "kind",
+              "titleFa"
+            ],
+            "properties": {
+              "cardId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "$ref": "#/$defs/noteKind"
+              },
+              "titleFa": {
+                "type": "string"
+              },
+              "titleEn": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

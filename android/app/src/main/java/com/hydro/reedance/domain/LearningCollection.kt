@@ -12,10 +12,12 @@ import com.hydro.reedance.data.s
 enum class CollectionKind(val key: String, val labelFa: String, val labelEn: String) {
     Words("words", "واژه‌ها", "Words"),
     Voices("voices", "ویس‌ها", "Voices"),
-    Grammar("grammar", "گرامر و نکته‌ها", "Grammar & tips"),
+    Grammar("grammar", "گرامر", "Grammar"),
+    /** Studio 1.0.74 `notes`: culture, colloquial speech, pronunciation… (not grammar). */
+    Notes("notes", "نکته‌ها", "Notes"),
     Questions("questions", "سؤال‌ها", "Questions"),
-    Sentences("sentences", "جمله‌ها", "Sentences"),
-    Phrases("phrases", "اصطلاح‌ها", "Idioms"),
+    /** Studio 1.0.74 `sentences`: useful sentences, idioms, expressions, phrasal verbs and slang in one list. */
+    Sentences("sentences", "جمله‌ها و اصطلاحات", "Sentences & expressions"),
     /** The song's story (one per song); it left Learn for the chart. */
     Stories("stories", "داستان‌ها", "Stories");
 
@@ -50,15 +52,15 @@ fun lessonCollectionItems(songId: String, songTitle: String, lesson: JsonObject)
     lesson.a("grammar").forEach { note ->
         item(CollectionKind.Grammar, note, note.s("id"), note.s("titleFa").ifBlank { note.s("titleEn") }, note.s("tagFa").ifBlank { note.s("bodyFa") })
     }
+    lesson.a("notes").forEach { note ->
+        item(CollectionKind.Notes, note, note.s("id"), note.s("titleFa").ifBlank { note.s("titleEn") }, note.s("bodyFa").ifBlank { note.s("bodyEn") })
+    }
     lesson.a("questions").forEach { question ->
         item(CollectionKind.Questions, question, question.s("id"), question.s("promptFa").ifBlank { question.s("promptEn") },
             question.s("skillFa").ifBlank { question.s("skillEn") })
     }
     lesson.a("sentences").filterNot { it.s("lineId") in foreign }.forEach { line ->
         item(CollectionKind.Sentences, line, line.s("id"), line.s("text"), line.s("translationFa").ifBlank { line.s("translationEn") })
-    }
-    lesson.a("idioms").filterNot { it.s("lineId") in foreign }.forEach { phrase ->
-        item(CollectionKind.Phrases, phrase, phrase.s("id"), phrase.s("text"), phrase.s("translationFa").ifBlank { phrase.s("translationEn") })
     }
     lesson.storyObject()?.let { story -> item(CollectionKind.Stories, story, "story", story.s("title"), storyFirstMeaning(story)) }
 }

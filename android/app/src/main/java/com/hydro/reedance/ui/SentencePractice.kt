@@ -61,7 +61,7 @@ internal fun typingSentenceMeaning(question: JsonObject, lesson: JsonObject, fa:
     val examples = lesson.teachingVocabulary().map { it.obj("example") }
     val foreign = lesson.foreignLyricIds()
     val lines = lesson.a("lyrics").filterNot(lesson::isForeignLyric) +
-        (lesson.a("sentences") + lesson.a("idioms")).filterNot { it.s("lineId") in foreign } + examples
+        lesson.a("sentences").filterNot { it.s("lineId") in foreign } + examples // idioms and expressions are in sentences (1.0.74)
     return lines.firstOrNull { normalizeAnswer(it.s("text")) in normalized && it.tr("translation", fa).isNotBlank() }
         ?.tr("translation", fa).orEmpty()
 }

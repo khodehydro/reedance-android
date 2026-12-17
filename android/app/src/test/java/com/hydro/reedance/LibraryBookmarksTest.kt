@@ -29,10 +29,15 @@ class LibraryBookmarksTest {
         assertTrue(libraryBookmarks(all, "sentences").isEmpty())
         assertEquals(listOf(old), libraryBookmarks(all - recent, "vocabulary"))
     }
-    @Test fun phrasesTabCombinesSavedSentencesAndExpressionsNewestFirst() {
-        val expression = Bookmark("song-a", "idioms", "same", 10)
-        val sentence = Bookmark("song-a", "sentences", "same", 30)
-        val word = Bookmark("song-b", "vocabulary", "word", 40)
-        assertEquals(listOf(sentence, expression), libraryBookmarks(listOf(expression, word, sentence), "phrases"))
+    // Studio 1.0.74: grammar, notes and sentences & expressions are three tabs; a ReeView scene note sits with the notes.
+    @Test fun notesAndSentencesAreTheirOwnTabsNewestFirst() {
+        val songNote = Bookmark("song-a", "notes", "culture-1", 10)
+        val sceneNote = Bookmark("film-a", "reeview-note", "c-1:n-1", 30)
+        val idiom = Bookmark("song-a", "sentences", "one-step", 20)
+        val grammar = Bookmark("song-a", "grammar", "keep-object", 40)
+        val all = listOf(songNote, sceneNote, idiom, grammar)
+        assertEquals(listOf(sceneNote, songNote), libraryBookmarks(all, "notes"))
+        assertEquals(listOf(idiom), libraryBookmarks(all, "sentences"))
+        assertEquals(listOf(grammar), libraryBookmarks(all, "grammar"))
     }
 }

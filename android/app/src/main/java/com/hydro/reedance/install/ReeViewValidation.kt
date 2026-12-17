@@ -80,11 +80,11 @@ internal object ReeViewValidation {
                 require(ids.all { it in lineIds }) { RV7 }
             }
             card.a("grammar").forEach { linked(it, "lineIds") }
-            card.a("idioms").forEach { linked(it, "lineId") }
+            card.a("sentences").forEach { linked(it, "lineId") }
             card.a("notes").forEach { linked(it, "lineIds") }
             card.a("questions").forEach { linked(it, "lineId") }
             card.a("vocabulary").forEach { word -> require(word.s("lexemeId").startsWith("$lang:")) { RV8 } }
-            val itemIds = listOf("grammar", "idioms", "notes", "questions").flatMap { section -> card.a(section).map { it.s("id") } }
+            val itemIds = listOf("grammar", "sentences", "notes", "questions").flatMap { section -> card.a(section).map { it.s("id") } }
             require(itemIds.toSet().size == itemIds.size) { RV9 }
             card.a("questions").filter { it.s("type") == "choice" }.forEach { question ->
                 require(question.s("correctId") in question.a("options").map { it.s("id") }) { RV10 }

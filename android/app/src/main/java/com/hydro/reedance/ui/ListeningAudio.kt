@@ -61,7 +61,8 @@ internal object ClipPlaybackOwner {
     val clips = remember(source, card, section, access) {
         val ids = when(section) {
             "vocabulary" -> songWordLineIds(source, card)
-            "grammar" -> card.strings("lineIds")
+            // Grammar and notes (Studio 1.0.74) name several lines; a sentence or question one.
+            "grammar", "notes" -> card.strings("lineIds")
             else -> listOf(card.s("lineId")).filter(String::isNotBlank)
         }
         songCardClips(source, ids, access)

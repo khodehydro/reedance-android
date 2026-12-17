@@ -17,13 +17,10 @@ import kotlinx.coroutines.launch
 
 @Composable internal fun LineLearningSheet(model: AppModel, lesson: JsonObject, line: JsonObject, access: LessonAccess, onUnlock: () -> Unit, onWord: (JsonObject) -> Unit, dismiss: () -> Unit) {
     val learning = remember(lesson, line, access) { lineLearning(lesson, line, access) }
-    val labels = listOf(tr("گرامر", "Grammar"), tr("نکات", "Notes"), tr("لغات", "Words"))
-    val first = when {
-        learning.grammar.isNotEmpty() -> 0
-        learning.phrases.isNotEmpty() -> 1
-        else -> 2
-    }
-    val pager = rememberPagerState(initialPage = first) { labels.size }
+    // Four tabs (LINE_LEARNING_SHEET_FA.md, Studio 1.0.74), each in its song tab's colour.
+    val labels = listOf(tr("گرامر", "Grammar"), tr("نکته‌ها", "Notes"), tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), tr("لغات", "Words"))
+    val tints = listOf(TabTint.Grammar, TabTint.Notes, TabTint.Expressions, TabTint.Words)
+    val pager = rememberPagerState(initialPage = learning.firstTab) { labels.size }
     val scope = rememberCoroutineScope()
     ReedanceBottomSheet(dismiss) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.8f).padding(horizontal = 20.dp),
@@ -32,21 +29,27 @@ import kotlinx.coroutines.launch
             Foreign(line.s("text"), large = true)
             PersianText(line.tr("translation", LearningLanguage.persian),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ExpandedPillTabs(labels.zip(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target ->
+            ExpandedPillTabs(labels.zip(tints) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target ->
                 scope.launch { pager.animateScrollToPage(target) }
             }
-            HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f)) { page -> TabTinted(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)[page]) { // each page in its tab chip's colour (ColorTabs.kt)
+            HorizontalPager(pager, modifier = Modifier.fillMaxWidth().weight(1f)) { page -> TabTinted(tints[page]) { // each page in its tab chip's colour (ColorTabs.kt)
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)) {
                     when(page) {
                         0 -> items(learning.grammar) { note -> LearningNote(note, audio = { SongCardAudio(model, lesson, note, "grammar", access, onUnlock, page == pager.currentPage, tonal = true) }) { ShareableSaveAction(model, lesson, note, "grammar", note.s("id"), !access.locked) } }
-                        1 -> items(learning.phrases) { (type, phrase) -> Panel {
-                            PhraseLearningContent(phrase)
-                            CardFooter({ SongCardAudio(model, lesson, phrase, type, access, onUnlock, page == pager.currentPage, tonal = true) }) {
-                                ShareableSaveAction(model, lesson, phrase, type, phrase.s("id"), !access.locked)
+                        1 -> items(learning.notes) { note -> Panel {
+                            LessonNoteContent(note)
+                            CardFooter({ SongCardAudio(model, lesson, note, "notes", access, onUnlock, page == pager.currentPage, tonal = true) }) {
+                                ShareableSaveAction(model, lesson, note, "notes", note.s("id"), !access.locked)
                             }
                         } }
-                        2 -> items(learning.words) { word -> Panel {
+                        2 -> items(learning.sentences) { phrase -> Panel {
+                            PhraseLearningContent(phrase)
+                            CardFooter({ SongCardAudio(model, lesson, phrase, "sentences", access, onUnlock, page == pager.currentPage, tonal = true) }) {
+                                ShareableSaveAction(model, lesson, phrase, "sentences", phrase.s("id"), !access.locked)
+                            }
+                        } }
+                        else -> items(learning.words) { word -> Panel {
                             WordLearningContent(word, showTables = !access.locked, onRelatedWord = { id ->
                                 openRelatedSongWord(lesson, id, access, { dismiss(); onUnlock() }, onWord)
                             })
@@ -57,7 +60,8 @@ import kotlinx.coroutines.launch
                     }
                     val empty = when(page) {
                         0 -> learning.grammar.isEmpty()
-                        1 -> learning.phrases.isEmpty()
+                        1 -> learning.notes.isEmpty()
+                        2 -> learning.sentences.isEmpty()
                         else -> learning.words.isEmpty()
                     }
                     if(empty) item { Text(tr("برای این خط در این بخش محتوایی در دسترس نیست.", "Nothing is available for this line in this section."),

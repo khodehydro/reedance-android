@@ -22,7 +22,7 @@ class ReeViewLessonsTest {
         // A copy: editing the lesson never edits the film.
         lesson.getAsJsonArray("vocabulary").remove(0)
         assertEquals(2, film.a("cards")[0].a("vocabulary").size.coerceAtMost(2))
-        for(key in listOf("grammar", "idioms", "questions")) assertTrue(lesson.has(key))
+        for(key in listOf("vocabulary", "grammar", "sentences", "notes", "questions")) assertTrue(lesson.has(key))
     }
 
     @Test fun practiceUsesTheCardKey() {

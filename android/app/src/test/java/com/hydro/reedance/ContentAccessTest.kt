@@ -10,7 +10,7 @@ class ContentAccessTest {
     @Test fun aLockedPremiumPackOpensNothing() {
         // PREMIUM_ACCESS_ANDROID_FA.md §9.1: no free part of an installed Premium pack without the subscription.
         val access = LessonAccess(premium = true)
-        listOf("vocabulary", "lyrics", "voices", "grammar", "idioms", "sentences", "reeview").forEach { assertEquals(it, 0, access.limit(it)) }
+        listOf("vocabulary", "lyrics", "voices", "grammar", "sentences", "notes", "reeview").forEach { assertEquals(it, 0, access.limit(it)) }
     }
     @Test fun reeViewPaidFilmHasNoFreeSceneWithoutTheSubscription() {
         assertEquals(0, LessonAccess(true, false).limit("reeview"))

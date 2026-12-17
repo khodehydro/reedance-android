@@ -46,8 +46,12 @@ internal val TabPalette = listOf(UiTint.Blue, UiTint.Orange, UiTint.Purple, UiTi
 internal object TabTint {
     val Songs = UiTint.Blue
     val Words = UiTint.Purple
-    val Notes = UiTint.Teal
-    val Phrases = UiTint.Amber
+    val Grammar = UiTint.Teal
+    /** Notes (Studio 1.0.74 `notes`: culture, colloquial, pronunciation…; not grammar). */
+    val Notes = UiTint.Sky
+    /** «جمله‌ها و اصطلاحات» (Studio 1.0.74 `sentences`: useful sentences, idioms, expressions, phrasal verbs, slang). */
+    val Expressions = UiTint.Amber
+    /** A film scene's own lines (ReeView «جمله‌ها»). */
     val Sentences = UiTint.Green
     val Voices = UiTint.Orange
     val Questions = UiTint.Pink

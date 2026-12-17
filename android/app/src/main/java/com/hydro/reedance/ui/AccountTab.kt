@@ -95,10 +95,10 @@ internal const val DownloadedSongsRoute = "downloaded-songs"
 internal val CollectionKind.color: Color get() = when(this) {
     CollectionKind.Words -> TabTint.Words
     CollectionKind.Voices -> TabTint.Voices
-    CollectionKind.Grammar -> TabTint.Notes
+    CollectionKind.Grammar -> TabTint.Grammar
+    CollectionKind.Notes -> TabTint.Notes
     CollectionKind.Questions -> TabTint.Questions
-    CollectionKind.Sentences -> TabTint.Sentences
-    CollectionKind.Phrases -> TabTint.Phrases
+    CollectionKind.Sentences -> TabTint.Expressions
     CollectionKind.Stories -> TabTint.Stories
 }
 
@@ -106,9 +106,9 @@ internal val CollectionKind.icon: Int get() = when(this) {
     CollectionKind.Words -> UiIcons.WordsFilled
     CollectionKind.Voices -> UiIcons.HeadphonesFilled
     CollectionKind.Grammar -> UiIcons.NotesFilled
+    CollectionKind.Notes -> UiIcons.Bulb
     CollectionKind.Questions -> UiIcons.QuizFilled
-    CollectionKind.Sentences -> UiIcons.LinesFilled
-    CollectionKind.Phrases -> UiIcons.PhrasesFilled
+    CollectionKind.Sentences -> UiIcons.PhrasesFilled
     CollectionKind.Stories -> UiIcons.BookOpenFilled
 }
 
@@ -757,7 +757,8 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
             when(item.kind) {
                 CollectionKind.Words -> WordLearningContent(item.json)
                 CollectionKind.Grammar -> LearningNote(item.json)
-                CollectionKind.Sentences, CollectionKind.Phrases -> PhraseLearningContent(item.json)
+                CollectionKind.Notes -> LessonNoteContent(item.json)
+                CollectionKind.Sentences -> PhraseLearningContent(item.json)
                 CollectionKind.Questions -> QuestionPreview(item.json)
                 CollectionKind.Voices -> VoicePreview(model, item)
                 CollectionKind.Stories -> StoryPreview(item.json)

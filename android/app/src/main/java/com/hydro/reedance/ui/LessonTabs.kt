@@ -20,16 +20,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** The teacher voices tab's index in the song page (after Phrases). */
+/*
+ * The song page's tab ids (Studio 1.0.74). Shown in this order: lyrics | grammar | notes (only when the lesson has
+ * `notes`) | words | sentences & expressions | voices (only with `voices`) | quiz. An id is not a position.
+ */
+internal const val GRAMMAR_TAB = 1
+internal const val WORDS_TAB = 2
+/** «جمله‌ها و اصطلاحات»: the lesson's one `sentences` list (useful sentences, idioms, expressions, phrasal verbs, slang). */
+internal const val SENTENCES_TAB = 3
+/** The teacher voices tab. */
 internal const val VOICES_TAB = 4
 /** The song quiz: an in-page tab like the others (it used to open a page of its own). */
 internal const val QUIZ_TAB = 5
+/** «نکته‌ها»: the lesson's `notes` (culture, colloquial speech, pronunciation…; not grammar). */
+internal const val NOTES_TAB = 6
 
 /** The colour of a song page tab: its chip's, and its cards' (TabTinted). */
 internal fun songTabTint(tab: Int): Color = when(tab) {
-    1 -> TabTint.Notes
-    2 -> TabTint.Words
-    3 -> TabTint.Phrases
+    GRAMMAR_TAB -> TabTint.Grammar
+    NOTES_TAB -> TabTint.Notes
+    WORDS_TAB -> TabTint.Words
+    SENTENCES_TAB -> TabTint.Expressions
     VOICES_TAB -> TabTint.Voices
     QUIZ_TAB -> TabTint.Questions
     else -> TabTint.Songs
@@ -38,18 +49,20 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
 /** Shared tile styling for playback tabs and their sibling actions. */
 @Composable internal fun LessonTabs(tab: Int, onTab: (Int) -> Unit, mode: Int, onMode: (Int) -> Unit,
     single: Boolean, onLayout: () -> Unit, onQuiz: () -> Unit, onStory: (() -> Unit)?, compact: Boolean = false,
-    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, voices: Boolean = false) {
-    // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab (index VOICES_TAB) only for a lesson that carries `voices`.
+    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, voices: Boolean = false, notes: Boolean = false) {
+    // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab (VOICES_TAB) only for a lesson that carries `voices`; the
+    // notes tab (NOTES_TAB) only for one with `notes`.
     val tabs = listOfNotNull(
         PillOption(tr("لیریک", "Lyrics"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled, color = TabTint.Songs),
-        PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Notes),
+        PillOption(tr("گرامر", "Grammar"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Grammar),
+        if(notes) PillOption(tr("نکته‌ها", "Notes"), UiIcons.Bulb, filledIcon = UiIcons.Bulb, color = TabTint.Notes) else null,
         PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words),
-        PillOption(tr("عبارت‌ها", "Phrases"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Phrases),
+        PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Expressions),
         if(voices) PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled, color = TabTint.Voices) else null,
         PillOption(tr("آزمون", "Quiz"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled, color = TabTint.Questions)
     )
-    // Each tile's tab id: the voices tab keeps VOICES_TAB and the quiz QUIZ_TAB whichever tiles are shown.
-    val ids = listOfNotNull(0, 1, 2, 3, if(voices) VOICES_TAB else null, QUIZ_TAB)
+    // Each tile's tab id, whichever tiles are shown.
+    val ids = listOfNotNull(0, GRAMMAR_TAB, if(notes) NOTES_TAB else null, WORDS_TAB, SENTENCES_TAB, if(voices) VOICES_TAB else null, QUIZ_TAB)
     val modes = listOf(
         PillOption(tr("متن اصلی", "Original"), UiIcons.Original, filledIcon = UiIcons.OriginalFilled),
         PillOption(tr("ترجمهٔ خطی", "Line by line"), UiIcons.Lines, filledIcon = UiIcons.LinesFilled),

@@ -68,7 +68,7 @@ internal fun essentialWordKey(songId: String, lexemeId: String) = "$songId|$lexe
 
 /**
  * One lesson of 504 Essential Words. [source] is shaped like a song lesson (`songId`, `lyrics`, `vocabulary`,
- * `questions`, `idioms`, `sentences`), so the regular practice, grading and word cards work with it unchanged.
+ * `questions`, `sentences` with their `kind`), so the regular practice, grading and word cards work with it unchanged.
  */
 internal class EssentialLesson(val source: JsonObject) {
     init { addOrderMeanings(source) }

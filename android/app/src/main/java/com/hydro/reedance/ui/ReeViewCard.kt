@@ -87,9 +87,12 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 // The card tabs (REEVIEW_ANDROID_FA.md §10.5), in this order; an empty one is hidden, except sentences. Word by word is
-// not a tab of its own: it is the third view of the sentences, like a song's lyrics.
+// not a tab of its own: it is the third view of the sentences, like a song's lyrics. Studio 1.0.74: grammar, sentences &
+// expressions and notes are three tabs (they used to share «گرامر و نکته‌ها»).
 private const val TabLines = "lines"
 private const val TabVocabulary = "vocabulary"
+private const val TabGrammar = "grammar"
+private const val TabSentences = "sentences"
 private const val TabNotes = "notes"
 private const val TabPractice = "practice"
 
@@ -210,7 +213,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     val vocabulary = remember(card) { card.a("vocabulary") }
     val wordsById = remember(vocabulary) { vocabulary.associateBy { it.s("lexemeId") } }
     val grammar = remember(card) { card.a("grammar") }
-    val idioms = remember(card) { card.a("idioms") }
+    val expressions = remember(card) { card.a("sentences") }
     val notes = remember(card) { card.a("notes") }
     val questions = remember(lesson) { preparePracticeQuestions(lesson) }
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
@@ -262,13 +265,15 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
     var sheetWord by remember { mutableStateOf<JsonObject?>(null) }
     var sheetWordLine by remember { mutableStateOf<JsonObject?>(null) }
     var sheetLineId by remember(cardId) { mutableStateOf<String?>(null) }
-    // What a sentence teaches (grammar, idioms and notes that name it; its vocabulary words): its sheet's three tabs.
+    // What a sentence teaches (grammar, notes, sentences & expressions that name it; its vocabulary words): its sheet's
+    // four tabs, like a song line's.
     val lineLearning = remember(card) {
         lines.associate { line ->
             val id = line.s("id")
             id to ReeViewLineLearning(
                 grammar.filter { id in it.strings("lineIds") },
-                idioms.filter { it.s("lineId") == id } + notes.filter { id in it.strings("lineIds") },
+                notes.filter { id in it.strings("lineIds") },
+                expressions.filter { it.s("lineId") == id },
                 line.a("tokens").mapNotNull { token -> token.s("lexemeId").takeIf { it.isNotBlank() }?.let { wordsById[it] } }.distinct())
         }
     }
@@ -291,7 +296,9 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
         buildList {
             add(TabLines)
             if(vocabulary.isNotEmpty()) add(TabVocabulary)
-            if(grammar.isNotEmpty() || idioms.isNotEmpty() || notes.isNotEmpty()) add(TabNotes)
+            if(grammar.isNotEmpty()) add(TabGrammar)
+            if(expressions.isNotEmpty()) add(TabSentences)
+            if(notes.isNotEmpty()) add(TabNotes)
             if(questions.isNotEmpty()) add(TabPractice)
         }
     }
@@ -302,8 +309,20 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
         when(key) {
             TabLines -> PillOption(tr("جمله‌ها", "Sentences"), UiIcons.Lines, filledIcon = UiIcons.LinesFilled, color = TabTint.Sentences)
             TabVocabulary -> PillOption(tr("واژگان", "Vocabulary"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words)
-            TabNotes -> PillOption(tr("گرامر و نکته‌ها", "Grammar & notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Notes)
+            TabGrammar -> PillOption(tr("گرامر", "Grammar"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Grammar)
+            TabSentences -> PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Expressions)
+            TabNotes -> PillOption(tr("نکته‌ها", "Notes"), UiIcons.Bulb, filledIcon = UiIcons.Bulb, color = TabTint.Notes)
             else -> PillOption(tr("تمرین", "Practice"), UiIcons.Quiz, filledIcon = UiIcons.QuizFilled, color = TabTint.Questions)
+        }
+    }
+    // The «جملهٔ N» chips of an item that names sentences of the card (null when it names none).
+    val lineChips: (List<String>) -> (@Composable () -> Unit)? = { ids ->
+        val linked = ids.mapNotNull { id -> lines.indexOfFirst { it.s("id") == id }.takeIf { it >= 0 } }
+        if(linked.isEmpty()) null else {
+            val content: @Composable () -> Unit = {
+                ReeViewLineChips(linked, lines, sentence?.lineId) { line -> focusLine = line.s("id"); hear(line) }
+            }
+            content
         }
     }
     val practising = shownTab == TabPractice
@@ -476,34 +495,25 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
                                 }
                             }
                         }
-                        TabNotes -> {
-                            val chips: (List<String>) -> (@Composable () -> Unit)? = { ids ->
-                                val linked = ids.mapNotNull { id -> lines.indexOfFirst { it.s("id") == id }.takeIf { it >= 0 } }
-                                if(linked.isEmpty()) null else {
-                                    val content: @Composable () -> Unit = {
-                                        ReeViewLineChips(linked, lines, sentence?.lineId) { line -> focusLine = line.s("id"); hear(line) }
-                                    }
-                                    content
+                        // Grammar, sentences & expressions and notes: an item that names sentences has their «جملهٔ N» chips
+                        // (they play it); one without (a note about the whole scene) has none.
+                        TabGrammar -> items(grammar, key = { "grammar:" + it.s("id") }) { item ->
+                            LearningNote(item, fitTablesWhenPossible = true, audio = lineChips(item.strings("lineIds")),
+                                save = { ReeViewSave(model, bookmarks, filmId, "grammar", reeViewBookmarkItem(cardId, item.s("id"))) })
+                        }
+                        TabSentences -> items(expressions, key = { "sentence:" + it.s("id") }) { item ->
+                            Panel {
+                                PhraseLearningContent(item)
+                                CardFooter(audio = lineChips(listOf(item.s("lineId")).filter(String::isNotBlank))) {
+                                    ReeViewSave(model, bookmarks, filmId, "sentences", reeViewBookmarkItem(cardId, item.s("id")))
                                 }
                             }
-                            items(grammar, key = { "grammar:" + it.s("id") }) { item ->
-                                LearningNote(item, fitTablesWhenPossible = true, audio = chips(item.strings("lineIds")),
-                                    save = { ReeViewSave(model, bookmarks, filmId, "grammar", reeViewBookmarkItem(cardId, item.s("id"))) })
-                            }
-                            items(idioms, key = { "idiom:" + it.s("id") }) { item ->
-                                Panel {
-                                    PhraseLearningContent(item)
-                                    CardFooter(audio = chips(listOf(item.s("lineId")).filter(String::isNotBlank))) {
-                                        ReeViewSave(model, bookmarks, filmId, "idioms", reeViewBookmarkItem(cardId, item.s("id")))
-                                    }
-                                }
-                            }
-                            items(notes, key = { "note:" + it.s("id") }) { item ->
-                                Panel {
-                                    ReeViewNoteContent(item)
-                                    CardFooter(audio = chips(item.strings("lineIds"))) {
-                                        ReeViewSave(model, bookmarks, filmId, "reeview-note", reeViewBookmarkItem(cardId, item.s("id")))
-                                    }
+                        }
+                        TabNotes -> items(notes, key = { "note:" + it.s("id") }) { item ->
+                            Panel {
+                                LessonNoteContent(item)
+                                CardFooter(audio = lineChips(item.strings("lineIds"))) {
+                                    ReeViewSave(model, bookmarks, filmId, "reeview-note", reeViewBookmarkItem(cardId, item.s("id")))
                                 }
                             }
                         }
@@ -520,7 +530,7 @@ private class ReeViewVideo(val player: ExoPlayer, clipDurationMs: Long) {
             } else scenePage(Modifier.weight(1f))
         }
     }
-    // A sentence's sheet, like a song line's «یادگیری این خط»: the sentence, its play button and three tabs.
+    // A sentence's sheet, like a song line's «یادگیری این خط»: the sentence, its play button and four tabs.
     sheetLineId?.let { id ->
         val line = lines.firstOrNull { it.s("id") == id }
         val learning = lineLearning[id]
@@ -763,9 +773,10 @@ private fun speakerName(speaker: JsonObject?): Pair<String, String> {
     }
 }
 
-/** The sentence ids a grammar item, idiom or note names, and the vocabulary in the sentence: its sheet's tabs. */
-private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List<JsonObject>, val words: List<JsonObject>) {
-    val isEmpty get() = grammar.isEmpty() && notes.isEmpty() && words.isEmpty()
+/** The grammar, notes and sentences & expressions that name a sentence, and the vocabulary in it: its sheet's four tabs. */
+private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List<JsonObject>, val sentences: List<JsonObject>,
+    val words: List<JsonObject>) {
+    val isEmpty get() = grammar.isEmpty() && notes.isEmpty() && sentences.isEmpty() && words.isEmpty()
 }
 
 /** The three views of the sentences as the song page's lyric controls: the chosen one lit, each a tap away. */
@@ -871,15 +882,18 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
 
 /**
  * A sentence's sheet, like a song line's «یادگیری این خط»: the film line, its translation and play button, then
- * «گرامر» / «نکته‌ها» / «لغت‌ها» that swipe (starting at the first that has something).
+ * «گرامر» / «نکته‌ها» / «جمله‌ها و اصطلاحات» / «لغت‌ها» that swipe (starting at the first that has something), each in
+ * its card tab's colour.
  */
 @Composable private fun ReeViewLineSheet(line: JsonObject, learning: ReeViewLineLearning, playing: Boolean, play: () -> Unit,
     dismiss: () -> Unit, save: @Composable (type: String, item: String) -> Unit, itemKey: (String) -> String) {
-    val labels = listOf(tr("گرامر", "Grammar"), tr("نکته‌ها", "Notes"), tr("لغت‌ها", "Words"))
+    val labels = listOf(tr("گرامر", "Grammar"), tr("نکته‌ها", "Notes"), tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), tr("لغت‌ها", "Words"))
+    val tints = listOf(TabTint.Grammar, TabTint.Notes, TabTint.Expressions, TabTint.Words)
     val first = when {
         learning.grammar.isNotEmpty() -> 0
         learning.notes.isNotEmpty() -> 1
-        else -> 2
+        learning.sentences.isNotEmpty() -> 2
+        else -> 3
     }
     val pager = rememberPagerState(initialPage = first) { labels.size }
     val scope = rememberCoroutineScope()
@@ -892,8 +906,8 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
             Foreign(line.s("text"), large = true)
             PersianText(learningFa(line, "translation"), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ExpandedPillTabs(labels.zip(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target -> scope.launch { pager.animateScrollToPage(target) } }
-            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page -> TabTinted(listOf(TabTint.Notes, TabTint.Phrases, TabTint.Words)[page]) { // each page in its tab chip's colour (ColorTabs.kt)
+            ExpandedPillTabs(labels.zip(tints) { label, tint -> PillOption(label, color = tint) }, pager.currentPage) { target -> scope.launch { pager.animateScrollToPage(target) } }
+            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page -> TabTinted(tints[page]) { // each page in its tab chip's colour (ColorTabs.kt)
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                     when(page) {
                         0 -> items(learning.grammar, key = { "grammar:" + it.s("id") }) { item ->
@@ -901,14 +915,14 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
                         }
                         1 -> items(learning.notes, key = { "note:" + it.s("id") }) { item ->
                             Panel {
-                                // An idiom has its phrase; a note its title and body.
-                                if(item.has("lineId")) {
-                                    PhraseLearningContent(item)
-                                    CardFooter(audio = null) { save("idioms", itemKey(item.s("id"))) }
-                                } else {
-                                    ReeViewNoteContent(item)
-                                    CardFooter(audio = null) { save("reeview-note", itemKey(item.s("id"))) }
-                                }
+                                LessonNoteContent(item)
+                                CardFooter(audio = null) { save("reeview-note", itemKey(item.s("id"))) }
+                            }
+                        }
+                        2 -> items(learning.sentences, key = { "sentence:" + it.s("id") }) { item ->
+                            Panel {
+                                PhraseLearningContent(item)
+                                CardFooter(audio = null) { save("sentences", itemKey(item.s("id"))) }
                             }
                         }
                         else -> items(learning.words, key = { "word:" + it.s("lexemeId") }) { word ->
@@ -921,6 +935,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
                     val empty = when(page) {
                         0 -> learning.grammar.isEmpty()
                         1 -> learning.notes.isEmpty()
+                        2 -> learning.sentences.isEmpty()
                         else -> learning.words.isEmpty()
                     }
                     if(empty) item(key = "empty") {
@@ -971,7 +986,7 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
     }
 }
 
-/** «جملهٔ ۲» chips of a grammar item, idiom or note: each plays its sentence and marks it in the sentences tab. */
+/** «جملهٔ ۲» chips of a grammar item, sentence or expression, or note: each plays its sentence and marks it in the sentences tab. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ReeViewLineChips(indices: List<Int>, lines: List<JsonObject>, playingId: String?, play: (JsonObject) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -1000,24 +1015,6 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
     }
 }
 
-/** A card note (§4.2): its kind label (the Studio's labels), title and body — learning content, so always Persian. */
-@Composable internal fun ReeViewNoteContent(note: JsonObject) {
-    val kind = when(note.s("kind")) {
-        "colloquial" -> "محاوره و شکسته"
-        "pronunciation" -> "تلفظ"
-        "listening" -> "شنیدن (وصل‌گویی، حذف)"
-        "culture" -> "نکتهٔ فرهنگی"
-        "humor" -> "شوخی و طعنه"
-        "usage" -> "کاربرد واقعی"
-        "mistake" -> "اشتباه رایج فارسی‌زبان‌ها"
-        else -> ""
-    }
-    if(kind.isNotBlank()) PersianText(kind, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-    PersianText(learningFa(note, "title"), style = MaterialTheme.typography.titleLarge)
-    val body = learningFa(note, "body")
-    if(body.isNotBlank()) PersianText(body)
-}
-
 /**
  * A learning field of the film (`<key>Fa`, e.g. translationFa, contextFa, bodyFa): always the Persian one, whatever the app
  * language — Reedance teaches in Persian (LearningLanguage.persian). The English field only fills a missing Persian one.
@@ -1028,6 +1025,8 @@ internal fun learningFa(item: JsonObject, key: String): String =
 /** A scene tab's colour: its chip's, and its cards' (TabTinted). */
 private fun reeViewTabTint(tab: String): Color = when(tab) {
     TabVocabulary -> TabTint.Words
+    TabGrammar -> TabTint.Grammar
+    TabSentences -> TabTint.Expressions
     TabNotes -> TabTint.Notes
     TabPractice -> TabTint.Questions
     else -> TabTint.Sentences

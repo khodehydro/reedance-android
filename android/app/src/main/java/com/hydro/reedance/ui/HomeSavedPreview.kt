@@ -14,7 +14,7 @@ import com.hydro.reedance.data.*
 import kotlinx.coroutines.CancellationException
 
 private const val PreviewLimit = 2
-private val previewTabs = listOf("song", "vocabulary", "grammar", "phrases")
+private val previewTabs = listOf("song", "vocabulary", "grammar", "notes", "sentences")
 
 internal fun recentHomeBookmarks(bookmarks: List<Bookmark>): Map<String, List<Bookmark>> =
     previewTabs.associateWith { type -> libraryBookmarks(bookmarks, type).take(PreviewLimit) }
@@ -28,7 +28,8 @@ internal fun recentHomeBookmarks(bookmarks: List<Bookmark>): Map<String, List<Bo
     val labels = listOf(
         tr("آهنگ‌ها", "Songs") to UiIcons.Lyrics,
         tr("لغت‌ها", "Words") to UiIcons.Words,
-        tr("نکته‌ها", "Notes") to UiIcons.Notes,
+        tr("گرامر", "Grammar") to UiIcons.Notes,
+        tr("نکته‌ها", "Notes") to UiIcons.Bulb,
         tr("جمله‌ها و اصطلاحات", "Sentences & expressions") to UiIcons.Phrases
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -67,7 +68,7 @@ internal fun recentHomeBookmarks(bookmarks: List<Bookmark>): Map<String, List<Bo
     val main = when(mark.itemType) {
         "song" -> title
         "vocabulary" -> data?.s("lemma").orEmpty()
-        "grammar" -> data?.tr("title", LearningLanguage.persian).orEmpty()
+        "grammar", "notes", "reeview-note" -> data?.tr("title", LearningLanguage.persian).orEmpty()
         else -> data?.s("text").orEmpty()
     }
     val subtitle = if(mark.itemType == "song") song?.s("artist").orEmpty() else title

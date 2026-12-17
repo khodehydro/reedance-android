@@ -935,23 +935,10 @@
       }
     }
   ],
-  "idioms": [
-    {
-      "id": "one-step",
-      "text": "one step at a time",
-      "translationFa": "قدم‌به‌قدم، بدون عجله",
-      "translationEn": "Make progress gradually, one small action at a time."
-    },
-    {
-      "id": "find-my-way",
-      "text": "find my way",
-      "translationFa": "راهم را پیدا کنم",
-      "translationEn": "Discover the right direction or figure out how to move forward."
-    }
-  ],
   "sentences": [
     {
       "id": "start-again",
+      "kind": "sentence",
       "text": "I'll start again.",
       "translationFa": "دوباره شروع می‌کنم.",
       "translationEn": "I'll start again.",
@@ -960,6 +947,7 @@
     },
     {
       "id": "keep-hope",
+      "kind": "sentence",
       "text": "I keep a little hope alive.",
       "translationFa": "ذره‌ای امید را زنده نگه می‌دارم.",
       "translationEn": "I keep a little hope alive.",
@@ -968,13 +956,29 @@
     },
     {
       "id": "one-step-sentence",
+      "kind": "sentence",
       "text": "One step at a time.",
       "translationFa": "هر بار یک قدم.",
       "translationEn": "One step at a time.",
       "contextFa": "وقتی می‌خواهی به خودت یا کسی دیگر آرامش بدهی.",
       "contextEn": "A gentle reminder to take things slowly."
+    },
+    {
+      "id": "one-step",
+      "kind": "idiom",
+      "text": "one step at a time",
+      "translationFa": "قدم‌به‌قدم، بدون عجله",
+      "translationEn": "Make progress gradually, one small action at a time."
+    },
+    {
+      "id": "find-my-way",
+      "kind": "idiom",
+      "text": "find my way",
+      "translationFa": "راهم را پیدا کنم",
+      "translationEn": "Discover the right direction or figure out how to move forward."
     }
   ],
+  "notes": [],
   "vocabularyTables": [
     {
       "titleFa": "واژه‌ها در شکل‌های دیگر",

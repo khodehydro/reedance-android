@@ -16,8 +16,9 @@ class LearningCollectionTest {
         {"lyrics": [{"id": "l1", "text": "I love you", "tokens": [{"lexemeId": "en:love"}]}],
          "vocabulary": [{"lexemeId": "en:$word", "lemma": "$word", "translationFa": "معنی $word", "translationEn": "$word"}],
          "grammar": [{"id": "g1", "tagFa": "زمان حال", "titleFa": "حال ساده", "titleEn": "Present simple", "bodyFa": "…"}],
-         "idioms": [{"id": "i1", "text": "fall for", "translationFa": "عاشق شدن"}],
-         "sentences": [{"id": "s1", "text": "I love you", "translationFa": "دوستت دارم", "lineId": "l1"}],
+         "sentences": [{"id": "s1", "kind": "sentence", "text": "I love you", "translationFa": "دوستت دارم", "lineId": "l1"},
+                       {"id": "i1", "kind": "idiom", "text": "fall for", "translationFa": "عاشق شدن"}],
+         "notes": [{"id": "n1", "kind": "culture", "titleFa": "عشق توی ترانه‌ها", "bodyFa": "…", "lineIds": ["l1"]}],
          "questions": [{"id": "q1", "type": "choice", "promptFa": "کدام درست است؟", "skillFa": "واژه"}],
          "voices": {"boxes": [{"id": "v1", "titleFa": "تلفظ love", "noteFa": "به صدای v گوش کن"}]},
          "story": {"title": "A Long Night", "pages": [{"lines": [{"text": "She waited.", "meaningFa": "او منتظر ماند."}]}]}}
@@ -30,6 +31,11 @@ class LearningCollectionTest {
         assertEquals("love", kinds.getValue(CollectionKind.Words).single().title)
         assertEquals("معنی love", kinds.getValue(CollectionKind.Words).single().detail)
         assertEquals("حال ساده", kinds.getValue(CollectionKind.Grammar).single().title)
+        // Studio 1.0.74: notes apart from grammar; idioms are in the one sentences list, in array order.
+        assertEquals("عشق توی ترانه‌ها", kinds.getValue(CollectionKind.Notes).single().title)
+        assertEquals(listOf("I love you", "fall for"), kinds.getValue(CollectionKind.Sentences).map { it.title })
+        assertEquals(listOf("گرامر", "نکته‌ها", "جمله‌ها و اصطلاحات"),
+            listOf(CollectionKind.Grammar, CollectionKind.Notes, CollectionKind.Sentences).map { it.labelFa })
         assertEquals("تلفظ love", kinds.getValue(CollectionKind.Voices).single().title)
         assertEquals("کدام درست است؟", kinds.getValue(CollectionKind.Questions).single().title)
         val story = kinds.getValue(CollectionKind.Stories).single()

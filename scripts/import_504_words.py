@@ -5,7 +5,7 @@ Source: khodehydro/reednace-contents-doc, folder `en/504-words/Lesson NN/Lesson 
 (42 Studio drafts, 12 core words each). Only what the app shows is kept: the 12 core word cards,
 the 12 learning sentences and the story with their word tokens (surface, Persian gloss, lexemeId — tapping a
 word shows its meaning; the core words are bold), a light glossary of the lesson's other cards (lemma, meaning,
-pronunciation, part of speech), idioms/sentences (also used to translate order questions) and the 15 questions.
+pronunciation, part of speech), sentences & expressions (one list with `kind`, also used to translate order questions) and the 15 questions.
 English glosses, the other cards' tables/examples and the curation metadata are dropped.
 
 Usage: python3 scripts/import_504_words.py /path/to/reednace-contents-doc [commit]
@@ -70,10 +70,13 @@ def lesson(number, draft, count=WORDS_PER_LESSON):
                    for line in draft['lyrics']],
         'vocabulary': core,
         'glossary': glossary(draft, core),
-        'idioms': [pick(i, 'id', 'text', 'translationFa', 'translationEn', 'contextFa', 'contextEn', 'lineId')
-                   for i in draft.get('idioms', [])],
-        'sentences': [pick(s, 'id', 'text', 'translationFa', 'translationEn', 'contextFa', 'contextEn', 'lineId')
-                      for s in draft.get('sentences', [])],
+        # Studio 1.0.74: one "Sentences & expressions" list, each item with its kind (an old draft's idioms first).
+        'sentences': [{**pick(i, 'id'), 'kind': i.get('kind', 'idiom'),
+                       **pick(i, 'text', 'translationFa', 'translationEn', 'contextFa', 'contextEn', 'lineId')}
+                      for i in draft.get('idioms', [])]
+                     + [{**pick(s, 'id'), 'kind': s.get('kind', 'sentence'),
+                         **pick(s, 'text', 'translationFa', 'translationEn', 'literalFa', 'literalEn', 'contextFa', 'contextEn', 'lineId')}
+                        for s in draft.get('sentences', [])],
         'questions': draft['questions'],
         'story': {
             'title': story['title'],

@@ -72,8 +72,12 @@ class ReeViewValidationTest {
             "note kind" to { f -> first(f, "notes").addProperty("kind", "joke") },
             "question type" to { f -> first(f, "questions").addProperty("type", "quiz") },
             "question extra key" to { f -> first(f, "questions").addProperty("extra", 1) },
+            // Studio 1.0.74: a card's `idioms` became `sentences` (with a required kind); the old shape is refused.
+            "card idioms" to { f -> card(f).add("idioms", card(f).getAsJsonArray("sentences").deepCopy()) },
+            "sentence kind" to { f -> first(f, "sentences").remove("kind") },
+            "11 sentences" to { f -> val s = first(f, "sentences"); card(f).add("sentences", JsonArray().apply { repeat(11) { add(s.deepCopy()) } }) },
         )
-        assertEquals(20, mutations.size)
+        assertEquals(23, mutations.size)
         for((name, mutate) in mutations) assertFalse("Android must refuse: $name", accepts(broken(mutate)))
         // Like the Studio test, these are schema failures (the Android evaluator alone refuses them).
         for((name, mutate) in mutations.filter { it.first != "line id" }) assertFalse("schema must refuse: $name", schemaAccepts(broken(mutate)))
@@ -100,14 +104,21 @@ class ReeViewValidationTest {
         rv(ReeViewValidation.RV6, { f -> line(f, 0, 3).addProperty("endMs", 18151) })
         rv(ReeViewValidation.RV6, { f -> line(f).addProperty("endMs", 700) })
         rv(ReeViewValidation.RV7, { f -> first(f, "grammar").add("lineIds", JsonArray().apply { add("c-2-l-1") }) })
-        rv(ReeViewValidation.RV7, { f -> first(f, "idioms").addProperty("lineId", "c-1-l-9") })
+        rv(ReeViewValidation.RV7, { f -> first(f, "sentences").addProperty("lineId", "c-1-l-9") })
         rv(ReeViewValidation.RV7, { f -> first(f, "notes").add("lineIds", JsonArray().apply { add("c-2-l-1") }) })
         rv(ReeViewValidation.RV7, { f -> first(f, "questions").addProperty("lineId", "c-2-l-1") })
         rv(ReeViewValidation.RV8, { f -> first(f, "vocabulary").addProperty("lexemeId", "es:look") })
         rv(ReeViewValidation.RV8, { f -> line(f).getAsJsonArray("tokens")[1].asJsonObject.addProperty("lexemeId", "fr:look") })
-        rv(ReeViewValidation.RV9, { f -> first(f, "idioms").addProperty("id", first(f, "grammar").s("id")) })
+        rv(ReeViewValidation.RV9, { f -> first(f, "sentences").addProperty("id", first(f, "grammar").s("id")) })
+        rv(ReeViewValidation.RV9, { f -> first(f, "notes").addProperty("id", first(f, "sentences").s("id")) })
         rv(ReeViewValidation.RV10, { f -> first(f, "questions").addProperty("correctId", "z") })
         rv(ReeViewValidation.RV11, { f -> card(f, 1).obj("clip").addProperty("sourceStartMs", 1) })
+    }
+
+    // Studio 1.0.74: a note without lineIds is about the whole scene and is valid.
+    @Test fun aNoteWithoutLinesIsAboutTheWholeScene() {
+        val film = broken { f -> first(f, "notes").remove("lineIds"); first(f, "notes").addProperty("titleEn", "Whole scene") }
+        assertTrue(accepts(film))
     }
 
     @Test fun clipSetMustMatchTheCards() = ReeViewFixtures.temp<Unit> { root -> // <Unit>: JUnit 4 needs a void test method

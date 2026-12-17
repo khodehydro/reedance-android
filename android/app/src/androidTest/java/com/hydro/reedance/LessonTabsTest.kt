@@ -31,7 +31,7 @@ class LessonTabsTest {
         compose.runOnIdle { assertEquals(1, mode) }
         compose.onNodeWithText("Quiz").performClick()
         compose.runOnIdle { assertEquals(1, quizzes); assertEquals(0, tab) }
-        compose.onNodeWithText("Phrases").performClick()
+        compose.onNodeWithText("Sentences & expressions").performClick()
         compose.onNodeWithText("Lyrics: Line by line").assertDoesNotExist()
         compose.onNodeWithText("Lyrics").performClick()
         compose.onNodeWithText("Lyrics: Line by line").assertExists()

@@ -300,9 +300,10 @@ def repair(lesson, unit, reading, glosses, report, translations, rewrite, names=
                 report['storyLine'] += 1
     # Lines: the words used in a sentence (each card's example), not "The word X means …" definitions.
     lesson['lyrics'] = example_lines(words, report, translations)
-    lesson['sentences'] = [x for x in lesson['sentences'] if not x['text'].startswith('The word “')]
-    for idiom in lesson['idioms']:
-        idiom.pop('lineId', None)
+    lesson['sentences'] = [x for x in lesson['sentences'] if x['kind'] != 'sentence' or not x['text'].startswith('The word “')]
+    for item in lesson['sentences']:
+        if item['kind'] == 'idiom':
+            item.pop('lineId', None)
     for q in lesson['questions']:
         q['lineId'] = f'line-{words.index(by_id[q["relatedLexemeIds"][0]]) + 1}'
     # The drafts' five "Word in context" choices (words 11–15) become the 1100 mix: two match rounds and two typed
@@ -577,7 +578,7 @@ def lesson_from_book(book, unit, flashcard, meanings, translations, level):
         'number': unit, 'songId': song_id,
         'title': f'4000 Essential English Words — Book {book} — Unit {unit}: {topic_en}',
         'level': level, 'locale': 'en-US', 'targetLanguage': 'en', 'lyrics': [], 'vocabulary': cards, 'glossary': [],
-        'idioms': [], 'sentences': [], 'questions': questions, 'story': {'title': topic_en, 'pages': []},
+        'sentences': [], 'questions': questions, 'story': {'title': topic_en, 'pages': []},
         'book': book, 'unit': unit, 'topic': topic_en,
     }
 

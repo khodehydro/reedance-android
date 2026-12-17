@@ -15,7 +15,6 @@ import io
 import base64
 import struct
 from jsonschema import Draft202012Validator
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -257,9 +256,12 @@ class AssetTests(unittest.TestCase):
                 entry = next(s for s in load(ASSETS / 'main/assets/catalog_preview.json') if s['id'] == song)
                 self.assertEqual(('Selena Gomez', 'en'), (entry['artist'], entry['language']))
                 # The download screen's content counts come from the catalog entry (taken from the song's draft).
-                for key in ['vocabularyCount', 'grammarCount', 'idiomCount', 'sentenceCount', 'questionCount']:
+                for key in ['vocabularyCount', 'grammarCount', 'questionCount']:
                     self.assertIsInstance(entry[key], int)
                     self.assertGreater(entry[key], 0)
+                # Studio 1.0.74 (CATALOG_JSON_FA.md): sentences & expressions are counted under `counts` (no idiomCount).
+                self.assertNotIn('idiomCount', entry)
+                self.assertGreater(entry['counts']['sentences']['total'], 0)
                 self.assertIs(True, entry['hasStory'])
                 artists = load(ASSETS / 'main/assets/artists.json')['artists']
                 self.assertIn(entry['artist'], [artist['name'] for artist in artists])
@@ -328,7 +330,7 @@ class AssetTests(unittest.TestCase):
         # The quiz is one tile of the same row (by its tab id, wherever the optional voices tile puts it).
         self.assertIn('if(id == QUIZ_TAB) onQuiz() else onTab(id)', tabs)
         self.assertIn('LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f)', tabs)
-        self.assertIn('val ids = listOfNotNull(0, 1, 2, 3, if(voices) VOICES_TAB else null, QUIZ_TAB)', tabs)
+        self.assertIn('val ids = listOfNotNull(0, GRAMMAR_TAB, if(notes) NOTES_TAB else null, WORDS_TAB, SENTENCES_TAB, if(voices) VOICES_TAB else null, QUIZ_TAB)', tabs)
 
     def test_database_v6_is_rebuilt_without_a_migration(self):
         # Deterministic packs (Studio 1.0.72): the pack tables lost their hash columns and, by the handoff rule, there is
@@ -585,7 +587,7 @@ class AssetTests(unittest.TestCase):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         tabs = (ui / 'ColorTabs.kt').read_text(encoding='utf-8')
         for token in ['internal val TabPalette = listOf(UiTint.Blue', 'internal object TabTint', 'val Songs = UiTint.Blue', 'val Words = UiTint.Purple',
-                      'val Notes = UiTint.Teal', 'val Voices = UiTint.Orange', 'fun tabColor(option: PillOption, index: Int)',
+                      'val Grammar = UiTint.Teal', 'val Notes = UiTint.Sky', 'val Expressions = UiTint.Amber', 'val Voices = UiTint.Orange', 'fun tabColor(option: PillOption, index: Int)',
                       'if(active) tint else idle', 'if(active) Color.White else idle', 'tween(220)', 'snap()',
                       '@Composable internal fun ColorChip(', 'clip(CircleShape).background(fill)', 'tint = if(active) Color.White else tint']:
             self.assertIn(token, tabs)
@@ -632,7 +634,7 @@ class AssetTests(unittest.TestCase):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         tabs = (ui / 'LessonTabs.kt').read_text(encoding='utf-8')
         self.assertIn('internal const val QUIZ_TAB = 5', tabs)
-        self.assertIn('val ids = listOfNotNull(0, 1, 2, 3, if(voices) VOICES_TAB else null, QUIZ_TAB)', tabs)
+        self.assertIn('val ids = listOfNotNull(0, GRAMMAR_TAB, if(notes) NOTES_TAB else null, WORDS_TAB, SENTENCES_TAB, if(voices) VOICES_TAB else null, QUIZ_TAB)', tabs)
         self.assertIn('LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f), compact = compact)', tabs)
         self.assertIn('QUIZ_TAB -> TabTint.Questions', tabs)
         song = (ui / 'Song.kt').read_text(encoding='utf-8')
@@ -676,12 +678,49 @@ class AssetTests(unittest.TestCase):
         ui = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/SongHighlights.kt').read_text(encoding='utf-8')
         sheet = ui[ui.index('@Composable internal fun SongHighlightsSheet('):]
         for token in ['HighlightSection(tr("لغت‌ها", "Words"), highlights.vocabulary, TabTint.Words, UiIcons.WordsFilled)',
-                      'HighlightSection(tr("گرامر", "Grammar"), highlights.grammar, TabTint.Notes, UiIcons.NotesFilled)',
-                      'HighlightSection(tr("اصطلاح‌ها", "Expressions"), highlights.idioms, TabTint.Phrases, UiIcons.PhrasesFilled)',
-                      'HighlightSection(tr("جمله‌ها", "Sentences"), highlights.sentences, TabTint.Phrases, UiIcons.PhrasesFilled)',
+                      'HighlightSection(tr("گرامر", "Grammar"), highlights.grammar, TabTint.Grammar, UiIcons.NotesFilled)',
+                      'HighlightSection(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), highlights.sentences, TabTint.Expressions, UiIcons.PhrasesFilled)',
                       'AppIcon(section.icon, null, Modifier.size(18.dp), tint = tint)', 'TabTinted(tint) {']:
             self.assertIn(token, sheet)
         self.assertIn('color = if(summary) colors.surfaceContainer else', ui)
+
+    def test_sentences_and_notes_follow_studio_1_0_74(self):
+        # ANDROID_SENTENCES_NOTES_PROMPT_FA.md: one `sentences` list with a kind, separate `notes`, no idioms shape.
+        java = ROOT / 'android/app/src/main/java/com/hydro/reedance'
+        kinds = (java / 'domain/LessonKinds.kt').read_text(encoding='utf-8')
+        for kind, fa, en in [('sentence', 'جملهٔ کاربردی', 'Useful sentence'), ('idiom', 'اصطلاح', 'Idiom'),
+                             ('expression', 'عبارت ثابت', 'Expression'), ('phrasalVerb', 'فعل عبارتی', 'Phrasal verb'),
+                             ('slang', 'عامیانه', 'Slang'), ('culture', 'نکتهٔ فرهنگی', 'Culture'),
+                             ('background', 'پیش‌زمینه', 'Background'), ('colloquial', 'محاوره و شکسته', 'Colloquial'),
+                             ('pronunciation', 'تلفظ', 'Pronunciation'), ('usage', 'کاربرد واقعی', 'Usage'),
+                             ('mistake', 'اشتباه رایج فارسی‌زبان‌ها', 'Common mistake'), ('humor', 'شوخی و طعنه', 'Humor'),
+                             ('listening', 'شنیدن (وصل‌گویی، حذف)', 'Listening')]:
+            self.assertIn(f'"{kind}" to ("{fa}" to "{en}")', kinds)
+        schema = load(ROOT / 'contracts/v1/lesson.schema.json')
+        self.assertEqual(['sentence', 'idiom', 'expression', 'phrasalVerb', 'slang'], schema['$defs']['sentenceKind']['enum'])
+        self.assertEqual(['culture', 'background', 'colloquial', 'pronunciation', 'usage', 'mistake', 'humor', 'listening'],
+                         schema['$defs']['noteKind']['enum'])
+        self.assertNotIn('idioms', schema['properties'])
+        for path in (ROOT / 'android/app/src/main').rglob('*.kt'):
+            text = path.read_text(encoding='utf-8')
+            for old in ['"idioms"', 'idiomId', '"phrases"', 'TabTint.Phrases', 'CollectionKind.Phrases']:
+                self.assertNotIn(old, text, path)
+        sheet = (java / 'ui/LineLearningSheet.kt').read_text(encoding='utf-8')
+        self.assertIn('listOf(tr("گرامر", "Grammar"), tr("نکته‌ها", "Notes"), tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), tr("لغات", "Words"))', sheet)
+        self.assertIn('listOf(TabTint.Grammar, TabTint.Notes, TabTint.Expressions, TabTint.Words)', sheet)
+        self.assertIn('rememberPagerState(initialPage = learning.firstTab)', sheet)
+        reeview = (java / 'ui/ReeViewCard.kt').read_text(encoding='utf-8')
+        self.assertIn('listOf(TabTint.Grammar, TabTint.Notes, TabTint.Expressions, TabTint.Words)', reeview)
+        song = (java / 'ui/Song.kt').read_text(encoding='utf-8')
+        for token in ['LessonKinds.sentenceKindsIn(all)', 'SentenceKindChips(kinds, all.size, kind)', 'ColorChip(PillOption(tr("همه", "All"))',
+                      'LessonNoteContent(note)', 'notes = hasNotes)']:
+            self.assertIn(token, song)
+        download = (java / 'ui/SongDownloadScreen.kt').read_text(encoding='utf-8')
+        for token in ['tr("گرامر", "Grammar"), count("grammarCount")', 'tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), total("sentences")',
+                      'tr("نکته‌ها", "Notes"), total("notes")']:
+            self.assertIn(token, download)
+        highlights = (java / 'ui/SongHighlights.kt').read_text(encoding='utf-8')
+        self.assertIn('جمله و اصطلاح', highlights)
 
     def test_book_lesson_parts_and_discussion_take_their_chip_colours(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
@@ -1144,10 +1183,11 @@ class AssetTests(unittest.TestCase):
         self.assertIn('highlights', schema['properties'])
         self.assertNotIn('highlights', schema['required'])
         defs = schema['$defs']
-        self.assertEqual({'vocabulary': 12, 'grammar': 5, 'idioms': 5, 'sentences': 5},
+        # Studio 1.0.74: three lists; idioms are highlighted as sentences (up to 8).
+        self.assertEqual({'vocabulary': 12, 'grammar': 5, 'sentences': 8},
                          {k: v['maxItems'] for k, v in defs['highlights']['properties'].items()})
-        for name, key in [('highlightWord', 'lexemeId'), ('highlightGrammar', 'grammarId'),
-                          ('highlightIdiom', 'idiomId'), ('highlightSentence', 'sentenceId')]:
+        self.assertNotIn('highlightIdiom', defs)
+        for name, key in [('highlightWord', 'lexemeId'), ('highlightGrammar', 'grammarId'), ('highlightSentence', 'sentenceId')]:
             self.assertEqual([key], defs[name]['required'])
             self.assertEqual({key, 'reasonFa', 'reasonEn'}, set(defs[name]['properties']))
             self.assertFalse(defs[name]['additionalProperties'])
@@ -1155,12 +1195,13 @@ class AssetTests(unittest.TestCase):
         lesson = load(FIX / 'lesson.json')
         lesson['highlights'] = {
             'vocabulary': [{'lexemeId': 'en:hope', 'reasonFa': 'پرکاربرد', 'reasonEn': 'Common'}, {'lexemeId': 'en:quiet'}],
-            'grammar': [{'grammarId': 'keep-object'}], 'idioms': [{'idiomId': 'one-step'}],
-            'sentences': [{'sentenceId': 'hope-sentence'}]}
+            'grammar': [{'grammarId': 'keep-object'}],
+            'sentences': [{'sentenceId': 'one-step'}, {'sentenceId': 'hope-sentence'}]}
         validator.validate(lesson)
         for bad in [{'vocabulary': [{'lexemeId': 'en:hope', 'weight': 1}]}, {'vocabulary': []},
                     {'vocabulary': [{'lexemeId': 'en:hope'}], 'extra': []},
-                    {'grammar': [{'grammarId': 'keep-object'}] * 6}]:
+                    {'grammar': [{'grammarId': 'keep-object'}] * 6}, {'sentences': [{'sentenceId': 'one-step'}] * 9},
+                    {'idioms': [{'idiomId': 'one-step'}]}]:
             self.assertFalse(validator.is_valid(dict(lesson, highlights=bad)), bad)
         source = ASSETS / 'main/java/com/hydro/reedance'
         validation = (source / 'install/LessonValidation.kt').read_text()
@@ -1257,7 +1298,9 @@ class AssetTests(unittest.TestCase):
         # root `class`, the two class voices in media and every class $def are gone, so the copies are again exactly the
         # desktop's lesson.schema.json plus its lesson-*.fragment.json files. Studio 1.0.72 (deterministic packs): the release
         # block is exactly {contentVersionCode, displayVersion}, both required (no release date).
-        self.assertEqual('45fa8a98dd21194930397edbdf02c59b14dc4b82a90f149be9d52b34876246fa', hashlib.sha256(lesson_bytes).hexdigest())
+        # Studio 1.0.74: one `sentences` list with a kind (no `idioms`), a `notes` list, highlights.sentences up to 8 and
+        # voice links to notes (scripts/merge_lesson_fragments.py rebuilds both copies).
+        self.assertEqual('2fcdda61cdd3b15baea6a008f879471cf1957d1df0727dbbf903bd678fde8cc5', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -1775,7 +1818,9 @@ class AssetTests(unittest.TestCase):
             lesson = load(folder / f"{info['songId']}.json")
             self.assertEqual(info['songId'], lesson['songId'])
             self.assertEqual([w['lexemeId'] for w in info['words']], [w['lexemeId'] for w in lesson['vocabulary']])
-            self.assertEqual(1, len(lesson['idioms']), info['songId'])
+            # Studio 1.0.74: the day's idiom is a `sentences` item of kind "idiom" (no `idioms` list).
+            self.assertNotIn('idioms', lesson)
+            self.assertEqual(1, sum(1 for item in lesson['sentences'] if item['kind'] == 'idiom'), info['songId'])
             self.assertEqual(15, len(lesson['questions']), info['songId'])
             core = {w['lexemeId'] for w in lesson['vocabulary']}
             story = {t.get('lexemeId') for page in lesson['story']['pages'] for line in page for t in line['tokens']}
@@ -2680,8 +2725,13 @@ class AssetTests(unittest.TestCase):
         library = (ui / 'LibraryBookmarkCard.kt').read_text()
         for source in (song, line):
             self.assertIn('LearningNote(note, audio = { SongCardAudio(', source)
-            self.assertEqual(source.count('tonal = true'), 3)
-            self.assertEqual(source.count('CardFooter({ SongCardAudio('), 2)
+        # Song: grammar, words and sentences take the round speaker; a note's «▶ شنیدن در آهنگ» is the labelled button.
+        self.assertEqual(song.count('tonal = true'), 3)
+        self.assertEqual(song.count('CardFooter({ SongCardAudio('), 2)
+        self.assertIn('if(note.strings("lineIds").isNotEmpty()) SongCardAudio(model, data, note, "notes", access, unlock, open)', song)
+        # Line sheet: grammar, notes, sentences and words.
+        self.assertEqual(line.count('tonal = true'), 4)
+        self.assertEqual(line.count('CardFooter({ SongCardAudio('), 3)
         self.assertIn('CardFooter(audio, remove)', library)
         # The Leitner card is white (dark grey in dark mode): its speaker is the tonal round button.
         self.assertIn('SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)', (ui / 'ReviewScreen.kt').read_text())
@@ -3045,7 +3095,7 @@ class AssetTests(unittest.TestCase):
     def test_library_tabs_filter_sort_and_remove_bookmarks_idempotently(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         library = (ui / 'Library.kt').read_text().split('@Composable fun LibraryScreen')[1]
-        self.assertIn('listOf("song", "vocabulary", "grammar", "phrases", "voice")', library)
+        self.assertIn('listOf("song", "vocabulary", "grammar", "notes", "sentences", "voice")', library)
         self.assertIn('prepareLibraryRows(bookmarks, types[page], requestKey, catalogById', library)
         self.assertIn('rememberSaveable(settings.targetLanguage)', library)
         self.assertIn('LazyColumn(', library)
@@ -3215,24 +3265,25 @@ class AssetTests(unittest.TestCase):
         for line in lesson['lyrics']:
             self.assertTrue({t['lexemeId'] for t in line['tokens'] if 'lexemeId' in t} <= words)
 
-    def test_upstream_fixture_signature_and_authenticated_ciphertext(self):
-        keys, envelope = load(FIX/'keys.test.json'), load(FIX/'latest.json')
-        payload = b64(envelope['payload'])
-        message = b'REEDANCE-MANIFEST-V1\n'+envelope['signatureKeyId'].encode()+b'\n'+payload
-        Ed25519PublicKey.from_public_bytes(b64(keys['ed25519PublicKeyBase64url'])).verify(b64(envelope['signature']), message)
-        manifest = json.loads(payload)
-        package = manifest['package']
-        pack = (FIX/package['fileName']).read_bytes()
-        self.assertEqual(package['sha256'], hashlib.sha256(pack).hexdigest())
+    def test_upstream_fixture_vector_opens_with_its_test_key(self):
+        # Studio 1.0.74 (#38): v000001.rdpack and keys.test.json are re-copied together (the nonce changed); there is no
+        # signed manifest any more (1.0.72). The vector decrypts with the TEST key and its lesson.json passes the schema.
+        keys = load(FIX/'keys.test.json')
+        self.assertEqual('enc-test-v1', keys['encryptionKeyId'])
+        self.assertFalse((FIX/'latest.json').exists())
+        pack = (FIX/'v000001.rdpack').read_bytes()
         length = pack[8]
         header = pack[:29+length]
         self.assertEqual(b'RDPACK1\0', pack[:8])
+        self.assertEqual(keys['encryptionKeyId'].encode(), pack[9:9+length])
         self.assertEqual(len(pack), 45+length+struct.unpack('>Q',pack[21+length:29+length])[0])
         nonce = pack[9+length:21+length]
+        self.assertEqual(b64(keys['nonceBase64url']), nonce)
         plain = AESGCM(b64(keys['aes256KeyBase64url'])).decrypt(nonce,pack[29+length:],header)
         with zipfile.ZipFile(io.BytesIO(plain)) as z:
             self.assertEqual((FIX/'lesson.json').read_bytes(), z.read('lesson.json'))
             self.assertEqual((FIX/'audio.wav').read_bytes(), z.read('audio.wav'))
+            Draft202012Validator(load(ROOT/'contracts/v1/lesson.schema.json')).validate(json.loads(z.read('lesson.json')))
 
     def test_release_assets_do_not_contain_test_keys_or_demos(self):
         main = ROOT/'android/app/src/main'
@@ -3626,7 +3677,8 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, tab)
         self.assertIn('internal suspend fun voiceAudio(songId: String, box: JsonObject): File?', (java / 'data/AppModel.kt').read_text())
         domain = (java / 'domain/LearningCollection.kt').read_text()
-        for token in ['Words("words", "واژه‌ها", "Words")', 'Voices("voices", "ویس‌ها", "Voices")', 'Grammar("grammar", "گرامر و نکته‌ها"',
+        for token in ['Words("words", "واژه‌ها", "Words")', 'Voices("voices", "ویس‌ها", "Voices")', 'Grammar("grammar", "گرامر", "Grammar")', 'Notes("notes", "نکته‌ها", "Notes")',
+                      'Sentences("sentences", "جمله‌ها و اصطلاحات", "Sentences & expressions")',
                       'Questions("questions", "سؤال‌ها"',
                       'seenWords.add(normalizedLemma(item.title, language).ifEmpty { item.title.lowercase().trim() })']:
             self.assertIn(token, domain)
@@ -3894,10 +3946,12 @@ class AssetTests(unittest.TestCase):
         self.assertIn('SongTitle(song.s("title"), premium = tilePremium(song))', catalog)
         song = (ui / 'Song.kt').read_text()
         # Every card of a locked Premium song is drawn locked, with the Premium note after the section (P10).
-        for section in ['lyrics', 'grammar', 'vocabulary']:
-            self.assertIn('index < access.limit("' + section + '")', song)
-        self.assertIn('if(index < access.limit(type)) content() else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { content() }', song)
-        self.assertIn('if(cards.size > access.limit(type)) item(key = "$type-preview") { PremiumPreview() }', song)
+        for section in ['lyrics', 'grammar', 'vocabulary', 'sentences', 'notes']:
+            self.assertIn('access.limit("' + section + '")', song)
+        self.assertIn('if(index < access.limit("sentences")) content() else LockedLessonItem(onUnlock = unlock) { content() }', song)
+        self.assertIn('if(all.size > access.limit("sentences")) item(key = "sentences-preview") { PremiumPreview() }', song)
+        self.assertIn('if(open) content() else LockedLessonItem(onUnlock = unlock) { content() }', song)
+        self.assertIn('if(notes.size > access.limit("notes")) item(key = "notes-preview") { PremiumPreview() }', song)
         self.assertIn('if(!access.locked) items(data.a("vocabularyTables")', song)
         premium = (ui / 'Premium.kt').read_text()
         self.assertIn('Modifier.blur(7.dp)', premium)
@@ -4141,8 +4195,8 @@ class ReeViewAssetTests(unittest.TestCase):
     # REEVIEW_ANDROID_FA.md §13: the bundled schema is Studio's self-contained copy, byte for byte, with nothing merged
     # in; the contract copy is the same file.
     SCHEMA = ASSETS / 'main/assets/reeview.schema.json'
-    # sha256 of Studio 1.0.62's contracts/reeview.android.schema.json (reedance-desktop). A new Studio copy changes it.
-    STUDIO_SHA256 = '21f9e5071070aed3d8bc90d344652aa71d2acf38c7ab560beb08ad1715284750'
+    # sha256 of Studio 1.0.74's contracts/reeview.android.schema.json (reedance-desktop). A new Studio copy changes it.
+    STUDIO_SHA256 = 'fced4c56770e623e115ac12774fe677e26bbb1d140ecec450c6c2fb02dfbc5fc'
 
     def test_schema_matches_contract_copy(self):
         self.assertEqual(self.SCHEMA.read_bytes(), (ROOT / 'contracts/reeview/reeview.android.schema.json').read_bytes())

@@ -40,7 +40,8 @@ import kotlinx.coroutines.flow.collectLatest
     val settings by model.settings.collectAsStateWithLifecycle()
     val subscribed by com.hydro.reedance.domain.PremiumEntitlement.active.collectAsStateWithLifecycle()
     val catalog by model.catalog.collectAsStateWithLifecycle()
-    val types = listOf("song", "vocabulary", "grammar", "phrases", "voice")
+    // Grammar, notes and sentences & expressions are separate tabs (Studio 1.0.74).
+    val types = listOf("song", "vocabulary", "grammar", "notes", "sentences", "voice")
     val pagerState = rememberPagerState(pageCount = { types.size })
     val scope = rememberCoroutineScope()
     val catalogById = remember(catalog) { catalog.associateBy { it.s("id") } }
@@ -81,8 +82,9 @@ import kotlinx.coroutines.flow.collectLatest
                 CollapsingPillTabs(listOf(
                     PillOption(tr("آهنگ‌ها", "Songs"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled, color = TabTint.Songs),
                     PillOption(tr("لغت‌ها", "Words"), UiIcons.Words, filledIcon = UiIcons.WordsFilled, color = TabTint.Words),
-                    PillOption(tr("نکته‌ها", "Notes"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Notes),
-                    PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Sentences),
+                    PillOption(tr("گرامر", "Grammar"), UiIcons.Notes, filledIcon = UiIcons.NotesFilled, color = TabTint.Grammar),
+                    PillOption(tr("نکته‌ها", "Notes"), UiIcons.Bulb, filledIcon = UiIcons.Bulb, color = TabTint.Notes),
+                    PillOption(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), UiIcons.Phrases, filledIcon = UiIcons.PhrasesFilled, color = TabTint.Expressions),
                     // Teacher voice boxes saved from a song's voices tab (SONG_VOICES_FA.md §6.6).
                     PillOption(tr("ویس‌ها", "Voices"), UiIcons.Comment, filledIcon = UiIcons.CommentFilled, color = TabTint.Voices)
                 ), selectedPage, compact) { target ->
@@ -238,11 +240,12 @@ import kotlinx.coroutines.flow.collectLatest
     }
 }
 
-/** The colours of the library tabs, in their order (songs, words, notes, sentences, voices): the chips' and the pages'. */
+/** The colours of the library tabs, in their order (songs, words, grammar, notes, sentences, voices): the chips' and the pages'. */
 private fun libraryTabTint(page: Int): Color = when(page) {
     1 -> TabTint.Words
-    2 -> TabTint.Notes
-    3 -> TabTint.Sentences
-    4 -> TabTint.Voices
+    2 -> TabTint.Grammar
+    3 -> TabTint.Notes
+    4 -> TabTint.Expressions
+    5 -> TabTint.Voices
     else -> TabTint.Songs
 }

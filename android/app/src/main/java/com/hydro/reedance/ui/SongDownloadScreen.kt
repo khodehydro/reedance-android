@@ -501,13 +501,15 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
 /** What the lesson includes (counts and story). */
 @Composable private fun IncludedContent(song: JsonObject) {
     fun count(key: String): String = if(song.has(key)) song.n(key).toString() else "—"
-    // Each part in its colour from the account tab's chart (TabTint): words purple, notes teal, expressions amber,
-    // questions pink, story indigo.
+    // Studio 1.0.74 (CATALOG_JSON_FA.md): sentences & expressions and notes are counted per kind under `counts`.
+    fun total(section: String): String = song.obj("counts").obj(section).takeIf { it.has("total") }?.n("total")?.toString() ?: "—"
+    // Each part in its colour from the account tab's chart (TabTint): words purple, grammar teal, notes sky,
+    // sentences & expressions amber, questions pink, story indigo.
     val countItems = listOf(
         IncludedPart(UiIcons.WordsFilled, TabTint.Words, tr("لغت", "Words"), count("vocabularyCount")),
-        IncludedPart(UiIcons.NotesFilled, TabTint.Notes, tr("نکته", "Notes"), count("grammarCount")),
-        IncludedPart(UiIcons.PhrasesFilled, TabTint.Phrases, tr("اصطلاحات و جملات", "Expressions and sentences"),
-            if(song.has("idiomCount") && song.has("sentenceCount")) (song.n("idiomCount") + song.n("sentenceCount")).toString() else "—"),
+        IncludedPart(UiIcons.NotesFilled, TabTint.Grammar, tr("گرامر", "Grammar"), count("grammarCount")),
+        IncludedPart(UiIcons.PhrasesFilled, TabTint.Expressions, tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), total("sentences")),
+        IncludedPart(UiIcons.Bulb, TabTint.Notes, tr("نکته‌ها", "Notes"), total("notes")),
         IncludedPart(UiIcons.QuizFilled, TabTint.Questions, tr("سؤال‌ها", "Questions"), count("questionCount"))
     )
     val hasStory = song.get("hasStory")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean

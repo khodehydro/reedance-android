@@ -289,11 +289,17 @@ class LessonValidation(private val root: JsonObject) {
             if(line.has("endMs")) require(line.n("endMs") in (start + 1)..duration)
             line.a("tokens").forEach { if(it.has("lexemeId")) require(it.s("lexemeId") in words) }
         }
-        for(section in listOf("lyrics", "grammar", "idioms", "sentences", "questions")) {
-            val ids = lesson.a(section).map { it.s("id") }; require(ids.toSet().size == ids.size)
+        for(section in listOf("lyrics", "grammar", "sentences", "notes", "questions")) {
+            val ids = lesson.a(section).map { it.s("id") }; require(ids.toSet().size == ids.size) { "Duplicate $section id" }
         }
-        for(section in listOf("sentences", "idioms")) lesson.a(section).forEach { item ->
-            if(item.has("lineId")) require(item.s("lineId") in lineIds)
+        // Studio 1.0.74: "Sentences & expressions" (one list, `kind`) and "Notes" (not grammar) link lines of the song's
+        // own language only: a line in another language teaches nothing (LINE_LEARNING_SHEET_FA.md §1).
+        lesson.a("sentences").forEach { item ->
+            if(item.has("lineId")) require(item.s("lineId") in lineIds && item.s("lineId") !in foreignIds) { "Sentence links an unknown line" }
+        }
+        lesson.a("notes").filter { it.has("lineIds") }.forEach { note ->
+            val refs = note.strings("lineIds")
+            require(refs.size in 1..50 && refs.distinct().size == refs.size && refs.all { it in lineIds && it !in foreignIds }) { "Note links an unknown line" }
         }
         lesson.a("questions").forEach { q ->
             if(q.has("lineId")) require(q.s("lineId") in lineIds)
@@ -339,7 +345,6 @@ class LessonValidation(private val root: JsonObject) {
             val targets = mapOf(
                 "vocabulary" to ("lexemeId" to knownWords),
                 "grammar" to ("grammarId" to lesson.a("grammar").map { it.s("id") }.toSet()),
-                "idioms" to ("idiomId" to lesson.a("idioms").map { it.s("id") }.toSet()),
                 "sentences" to ("sentenceId" to lesson.a("sentences").map { it.s("id") }.toSet()),
             )
             require(targets.keys.any { highlights.a(it).isNotEmpty() }) { "Empty highlights" }

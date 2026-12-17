@@ -29,8 +29,8 @@ data class VoiceTeacher(val nameFa: String, val gender: String) {
 data class VoiceExample(val text: String, val meaningFa: String)
 
 data class VoiceLinks(val lexemeIds: List<String> = emptyList(), val grammarIds: List<String> = emptyList(),
-    val idiomIds: List<String> = emptyList(), val sentenceIds: List<String> = emptyList()) {
-    val count: Int get() = lexemeIds.size + grammarIds.size + idiomIds.size + sentenceIds.size
+    val sentenceIds: List<String> = emptyList(), val noteIds: List<String> = emptyList()) {
+    val count: Int get() = lexemeIds.size + grammarIds.size + sentenceIds.size + noteIds.size
 }
 
 data class VoiceAudio(val path: String, val mimeType: String, val durationMs: Long, val sha256: String)
@@ -67,7 +67,7 @@ data class SongVoices(val teacher: VoiceTeacher, val boxes: List<VoiceBox>) {
             val audio = json.obj("audio")
             return VoiceBox(id, json.s("titleFa"), VoiceFocus.of(json.s("focus")), json.strings("lineIds"), json.s("noteFa"),
                 json.a("examples").map { VoiceExample(it.s("text"), it.s("meaningFa")) },
-                VoiceLinks(links.strings("lexemeIds"), links.strings("grammarIds"), links.strings("idiomIds"), links.strings("sentenceIds")),
+                VoiceLinks(links.strings("lexemeIds"), links.strings("grammarIds"), links.strings("sentenceIds"), links.strings("noteIds")),
                 json.a("checks").mapIndexed { index, check -> VoiceCheck(id, index, check(check), if(check.has("replayFromMs")) check.n("replayFromMs") else null) },
                 VoiceAudio(audio.s("path"), audio.s("mimeType"), audio.n("durationMs"), audio.s("sha256")))
         }

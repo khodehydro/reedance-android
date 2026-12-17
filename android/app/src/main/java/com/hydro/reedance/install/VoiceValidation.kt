@@ -31,8 +31,8 @@ internal object VoiceValidation {
         fun knownLine(id: String) = lineText[id]?.isNotBlank() == true
         val lexemes = lesson.a("vocabulary").map { it.s("lexemeId") }.toSet()
         val grammar = lesson.a("grammar").map { it.s("id") }.toSet()
-        val idioms = lesson.a("idioms").map { it.s("id") }.toSet()
         val sentences = lesson.a("sentences").map { it.s("id") }.toSet()
+        val notes = lesson.a("notes").map { it.s("id") }.toSet()
         val boxes = voices.a("boxes")
 
         // V1
@@ -46,13 +46,13 @@ internal object VoiceValidation {
                 rule("V2", knownLine(it), "سطر $it در باکس $id در لیریک نیست یا خالیه", "lineIds of $id: unknown or empty lyric line $it")
             }
             val links = box.obj("links")
-            listOf(Triple("lexemeIds", lexemes, "واژه"), Triple("grammarIds", grammar, "گرامر"), Triple("idiomIds", idioms, "اصطلاح"),
-                Triple("sentenceIds", sentences, "جمله")).forEach { (field, known, what) ->
+            listOf(Triple("lexemeIds", lexemes, "واژه"), Triple("grammarIds", grammar, "گرامر"),
+                Triple("sentenceIds", sentences, "جمله"), Triple("noteIds", notes, "نکته")).forEach { (field, known, what) ->
                 links.strings(field).forEach {
                     rule("V3", it in known, "پیوند $what ناموجود $it در باکس $id", "links.$field of $id: unknown $it")
                 }
             }
-            val linkCount = listOf("lexemeIds", "grammarIds", "idiomIds", "sentenceIds").sumOf { links.strings(it).size }
+            val linkCount = listOf("lexemeIds", "grammarIds", "sentenceIds", "noteIds").sumOf { links.strings(it).size }
             rule("V4", box.strings("lineIds").isNotEmpty() || linkCount > 0, "باکس $id به آهنگ وصل نیست: یه سطر یا یه پیوند لازمه",
                 "box $id is not tied to the song: add a lyric line (lineIds) or a link")
 

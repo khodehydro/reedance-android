@@ -50,9 +50,13 @@ internal class LibraryContentLoader(private val dao: LearningDao, private val co
         val indexed = withContext(Dispatchers.Default) {
             val items = buildMap<Pair<String, String>, JsonObject> {
                 val foreign = lesson.foreignLyricIds()
-                for(type in listOf("vocabulary", "grammar", "idioms", "sentences")) {
-                    val cards = if(type == "vocabulary") lesson.teachingVocabulary()
-                        else lesson.a(type).filterNot { it.s("lineId") in foreign }
+                // Studio 1.0.74: "sentences" holds every sentence and expression (`kind`), "notes" the song's notes.
+                for(type in listOf("vocabulary", "grammar", "sentences", "notes")) {
+                    val cards = when(type) {
+                        "vocabulary" -> lesson.teachingVocabulary()
+                        "sentences" -> lesson.a(type).filterNot { it.s("lineId") in foreign }
+                        else -> lesson.a(type)
+                    }
                     cards.forEach { item -> put(type to item.s(if(type == "vocabulary") "lexemeId" else "id"), item) }
                 }
                 // Teacher voices (SONG_VOICES_FA.md §6.6): a bookmarked box, Bookmark(songId, "voice", box.id).
@@ -66,7 +70,7 @@ internal class LibraryContentLoader(private val dao: LearningDao, private val co
 
     /**
      * ReeView marks come from the installed film, not the dao (§9.3): words by lexemeId (first card wins), grammar,
-     * idioms and notes by `card:item`, each with its card.
+     * sentences (and expressions) and notes by `card:item`, each with its card.
      */
     private suspend fun loadReeView(mark: Bookmark): LibraryItemContent? {
         val film = reeViewFilm(reeViewMovieId(mark.songId))
@@ -82,7 +86,7 @@ internal class LibraryContentLoader(private val dao: LearningDao, private val co
                     val key = "vocabulary" to word.s("lexemeId")
                     if(key !in items) { items[key] = word; cards[key] = card }
                 }
-                for((section, type) in listOf("grammar" to "grammar", "idioms" to "idioms", "notes" to "reeview-note")) {
+                for((section, type) in listOf("grammar" to "grammar", "sentences" to "sentences", "notes" to "reeview-note")) {
                     card.a(section).forEach { item ->
                         val key = type to reeViewBookmarkItem(card.s("id"), item.s("id"))
                         items[key] = item; cards[key] = card

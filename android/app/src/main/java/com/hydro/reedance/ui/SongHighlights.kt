@@ -31,7 +31,7 @@ import com.hydro.reedance.domain.LessonHighlights
 import com.hydro.reedance.domain.reason
 
 /**
- * "Only highlights" in the Notes / Words / Phrases tabs, shared by every song and kept across restarts.
+ * "Only highlights" in the Grammar / Words / Sentences & expressions tabs, shared by every song and kept across restarts.
  * Off by default: the full lesson stays the normal view.
  */
 internal class SongHighlightPrefs(context: Context) {
@@ -50,8 +50,7 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
 @Composable private fun highlightSummary(highlights: LessonHighlights): String = listOfNotNull(
     highlights.vocabulary.size.takeIf { it > 0 }?.let { tr("${localNumber(it)} لغت", if(it == 1) "1 word" else "$it words") },
     highlights.grammar.size.takeIf { it > 0 }?.let { tr("${localNumber(it)} گرامر", if(it == 1) "1 grammar point" else "$it grammar points") },
-    highlights.idioms.size.takeIf { it > 0 }?.let { tr("${localNumber(it)} اصطلاح", if(it == 1) "1 expression" else "$it expressions") },
-    highlights.sentences.size.takeIf { it > 0 }?.let { tr("${localNumber(it)} جمله", if(it == 1) "1 sentence" else "$it sentences") },
+    highlights.sentences.size.takeIf { it > 0 }?.let { tr("${localNumber(it)} جمله و اصطلاح", if(it == 1) "1 sentence or expression" else "$it sentences & expressions") },
 ).joinToString(" · ")
 
 /** Under the lesson tabs: "★ This song's essentials · 8 words · 2 grammar points". Opens [SongHighlightsSheet]. */
@@ -76,7 +75,7 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
     }
 }
 
-/** Top of the Notes / Words / Phrases tabs, only for a lesson that has highlights. */
+/** Top of the Grammar / Words / Sentences & expressions tabs, only for a lesson that has highlights (never Notes). */
 @Composable internal fun HighlightsOnlyChip(on: Boolean, onToggle: (Boolean) -> Unit) {
     val label = tr("فقط مهم‌ها", "Highlights only")
     val state = if(on) tr("روشن", "On") else tr("خاموش", "Off")
@@ -192,16 +191,15 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
 
 private class HighlightSection(val title: String, val items: List<HighlightItem>, val tint: androidx.compose.ui.graphics.Color, val icon: Int)
 
-/** "This song's essentials": the four lists in contract order, each a numbered list that expands to full cards. */
+/** "This song's essentials": the three lists in contract order, each a numbered list that expands to full cards. */
 @Composable internal fun SongHighlightsSheet(model: AppModel, data: JsonObject, highlights: LessonHighlights,
     access: LessonAccess, onUnlock: () -> Unit, onWord: (JsonObject) -> Unit, dismiss: () -> Unit) {
-    // Each list in the colour of the song page chip it comes from (LessonTabs.kt): words purple, grammar in the notes'
-    // teal, expressions and sentences in the phrases' amber — the rank, title, rows and opened cards alike.
+    // Each list in the colour of the song page chip it comes from (LessonTabs.kt): words purple, grammar teal,
+    // sentences & expressions amber — the rank, title, rows and opened cards alike.
     val sections = listOf(
         HighlightSection(tr("لغت‌ها", "Words"), highlights.vocabulary, TabTint.Words, UiIcons.WordsFilled),
-        HighlightSection(tr("گرامر", "Grammar"), highlights.grammar, TabTint.Notes, UiIcons.NotesFilled),
-        HighlightSection(tr("اصطلاح‌ها", "Expressions"), highlights.idioms, TabTint.Phrases, UiIcons.PhrasesFilled),
-        HighlightSection(tr("جمله‌ها", "Sentences"), highlights.sentences, TabTint.Phrases, UiIcons.PhrasesFilled),
+        HighlightSection(tr("گرامر", "Grammar"), highlights.grammar, TabTint.Grammar, UiIcons.NotesFilled),
+        HighlightSection(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), highlights.sentences, TabTint.Expressions, UiIcons.PhrasesFilled),
     ).filter { it.items.isNotEmpty() }
     ReedanceBottomSheet(dismiss) {
         LazyColumn(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 20.dp),

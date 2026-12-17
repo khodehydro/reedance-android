@@ -1047,7 +1047,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
 
     /**
      * The account tab's chart and lists: every downloaded song in [targetLanguage] and what its lesson teaches (words,
-     * voices, grammar, questions, sentences, idioms). A paid song counts as downloaded, but its items join only with
+     * voices, grammar, notes, questions, sentences & expressions). A paid song counts as downloaded, but its items join only with
      * Premium (like its cards).
      */
     internal suspend fun learningCollection(targetLanguage: String): LearningCollection {

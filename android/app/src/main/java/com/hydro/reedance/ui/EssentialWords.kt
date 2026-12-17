@@ -526,7 +526,8 @@ private val TokenShape = RoundedCornerShape(6.dp)
 
 @Composable private fun EssentialSentences(model: AppModel, lesson: EssentialLesson) {
     val fa = LearningLanguage.persian
-    val extras = remember(lesson) { lesson.source.a("idioms") + lesson.source.a("sentences") }
+    // "Sentences & expressions" (one list, each item with its kind, like a song lesson's since Studio 1.0.74).
+    val extras = remember(lesson) { lesson.source.a("sentences") }
     var opened by remember { mutableStateOf<JsonObject?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp,
         bottom = 24.dp + LocalOverlayBottomInset.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -543,7 +544,7 @@ private val TokenShape = RoundedCornerShape(6.dp)
             }
         }
         if(extras.isNotEmpty()) item(key = "extras") {
-            Text(tr("اصطلاح‌ها و الگوهای کاربردی", "Idioms and useful patterns"), style = MaterialTheme.typography.titleMedium,
+            Text(tr("جمله‌ها و اصطلاحات", "Sentences & expressions"), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 12.dp))
         }
         items(extras, key = { "extra:" + it.s("id") }) { phrase ->

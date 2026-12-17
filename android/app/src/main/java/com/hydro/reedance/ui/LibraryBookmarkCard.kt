@@ -18,9 +18,8 @@ import com.hydro.reedance.domain.BidiText
 import kotlinx.coroutines.CancellationException
 
 internal fun matchesLibraryTab(row: Bookmark, type: String): Boolean = when(type) {
-    "phrases" -> row.itemType == "idioms" || row.itemType == "sentences"
-    // ReeView notes (REEVIEW_ANDROID_FA.md §9.3, itemType "reeview-note") sit with the grammar notes.
-    "grammar" -> row.itemType == "grammar" || row.itemType == "reeview-note"
+    // Notes (Studio 1.0.74): a song's `notes` and a ReeView scene's (REEVIEW_ANDROID_FA.md §9.3, itemType "reeview-note").
+    "notes" -> row.itemType == "notes" || row.itemType == "reeview-note"
     else -> row.itemType == type
 }
 
@@ -156,12 +155,12 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                 Text(mark.itemId)
                 PersianText("برای دیدن این مورد، بستهٔ آهنگ رو نصب کن. نشان و پیشرفتت حفظ شدن.")
             }
-            mark.itemType == "reeview-note" -> ReeViewNoteContent(item)
+            mark.itemType == "reeview-note" || mark.itemType == "notes" -> LessonNoteContent(item)
             mark.itemType == "vocabulary" -> WordLearningContent(item, showTables = !access.locked,
                 onRelatedWord = lesson?.let { source ->
                     { id -> openRelatedSongWord(source, id, access, unlockRelated) { relatedWord = it } }
                 })
-            mark.itemType in listOf("idioms", "sentences") -> PhraseLearningContent(item)
+            mark.itemType == "sentences" -> PhraseLearningContent(item)
         }
         CardFooter(audio, remove)
         remove()

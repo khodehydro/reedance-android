@@ -11,7 +11,7 @@ internal fun reeViewCardLesson(film: JsonObject, card: JsonObject): JsonObject =
     add("lyrics", JsonArray().apply { card.a("lines").forEach { line -> add(JsonObject().apply {
         for(key in listOf("id", "startMs", "endMs", "text", "translationFa", "translationEn", "tokens")) line.get(key)?.let { add(key, it.deepCopy()) }
     }) } })
-    for(key in listOf("vocabulary", "grammar", "idioms", "questions")) add(key, card.get(key)?.deepCopy() ?: JsonArray())
+    for(key in listOf("vocabulary", "grammar", "sentences", "notes", "questions")) add(key, card.get(key)?.deepCopy() ?: JsonArray())
 }
 
 /** The whole film for Leitner and the library: vocabulary merged in card order, first lexemeId wins. */
@@ -20,7 +20,7 @@ internal fun reeViewReviewLesson(film: JsonObject): JsonObject = JsonObject().ap
     addProperty("targetLanguage", film.s("targetLanguage")); addProperty("locale", film.s("locale"))
     val seen = HashSet<String>()
     add("vocabulary", JsonArray().apply { film.a("cards").flatMap { it.a("vocabulary") }.forEach { if(seen.add(it.s("lexemeId"))) add(it.deepCopy()) } })
-    add("lyrics", JsonArray()); add("grammar", JsonArray()); add("idioms", JsonArray()); add("questions", JsonArray())
+    add("lyrics", JsonArray()); add("grammar", JsonArray()); add("sentences", JsonArray()); add("notes", JsonArray()); add("questions", JsonArray())
 }
 
 /** The first line of [card] whose tokens carry [lexemeId] ("hear the sentence" in the vocabulary tab, §10.5). */
@@ -31,5 +31,5 @@ internal fun reeViewLineForLexeme(card: JsonObject, lexemeId: String): JsonObjec
 internal fun reeViewLineAt(lines: List<JsonObject>, positionMs: Long): JsonObject? =
     lines.firstOrNull { positionMs >= it.n("startMs") && positionMs < it.n("endMs") }
 
-/** Bookmark item id (§9.3): the lexemeId for words; `card:item` for grammar, idioms and notes. */
+/** Bookmark item id (§9.3): the lexemeId for words; `card:item` for grammar, sentences (and expressions) and notes. */
 internal fun reeViewBookmarkItem(cardId: String, itemId: String) = "$cardId:$itemId"
