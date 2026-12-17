@@ -162,10 +162,13 @@ import com.hydro.reedance.domain.VocabBook
         }
     }
     LaunchedEffect(message) { if(message.isNotEmpty()) { snackbar.showSnackbar(message); model.message.value = "" } }
+    val settingsPages = remember { setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute) }
     fun navigate(to: String) {
         if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz", "song-playback")) studyReturnPage = page
         if(to == "song-story" && page != to) storyReturnPage = page
-        if(to == "profile" && page != to) profileReturnPage = page
+        // Back from Settings returns where Settings was opened from, never to one of its own pages (equalizer, floating
+        // lyrics, storage): their back leads to Settings, so recording them would trap back between the two.
+        if(to == "profile" && page != to && page !in settingsPages) profileReturnPage = page
         if(to == "explore" && page != "explore") { exploreReturnPage = page; exploreArtistDirect = exploreArtistKey != null }
         if(to == "quiz" || to == "song-story") model.pause()
         if(to in mainPageTypes && to !in mountedPages) mountedPages += to

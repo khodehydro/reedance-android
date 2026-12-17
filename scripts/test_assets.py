@@ -834,7 +834,7 @@ class AssetTests(unittest.TestCase):
         for gone in ['MainHeader(', 'mainHeaderTitle', 'CyclingBrand', 'headerRoute', 'headerOverReeView', 'reeViewShown']:
             self.assertNotIn(gone, app)
         self.assertIn('if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', app)
-        self.assertIn('if(to == "profile" && page != to) profileReturnPage = page', app)
+        self.assertIn('if(to == "profile" && page != to && page !in settingsPages) profileReturnPage = page', app)
         self.assertIn('AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium, openSongs = { navigate(DownloadedSongsRoute) }) { navigate("profile") }', app)
         self.assertIn('"profile" -> profileReturnPage', app)
         account = (ui / 'AccountTab.kt').read_text(encoding='utf-8')
@@ -2970,6 +2970,9 @@ class AssetTests(unittest.TestCase):
         self.assertLess(eq, lyrics)
         self.assertLess(lyrics, profile.index('SettingsSection(tr("اعضای ری‌دنس"'))
         app = (ui / 'App.kt').read_text(encoding='utf-8')
+        # Back from Settings goes where it was opened from, never to one of its own pages (whose back is Settings).
+        self.assertIn('val settingsPages = remember { setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute) }', app)
+        self.assertIn('if(to == "profile" && page != to && page !in settingsPages) profileReturnPage = page', app)
         for token in ['EqualizerRoute, FloatingLyricsRoute, StorageRoute -> "profile"', 'FloatingLyricsRoute -> FloatingLyricsScreen(model, openPremium)',
                       'FloatingLyricsRoute -> tr("متن شناور آهنگ", "Floating lyrics")']:
             self.assertIn(token, app)
