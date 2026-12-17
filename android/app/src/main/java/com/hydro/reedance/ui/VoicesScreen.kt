@@ -54,10 +54,10 @@ import com.hydro.reedance.data.a
 import com.hydro.reedance.data.n
 import com.hydro.reedance.data.s
 import com.hydro.reedance.domain.BidiText
-import com.hydro.reedance.domain.ClassAnswer
-import com.hydro.reedance.domain.ClassCheck
-import com.hydro.reedance.domain.ClassLyric
-import com.hydro.reedance.domain.ClassQuestion
+import com.hydro.reedance.domain.VoiceAnswer
+import com.hydro.reedance.domain.VoiceCheckType
+import com.hydro.reedance.domain.VoiceLyric
+import com.hydro.reedance.domain.VoiceQuestion
 import com.hydro.reedance.domain.LessonAccess
 import com.hydro.reedance.domain.NextVoiceBox
 import com.hydro.reedance.domain.SongVoices
@@ -77,12 +77,12 @@ import com.hydro.reedance.domain.VoiceTiming
 import com.hydro.reedance.domain.VoicesProgress
 import com.hydro.reedance.domain.voiceDigits
 import com.hydro.reedance.domain.voiceWaitingText
-import com.hydro.reedance.domain.gradeClassCheck
+import com.hydro.reedance.domain.gradeVoiceCheck
 import com.hydro.reedance.domain.lyricLineRange
 import com.hydro.reedance.domain.nextVoiceBox
 import com.hydro.reedance.domain.openVoiceBoxes
 import com.hydro.reedance.domain.playAllQueue
-import com.hydro.reedance.domain.shuffledOrder
+import com.hydro.reedance.domain.voiceShuffledOrder
 import com.hydro.reedance.domain.voiceBoxesProgressText
 import com.hydro.reedance.domain.voiceClock
 import com.hydro.reedance.domain.voiceFeedbackHeadline
@@ -113,7 +113,7 @@ import java.io.File
     val player: VoicePlayer, private val sounds: VoiceFeedbackSounds, private val scope: CoroutineScope) {
     val songId: String = lesson.s("songId")
     val locale: String = lesson.s("targetLanguage").ifBlank { "en" }
-    val lyrics: List<ClassLyric> = lesson.a("lyrics").map { ClassLyric(it.s("id"), it.s("text"), it.n("startMs"), if(it.has("endMs")) it.n("endMs") else null) }
+    val lyrics: List<VoiceLyric> = VoiceLyric.of(lesson)
     var openCount by mutableStateOf(voices.boxes.size)
     var onLocked: () -> Unit = {}
     var progress by mutableStateOf(store.load(songId).reconciled(voices))
@@ -121,7 +121,7 @@ import java.io.File
     /** One box open at a time (§6.2). */
     var expanded by mutableStateOf<String?>(null)
     /** The question on screen with its answer, until «سؤال بعدی» / «پایان باکس» (answers are already saved). */
-    val shown = mutableStateMapOf<String, ClassQuestion>()
+    val shown = mutableStateMapOf<String, VoiceQuestion>()
     /** Boxes just ended in this visit: only the end card shows (§6.5). */
     val ended = mutableStateMapOf<String, Boolean>()
     val files = mutableStateMapOf<String, File>()
@@ -217,18 +217,18 @@ import java.io.File
     /** «متوجه شدم»: the questions open; the teacher keeps talking. */
     fun gotIt(box: VoiceBox) = update(box) { it.reveal() }
 
-    fun question(check: VoiceCheck): ClassQuestion =
-        ClassQuestion(check.step, orders.getOrPut(check.id) { (check.check as? ClassCheck.Order)?.let { shuffledOrder(it.chunks) }.orEmpty() })
+    fun question(check: VoiceCheck): VoiceQuestion =
+        VoiceQuestion(check, orders.getOrPut(check.id) { (check.check as? VoiceCheckType.Order)?.let { voiceShuffledOrder(it.chunks) }.orEmpty() })
 
-    /** Graded like the class; saved at once and never asked again (§6.4). A miss sends the box's words to review. */
-    fun answer(box: VoiceBox, check: VoiceCheck, answer: ClassAnswer) {
+    /** Graded at once, saved and never asked again (§6.4). A miss sends the box's words to review. */
+    fun answer(box: VoiceBox, check: VoiceCheck, answer: VoiceAnswer) {
         if(progress.of(box).results.getOrNull(check.index) != null) return
-        val grade = gradeClassCheck(check.check, answer, locale)
+        val grade = gradeVoiceCheck(check.check, answer, locale)
         val result = voiceResult(grade)
         update(box) { it.answer(check.index, result).finish() }
         shown[box.id] = question(check).copy(answer = answer, grade = grade)
         sounds.play(result == VoiceResult.Correct, underVoice = player.state.value.playing)
-        if(result != VoiceResult.Correct && box.links.lexemeIds.isNotEmpty()) model.recordClassMisses(songId, box.links.lexemeIds)
+        if(result != VoiceResult.Correct && box.links.lexemeIds.isNotEmpty()) model.recordVoiceMisses(songId, box.links.lexemeIds)
     }
 
     fun nextQuestion(box: VoiceBox) { shown.remove(box.id) }
@@ -409,7 +409,7 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
     }
 }
 
-@Composable private fun VoiceBoxContent(state: VoicesTabState, box: VoiceBox, boxProgress: com.hydro.reedance.domain.VoiceBoxProgress, shown: ClassQuestion?) {
+@Composable private fun VoiceBoxContent(state: VoicesTabState, box: VoiceBox, boxProgress: com.hydro.reedance.domain.VoiceBoxProgress, shown: VoiceQuestion?) {
     val tints = voiceTints()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         VoiceLines(state, box)
@@ -505,8 +505,8 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
     }
 }
 
-@Composable private fun QuestionArea(state: VoicesTabState, box: VoiceBox, question: ClassQuestion) {
-    val check = box.checks.firstOrNull { it.id == question.step.id } ?: return
+@Composable private fun QuestionArea(state: VoicesTabState, box: VoiceBox, question: VoiceQuestion) {
+    val check = box.checks.firstOrNull { it.id == question.check.id } ?: return
     val fa = LocalFa.current
     val last = check.index == box.checks.lastIndex
     val grade = question.grade

@@ -38,7 +38,7 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
 /** Shared tile styling for playback tabs and their sibling actions. */
 @Composable internal fun LessonTabs(tab: Int, onTab: (Int) -> Unit, mode: Int, onMode: (Int) -> Unit,
     single: Boolean, onLayout: () -> Unit, onQuiz: () -> Unit, onStory: (() -> Unit)?, compact: Boolean = false,
-    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, onClass: (() -> Unit)? = null, voices: Boolean = false) {
+    autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, voices: Boolean = false) {
     // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab (index VOICES_TAB) only for a lesson that carries `voices`.
     val tabs = listOfNotNull(
         PillOption(tr("لیریک", "Lyrics"), UiIcons.Lyrics, filledIcon = UiIcons.LyricsFilled, color = TabTint.Songs),
@@ -64,11 +64,6 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
                 LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f), compact = compact) {
                     if(id == QUIZ_TAB) onQuiz() else onTab(id)
                 }
-            }
-            // Song class (SONG_CLASS_FA.md §6.1.1): only for a lesson that carries `class`.
-            if(onClass != null) {
-                LessonTab(PillOption(tr("کلاس", "Song class"), UiIcons.ChalkboardFilled), UiTint.Green, false, Modifier.weight(1f),
-                    action = true, compact = compact, onClick = onClass)
             }
             if(onStory != null) {
                 LessonTab(PillOption(tr("داستان", "Story"), UiIcons.HeadphonesFilled), TabTint.Stories, false, Modifier.weight(1f),

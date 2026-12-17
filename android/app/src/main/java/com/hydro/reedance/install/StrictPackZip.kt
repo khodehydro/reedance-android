@@ -23,11 +23,11 @@ object StrictPackZip {
             input.seek(input.length() - 22)
             require(input.u32() == 0x06054b50L) { "ZIP comments/trailing bytes unsupported" }
             require(input.u16() == 0 && input.u16() == 0)
-            // Songs: lesson + audio, optional cover and story, the song class pair (Studio 1.0.46) and up to six teacher
-            // voice boxes (Studio 1.0.48, SONG_VOICES_FA.md §3.3) -> 2 to 12 entries.
+            // Songs: lesson + audio, optional cover and story, and up to six teacher voice boxes (SONG_VOICES_FA.md §3.3)
+            // -> 2 to 10 entries.
             // ReeView (REEVIEW_ANDROID_FA.md §3.3): reeview.json + 1..35 card clips -> 2..36 entries.
             val count = input.u16()
-            require((if(reeView) count in 2..36 else count in 2..12) && input.u16() == count)
+            require((if(reeView) count in 2..36 else count in 2..10) && input.u16() == count)
             val centralSize = input.u32(); val centralOffset = input.u32()
             require(input.u16() == 0 && centralOffset + centralSize == input.length() - 22)
             input.seek(centralOffset)
@@ -38,7 +38,7 @@ object StrictPackZip {
                 require(flags and 0xf7ff == 0 && method in listOf(0, 8))
                 input.skipBytes(4)
                 val crc = input.u32(); val compressed = input.u32(); val size = input.u32()
-                val nameLength = input.u16(); require(nameLength in 1..17) // "class-teacher.mp3" is the longest name
+                val nameLength = input.u16(); require(nameLength in 1..13) // "voice-v-6.mp3" and "clip-c-35.mp4" are the longest names
                 require(input.u16() == 0 && input.u16() == 0 && input.u16() == 0)
                 input.skipBytes(2); val external = input.u32(); val offset = input.u32()
                 if(madeBy shr 8 == 3) require(((external ushr 16).toInt() and 0xf000) in listOf(0, 0x8000)) { "Nonregular ZIP file" }
@@ -51,9 +51,7 @@ object StrictPackZip {
                     else -> error("Unexpected ZIP path")
                 } else when(name) {
                     "lesson.json" -> 4L * 1024 * 1024
-                    "audio.mp3", "audio.m4a", "audio.wav", "story.mp3", "story.m4a", "story.wav",
-                    "class-teacher.mp3", "class-teacher.m4a", "class-teacher.wav",
-                    "class-model.mp3", "class-model.m4a", "class-model.wav" -> 240L * 1024 * 1024
+                    "audio.mp3", "audio.m4a", "audio.wav", "story.mp3", "story.m4a", "story.wav" -> 240L * 1024 * 1024
                     in voiceFiles -> 240L * 1024 * 1024
                     "cover.jpg", "cover.png", "cover.webp" -> 8L * 1024 * 1024
                     else -> error("Unexpected ZIP path")
@@ -125,10 +123,6 @@ object StrictPackZip {
         val covers = entries.count { it.name.startsWith("cover.") }
         val stories = entries.count { it.name.startsWith("story.") }
         require(covers <= 1 && stories <= 1)
-        // Song class: both voices or neither (L1 is checked again against lesson.media by the installer).
-        val teachers = entries.count { it.name.startsWith("class-teacher.") }
-        val models = entries.count { it.name.startsWith("class-model.") }
-        require(teachers == models && teachers <= 1) { "Song class pack needs exactly one class-teacher and one class-model file" }
         // Teacher voices: each box file voice-v-N at most once (one extension).
         val voices = entries.filter { it.name in voiceFiles }.map { it.name.substringBeforeLast('.') }
         require(voices.toSet().size == voices.size) { "Each voice-v-N file may appear only once in a song pack" }

@@ -648,7 +648,7 @@ class AssetTests(unittest.TestCase):
         quiz = (ui / 'Quiz.kt').read_text(encoding='utf-8')
         self.assertIn('@Composable internal fun SongQuizTab(model: AppModel, data: JsonObject, modifier: Modifier, openReview: () -> Unit)', quiz)
         app = (ui / 'App.kt').read_text(encoding='utf-8')
-        self.assertIn('{ navigate("review") }, { navigate("song-story") }, { navigate("song-class") }, openPremium', app)
+        self.assertIn('{ navigate("review") }, { navigate("song-story") }, openPremium', app)
         self.assertNotIn('{ navigate("quiz") }', app)
 
     def test_question_cards_and_progress_in_the_app_look(self):
@@ -1236,13 +1236,14 @@ class AssetTests(unittest.TestCase):
         lesson_bytes = (ASSETS / 'main/assets/lesson.schema.json').read_bytes()
         # Studio's vendored contracts/lesson.schema.json (19f7705b…) plus the highlights (1.0.26), release (1.0.28) and
         # story-words (1.0.30) fragments, copied in contracts/v1/fragments; the studio should vendor this file next.
-        # Song class (Studio 1.0.46, desktop 03026c6): lesson-class.fragment.json merged by scripts/merge_class_fragment.py.
         # Teacher voices (Studio 1.0.48, desktop a1d5403): lesson-voices.fragment.json merged the same way (one-line $defs).
         # Practice games (speak questions and gapFill): lesson-practice.fragment.json by scripts/merge_practice_fragment.py.
         # Pack architecture (Studio 1.0.62, ANDROID_PACKS_HANDOFF_FA.md §B5): practice fragment v2 (listen, extraChunks,
         # chunksLanguage, echo) and lesson-access.fragment.json (required root access.tier, scripts/merge_access_fragment.py);
-        # since v2 both copies are re-serialised as indent-2 JSON.
-        self.assertEqual('25ec664ac8a8075a4b046296b40c0326c8f162e8f6779ea555bc7b0cbb7d89e2', hashlib.sha256(lesson_bytes).hexdigest())
+        # since v2 both copies are re-serialised as indent-2 JSON. Studio 1.0.67 removed the song class (handoff §D): its
+        # root `class`, the two class voices in media and every class $def are gone, so the copies are again exactly the
+        # desktop's lesson.schema.json plus its lesson-*.fragment.json files.
+        self.assertEqual('a6ad20e38d9f7d2ca54aeefe4be8b7ceabcae600e3d010cdfdb87ac1e9df77d6', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -1271,7 +1272,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Typeface.CustomFallbackBuilder(main).addCustomFallback(extra)', (ui / 'CardSharing.kt').read_text())
         # de/fr/ru shipped in 0.1.4; 0.1.5 accepts ReeTalk packs without a cover (Studio 1.0.24);
         # 0.1.6 accepts song lessons with `highlights` (Studio 1.0.26); 0.1.7 adds comments (local test store);
-        # 0.1.8 adds the song class (Studio 1.0.46); 0.1.9 adds the teacher voices (Studio 1.0.48): older builds reject
+        # 0.1.8 added the song class (Studio 1.0.46; removed again with Studio 1.0.67); 0.1.9 adds the teacher voices (Studio 1.0.48): older builds reject
         # packs with `voices` (schema additionalProperties, voice-v-N files), so packs with voices need 0.1.9 (code 10).
         # 0.1.10 (code 11) adds ReeView, language learning with film scenes (Studio 1.0.51, REEVIEW_ANDROID_FA.md).
         # 0.1.11 (code 12) adds speak questions and gapFill (PRACTICE_GAMES_FA.md) and the adaptive Leitner (Room v5).
@@ -1339,8 +1340,7 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('vazirmatn', sharing)
         fonts = ASSETS / 'main/res/font'
         self.assertEqual(sorted(p.name for p in fonts.iterdir()),
-                         ['estedad.ttf', 'estedad_black.ttf', 'estedad_bold.ttf', 'manrope.ttf', 'manrope_bold.ttf', 'patrick_hand.ttf',
-                          'rubik_black.ttf'])
+                         ['estedad.ttf', 'estedad_black.ttf', 'estedad_bold.ttf', 'manrope.ttf', 'manrope_bold.ttf', 'rubik_black.ttf'])
         self.assertTrue((ASSETS / 'main/assets/Estedad-OFL.txt').is_file())
         self.assertFalse((ASSETS / 'main/assets/Vazirmatn-OFL.txt').exists())
         provenance = load(ASSETS / 'main/assets/fonts-provenance.json')
@@ -1421,7 +1421,7 @@ class AssetTests(unittest.TestCase):
         fragment = load(ROOT / 'contracts/v1/fragments/lesson-practice.fragment.json')
         for name in ['gapFill', 'gapFillLevel', 'gapFillLine', 'speakQuestion', 'echo', 'questionListen']:
             self.assertEqual(fragment['$defs'][name], schema['$defs'][name])
-        fixture = load(ROOT / 'contracts/v1/fixtures/class.lesson.json')
+        fixture = load(ROOT / 'contracts/v1/fixtures/voices.lesson.json')
         def errors(change):
             lesson = json.loads(json.dumps(fixture))
             change(lesson)
@@ -1481,83 +1481,68 @@ class AssetTests(unittest.TestCase):
         self.assertIn('val gapStop = MutableStateFlow<Long?>(null)', (java / 'data/AppModel.kt').read_text())
         self.assertTrue((ROOT / 'docs/interop/PRACTICE_GAMES_FA.md').exists())
 
-    def test_song_class_contract_install_and_screens(self):
-        # docs/interop/SONG_CLASS_FA.md §12: the merged schema, the pack files and the class screens.
+    def test_the_class_feature_is_removed_completely(self):
+        # Studio 1.0.67 (ANDROID_PACKS_HANDOFF_FA.md §D): the song class is gone; teacher voices use their own Voice* types.
         schema = load(ASSETS / 'main/assets/lesson.schema.json')
         validator = Draft202012Validator(schema)
-        fixture = load(ROOT / 'contracts/v1/fixtures/class.lesson.json')
+        self.assertNotIn('class', schema['properties'])
+        self.assertFalse(schema.get('additionalProperties', True))
+        self.assertEqual([], [name for name in schema['$defs'] if name.startswith('class')])
+        self.assertEqual([], [name for name in schema['$defs']['media']['properties'] if name.startswith('class')])
+        fixture = load(ROOT / 'contracts/v1/fixtures/voices.lesson.json')
         self.assertEqual([], [e.message for e in validator.iter_errors(fixture)])
-        golden = {k: v for k, v in fixture.items() if k != 'class'}
-        golden['media'] = {k: v for k, v in fixture['media'].items() if k not in ('classTeacher', 'classModel')}
-        self.assertEqual([], [e.message for e in validator.iter_errors(golden)], 'a lesson without class still passes')
-        fragment = load(ROOT / 'contracts/v1/fragments/lesson-class.fragment.json')
-        self.assertEqual(fragment['$defs']['class'], schema['$defs']['class'])
-
-        def broken(change):
-            lesson = json.loads(json.dumps(fixture))
-            change(lesson)
-            return list(validator.iter_errors(lesson))
-        def steps(lesson):
-            return [step for chapter in lesson['class']['chapters'] for step in chapter['steps']]
-        self.assertTrue(broken(lambda l: l['class']['segments'][0].pop('endMs')), 'an untimed segment')
-        # `class` without media.classModel is shape-valid; the fragment leaves cross references to semantics, and L1
-        # (ClassValidation, SongClassValidationTest.l1ClassAndBothAudioFilesComeTogether) rejects it at install.
-        self.assertFalse(broken(lambda l: l['media'].pop('classModel')))
-        # A wrong file name for a class voice is rejected by the schema itself.
-        self.assertTrue(broken(lambda l: l['media']['classModel'].update(path='model.mp3')), 'classModel must be class-model.*')
-        self.assertTrue(broken(lambda l: next(s for s in steps(l) if s['kind'] == 'check').update(
-            cues=[{'say': 't-001'}])), 'a step with both cues and check (oneOf matches two branches)')
-        def word_fields_on_text(l):
-            element = next(e for s in steps(l) for e in s.get('board', []) if e['type'] == 'text')
-            element['meaningFa'] = 'x'
-        self.assertTrue(broken(word_fields_on_text), 'a text element with word fields')
-
+        with_class = dict(fixture, **{'class': {'titleFa': 'کلاس'}})
+        self.assertTrue(list(validator.iter_errors(with_class)), 'D-1: a lesson with `class` is refused')
+        for gone in ['contracts/v1/fragments/lesson-class.fragment.json', 'contracts/v1/fixtures/class.lesson.json',
+                     'contracts/v1/fixtures/class-quiet-step.rddraft.json', 'scripts/merge_class_fragment.py',
+                     'docs/interop/SONG_' + 'CLASS_FA.md']:
+            self.assertFalse((ROOT / gone).exists(), gone)
+        self.assertFalse((ASSETS / 'main/res/font' / ('patrick' + '_hand.ttf')).exists())
+        self.assertFalse((ASSETS / 'main/assets/PatrickHand-OFL.txt').exists())
+        self.assertNotIn('class' + 'Board', load(ASSETS / 'main/assets/fonts-provenance.json'))
         main = ASSETS / 'main/java/com/hydro/reedance'
-        install = (main / 'install/PackInstaller.kt').read_text()
-        self.assertIn('PackMedia.checkTypeAndMagic(kind, file, item.s("mimeType"))', install)
-        media = (main / 'install/PackMedia.kt').read_text()
-        for token in ['"classTeacher"', '"classModel"', '"audio.${file.extension}"', '"m4a", "mp4" -> magic.substring(4, 8) == "ftyp"']:
-            self.assertIn(token, media)
+        for name in ['domain/Song%s.kt', 'domain/%sEngine.kt', 'domain/%sCardText.kt', 'install/%sValidation.kt',
+                     'data/%sProgressStore.kt', 'ui/%sScreen.kt', 'ui/%sBoard.kt', 'ui/%sAudioPlayer.kt', 'ui/%sQuestionCard.kt']:
+            self.assertFalse((main / (name % 'Class')).exists(), name)
+        # The acceptance grep of the handoff (§D3 and the prompt), on the code, the contracts and the scripts. The names
+        # are joined at run time so this file does not match its own search.
+        names = ['Song' + 'Class', 'Class' + 'Engine', 'Class' + 'Check', 'Class' + 'Answer', 'Class' + 'Grade', 'Class' + 'Step',
+                 'Class' + 'Lyric', 'Class' + 'Option', 'Class' + 'CardText', 'Class' + 'Progress', 'Class' + 'Board',
+                 'Class' + 'Screen', 'Class' + 'Audio', 'Class' + 'Question', 'Class' + 'Validation', 'class' + 'Lesson',
+                 'class' + 'Teacher', 'class' + 'Model', 'class' + '-teacher', 'class' + '-model', 'song' + '-class', 'song' + '_class',
+                 'MediaGroup.' + 'CLASS', 'SONG_' + 'CLASS', 'patrick' + '_hand', 'normalizeClass' + 'Answer', 'gradeClass' + 'Check',
+                 'record' + 'ClassMisses']
+        pattern = re.compile('|'.join(re.escape(n) for n in names), re.IGNORECASE)
+        for top in ['android', 'contracts', 'scripts']:
+            for path in (ROOT / top).rglob('*'):
+                if not path.is_file() or path.suffix not in {'.kt', '.kts', '.json', '.py', '.md', '.xml', '.txt', '.yml', '.pro'}:
+                    continue
+                if any(part in {'build', '.gradle', '__pycache__'} for part in path.parts):
+                    continue
+                match = pattern.search(path.read_text(encoding='utf-8', errors='ignore'))
+                self.assertIsNone(match, f'{path.relative_to(ROOT)}: {match.group(0) if match else ""}')
+        # D-2: ten entries at most and no class voice names.
         zip_rules = (main / 'install/StrictPackZip.kt').read_text()
-        self.assertIn('require(teachers == models && teachers <= 1)', zip_rules)
-        self.assertIn('require(nameLength in 1..17)', zip_rules)
-        validation = (main / 'install/LessonValidation.kt').read_text()
-        self.assertIn('ClassValidation', validation)
-
+        self.assertIn('count in 2..10', zip_rules)
+        self.assertIn('require(nameLength in 1..13)', zip_rules)
+        # D-3: five media groups.
+        offload = (main / 'domain/MediaOffload.kt').read_text(encoding='utf-8')
+        self.assertEqual(['song', 'story', 'voices', 'dialogue', 'clips'], re.findall(r'^    [A-Z]+\("([a-z]+)", "', offload.split('enum class MediaGroup')[1].split('}')[0], re.M))
+        self.assertIn('val audioTracks = setOf("storyAudio", "voice")', (main / 'install/PackMedia.kt').read_text())
+        # D-4: no route, button or screen.
         ui = main / 'ui'
-        tabs = (ui / 'LessonTabs.kt').read_text()
-        self.assertIn('tr("کلاس", "Song class"), UiIcons.ChalkboardFilled', tabs)
-        song = (ui / 'Song.kt').read_text()
-        self.assertIn('?.has("class") == true', song)
-        self.assertEqual(2, song.count('onClass = openClass'))
-        app = (ui / 'App.kt').read_text()
-        self.assertIn('"song-class" -> "song-playback"', app)
-        self.assertIn('if(active) SongClassScreen(model, routeSongId', app)
-        screen = (ui / 'ClassScreen.kt').read_text()
-        # P10: a locked Premium song has no free class chapter (PREMIUM_ACCESS_ANDROID_FA.md §9.2).
-        self.assertIn('if(LessonAccess(premium = model.isPaidSong(songId, lesson), subscribed = subscribed).locked) {', screen)
-        self.assertIn('access.locked -> ({ subscriptionInfo = true })', song)
-        # No free-chapter preview left anywhere in the app (written as a pattern so the repo grep for the old names stays empty).
-        for path in (main).rglob('*.kt'):
-            self.assertIsNone(re.search(r'preview(?:Chapters|Ended)', path.read_text()), str(path))
-        for token in ['LocalFa provides true, LocalLayoutDirection provides LayoutDirection.Rtl',
-                      'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { userPaused = true; tapJob[0]?.cancel() }',
-                      'ClassTracks.Missing', 'mutableIntStateOf(plan.resumeIndex(if(restored) progress().stepId else startStepId', 'model.recordClassMisses(songId, step.about.lexemeIds)',
-                      '"مرور این‌ها"', '"کلاس دوباره"', '"برو به آهنگ"', '"نوبت توست 🎤"', 'ANIMATOR_DURATION_SCALE']:
-            self.assertIn(token, screen)
-        board = (ui / 'ClassBoard.kt').read_text()
-        self.assertNotIn('Brush', board)   # flat: no gradients
-        self.assertNotIn('shadow(', board)
-        for token in ['ClassMotion.writeMs(chars)', 'ClassMotion.MORPH_MS', 'ClassMotion.ERASE_MS', 'ClassMotion.FOCUS_DIM_ALPHA',
-                      'contentDescription = description']:
-            self.assertIn(token, board)
-        audio = (ui / 'ClassAudioPlayer.kt').read_text()
-        for token in ['SeekParameters.EXACT', 'Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING', 'ACTION_AUDIO_BECOMING_NOISY', 'requestAudioFocus',
-                      'flow.collect { player.playbackParameters = PlaybackParameters(it) }', 'private val tapPlayer = player(speech)']:
-            self.assertIn(token, audio)
-        fonts = load(ASSETS / 'main/assets/fonts-provenance.json')['classBoard']
-        self.assertEqual(hashlib.sha256((ASSETS / 'main/res/font' / fonts['resource']).read_bytes()).hexdigest(), fonts['sha256'])
-        self.assertTrue((ASSETS / 'main/assets/PatrickHand-OFL.txt').is_file())
+        self.assertNotIn('onClass', (ui / 'LessonTabs.kt').read_text())
+        self.assertNotIn('onClass', (ui / 'Song.kt').read_text())
+        self.assertNotIn('"کلاس"', (ui / 'LessonTabs.kt').read_text(encoding='utf-8'))
+        # D-5: the voice questions' own types, graded like Studio's voiceAnswer.ts.
+        checks = (main / 'domain/VoiceChecks.kt').read_text(encoding='utf-8')
+        for token in ['sealed class VoiceCheckType', 'sealed class VoiceAnswer', 'data class VoiceGrade(', 'fun gradeVoiceCheck(',
+                      'fun normalizeVoiceAnswer(', 'data class VoiceOption(', 'data class VoiceMatchPair(', 'data class VoiceOrderChunk(',
+                      'fun <T> shuffleNotIdentity(']:
+            self.assertIn(token, checks)
+        self.assertIn('data class VoiceLyric(', (main / 'domain/SongVoices.kt').read_text(encoding='utf-8'))
+        self.assertIn('normalizeVoiceAnswer(value, locale)', (main / 'install/VoiceValidation.kt').read_text())
+        self.assertIn('model.recordVoiceMisses(songId, box.links.lexemeIds)', (ui / 'VoicesScreen.kt').read_text(encoding='utf-8'))
         icons = load(ASSETS / 'main/assets/uicons-provenance.json')['icons']
         self.assertEqual('chalkboard', icons['ChalkboardFilled']['glyph'])
 
@@ -2908,7 +2893,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, model)
         app = (java / 'ui/App.kt').read_text(encoding='utf-8')
         self.assertIn('navigate(if(id in installedIds && !model.songLocked(id)) "song-playback" else "song-download")', app)
-        self.assertIn('if(page in setOf("song-playback", "song-class", "song-story", "quiz") && songId.isNotBlank() && model.songLocked(songId))', app)
+        self.assertIn('if(page in setOf("song-playback", "song-story", "quiz") && songId.isNotBlank() && model.songLocked(songId))', app)
         store = (java / 'ui/SongDownloadScreen.kt').read_text(encoding='utf-8')
         self.assertNotIn('پیش‌نمایش رایگان', store)
         self.assertNotIn('دریافتش رایگانه', store)
@@ -3363,7 +3348,7 @@ class AssetTests(unittest.TestCase):
         java = ASSETS / 'main/java/com/hydro/reedance'
         plan = (java / 'domain/MediaOffload.kt').read_text(encoding='utf-8')
         for token in ['"older than the installed version (no rollback)"', '"same version with a different sha256 (mismatch)"',
-                      'classLesson = has(MediaGroup.CLASS) && has(MediaGroup.SONG)', 'voicesListenChecks = MediaGroup.VOICES in groups && has(MediaGroup.SONG)']:
+                      'voicesListenChecks = MediaGroup.VOICES in groups && has(MediaGroup.SONG)']:
             self.assertIn(token, plan)
         self.assertIn('"media_offload.json"', (java / 'install/MediaOffloadStore.kt').read_text(encoding='utf-8'))
         installer = (java / 'install/PackInstaller.kt').read_text(encoding='utf-8')

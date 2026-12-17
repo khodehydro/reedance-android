@@ -53,8 +53,6 @@ class SongVoicesValidationTest {
     @Test fun lessonsWithoutVoicesAreUnchanged() {
         val plain = resource("lesson.json")
         validator.validate(plain); validator.semantics(plain)
-        val withClass = resource("class.lesson.json")
-        validator.validate(withClass); validator.semantics(withClass)
     }
 
     @Test fun theSchemaRejectsBrokenShapes() {

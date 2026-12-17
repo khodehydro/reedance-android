@@ -2,7 +2,7 @@ package com.hydro.reedance.install
 
 import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
-import com.hydro.reedance.domain.normalizeClassAnswer
+import com.hydro.reedance.domain.normalizeVoiceAnswer
 
 /**
  * Teacher voices semantic rules V1–V12 (docs/interop/SONG_VOICES_FA.md §7.2), run by [LessonValidation.semantics]
@@ -26,7 +26,7 @@ internal object VoiceValidation {
         if(!lesson.has("voices")) return
         val voices = lesson.obj("voices")
         val locale = lesson.s("locale")
-        fun norm(value: String) = normalizeClassAnswer(value, locale)
+        fun norm(value: String) = normalizeVoiceAnswer(value, locale)
         val lineText = lesson.a("lyrics").associate { it.s("id") to it.s("text") }
         fun knownLine(id: String) = lineText[id]?.isNotBlank() == true
         val lexemes = lesson.a("vocabulary").map { it.s("lexemeId") }.toSet()

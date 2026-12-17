@@ -40,13 +40,13 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hydro.reedance.domain.BidiText
-import com.hydro.reedance.domain.CLASS_BLANK
-import com.hydro.reedance.domain.ClassAnswer
-import com.hydro.reedance.domain.ClassCheck
-import com.hydro.reedance.domain.ClassGrade
-import com.hydro.reedance.domain.classCorrectAnswerText
-import com.hydro.reedance.domain.classFillBlank
-import com.hydro.reedance.domain.classMatchRightOrder
+import com.hydro.reedance.domain.VOICE_BLANK
+import com.hydro.reedance.domain.VoiceAnswer
+import com.hydro.reedance.domain.VoiceCheckType
+import com.hydro.reedance.domain.VoiceGrade
+import com.hydro.reedance.domain.voiceCorrectAnswerText
+import com.hydro.reedance.domain.voiceFillBlank
+import com.hydro.reedance.domain.voiceMatchRightOrder
 import kotlin.random.Random
 
 /**
@@ -148,8 +148,8 @@ private enum class RowMark { None, Picked, Right, Wrong }
  * [order] is the shuffled chunk order of an `order` question (kept by the tab so it does not reshuffle). [footer] is the
  * row under the result («دوباره گوش بده», «سؤال بعدی» / «پایان باکس»).
  */
-@Composable internal fun VoiceQuestionCard(id: String, check: ClassCheck, order: List<String>, counter: String, answer: ClassAnswer?,
-    grade: ClassGrade?, headline: String?, submit: (ClassAnswer) -> Unit, listenLine: (String) -> Unit, footer: @Composable () -> Unit) {
+@Composable internal fun VoiceQuestionCard(id: String, check: VoiceCheckType, order: List<String>, counter: String, answer: VoiceAnswer?,
+    grade: VoiceGrade?, headline: String?, submit: (VoiceAnswer) -> Unit, listenLine: (String) -> Unit, footer: @Composable () -> Unit) {
     val tints = voiceTints()
     val locked = grade != null
     val dontKnow = tr("نمی‌دونم", "I don't know")
@@ -158,28 +158,28 @@ private enum class RowMark { None, Picked, Right, Wrong }
         if(check.questionFa.isNotBlank()) VoiceAutoText(check.questionFa, Modifier.fillMaxWidth(),
             MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         when(check) {
-            is ClassCheck.Choice -> OptionList(check.options.map { it.id to it.text }, check.correctId, answer, locked, submit)
-            is ClassCheck.Listen -> {
-                VoiceTintedButton(tr("گوش دادن به این خط", "Listen to the line"), { listenLine(check.listen) }, Modifier.fillMaxWidth(),
+            is VoiceCheckType.Choice -> OptionList(check.options.map { it.id to it.text }, check.correctId, answer, locked, submit)
+            is VoiceCheckType.Listen -> {
+                VoiceTintedButton(tr("گوش دادن به این خط", "Listen to the line"), { listenLine(check.lineId) }, Modifier.fillMaxWidth(),
                     leading = { AppIcon(UiIcons.VolumeFilled, null, Modifier.size(18.dp)) })
                 OptionList(check.options.map { it.id to it.text }, check.correctId, answer, locked, submit)
             }
-            is ClassCheck.TrueFalse -> {
+            is VoiceCheckType.TrueFalse -> {
                 StatementCard(check.statement)
-                val given = (answer as? ClassAnswer.TrueFalse)?.value
+                val given = (answer as? VoiceAnswer.TrueFalse)?.value
                 val labels = listOf(true to tr("درسته", "True"), false to tr("غلطه", "False"))
                 GroupedList {
                     labels.forEachIndexed { index, (value, label) ->
                         GroupedRow(label, markFor(locked, value == check.answer, given == value), !locked, index == labels.lastIndex,
-                            "") { submit(ClassAnswer.TrueFalse(value)) }
+                            "") { submit(VoiceAnswer.TrueFalse(value)) }
                     }
                 }
             }
-            is ClassCheck.Blank -> VoiceBlankInput(id, check, answer, locked, submit)
-            is ClassCheck.Match -> VoiceMatchInput(id, check, answer, grade, submit)
-            is ClassCheck.Order -> VoiceOrderInput(id, check, order, answer, grade, submit)
+            is VoiceCheckType.Blank -> VoiceBlankInput(id, check, answer, locked, submit)
+            is VoiceCheckType.Match -> VoiceMatchInput(id, check, answer, grade, submit)
+            is VoiceCheckType.Order -> VoiceOrderInput(id, check, order, answer, grade, submit)
         }
-        if(!locked) VoicePlainButton(dontKnow, { submit(ClassAnswer.DontKnow) }, true, Modifier.align(Alignment.CenterHorizontally))
+        if(!locked) VoicePlainButton(dontKnow, { submit(VoiceAnswer.DontKnow) }, true, Modifier.align(Alignment.CenterHorizontally))
         if(grade != null) VoiceResultPanel(check, grade, headline.orEmpty())
         if(grade != null) footer()
     }
@@ -192,16 +192,16 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
     else -> RowMark.None
 }
 
-@Composable private fun OptionList(options: List<Pair<String, String>>, correctId: String, answer: ClassAnswer?, locked: Boolean,
-    submit: (ClassAnswer) -> Unit) {
-    val picked = (answer as? ClassAnswer.Option)?.id
+@Composable private fun OptionList(options: List<Pair<String, String>>, correctId: String, answer: VoiceAnswer?, locked: Boolean,
+    submit: (VoiceAnswer) -> Unit) {
+    val picked = (answer as? VoiceAnswer.Option)?.id
     val right = tr("پاسخ درست", "Correct answer")
     val wrong = tr("پاسخ اشتباه", "Incorrect answer")
     GroupedList {
         options.forEachIndexed { index, (id, text) ->
             val mark = markFor(locked, id == correctId, picked == id)
             GroupedRow(text, mark, !locked, index == options.lastIndex,
-                when(mark) { RowMark.Right -> right; RowMark.Wrong -> wrong; else -> "" }) { submit(ClassAnswer.Option(id)) }
+                when(mark) { RowMark.Right -> right; RowMark.Wrong -> wrong; else -> "" }) { submit(VoiceAnswer.Option(id)) }
         }
     }
 }
@@ -212,18 +212,18 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
     }
 }
 
-@Composable private fun VoiceBlankInput(id: String, check: ClassCheck.Blank, answer: ClassAnswer?, locked: Boolean, submit: (ClassAnswer) -> Unit) {
+@Composable private fun VoiceBlankInput(id: String, check: VoiceCheckType.Blank, answer: VoiceAnswer?, locked: Boolean, submit: (VoiceAnswer) -> Unit) {
     val blankLabel = tr("جای خالی", "blank")
-    Box(Modifier.semantics { contentDescription = check.text.replace(CLASS_BLANK, blankLabel) }) {
-        StatementCard(check.text.replace(CLASS_BLANK, "_____"))
+    Box(Modifier.semantics { contentDescription = check.text.replace(VOICE_BLANK, blankLabel) }) {
+        StatementCard(check.text.replace(VOICE_BLANK, "_____"))
     }
-    val given = (answer as? ClassAnswer.Text)?.value
+    val given = (answer as? VoiceAnswer.Text)?.value
     val options = check.options
     if(options != null) {
         GroupedList {
             options.forEachIndexed { index, option ->
                 GroupedRow(option, markFor(locked, option == check.answers.first(), given == option), !locked, index == options.lastIndex, "") {
-                    submit(ClassAnswer.Text(option))
+                    submit(VoiceAnswer.Text(option))
                 }
             }
         }
@@ -236,19 +236,19 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
             colors = TextFieldDefaults.colors(focusedContainerColor = tints.group, unfocusedContainerColor = tints.group,
                 disabledContainerColor = tints.group, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent, disabledTextColor = MaterialTheme.colorScheme.onSurface))
-        if(!locked) VoiceFilledButton(tr("بررسی", "Check"), { submit(ClassAnswer.Text(typed)) }, Modifier.fillMaxWidth(), enabled = typed.isNotBlank())
+        if(!locked) VoiceFilledButton(tr("بررسی", "Check"), { submit(VoiceAnswer.Text(typed)) }, Modifier.fillMaxWidth(), enabled = typed.isNotBlank())
     }
 }
 
 /** `match`: tap a row, then the meaning chip that belongs to it; tap a paired row to undo. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun VoiceMatchInput(id: String, check: ClassCheck.Match, answer: ClassAnswer?, grade: ClassGrade?, submit: (ClassAnswer) -> Unit) {
+@Composable private fun VoiceMatchInput(id: String, check: VoiceCheckType.Match, answer: VoiceAnswer?, grade: VoiceGrade?, submit: (VoiceAnswer) -> Unit) {
     val tints = voiceTints()
     val locked = grade != null
-    val rightOrder = remember(id) { classMatchRightOrder(check.pairs, Random(id.hashCode())) }
+    val rightOrder = remember(id) { voiceMatchRightOrder(check.pairs, Random(id.hashCode())) }
     val chosen = remember(id) { mutableStateMapOf<String, String>() } // left pair id -> pair id of the chosen right side
     var active by remember(id) { mutableStateOf(check.pairs.firstOrNull()?.id) }
-    val shown: Map<String, String> = if(locked) (answer as? ClassAnswer.Pairs)?.chosen.orEmpty() else chosen
+    val shown: Map<String, String> = if(locked) (answer as? VoiceAnswer.Pairs)?.chosen.orEmpty() else chosen
     val rights = check.pairs.associate { it.id to it.right }
     val choose = tr("انتخاب کن", "Choose")
     GroupedList {
@@ -292,19 +292,19 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
                 }
             }
         }
-        VoiceFilledButton(tr("بررسی", "Check"), { submit(ClassAnswer.Pairs(chosen.toMap())) }, Modifier.fillMaxWidth(),
+        VoiceFilledButton(tr("بررسی", "Check"), { submit(VoiceAnswer.Pairs(chosen.toMap())) }, Modifier.fillMaxWidth(),
             enabled = chosen.size == check.pairs.size)
     }
 }
 
 /** `order`: tap the chips in order to build the sentence; tap a placed chip to take it back. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun VoiceOrderInput(id: String, check: ClassCheck.Order, order: List<String>, answer: ClassAnswer?, grade: ClassGrade?,
-    submit: (ClassAnswer) -> Unit) {
+@Composable private fun VoiceOrderInput(id: String, check: VoiceCheckType.Order, order: List<String>, answer: VoiceAnswer?, grade: VoiceGrade?,
+    submit: (VoiceAnswer) -> Unit) {
     val tints = voiceTints()
     val locked = grade != null
     val built = remember(id) { mutableStateListOf<String>() }
-    val placed: List<String> = if(locked) (answer as? ClassAnswer.Sequence)?.ids.orEmpty() else built
+    val placed: List<String> = if(locked) (answer as? VoiceAnswer.Sequence)?.ids.orEmpty() else built
     val labels = check.chunks.associate { it.id to it.text }
     val ltr = check.chunks.none { BidiText.lineRtl(it.text) == true }
     val edge = when {
@@ -325,7 +325,7 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
             order.filter { it !in built }.forEach { chunk -> Chip(labels[chunk].orEmpty(), filled = false, enabled = true) { built.add(chunk) } }
         }
     }
-    if(!locked) VoiceFilledButton(tr("بررسی", "Check"), { submit(ClassAnswer.Sequence(built.toList())) }, Modifier.fillMaxWidth(),
+    if(!locked) VoiceFilledButton(tr("بررسی", "Check"), { submit(VoiceAnswer.Sequence(built.toList())) }, Modifier.fillMaxWidth(),
         enabled = built.size == check.chunks.size)
 }
 
@@ -342,7 +342,7 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
 }
 
 /** The result row: ✓ / ✕ in a circle with the headline, then the right answer (when missed) and the explanation. */
-@Composable private fun VoiceResultPanel(check: ClassCheck, grade: ClassGrade, headline: String) {
+@Composable private fun VoiceResultPanel(check: VoiceCheckType, grade: VoiceGrade, headline: String) {
     val tints = voiceTints()
     val ink = if(grade.correct) tints.good else if(grade.dontKnow) tints.secondary else tints.bad
     val resultLabel = tr("نتیجه: ", "Result: ") + headline
@@ -356,12 +356,12 @@ private fun markFor(locked: Boolean, right: Boolean, picked: Boolean): RowMark =
             }
             Text(headline, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ink)
         }
-        if(!grade.correct && check !is ClassCheck.Match) {
+        if(!grade.correct && check !is VoiceCheckType.Match) {
             Text(tr("جواب درست", "Correct answer"), style = MaterialTheme.typography.labelMedium, color = tints.secondary)
             val right = when(check) {
-                is ClassCheck.TrueFalse -> if(check.answer) tr("درسته", "True") else tr("غلطه", "False")
-                is ClassCheck.Blank -> classFillBlank(check.text, check.answers.first())
-                else -> classCorrectAnswerText(check)
+                is VoiceCheckType.TrueFalse -> if(check.answer) tr("درسته", "True") else tr("غلطه", "False")
+                is VoiceCheckType.Blank -> voiceFillBlank(check.text, check.answers.first())
+                else -> voiceCorrectAnswerText(check)
             }
             VoiceAutoText(right, Modifier.fillMaxWidth(), MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
         }

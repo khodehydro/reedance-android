@@ -119,17 +119,6 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         if(name !in listOf("story.mp3", "story.m4a", "story.wav")) return@withContext null
         File(row.activePath, name).takeIf { it.isFile }
     }
-    /** Song class voices (class-teacher.* and class-model.*), only when both are installed. */
-    suspend fun classAudioFiles(id: String, lesson: JsonObject): Pair<File, File>? = withContext(io) {
-        val row = dao.installed(id) ?: return@withContext null
-        val media = lesson.obj("media")
-        val teacher = media.obj("classTeacher").s("path")
-        val model = media.obj("classModel").s("path")
-        if(teacher !in listOf("class-teacher.mp3", "class-teacher.m4a", "class-teacher.wav")) return@withContext null
-        if(model !in listOf("class-model.mp3", "class-model.m4a", "class-model.wav")) return@withContext null
-        val files = File(row.activePath, teacher) to File(row.activePath, model)
-        files.takeIf { it.first.isFile && it.second.isFile }
-    }
     /** Teacher voices: one box file `voice-<boxId>.<ext>` (V11 guarantees the name), or null when not installed. */
     suspend fun voiceAudioFile(id: String, boxId: String, path: String): File? = withContext(io) {
         val row = dao.installed(id) ?: return@withContext null

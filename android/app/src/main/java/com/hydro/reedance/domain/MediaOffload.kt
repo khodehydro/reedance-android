@@ -14,7 +14,6 @@ import com.google.gson.JsonParser
 enum class MediaGroup(val id: String, val fa: String, val en: String) {
     SONG("song", "صوت آهنگ", "Song audio"),
     STORY("story", "صوت داستان", "Story narration"),
-    CLASS("class", "صوت کلاس", "Class audio"),
     VOICES("voices", "ویس‌های مدرس", "Teacher voices"),
     DIALOGUE("dialogue", "صوت دیالوگ", "Dialogue audio"),
     CLIPS("clips", "ویدئوی کارت‌ها", "Card videos");
@@ -31,11 +30,11 @@ data class RemovableMedia(val group: MediaGroup, val path: String, val sha256: S
 
 /** What still works with some groups removed (§9); text never depends on media. */
 data class OfflineFeatures(
-    val songAudio: Boolean, val storyNarration: Boolean, val classLesson: Boolean, val voicesAudio: Boolean,
+    val songAudio: Boolean, val storyNarration: Boolean, val voicesAudio: Boolean,
     val voicesListenChecks: Boolean, val dialogueAudio: Boolean, val clipVideo: Boolean,
 ) {
     val text: Boolean get() = true
-    companion object { val ALL = OfflineFeatures(true, true, true, true, true, true, true) }
+    companion object { val ALL = OfflineFeatures(true, true, true, true, true, true) }
 }
 
 /** The installed pack as the restore plan needs it: version and whole-file sha256, and the groups removed. */
@@ -69,8 +68,6 @@ object PackMediaPlan {
                 val media = obj(content.get("media"))
                 add(MediaGroup.SONG, ref(media?.get("audio")))
                 add(MediaGroup.STORY, ref(media?.get("storyAudio")))
-                add(MediaGroup.CLASS, ref(media?.get("classTeacher")))
-                add(MediaGroup.CLASS, ref(media?.get("classModel")))
                 (obj(content.get("voices"))?.get("boxes") as? JsonArray)?.forEach { add(MediaGroup.VOICES, ref(obj(it)?.get("audio"))) }
             }
             PackKind.REETALK -> add(MediaGroup.DIALOGUE, ref(obj(content.get("media"))?.get("audio")))
@@ -91,7 +88,6 @@ object PackMediaPlan {
         return OfflineFeatures(
             songAudio = has(MediaGroup.SONG),
             storyNarration = has(MediaGroup.STORY),
-            classLesson = has(MediaGroup.CLASS) && has(MediaGroup.SONG),
             voicesAudio = has(MediaGroup.VOICES),
             voicesListenChecks = MediaGroup.VOICES in groups && has(MediaGroup.SONG),
             dialogueAudio = has(MediaGroup.DIALOGUE),

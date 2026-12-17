@@ -51,7 +51,7 @@ import com.hydro.reedance.domain.SongVoices
 
 fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, openReview: () -> Unit, story: () -> Unit, songClass: () -> Unit, premium: () -> Unit) {
+@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, openReview: () -> Unit, story: () -> Unit, premium: () -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val loadedLesson by model.lesson.collectAsStateWithLifecycle()
     val lesson = loadedLesson?.takeIf { it.s("songId") == songId } ?: model.cachedLesson(songId)
@@ -85,17 +85,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val motionDuration = if(reducedMotion) 0 else 180
     val hasStory = remember(lesson, songId) { lessonStory(lesson, songId) != null }
     val openStory = if(!access.locked && hasStory) story else null
-    // P10: a locked Premium song has no free chapter — the class button asks for a subscription, like the quiz.
-    val hasClass = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.has("class") == true }
     // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §9): what still works with the audio the learner removed.
     val features = rememberSongFeatures(model, lesson?.takeIf { it.s("songId") == songId })
-    val classNeedsAudio = tr("کلاس به صوت نیاز داره؛ از منوی ⋮ «دانلود صوت» رو بزن.", "The class needs the audio; tap «Download audio» in the ⋮ menu.")
-    val openClass = when {
-        !hasClass -> null
-        access.locked -> ({ subscriptionInfo = true })
-        features.classLesson -> songClass
-        else -> ({ model.message.value = classNeedsAudio })
-    }
     // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab for a lesson that carries `voices`; packs without it are unchanged.
     val voices = remember(lesson, songId) { lesson?.takeIf { it.s("songId") == songId }?.let { data ->
         try { SongVoices.parse(data) } catch(_: RuntimeException) { null }
@@ -260,7 +251,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     scroll.requestScrollToItem(2) // The first lesson item, after player and tab slots.
                                 }
                             }, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory, compact = true,
-                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)
+                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, voices = voicesTab != null)
                         }
                     }
                 }
@@ -297,7 +288,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                 else { updateTried = true; model.installPackage(songId) }
                             }
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
-                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, onClass = openClass, voices = voicesTab != null)
+                                autoScroll = autoScroll, onAutoScroll = setAutoScroll, voices = voicesTab != null)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                             // "Listen and fill in" (LyricGapGameSheet.kt) and "Listen and say" (LyricEchoSheet.kt): only when
                             // the pack has gapFill / echo lines (ANDROID_PACKS_HANDOFF_FA.md §B8, §B9); the app makes none.

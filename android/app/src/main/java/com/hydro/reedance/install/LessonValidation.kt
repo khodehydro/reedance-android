@@ -56,7 +56,10 @@ class LessonValidation(private val root: JsonObject) {
             s.getAsJsonArray("required")?.forEach { require(obj.has(it.asString)) }
             val props = s.getAsJsonObject("properties") ?: JsonObject()
             props.entrySet().forEach { (key, schema) -> if(obj.has(key)) { check(obj.get(key), schema.asJsonObject, depth + 1); evaluated += key } }
-            if(s.get("additionalProperties")?.asBoolean == false) require(obj.keySet().all { props.has(it) })
+            // Names the field, so a removed key (e.g. the song class's `class`, Studio 1.0.67) says why the pack is refused.
+            if(s.get("additionalProperties")?.asBoolean == false) require(obj.keySet().all { props.has(it) }) {
+                "Unknown field \"${obj.keySet().first { !props.has(it) }}\" (schema: additionalProperties false)"
+            }
             if(s.get("unevaluatedProperties")?.asBoolean == false) require(obj.keySet().all { it in evaluated })
         }
         if(v.isJsonArray) {
@@ -345,8 +348,6 @@ class LessonValidation(private val root: JsonObject) {
                 require(refs.all { it in known }) { "Unknown $list highlight" }
             }
         }
-        // Studio 1.0.46 song class (docs/interop/SONG_CLASS_FA.md §10): S1–S16 and L1–L2; a lesson without it is unchanged.
-        ClassValidation.validate(lesson)
         // Studio 1.0.48 teacher voices (docs/interop/SONG_VOICES_FA.md §7.2): V1–V12; a lesson without them is unchanged.
         VoiceValidation.validate(lesson)
     }

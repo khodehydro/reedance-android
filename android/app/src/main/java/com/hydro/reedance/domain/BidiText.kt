@@ -93,8 +93,8 @@ internal object BidiText {
 
     /**
      * Direction like HTML `dir="auto"` (what Studio uses): the first strong letter decides; digits, punctuation and
-     * «» are neutral; text without any strong letter is LTR. Song class check texts may be Persian or the song's
-     * language (SONG_CLASS_FA.md §4.11).
+     * «» are neutral; text without any strong letter is LTR. Teacher-voice question texts may be Persian or the song's
+     * language (SONG_VOICES_FA.md).
      */
     fun autoRtl(text: CharSequence): Boolean {
         for(c in text) { if(isRtl(c)) return true; if(isLtr(c)) return false }

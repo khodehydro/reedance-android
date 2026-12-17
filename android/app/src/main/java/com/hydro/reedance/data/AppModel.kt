@@ -1196,11 +1196,6 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     }
 
     internal suspend fun storyAudio(lesson: JsonObject): File? = content.storyAudioFile(lesson.s("songId"), lesson)
-    /** Song class: the teacher and model voices plus the song itself (null when the pack has no class). */
-    internal suspend fun classAudio(lesson: JsonObject): Triple<File, File, File>? {
-        val (teacher, model) = content.classAudioFiles(lesson.s("songId"), lesson) ?: return null
-        return Triple(teacher, model, content.audioFile(lesson.s("songId"), lesson) ?: return null)
-    }
     /** Teacher voices: the file of one box (null when it is missing from the installed pack). */
     internal suspend fun voiceAudio(lesson: JsonObject, box: VoiceBox): File? = content.voiceAudioFile(lesson.s("songId"), box.id, box.audio.path)
     /** A voice box's file from its lesson JSON (the account tab's voice sheet), or null when it is not installed. */
@@ -1209,11 +1204,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     internal suspend fun installedVersion(songId: String): Long = withContext(Dispatchers.IO) { dao.installed(songId)?.activeVersionCode?.toLong() ?: 0L }
 
     /**
-     * Song class (SONG_CLASS_FA.md §5.7): every lexeme of a wrong or «نمی‌دونم» class question goes to the review box
-     * exactly like a word missed in the song quiz (box one, due now); a word not in the box yet is added.
+     * Teacher voices (SONG_VOICES_FA.md §6.7): the `links.lexemeIds` of a box whose question was answered wrong or with
+     * «نمی‌دونم» go to the review box exactly like a word missed in the song quiz (box one, due now); a word not in the
+     * box yet is added.
      */
-    /** Also the teacher voices (SONG_VOICES_FA.md §6.7): the `links.lexemeIds` of a box whose question was missed. */
-    fun recordClassMisses(songId: String, lexemeIds: Collection<String>) {
+    fun recordVoiceMisses(songId: String, lexemeIds: Collection<String>) {
         if(lexemeIds.isEmpty()) return
         val current = lesson.value
         operation("ذخیره پیشرفت ناموفق / Progress save failed") {

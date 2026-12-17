@@ -8,9 +8,7 @@ import com.hydro.reedance.data.*
  * one point with its own voice file and one to three questions. Pure Kotlin: the parser (run only after
  * LessonValidation accepted the lesson), the per-box progress rules and the texts of the tab.
  *
- * The question types are the six of the song class and are graded by the same code (gradeClassCheck), but a voice
- * check never points at class segments: its [ClassCheck] carries an empty `prompt`, and a `listen` check carries the
- * lyric line it plays (lineId) where a class check names a model segment.
+ * The six question types, their grading and the result card's texts are in VoiceChecks.kt.
  */
 
 enum class VoiceFocus(val json: String, val labelFa: String, val labelEn: String) {
@@ -38,13 +36,14 @@ data class VoiceLinks(val lexemeIds: List<String> = emptyList(), val grammarIds:
 data class VoiceAudio(val path: String, val mimeType: String, val durationMs: Long, val sha256: String)
 
 /** One question of a box. [replayFromMs] is reserved: «دوباره گوش بده» then starts the box voice there. */
-data class VoiceCheck(val boxId: String, val index: Int, val check: ClassCheck, val replayFromMs: Long?) {
+data class VoiceCheck(val boxId: String, val index: Int, val check: VoiceCheckType, val replayFromMs: Long?) {
     val id: String get() = "voice:$boxId:$index"
     /** The lyric line a `listen` check plays from the song. */
-    val lineId: String? get() = (check as? ClassCheck.Listen)?.listen
-    /** The shape the song-class question card takes (ClassQuestionCard): no about, no replays, no feedback segments. */
-    val step: ClassStep.Check get() = ClassStep.Check(id, ClassAbout(), false, check, emptyList(), null, null)
+    val lineId: String? get() = (check as? VoiceCheckType.Listen)?.lineId
 }
+
+/** The question a box shows: [order] is the shuffled chunk order of an `order` question; [answer] and [grade] once answered. */
+data class VoiceQuestion(val check: VoiceCheck, val order: List<String>, val answer: VoiceAnswer? = null, val grade: VoiceGrade? = null)
 
 data class VoiceBox(val id: String, val titleFa: String, val focus: VoiceFocus, val lineIds: List<String>, val noteFa: String,
     val examples: List<VoiceExample>, val links: VoiceLinks, val checks: List<VoiceCheck>, val audio: VoiceAudio)
@@ -73,18 +72,18 @@ data class SongVoices(val teacher: VoiceTeacher, val boxes: List<VoiceBox>) {
                 VoiceAudio(audio.s("path"), audio.s("mimeType"), audio.n("durationMs"), audio.s("sha256")))
         }
 
-        private fun options(json: JsonObject) = json.a("options").map { ClassOption(it.s("id"), it.s("text")) }
+        private fun options(json: JsonObject) = json.a("options").map { VoiceOption(it.s("id"), it.s("text")) }
 
-        private fun check(json: JsonObject): ClassCheck {
+        private fun check(json: JsonObject): VoiceCheckType {
             val q = json.s("questionFa")
             val e = json.s("explainFa")
             return when(json.s("type")) {
-                "choice" -> ClassCheck.Choice(q, "", e, options(json), json.s("correctId"))
-                "listen" -> ClassCheck.Listen(q, "", e, json.s("lineId"), options(json), json.s("correctId"))
-                "truefalse" -> ClassCheck.TrueFalse(q, "", e, json.s("statement"), json.get("answer").asBoolean)
-                "blank" -> ClassCheck.Blank(q, "", e, json.s("text"), json.strings("answers"), if(json.has("options")) json.strings("options") else null)
-                "match" -> ClassCheck.Match(q, "", e, json.a("pairs").map { MatchPair(it.s("id"), it.s("left"), it.s("right"), emptyList()) })
-                "order" -> ClassCheck.Order(q, "", e, json.a("chunks").map { OrderChunk(it.s("id"), it.s("text")) })
+                "choice" -> VoiceCheckType.Choice(q, e, options(json), json.s("correctId"))
+                "listen" -> VoiceCheckType.Listen(q, e, json.s("lineId"), options(json), json.s("correctId"))
+                "truefalse" -> VoiceCheckType.TrueFalse(q, e, json.s("statement"), json.get("answer").asBoolean)
+                "blank" -> VoiceCheckType.Blank(q, e, json.s("text"), json.strings("answers"), if(json.has("options")) json.strings("options") else null)
+                "match" -> VoiceCheckType.Match(q, e, json.a("pairs").map { VoiceMatchPair(it.s("id"), it.s("left"), it.s("right")) })
+                "order" -> VoiceCheckType.Order(q, e, json.a("chunks").map { VoiceOrderChunk(it.s("id"), it.s("text")) })
                 else -> error("Unknown voice check type ${json.s("type")}")
             }
         }
@@ -98,7 +97,7 @@ enum class VoiceResult(val json: String) { Correct("correct"), Wrong("wrong"), D
     companion object { fun of(json: String): VoiceResult? = entries.firstOrNull { it.json == json } }
 }
 
-fun voiceResult(grade: ClassGrade): VoiceResult = when {
+fun voiceResult(grade: VoiceGrade): VoiceResult = when {
     grade.correct -> VoiceResult.Correct
     grade.dontKnow -> VoiceResult.DontKnow
     else -> VoiceResult.Wrong
@@ -301,8 +300,17 @@ fun voiceHeaderDescription(number: Int, box: VoiceBox, progress: VoiceBoxProgres
 fun voiceReplayStart(check: VoiceCheck?, box: VoiceBox): Long =
     check?.replayFromMs?.takeIf { it in 0 until box.audio.durationMs } ?: 0L
 
+/** A song line as a `listen` question plays it: verbatim text and its timing in the song file. */
+data class VoiceLyric(val id: String, val text: String, val startMs: Long, val endMs: Long?) {
+    companion object {
+        /** The `lyrics` of a lesson. */
+        fun of(lesson: JsonObject): List<VoiceLyric> =
+            lesson.a("lyrics").map { VoiceLyric(it.s("id"), it.s("text"), it.n("startMs"), if(it.has("endMs")) it.n("endMs") else null) }
+    }
+}
+
 /** A lyric line's own stretch of the song: from its start to its end, else to the next line's start (null = to the end). */
-fun lyricLineRange(lines: List<ClassLyric>, lineId: String): Pair<Long, Long?>? {
+fun lyricLineRange(lines: List<VoiceLyric>, lineId: String): Pair<Long, Long?>? {
     val index = lines.indexOfFirst { it.id == lineId }
     if(index < 0) return null
     val line = lines[index]

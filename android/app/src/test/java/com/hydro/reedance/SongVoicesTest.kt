@@ -28,39 +28,36 @@ class SongVoicesTest {
         assertEquals("line-1", second.checks[0].lineId)
         assertEquals(2000L, second.checks[0].replayFromMs)
         assertNull(second.checks[1].replayFromMs)
-        assertEquals(listOf("quiet", "quite"), (second.checks[2].check as ClassCheck.Blank).options)
+        assertEquals(listOf("quiet", "quite"), (second.checks[2].check as VoiceCheckType.Blank).options)
         assertEquals(listOf("match"), voices.boxes[2].checks.map { it.check.type })
-        // A voice check never points at class segments.
-        assertTrue(voices.boxes.flatMap { it.checks }.all { it.check.prompt.isEmpty() })
         assertEquals("voice:v-2:1", second.checks[1].id)
-        assertEquals("voice:v-2:1", second.checks[1].step.id)
         assertNull(SongVoices.parse(JsonParser.parseString("{\"songId\":\"x\"}").asJsonObject))
     }
 
-    @Test fun everyTypeIsGradedLikeTheClass() {
+    @Test fun everyTypeOfTheFixtureIsGraded() {
         val (v1, v2, v3) = voices.boxes
         val choice = v1.checks[0].check
-        assertTrue(gradeClassCheck(choice, ClassAnswer.Option("o-1"), "en-GB").correct)
-        assertFalse(gradeClassCheck(choice, ClassAnswer.Option("o-2"), "en-GB").correct)
+        assertTrue(gradeVoiceCheck(choice, VoiceAnswer.Option("o-1"), "en-GB").correct)
+        assertFalse(gradeVoiceCheck(choice, VoiceAnswer.Option("o-2"), "en-GB").correct)
         val order = v1.checks[1].check
-        assertTrue(gradeClassCheck(order, ClassAnswer.Sequence(listOf("c-1", "c-2", "c-3")), "en-GB").correct)
-        assertFalse(gradeClassCheck(order, ClassAnswer.Sequence(listOf("c-2", "c-1", "c-3")), "en-GB").correct)
+        assertTrue(gradeVoiceCheck(order, VoiceAnswer.Sequence(listOf("c-1", "c-2", "c-3")), "en-GB").correct)
+        assertFalse(gradeVoiceCheck(order, VoiceAnswer.Sequence(listOf("c-2", "c-1", "c-3")), "en-GB").correct)
         val listen = v2.checks[0].check
-        assertTrue(gradeClassCheck(listen, ClassAnswer.Option("o-1"), "en-GB").correct)
+        assertTrue(gradeVoiceCheck(listen, VoiceAnswer.Option("o-1"), "en-GB").correct)
         val trueFalse = v2.checks[1].check
-        assertTrue(gradeClassCheck(trueFalse, ClassAnswer.TrueFalse(false), "en-GB").correct)
-        assertFalse(gradeClassCheck(trueFalse, ClassAnswer.TrueFalse(true), "en-GB").correct)
+        assertTrue(gradeVoiceCheck(trueFalse, VoiceAnswer.TrueFalse(false), "en-GB").correct)
+        assertFalse(gradeVoiceCheck(trueFalse, VoiceAnswer.TrueFalse(true), "en-GB").correct)
         val blank = v2.checks[2].check
-        assertTrue(gradeClassCheck(blank, ClassAnswer.Text("Quiet."), "en-GB").correct)
-        assertFalse(gradeClassCheck(blank, ClassAnswer.Text("quite"), "en-GB").correct)
+        assertTrue(gradeVoiceCheck(blank, VoiceAnswer.Text("Quiet."), "en-GB").correct)
+        assertFalse(gradeVoiceCheck(blank, VoiceAnswer.Text("quite"), "en-GB").correct)
         val match = v3.checks[0].check
-        assertTrue(gradeClassCheck(match, ClassAnswer.Pairs(mapOf("p-1" to "p-1", "p-2" to "p-2", "p-3" to "p-3")), "en-GB").correct)
-        assertFalse(gradeClassCheck(match, ClassAnswer.Pairs(mapOf("p-1" to "p-2", "p-2" to "p-1", "p-3" to "p-3")), "en-GB").correct)
+        assertTrue(gradeVoiceCheck(match, VoiceAnswer.Pairs(mapOf("p-1" to "p-1", "p-2" to "p-2", "p-3" to "p-3")), "en-GB").correct)
+        assertFalse(gradeVoiceCheck(match, VoiceAnswer.Pairs(mapOf("p-1" to "p-2", "p-2" to "p-1", "p-3" to "p-3")), "en-GB").correct)
         // «نمی‌دونم» is never correct.
-        val dontKnow = gradeClassCheck(choice, ClassAnswer.DontKnow, "en-GB")
+        val dontKnow = gradeVoiceCheck(choice, VoiceAnswer.DontKnow, "en-GB")
         assertEquals(VoiceResult.DontKnow, voiceResult(dontKnow))
-        assertEquals(VoiceResult.Correct, voiceResult(ClassGrade(true)))
-        assertEquals(VoiceResult.Wrong, voiceResult(ClassGrade(false)))
+        assertEquals(VoiceResult.Correct, voiceResult(VoiceGrade(true)))
+        assertEquals(VoiceResult.Wrong, voiceResult(VoiceGrade(false)))
     }
 
     @Test fun questionsOpenAfterTheVoiceOrGotItAndAreAskedOnce() {
@@ -166,10 +163,10 @@ class SongVoicesTest {
         assertEquals(0L, voiceReplayStart(box.checks[1], box))
         assertEquals(0L, voiceReplayStart(null, box))
         assertEquals(0L, voiceReplayStart(box.checks[0].copy(replayFromMs = box.audio.durationMs), box))
-        val lines = listOf(ClassLyric("line-1", "One quiet step.", 0, null), ClassLyric("line-2", "I keep hope alive.", 2000, null))
+        val lines = listOf(VoiceLyric("line-1", "One quiet step.", 0, null), VoiceLyric("line-2", "I keep hope alive.", 2000, null))
         assertEquals(0L to 2000L, lyricLineRange(lines, "line-1"))
         assertEquals(2000L to null, lyricLineRange(lines, "line-2"))
-        assertEquals(500L to 1500L, lyricLineRange(listOf(ClassLyric("a", "x", 500, 1500), ClassLyric("b", "y", 2000, null)), "a"))
+        assertEquals(500L to 1500L, lyricLineRange(listOf(VoiceLyric("a", "x", 500, 1500), VoiceLyric("b", "y", 2000, null)), "a"))
         assertNull(lyricLineRange(lines, "line-9"))
     }
 
