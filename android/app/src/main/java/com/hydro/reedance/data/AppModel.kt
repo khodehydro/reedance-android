@@ -750,6 +750,19 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         } catch(cancelled: CancellationException) { warmedTracks.remove(track.id); throw cancelled } catch(_: Exception) { }
     }
     /**
+     * The catalog entries of the downloaded songs of [targetLanguage] (Account → My learning → Songs), the last
+     * downloaded first (its package folder's time), the same songs «یادگیری من» counts.
+     */
+    internal suspend fun downloadedSongs(targetLanguage: String): List<JsonObject> {
+        val downloadedAt = withContext(Dispatchers.IO) {
+            dao.installedPackages().filter { it.state in InstalledStates.USABLE }
+                .associate { it.songId to (try { File(it.activePath).lastModified() } catch(_: Exception) { 0L }) }
+        }
+        return catalog.value.filter { it.s("language") == targetLanguage && it.s("id") in downloadedAt }
+            .sortedByDescending { downloadedAt[it.s("id")] ?: 0L }
+    }
+
+    /**
      * The downloaded Reedance songs of [targetLanguage], each from its installed package, newest first: the last
      * downloaded (its package folder's time) at the top, then the newest published. A Premium song without a
      * subscription is listed locked.

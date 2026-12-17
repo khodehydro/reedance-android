@@ -87,6 +87,8 @@ import kotlin.math.sin
 internal const val AccountRoute = "account"
 /** One kind's list (words, voices, …) opened from the chart: every item side by side. */
 internal const val CollectionRoute = "collection"
+/** The downloaded songs of the song language, opened from «یادگیری من» (above the words). */
+internal const val DownloadedSongsRoute = "downloaded-songs"
 
 
 /** Each kind's colour on the chart, its label pill, its legend row and its cards. */
@@ -127,7 +129,7 @@ internal val CollectionKind.icon: Int get() = when(this) {
 }
 
 @Composable internal fun AccountTabScreen(model: AppModel, targetLanguage: String, openCollection: (CollectionKind) -> Unit,
-    openPremium: () -> Unit, openSettings: () -> Unit) {
+    openPremium: () -> Unit, openSongs: () -> Unit, openSettings: () -> Unit) {
     val collection by rememberLearningCollection(model, targetLanguage)
     val context = LocalContext.current
     val repository = remember(context) { AccountServices.repository(context) }
@@ -135,7 +137,7 @@ internal val CollectionKind.icon: Int get() = when(this) {
     // No big title and no app header over the main tabs: settings and the song language sit here, first.
     GroupedPage {
         SettingsCard(targetLanguage, model::targetLanguage, openSettings)
-        LearningChartCard(collection, openCollection)
+        LearningChartCard(collection, openSongs, openCollection)
         AccountCard(session, repository)
         PremiumCard(openPremium)
         InviteCard(session, repository)
@@ -160,7 +162,7 @@ internal val CollectionKind.icon: Int get() = when(this) {
 
 // ——— The chart ———
 
-@Composable private fun LearningChartCard(collection: LearningCollection?, open: (CollectionKind) -> Unit) {
+@Composable private fun LearningChartCard(collection: LearningCollection?, openSongs: () -> Unit, open: (CollectionKind) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = colors.surface) {
         Column(Modifier.padding(vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -177,8 +179,10 @@ internal val CollectionKind.icon: Int get() = when(this) {
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             Column {
-                CollectionKind.entries.forEachIndexed { index, kind ->
-                    if(index > 0) GroupedDivider()
+                // The downloaded songs first (the user's request): one tap to every song on the phone.
+                SongsLegendRow(collection?.songs, openSongs)
+                CollectionKind.entries.forEach { kind ->
+                    GroupedDivider()
                     CollectionLegendRow(kind, collection?.count(kind)) { open(kind) }
                 }
             }
@@ -192,6 +196,46 @@ internal val CollectionKind.icon: Int get() = when(this) {
 @Composable private fun CollectionLegendRow(kind: CollectionKind, count: Int?, open: () -> Unit) =
     GroupedRow(kind.icon, kind.color, collectionLabel(kind), Modifier.clip(InsetControlShape),
         value = count?.let { accountNumber(it) } ?: "…", boldValue = (count ?: 0) > 0, onClick = open)
+
+@Composable private fun SongsLegendRow(count: Int?, open: () -> Unit) =
+    GroupedRow(UiIcons.MusicNoteFilled, TabTint.Downloaded, tr("آهنگ‌ها", "Songs"), Modifier.clip(InsetControlShape),
+        value = count?.let { accountNumber(it) } ?: "…", boldValue = (count ?: 0) > 0, onClick = open)
+
+/**
+ * The downloaded songs of the song language, as on Home (cover, title, artist): a tap opens the song (a Premium song
+ * without a subscription opens on its store page, as everywhere). Newest download first.
+ */
+@Composable internal fun DownloadedSongsScreen(model: AppModel, targetLanguage: String, openSong: (String) -> Unit) {
+    val installed by model.installedIds.collectAsStateWithLifecycle()
+    val catalog by model.catalog.collectAsStateWithLifecycle()
+    val loaded by produceState<List<JsonObject>?>(null, installed, catalog, targetLanguage) {
+        value = try { model.downloadedSongs(targetLanguage) }
+            catch(cancelled: CancellationException) { throw cancelled }
+            catch(_: Exception) { emptyList() }
+    }
+    val songs = loaded
+    if(songs == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    if(songs.isEmpty()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+            IconBadge(UiIcons.MusicNoteFilled, TabTint.Downloaded, 56.dp)
+            Text(tr("هنوز آهنگی دانلود نکردی؛ از صفحهٔ خانه یه آهنگ انتخاب کن.", "No downloaded songs yet. Pick one on Home."),
+                style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+        return
+    }
+    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        items(songs, key = { it.s("id") }, contentType = { "song" }) { song ->
+            SongTile(song, Modifier.fillMaxWidth()) { openSong(song.s("id")) }
+        }
+    }
+}
 
 private const val SliceStaggerMs = 110
 private const val SliceGrowMs = 650

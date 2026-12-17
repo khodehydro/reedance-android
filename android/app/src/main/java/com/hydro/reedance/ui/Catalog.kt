@@ -467,7 +467,7 @@ internal fun songCoverId(song: JsonObject): String = song.s("id")
  */
 internal fun tilePremium(song: JsonObject): Boolean = com.hydro.reedance.domain.catalogAccessOf(song) != "free"
 
-@Composable private fun SongTile(song: JsonObject, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {
+@Composable internal fun SongTile(song: JsonObject, modifier: Modifier, compact: Boolean = false, onClick: () -> Unit) {
     Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box {
             CoverImage(songCoverId(song), song.s("title"), Modifier.fillMaxWidth().aspectRatio(1f), coverUrl = song.s("coverUrl"),

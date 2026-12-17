@@ -792,7 +792,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('data class Settings(val language: String = "fa",', settings)
         self.assertIn('Settings(it[language]?.takeIf { code -> code in listOf("en", "fa") } ?: "fa",', settings)
         catalog = (main / 'ui/Catalog.kt').read_text(encoding='utf-8')
-        tile = catalog[catalog.index('@Composable private fun SongTile('):]
+        tile = catalog[catalog.index('@Composable internal fun SongTile('):]
         tile = tile[:tile.index('\n}\n')]
         self.assertIn('CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr)', tile)
         self.assertIn('Text(song.s("artist"), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,', tile)
@@ -835,7 +835,7 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn(gone, app)
         self.assertIn('if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {', app)
         self.assertIn('if(to == "profile" && page != to) profileReturnPage = page', app)
-        self.assertIn('AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium) { navigate("profile") }', app)
+        self.assertIn('AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium, openSongs = { navigate(DownloadedSongsRoute) }) { navigate("profile") }', app)
         self.assertIn('"profile" -> profileReturnPage', app)
         account = (ui / 'AccountTab.kt').read_text(encoding='utf-8')
         for token in ['SettingsCard(targetLanguage, model::targetLanguage, openSettings)', 'GroupedRow(UiIcons.Gear, UiTint.Gray, tr("تنظیمات اپ", "App settings"), onClick = openSettings)',
@@ -3550,7 +3550,7 @@ class AssetTests(unittest.TestCase):
                       'CollectionKind.Words -> TabTint.Words']:
             self.assertIn(token, tab)
         app = (ui / 'App.kt').read_text()
-        self.assertIn('AccountTabScreen(model, targetLanguage, openCollection, openPremium)', app)
+        self.assertIn('AccountTabScreen(model, targetLanguage, openCollection, openPremium, openSongs = ', app)
         self.assertIn('"profile" -> ProfileScreen(model, openPremium,', app)
         hub = (ui / 'StudyHub.kt').read_text()
         for token in ['GroupedPage {', 'GroupedSectionTitle(tr("کتاب‌های واژه", "Word books"), tr("واژه‌های پرکاربرد، درس به درس", "Essential words, lesson by lesson"))', 'GroupedSectionTitle(tr("تمرین و مرور", "Practice & review"))']:
@@ -3569,9 +3569,22 @@ class AssetTests(unittest.TestCase):
         for name in ['Gear', 'UserFilled', 'UserAdd', 'Users', 'Gift']:
             self.assertTrue((ASSETS / ('main/res/drawable/' + icons[name]['drawable'] + '.xml')).is_file(), name)
         app = (ui / 'App.kt').read_text()
-        for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium)', 'CollectionRoute -> AccountRoute',
-                      'page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute)', 'openCollection = openCollectionAction']:
+        for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium, openSongs = { navigate(DownloadedSongsRoute) })',
+                      'CollectionRoute, DownloadedSongsRoute -> AccountRoute',
+                      'page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)',
+                      'openCollection = openCollectionAction', 'DownloadedSongsRoute -> DownloadedSongsScreen(model, targetLanguage, openSong)',
+                      'if(page == DownloadedSongsRoute) Text(tr("آهنگ‌های دانلودشده", "Downloaded songs")']:
             self.assertIn(token, app)
+        # My learning: a «آهنگ‌ها» row (the downloaded songs) above the words, opening the downloaded songs' grid.
+        chart = (ui / 'AccountTab.kt').read_text().split('@Composable private fun LearningChartCard(')[1].split('@Composable private fun KindBadge')[0]
+        self.assertLess(chart.index('SongsLegendRow(collection?.songs, openSongs)'), chart.index('CollectionLegendRow(kind, collection?.count(kind))'))
+        self.assertEqual('Words', re.search(r'enum class CollectionKind[^{]*\{\s*(\w+)\(', (java / 'domain/LearningCollection.kt').read_text()).group(1))
+        songs = (ui / 'AccountTab.kt').read_text().split('@Composable internal fun DownloadedSongsScreen(')[1].split('private const val SliceStaggerMs')[0]
+        for token in ['model.downloadedSongs(targetLanguage)', 'SongTile(song, Modifier.fillMaxWidth()) { openSong(song.s("id")) }',
+                      'LocalOverlayBottomInset.current']:
+            self.assertIn(token, songs)
+        self.assertIn('GroupedRow(UiIcons.MusicNoteFilled, TabTint.Downloaded, tr("آهنگ‌ها", "Songs")', (ui / 'AccountTab.kt').read_text())
+        self.assertIn('internal suspend fun downloadedSongs(targetLanguage: String): List<JsonObject>', (java / 'data/AppModel.kt').read_text())
         tab = (ui / 'AccountTab.kt').read_text()
         # The chart: rounded slices that grow in one after the other (once on screen), pills around, songs in the middle.
         for token in ['collectionSweeps(counts, minimum = 28f)', 'cap = StrokeCap.Round', 'SliceStaggerMs', 'if(!active) return@LaunchedEffect',
@@ -3844,7 +3857,7 @@ class AssetTests(unittest.TestCase):
         self.assertLess(title.index('if(premium) AppIcon'), title.index('Text(title,'))
         self.assertNotIn('Surface(', title)
         self.assertNotIn('.background(', title)
-        tile = (ui / 'Catalog.kt').read_text().split('@Composable private fun SongTile')[1]
+        tile = (ui / 'Catalog.kt').read_text().split('@Composable internal fun SongTile')[1]
         self.assertNotIn('Alignment.TopEnd', tile)
         self.assertIn('SongTitle(', tile)
         import xml.etree.ElementTree as ET

@@ -149,7 +149,7 @@ import com.hydro.reedance.domain.VocabBook
     val explorePager = rememberPagerState { 2 }
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
-    val mainPageTypes = remember { setOf("home", "explore", PlayerRoute, ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, "quiz") + studySectionRoutes }
+    val mainPageTypes = remember { setOf("home", "explore", PlayerRoute, ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, DownloadedSongsRoute, "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, "quiz") + studySectionRoutes }
     val songPageTypes = remember { setOf("song-download", "song-playback", "song-story") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
@@ -242,7 +242,7 @@ import com.hydro.reedance.domain.VocabBook
     // The next main-tab change jumps instead of sliding (Home ⇄ a film page: no slide through Explore).
     val mainJump = remember { booleanArrayOf(false) }
     val reeViewPage = page == ReeViewRoute && reeViewDeep
-    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute)
+    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)
     fun goBack() {
         if(artistDetail && !exploreArtistDirect) exploreArtistKey = null
         else if(artistDetail) { exploreArtistKey = null; exploreArtistDirect = false; navigate(exploreReturnPage) }
@@ -253,7 +253,7 @@ import com.hydro.reedance.domain.VocabBook
             "quiz" -> "song-playback"
             "profile" -> profileReturnPage
             EqualizerRoute, FloatingLyricsRoute, StorageRoute -> "profile"
-            CollectionRoute -> AccountRoute
+            CollectionRoute, DownloadedSongsRoute -> AccountRoute
             Words4000Book1Route, Words4000Book2Route, Words4000Book3Route, Words4000Book4Route, Words4000Book5Route,
             Words4000Book6Route -> Words4000Route // a 4000 book goes back to the six-book shelf
             in studySectionRoutes -> studyReturnPage
@@ -316,6 +316,7 @@ import com.hydro.reedance.domain.VocabBook
                 if(page == StorageRoute) Text(tr("حافظه و دانلودها", "Storage and downloads"), style = MaterialTheme.typography.titleLarge)
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
                 if(page == CollectionRoute) Text(tr("یادگیری من", "My learning"), style = MaterialTheme.typography.titleLarge)
+                if(page == DownloadedSongsRoute) Text(tr("آهنگ‌های دانلودشده", "Downloaded songs"), style = MaterialTheme.typography.titleLarge)
             }
       }
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
@@ -593,7 +594,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         StorageRoute -> StorageScreen(model)
         FloatingLyricsRoute -> FloatingLyricsScreen(model, openPremium)
         // The account tab (after Learn) and one kind's list from its chart.
-        AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium) { navigate("profile") }
+        AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium, openSongs = { navigate(DownloadedSongsRoute) }) { navigate("profile") }
+        DownloadedSongsRoute -> DownloadedSongsScreen(model, targetLanguage, openSong)
         CollectionRoute -> key(collectionVisit) {
             CollectionScreen(model, targetLanguage, com.hydro.reedance.domain.CollectionKind.of(collectionKind)
                 ?: com.hydro.reedance.domain.CollectionKind.Words, openSong, openStory)
