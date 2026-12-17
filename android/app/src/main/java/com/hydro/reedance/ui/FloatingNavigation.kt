@@ -153,8 +153,9 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
     val barHeight = if(compact) 52.dp else 64.dp
     val circle = if(compact) 40.dp else 48.dp
 
-    // In dark mode (or over ReeView) a tab's colour is lifted toward white so the red and purple stay readable.
-    fun lifted(color: Color): Color = lerp(color, Color.White, if(theme.surface.luminance() < .5f) .3f else .3f * night)
+    // In dark mode (or over ReeView) a tab's name and icon are lifted a little toward white so the red and purple stay
+    // readable on the dark bar; only a little (12%), so ReeView's red stays red, not pink. The circle is never lifted.
+    fun lifted(color: Color): Color = lerp(color, Color.White, if(theme.surface.luminance() < .5f) .12f else .12f * night)
 
     @Composable fun inkOf(destination: Destination, active: Boolean): Color {
         val ink by animateColorAsState(if(active) lifted(navigationTint(destination.id)) else theme.onSurfaceVariant,
@@ -205,7 +206,8 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
             // The raised circle of the open tab, in its colour, laid out like a slot (circle, then room for the name)
             // and slid over the slots: only its placement follows the spring, nothing is recomposed for it.
             val open = destinations[target]
-            val circleColor by animateColorAsState(lifted(navigationTint(open.id)), if(reduced) snap() else tween(260), label = "nav-circle")
+            // The tab's own full colour under its white icon, in both themes and over ReeView (no lift: that washed it out).
+            val circleColor by animateColorAsState(navigationTint(open.id), if(reduced) snap() else tween(260), label = "nav-circle")
             Column(
                 Modifier.fillMaxHeight().layout { measurable, constraints ->
                     val pad = NavigationSidePadding.roundToPx()

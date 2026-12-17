@@ -716,7 +716,9 @@ class AssetTests(unittest.TestCase):
                       'end.forEachIndexed { i, destination -> Slot(destination, start.size + 1 + i) }',
                       'val positionState = animateFloatAsState(target.toFloat(),', 'if(reduced) snap() else spring(dampingRatio = .78f, stiffness = 380f)',
                       'placeable.placeRelative((pad + slot * positionState.value).roundToInt(), 0)',
-                      'val circleColor by animateColorAsState(lifted(navigationTint(open.id))', '.background(circleColor, CircleShape)',
+                      # the circle in the tab's full colour (a white lift made ReeView's red look washed out)
+                      'val circleColor by animateColorAsState(navigationTint(open.id),', '.background(circleColor, CircleShape)',
+                      'lerp(color, Color.White, if(theme.surface.luminance() < .5f) .12f else .12f * night)',
                       'AppIcon(shown.filled, null',
                       # five equal slots, each with its icon and name (no width jump)
                       'Modifier.weight(1f).fillMaxHeight()', 'style = MaterialTheme.typography.labelSmall',
