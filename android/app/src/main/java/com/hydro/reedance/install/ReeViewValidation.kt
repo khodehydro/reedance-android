@@ -45,7 +45,8 @@ internal object ReeViewValidation {
         // serves the previous file (the installed film stays); a higher one is refused.
         val version = film.n("contentVersionCode")
         require(version in 1..Int.MAX_VALUE.toLong()) { RV1 }
-        require(spec.namedVersion == null || version == spec.namedVersion.toLong()) { RV1 }
+        val named = spec.namedVersion
+        require(named == null || version == named.toLong()) { RV1 }
         if(version < spec.version) throw StaleHostException(version.toInt(), spec.version)
         require(version == spec.version.toLong()) { RV1 }
         require(film.s("movieId") == spec.movieId && lang == spec.language && film.s("movieId").startsWith("$lang-")) { RV2 }
