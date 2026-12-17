@@ -37,7 +37,7 @@ val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }
  * Pages whose scroll content runs behind the floating header (their containers add [LocalOverlayTopInset]). Only
  * sub-pages: the main tabs have no header at all.
  */
-internal val behindHeaderRoutes = setOf("profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute)
+internal val behindHeaderRoutes = setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute)
 
 private val FloatingHeaderShape = RoundedCornerShape(28.dp)
 internal val FloatingHeaderHeight: Dp = 56.dp

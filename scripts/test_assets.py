@@ -2796,7 +2796,8 @@ class AssetTests(unittest.TestCase):
         # Sub-pages behind the header drop the outer top padding and start their scroll content at the header's height
         # instead; the main tabs have no header (their top padding is the status bar only).
         self.assertEqual(app.count('CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp)'), 1)
-        self.assertIn('internal val behindHeaderRoutes = setOf("profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute)', header)
+        # Settings has a plain flat header of its own (back + «تنظیمات»), so its page sits below it.
+        self.assertIn('internal val behindHeaderRoutes = setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute)', header)
         grouped = (ui / 'GroupedUi.kt').read_text()
         self.assertIn('top = top + LocalOverlayTopInset.current', grouped)
         catalog = (ui / 'Catalog.kt').read_text()
@@ -3517,11 +3518,13 @@ class AssetTests(unittest.TestCase):
         self.assertIn('@Composable fun ProfileScreen(model: AppModel, premium: () -> Unit, openEqualizer: () -> Unit = {}, openFloatingLyrics: () -> Unit = {}, openStorage: () -> Unit = {})', profile)
         for gone in ['tr("فضای من", "My space")', 'UiIcons.Library', 'tr("عضویت پریمیوم"', 'StarterActivity', 'library: () -> Unit']:
             self.assertNotIn(gone, profile)
-        # Settings names itself in the middle of the header (App.kt), not as a big title in the page.
+        # Settings names itself in a plain header next to back (App.kt), not as a big title in the page.
         self.assertNotIn('PageTitle(', profile_source := (ASSETS / 'main/java/com/hydro/reedance/ui/Profile.kt').read_text(encoding='utf-8'))
         app_source = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text(encoding='utf-8')
-        self.assertIn('if(page == "profile") {\n                // Settings: back at the start, its name in the middle of the header', app_source)
-        self.assertIn('Text(tr("تنظیمات", "Settings"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,', app_source)
+        self.assertIn('if(page == "profile") {\n                // Settings: a plain header, only back and its name next to it', app_source)
+        self.assertIn('Text(tr("تنظیمات", "Settings"), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,', app_source)
+        self.assertIn('if(page == "profile") Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {', app_source)
+        self.assertIn('else if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {', app_source)
         for token in ['GroupedPage(', 'UiTint.Purple', 'UiTint.Sky', 'UiIcons.LyricsFilled', 'GroupedDivider()']:
             self.assertIn(token, profile)
         tab = (ui / 'AccountTab.kt').read_text()

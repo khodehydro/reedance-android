@@ -304,13 +304,10 @@ import com.hydro.reedance.domain.VocabBook
       // start under the status bar. Settings and the song language live in the Account tab. Sub-pages keep back + title.
       val headerContent: @Composable RowScope.() -> Unit = {
             if(page == "profile") {
-                // Settings: back at the start, its name in the middle of the header (balanced by an empty slot at the end).
+                // Settings: a plain header, only back and its name next to it (no floating card, the user's request).
                 PressIconButton(::goBack, Modifier.size(48.dp)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                Box(Modifier.weight(1f).height(48.dp).semantics { heading() }, contentAlignment = Alignment.Center) {
-                    Text(tr("تنظیمات", "Settings"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Spacer(Modifier.size(48.dp))
+                Text(tr("تنظیمات", "Settings"), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {
                 PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
                 if(page == "explore") Text(tr("کشف", "Explore"), style = MaterialTheme.typography.titleLarge)
@@ -323,8 +320,13 @@ import com.hydro.reedance.domain.VocabBook
       }
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
         if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {
+            // Settings: a plain flat header in the page colour, under the status bar; the page starts below it.
+            if(page == "profile") Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = headerContent)
+            }
             // Test (FloatingHeader.kt): a floating card like the bottom bar; content runs behind it on some pages.
-            if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {
+            else if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {
                 FloatingHeaderContent(false) {
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, content = headerContent)
                 }

@@ -37,7 +37,7 @@ import com.hydro.reedance.data.*
     val sizeIndex = settings.textSize.coerceIn(sizes.indices)
     val unavailable = tr("لینک تلگرام باز نشد.", "Could not open the Telegram link.")
     val scheme = MaterialTheme.colorScheme
-    // The title is in the middle of the header (App.kt), not repeated here.
+    // The title is in the plain header next to back (App.kt), not repeated here.
     GroupedPage(Modifier.background(scheme.background), top = 8.dp) {
         // The account, the invite code and Premium live in their own tab now (AccountTab.kt).
         SettingsSection(tr("ظاهر", "Appearance")) {
