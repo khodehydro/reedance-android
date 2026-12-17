@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:reedance:reeview:v1",
+  "title": "ReeView: language learning with films and animations",
+  "description": "One JSON per film or episode. The content agent writes the draft (reeviewDraft) from the original-language subtitle, with every card and line time taken from it. The studio imports that JSON and the video, syncs the times on its timeline, cuts one MP4 per card and publishes reeview.json (reeview) inside the pack. Word, grammar, phrase, example and question shapes are the song lesson's (urn:reedance:lesson:v1). Guide: docs/interop/REEVIEW_FA.md.",
+  "$ref": "#/$defs/reeviewDraft",
+  "$defs": {
+    "ms": { "type": "integer", "minimum": 0, "maximum": 86400000 },
+    "cardId": { "type": "string", "pattern": "^c-[1-9][0-9]?$", "description": "c-1, c-2, … in card order." },
+    "lineId": { "type": "string", "pattern": "^c-[1-9][0-9]?-l-[1-9][0-9]?$", "description": "c-<card>-l-<n>, numbered from 1 inside each card." },
+    "movieId": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 80,
+      "pattern": "^(?:en|es|ko|tr|de|fr|ru)-[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "<targetLanguage>-<slug>, e.g. en-toy-story-1995 or en-friends-s01e01."
+    },
+    "localizedTitle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fa", "en"],
+      "properties": { "fa": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" }, "en": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" } }
+    },
+    "work": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "originalTitle"],
+      "properties": {
+        "kind": { "enum": ["movie", "animation", "series"] },
+        "originalTitle": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+        "year": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+        "season": { "type": "integer", "minimum": 1, "maximum": 99 },
+        "episode": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "studio": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" }
+      }
+    },
+    "subtitle": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where the times came from. The studio compares lastCueEndMs with the video length to spot a different release.",
+      "required": ["fileName", "cueCount", "lastCueEndMs"],
+      "properties": {
+        "fileName": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+        "cueCount": { "type": "integer", "minimum": 1, "maximum": 20000 },
+        "firstCueStartMs": { "$ref": "#/$defs/ms" },
+        "lastCueEndMs": { "$ref": "#/$defs/ms" },
+        "frameRate": { "type": "number", "minimum": 10, "maximum": 120 },
+        "kind": { "enum": ["regular", "sdh", "transcript"], "description": "sdh = for the hard of hearing (closest to what is said)." }
+      }
+    },
+    "speaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "urn:reedance:lesson:v1#/$defs/id" },
+        "name": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+        "nameFa": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+        "gender": { "enum": ["male", "female", "unknown"] }
+      }
+    },
+    "lineCore": {
+      "type": "object",
+      "required": ["id", "speakerId", "startMs", "endMs", "text", "translationFa", "translationEn", "tokens"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "speakerId": { "$ref": "urn:reedance:lesson:v1#/$defs/id" },
+        "startMs": { "$ref": "#/$defs/ms" },
+        "endMs": { "$ref": "#/$defs/ms" },
+        "text": { "$ref": "urn:reedance:lesson:v1#/$defs/text", "description": "What is actually said, in the target language." },
+        "subtitleText": { "$ref": "urn:reedance:lesson:v1#/$defs/text", "description": "Only when the subtitle wording differs from what is said (shortened, cleaned up)." },
+        "translationFa": { "$ref": "urn:reedance:lesson:v1#/$defs/text" },
+        "translationEn": { "$ref": "urn:reedance:lesson:v1#/$defs/text" },
+        "tokens": { "type": "array", "minItems": 1, "maxItems": 200, "items": { "$ref": "urn:reedance:lesson:v1#/$defs/token" } },
+        "noteFa": { "$ref": "urn:reedance:lesson:v1#/$defs/text", "description": "One short tip shown under the sentence." }
+      }
+    },
+    "line": { "type": "object", "allOf": [{ "$ref": "#/$defs/lineCore" }], "unevaluatedProperties": false },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "titleFa", "bodyFa", "lineIds"],
+      "properties": {
+        "id": { "$ref": "urn:reedance:lesson:v1#/$defs/id" },
+        "kind": { "enum": ["colloquial", "pronunciation", "listening", "culture", "humor", "usage", "mistake"] },
+        "titleFa": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+        "bodyFa": { "$ref": "urn:reedance:lesson:v1#/$defs/text" },
+        "bodyEn": { "$ref": "urn:reedance:lesson:v1#/$defs/text" },
+        "lineIds": { "type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": { "$ref": "#/$defs/lineId" } }
+      }
+    },
+    "cardCore": {
+      "type": "object",
+      "required": ["id", "titleFa", "titleEn", "contextFa", "startMs", "endMs", "lines", "vocabulary", "grammar", "idioms", "notes", "questions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/cardId" },
+        "titleFa": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+        "titleEn": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+        "contextFa": { "$ref": "urn:reedance:lesson:v1#/$defs/text", "description": "Who, where, and what happened just before. No spoilers beyond the scene." },
+        "contextEn": { "$ref": "urn:reedance:lesson:v1#/$defs/text" },
+        "startMs": { "$ref": "#/$defs/ms" },
+        "endMs": { "$ref": "#/$defs/ms" },
+        "lines": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/$defs/line" } },
+        "vocabulary": { "type": "array", "maxItems": 15, "items": { "$ref": "urn:reedance:lesson:v1#/$defs/word" } },
+        "grammar": { "type": "array", "maxItems": 6, "items": { "$ref": "urn:reedance:lesson:v1#/$defs/grammarItem" } },
+        "idioms": { "type": "array", "maxItems": 8, "items": { "$ref": "urn:reedance:lesson:v1#/$defs/phrase" } },
+        "notes": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/note" } },
+        "questions": { "type": "array", "maxItems": 6, "items": { "$ref": "urn:reedance:lesson:v1#/$defs/question" } }
+      }
+    },
+    "censorPart": {
+      "type": "object",
+      "description": "Studio only (1.0.56): a censored part of the card, in film time. cut = left out of the clip; blur / black = picture covered, sound kept. Never published; content agents do not write it.",
+      "additionalProperties": false,
+      "required": ["id", "mode", "startMs", "endMs"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^z-[1-9][0-9]{0,2}$" },
+        "mode": { "enum": ["cut", "blur", "black"] },
+        "startMs": { "$ref": "#/$defs/ms" },
+        "endMs": { "$ref": "#/$defs/ms" },
+        "reasonFa": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "censorLogEntry": {
+      "type": "object",
+      "description": "Studio only (1.0.56): one censor step, so later checks find text that still quotes a removed sentence.",
+      "additionalProperties": false,
+      "required": ["at", "kind", "cardTitleFa", "startMs", "endMs", "texts", "removed"],
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "kind": { "enum": ["card", "line", "scene"] },
+        "mode": { "enum": ["cut", "blur", "black"] },
+        "cardTitleFa": { "type": "string", "maxLength": 256 },
+        "startMs": { "$ref": "#/$defs/ms" },
+        "endMs": { "$ref": "#/$defs/ms" },
+        "texts": { "type": "array", "maxItems": 40, "items": { "type": "string", "maxLength": 1000 } },
+        "reasonFa": { "type": "string", "maxLength": 200 },
+        "removed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lines", "vocabulary", "grammar", "idioms", "notes", "questions", "speakers"],
+          "properties": {
+            "lines": { "type": "integer", "minimum": 0 },
+            "vocabulary": { "type": "integer", "minimum": 0 },
+            "grammar": { "type": "integer", "minimum": 0 },
+            "idioms": { "type": "integer", "minimum": 0 },
+            "notes": { "type": "integer", "minimum": 0 },
+            "questions": { "type": "integer", "minimum": 0 },
+            "speakers": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "cardDraft": {
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/cardCore" },
+        { "type": "object", "properties": { "censor": { "type": "array", "maxItems": 30, "items": { "$ref": "#/$defs/censorPart" } } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "contentAccess": {
+      "description": "Studio 1.0.59, same block as lesson.json access (contracts/lesson-access.fragment.json): free = everyone; premium = only with an active subscription (catalog \"paid\"). Required in every published reeview.json (1.0.62): a pack without it is refused, and the catalog access must say the same.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier"],
+      "properties": {
+        "tier": { "enum": ["free", "premium"] }
+      }
+    },
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "mimeType", "durationMs", "sha256", "width", "height", "sourceStartMs", "sourceEndMs"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^clip-c-[1-9][0-9]?\\.mp4$" },
+        "mimeType": { "const": "video/mp4" },
+        "durationMs": { "type": "integer", "minimum": 1000, "maximum": 300000 },
+        "sha256": { "$ref": "urn:reedance:lesson:v1#/$defs/sha256" },
+        "width": { "type": "integer", "minimum": 16, "maximum": 4096 },
+        "height": { "type": "integer", "minimum": 16, "maximum": 4096 },
+        "sourceStartMs": { "$ref": "#/$defs/ms" },
+        "sourceEndMs": { "$ref": "#/$defs/ms" }
+      }
+    },
+    "card": {
+      "type": "object",
+      "description": "Published card: line times are relative to the start of its clip.",
+      "allOf": [{ "$ref": "#/$defs/cardCore" }, { "type": "object", "required": ["clip"], "properties": { "clip": { "$ref": "#/$defs/clip" } } }],
+      "unevaluatedProperties": false
+    },
+    "common": {
+      "type": "object",
+      "required": ["movieId", "targetLanguage", "locale", "level", "title", "work", "summaryFa", "speakers", "cards"],
+      "properties": {
+        "movieId": { "$ref": "#/$defs/movieId" },
+        "targetLanguage": { "enum": ["en", "es", "ko", "tr", "de", "fr", "ru"] },
+        "locale": { "$ref": "urn:reedance:lesson:v1#/$defs/locale" },
+        "level": { "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "title": { "$ref": "#/$defs/localizedTitle" },
+        "work": { "$ref": "#/$defs/work" },
+        "summaryFa": { "$ref": "urn:reedance:lesson:v1#/$defs/text" },
+        "summaryEn": { "$ref": "urn:reedance:lesson:v1#/$defs/text" },
+        "speakers": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "$ref": "#/$defs/speaker" } }
+      }
+    },
+    "reeviewDraft": {
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "required": ["draftSchemaVersion", "contentType", "subtitle"],
+          "properties": {
+            "draftSchemaVersion": { "const": 1 },
+            "contentType": { "const": "reeview" },
+            "subtitle": { "$ref": "#/$defs/subtitle" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "generator": { "$ref": "urn:reedance:lesson:v1#/$defs/shortText" },
+            "cards": { "type": "array", "minItems": 1, "maxItems": 35, "items": { "$ref": "#/$defs/cardDraft" } },
+            "censorLog": { "type": "array", "maxItems": 300, "items": { "$ref": "#/$defs/censorLogEntry" } }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "reeview": {
+      "type": "object",
+      "description": "Published reeview.json inside the pack, next to clip-c-N.mp4 files.",
+      "allOf": [
+        { "$ref": "#/$defs/common" },
+        {
+          "type": "object",
+          "required": ["contentType", "schemaVersion", "contentVersionCode", "access"],
+          "properties": {
+            "contentType": { "const": "reeview" },
+            "schemaVersion": { "const": 1 },
+            "contentVersionCode": { "type": "integer", "minimum": 1 },
+            "access": { "$ref": "#/$defs/contentAccess" },
+            "cards": { "type": "array", "minItems": 1, "maxItems": 35, "items": { "$ref": "#/$defs/card" } }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

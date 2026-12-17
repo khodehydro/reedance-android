@@ -101,14 +101,13 @@ class PackAccessTest {
     }
 
     @Test fun theAccessFileKeepsTheRecordedTier() {
-        val sha = "a".repeat(64)
         var records = ContentAccessRecords()
         // No record: installed counts as Premium (safe), not installed and essential songs as free.
         assertEquals(AccessTier.PREMIUM, records.tierOf("quiet-step", installed = true))
         assertEquals(AccessTier.FREE, records.tierOf("quiet-step", installed = false))
         assertEquals(AccessTier.FREE, records.tierOf("504-words-lesson-01", installed = true))
-        records = records.with("quiet-step", ContentAccessRecord(AccessTier.FREE, 2, sha))
-            .with(reeViewAccessKey("en-the-lighthouse-keeper"), ContentAccessRecord(AccessTier.PREMIUM, 1, sha))
+        records = records.with("quiet-step", ContentAccessRecord(AccessTier.FREE, 2))
+            .with(reeViewAccessKey("en-the-lighthouse-keeper"), ContentAccessRecord(AccessTier.PREMIUM, 1))
         assertEquals(AccessTier.FREE, records.tierOf("quiet-step", installed = true))
         assertEquals(AccessTier.PREMIUM, records.tierOf("reeview:en-the-lighthouse-keeper", installed = true))
         val read = ContentAccessRecords.parse(records.toJson())
@@ -121,13 +120,12 @@ class PackAccessTest {
     }
 
     @Test fun repairReadsTheTierFromThePackOnly() {
-        val sha = "b".repeat(64)
         val premium = obj("""{"access":{"tier":"premium"}}""")
         val none = obj("""{"songId":"old"}""")
-        val start = ContentAccessRecords().with("kept", ContentAccessRecord(AccessTier.FREE, 1, sha))
-        val repaired = start.repaired(listOf(Triple("new", premium, 3L to sha), Triple("old", none, 1L to sha),
-            Triple("kept", premium, 1L to sha)))
-        assertEquals(ContentAccessRecord(AccessTier.PREMIUM, 3, sha), repaired.items["new"])
+        val start = ContentAccessRecords().with("kept", ContentAccessRecord(AccessTier.FREE, 1))
+        val repaired = start.repaired(listOf(Triple("new", premium, 3L), Triple("old", none, 1L),
+            Triple("kept", premium, 1L)))
+        assertEquals(ContentAccessRecord(AccessTier.PREMIUM, 3), repaired.items["new"])
         assertNull(repaired.items["old"]) // no access in the pack: stays without a record, so it stays locked
         assertEquals(AccessTier.FREE, repaired.tierOf("kept", installed = true)) // an existing record is not replaced
     }

@@ -13,9 +13,9 @@ class PackInstallValidationTest {
     private fun bytes(name: String) = javaClass.getResourceAsStream("/$name")!!.readBytes()
     private fun reject(block: () -> Unit) { try { block() } catch(_: Exception) { return }; fail("Expected rejection") }
     @Test fun strictExtractorReadsAuthenticatedGoldenZipAndRejectsTrailingBytes() = runBlocking {
+        // The golden pack opened directly with keys.test.json (Studio 1.0.72: no manifest, the nonce is in the header).
         val keys = JsonParser.parseString(String(bytes("keys.test.json"))).asJsonObject
-        val manifest = V.manifest(bytes("latest.json"), mapOf("sig-test-v1" to V.base64(keys.s("ed25519PublicKeyBase64url"))), "quiet-step", "en")
-        val zip = V.decryptFixture(bytes(manifest.obj("package").s("fileName")), manifest, mapOf("enc-test-v1" to V.base64(keys.s("aes256KeyBase64url"))))
+        val zip = V.decrypt(bytes("v000001.rdpack"), mapOf(keys.s("encryptionKeyId") to V.base64(keys.s("aes256KeyBase64url"))))
         val root = java.nio.file.Files.createTempDirectory("pack-test").toFile()
         try {
             val input = File(root, "pack.zip").apply { writeBytes(zip) }

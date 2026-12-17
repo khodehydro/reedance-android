@@ -50,10 +50,15 @@ data class StarterProgress(val targetLanguage: String, val stepId: Int, val comp
 @Entity data class SongPlayback(@PrimaryKey val songId: String, val positionMs: Long)
 @Entity(primaryKeys = ["songId", "questionId", "versionCode", "gradedAt"])
 data class QuizResult(val songId: String, val questionId: String, val versionCode: Int, val answer: String, val correct: Boolean, val gradedAt: Long = System.currentTimeMillis())
-/** The [InstalledPackage.state] values whose pack the app opens: signed catalog, bundled demo, direct link. */
-object InstalledStates { val USABLE = setOf("VERIFIED", "BUNDLED", "DIRECT") }
-@Entity data class InstalledPackage(@PrimaryKey val songId: String, val activeVersionCode: Int, val signedPayloadSha256: String, val activePath: String, val state: String, val lastCheckedAt: Long)
-@Entity data class SeenManifest(@PrimaryKey val songId: String, val highestVersionCode: Int, val packageSha256: String)
+/** The [InstalledPackage.state] values whose pack the app opens: a pack from the catalog link, or one bundled in the APK. */
+object InstalledStates { val USABLE = setOf("BUNDLED", "DIRECT") }
+/**
+ * One installed song pack: the version inside it (`release.contentVersionCode`) and its immutable generation folder. Packs are
+ * deterministic (Studio 1.0.72): the version alone identifies the bytes, so nothing else is kept.
+ */
+@Entity data class InstalledPackage(@PrimaryKey val songId: String, val activeVersionCode: Int, val activePath: String, val state: String, val lastCheckedAt: Long)
+/** The highest version ever installed for a song, kept after removal so an older pack never comes back (no rollback). */
+@Entity data class SeenManifest(@PrimaryKey val songId: String, val highestVersionCode: Int)
 @Entity(primaryKeys = ["targetLanguage", "songId", "lexemeId"])
 data class GameWordProgress(
     val targetLanguage: String,
@@ -114,46 +119,16 @@ data class QuestionHistory(val songId: String, val questionId: String, val lastA
     @Query("UPDATE GameWordProgress SET solved = 1, solvedCellIndices = :cellIndices WHERE targetLanguage = :language AND songId = :song AND lexemeId = :lexeme")
     suspend fun solveGameWord(language: String, song: String, lexeme: String, cellIndices: String)
 }
-@Database(entities = [Bookmark::class, ReviewCard::class, StarterProgress::class, SongPlayback::class, QuizResult::class, InstalledPackage::class, SeenManifest::class, GameWordProgress::class], version = 5, exportSchema = false)
+@Database(entities = [Bookmark::class, ReviewCard::class, StarterProgress::class, SongPlayback::class, QuizResult::class, InstalledPackage::class, SeenManifest::class, GameWordProgress::class], version = 6, exportSchema = false)
 abstract class LearningDatabase: RoomDatabase() {
     abstract fun learning(): LearningDao
     companion object {
-        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE ReviewCard_new (lexemeId TEXT NOT NULL, stage INTEGER NOT NULL, dueAt INTEGER NOT NULL, savedAt INTEGER NOT NULL, songId TEXT NOT NULL, PRIMARY KEY(songId, lexemeId))")
-                db.execSQL("INSERT INTO ReviewCard_new SELECT r.lexemeId, r.stage, r.dueAt, r.savedAt, b.songId FROM ReviewCard r JOIN Bookmark b ON b.itemId = r.lexemeId AND b.itemType = 'vocabulary' GROUP BY b.songId, r.lexemeId")
-                // Preserve unassignable historical progress rather than guessing its language.
-                db.execSQL("INSERT OR IGNORE INTO ReviewCard_new SELECT lexemeId, stage, dueAt, savedAt, '' FROM ReviewCard WHERE lexemeId NOT IN (SELECT lexemeId FROM ReviewCard_new)")
-                db.execSQL("DROP TABLE ReviewCard")
-                db.execSQL("ALTER TABLE ReviewCard_new RENAME TO ReviewCard")
-            }
-        }
-        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("CREATE TABLE IF NOT EXISTS GameWordProgress (targetLanguage TEXT NOT NULL, songId TEXT NOT NULL, lexemeId TEXT NOT NULL, levelIndex INTEGER, positionInLevel INTEGER NOT NULL, solved INTEGER NOT NULL, addedAt INTEGER NOT NULL, PRIMARY KEY(targetLanguage, songId, lexemeId))")
-            }
-        }
-        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE GameWordProgress ADD COLUMN solvedCellIndices TEXT NOT NULL DEFAULT ''")
-            }
-        }
-        /** The adaptive Leitner and shared words (domain/Leitner.kt): the old fixed boxes become intervals of the same box. */
-        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN intervalDays INTEGER NOT NULL DEFAULT 0")
-                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN ease REAL NOT NULL DEFAULT 2.5")
-                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN reps INTEGER NOT NULL DEFAULT 0")
-                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN lapses INTEGER NOT NULL DEFAULT 0")
-                db.execSQL("ALTER TABLE ReviewCard ADD COLUMN wordKey TEXT NOT NULL DEFAULT ''")
-                db.execSQL("UPDATE ReviewCard SET intervalDays = CASE stage WHEN 2 THEN 2 WHEN 3 THEN 4 WHEN 4 THEN 8 WHEN 5 THEN 16 ELSE 0 END, reps = MAX(stage - 1, 0)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_ReviewCard_wordKey ON ReviewCard (wordKey)")
-            }
-        }
         @Volatile private var instance: LearningDatabase? = null
         fun get(context: Context): LearningDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LearningDatabase::class.java, "learning.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
+                // Version 6 (deterministic packs, Studio 1.0.72): the pack tables lost their hash columns. Nothing was
+                // released, so there is no migration (no compatibility code): an older database is rebuilt from scratch.
+                .fallbackToDestructiveMigration(dropAllTables = true).build().also { instance = it }
                 .also { database -> com.hydro.reedance.widget.ReviewWidgets.watchIfPlaced(context, database) }
         }
     }

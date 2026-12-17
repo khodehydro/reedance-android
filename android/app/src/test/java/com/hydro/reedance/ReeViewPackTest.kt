@@ -17,14 +17,10 @@ internal object ReeViewFixtures {
     val film: JsonObject get() = JsonParser.parseString(bytes("reeview.v1.json").toString(Charsets.UTF_8)).asJsonObject
     val validator by lazy { ReeViewValidation.validator(File("src/main/assets/reeview.schema.json").readText()) }
 
-    /** The installer's pipeline without the Android media stack: decrypt, ZIP, schema, RV1..RV12, sha256 and magic. */
+    /** The installer's pipeline without the Android media stack: decrypt, ZIP, schema, RV1..RV12, clip sha256 and magic. */
     fun install(file: String, spec: ReeViewPackSpec, root: File): JsonObject {
         val pack = bytes(file)
-        require(V.sha256(pack) == spec.sha256) { "Package hash mismatch" }
-        val payload = JsonObject().apply { add("package", JsonObject().apply {
-            addProperty("encryptionKeyId", "enc-main"); addProperty("sha256", V.sha256(pack)); addProperty("sizeBytes", pack.size)
-        }) }
-        val zip = File(root, "authenticated.zip").apply { writeBytes(V.decryptFixture(pack, payload, mapOf("enc-main" to PackDistributionKey.load("enc-main")))) }
+        val zip = File(root, "authenticated.zip").apply { writeBytes(V.decrypt(pack, mapOf("enc-main" to PackDistributionKey.load("enc-main")))) }
         val content = File(root, "content")
         runBlocking { StrictPackZip.extract(zip, content, reeView = true) }
         val film = V.strictJson(File(content, "reeview.json").readBytes(), ReeViewValidation.MAX_JSON)
@@ -38,10 +34,10 @@ internal object ReeViewFixtures {
         return film
     }
 
-    /** The spec the trusted catalog would give for [file] (its versioned name pins version and hash). */
+    /** The spec the trusted catalog would give for [file]: its versioned name is the catalog `packageVersion`. */
     fun specFor(file: String, size: Long): ReeViewPackSpec {
         val name = DirectSongPack.parse("https://dl.reedance.ir/reeview/en/en-the-lighthouse-keeper/" + file.substringAfterLast('/'))
-        return ReeViewPackSpec("en-the-lighthouse-keeper", "en", "https://dl.reedance.ir/x/${file.substringAfterLast('/')}", size, name.sha256!!, name.version!!)
+        return ReeViewPackSpec("en-the-lighthouse-keeper", "en", "https://dl.reedance.ir/x/${file.substringAfterLast('/')}", size, name.version!!)
     }
 
     fun <T> temp(block: (File) -> T): T {
@@ -66,7 +62,7 @@ class ReeViewPackTest {
     }
 
     @Test fun validPacksHoldTheFilm() = ReeViewFixtures.temp { root ->
-        val file = "v000001-8b8356e53a110e723444b88ab3e78cbe326f36ff39f3df4d6c3b317466714b16.rdpack"
+        val file = "v000001.rdpack"
         val film = ReeViewFixtures.install(file, ReeViewFixtures.specFor(file, 212376), root)
         assertEquals("en-the-lighthouse-keeper", film.s("movieId"))
         assertEquals(1L, film.n("contentVersionCode"))
@@ -89,5 +85,15 @@ class ReeViewPackTest {
         val tampered = ReeViewFixtures.index.a("packs").single { it.s("file").startsWith("invalid/reeview-tampered/") }
         val error = outcome(tampered.s("file"), ReeViewFixtures.specFor(tampered.s("file"), tampered.n("sizeBytes")))
         assertTrue("$error", error is javax.crypto.AEADBadTagException)
+    }
+
+    /** §5 case 7 for a film: a simple link name, the catalog says v2, the host still serves v1 — the installed film stays. */
+    @Test fun staleHostIsReportedNotInstalled() = ReeViewFixtures.temp { root ->
+        val spec = ReeViewPackSpec("en-the-lighthouse-keeper", "en", "https://dl.reedance.ir/reeview/01/01.rdpack", 212376, 2)
+        val error = runCatching { ReeViewFixtures.install("v000001.rdpack", spec, root) }.exceptionOrNull()
+        assertTrue("$error", error is StaleHostException)
+        // The same file is installed when the catalog announces its own version.
+        val film = ReeViewFixtures.install("v000001.rdpack", spec.copy(version = 1), File(root, "ok").apply { mkdirs() })
+        assertEquals(1L, film.n("contentVersionCode"))
     }
 }

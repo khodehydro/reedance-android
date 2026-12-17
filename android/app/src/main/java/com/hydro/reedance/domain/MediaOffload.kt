@@ -37,8 +37,8 @@ data class OfflineFeatures(
     companion object { val ALL = OfflineFeatures(true, true, true, true, true, true) }
 }
 
-/** The installed pack as the restore plan needs it: version and whole-file sha256, and the groups removed. */
-data class InstalledMedia(val version: Int, val sha256: String, val removed: List<MediaGroup>)
+/** The installed pack as the restore plan needs it: its version (Studio 1.0.72: one version is always the same bytes) and the groups removed. */
+data class InstalledMedia(val version: Int, val removed: List<MediaGroup>)
 
 sealed interface RestorePlan {
     data class RestoreMedia(val files: List<RemovableMedia>) : RestorePlan
@@ -95,11 +95,14 @@ object PackMediaPlan {
         )
     }
 
-    /** After the download (sha256 computed, decrypted, validated): restore only the removed files, update, or refuse. [content] is the installed JSON. */
-    fun planMediaRestore(kind: PackKind, content: JsonObject?, installed: InstalledMedia, downloadedVersion: Int, downloadedSha256: String): RestorePlan {
+    /**
+     * After the download (decrypted, validated): restore only the removed files, update, or refuse. [content] is the installed
+     * JSON. The same version is the same pack (deterministic packs, Studio 1.0.72); every restored file is still checked
+     * against the sha256 the installed JSON declares.
+     */
+    fun planMediaRestore(kind: PackKind, content: JsonObject?, installed: InstalledMedia, downloadedVersion: Int): RestorePlan {
         if(downloadedVersion > installed.version) return RestorePlan.Update
         if(downloadedVersion < installed.version) return RestorePlan.Refuse("older than the installed version (no rollback)")
-        if(downloadedSha256 != installed.sha256) return RestorePlan.Refuse("same version with a different sha256 (mismatch)")
         if(installed.removed.isEmpty()) return RestorePlan.NothingRemoved
         val gone = installed.removed.toSet()
         return RestorePlan.RestoreMedia(removable(kind, content).filter { it.group in gone })
@@ -118,7 +121,7 @@ object PackMediaPlan {
 }
 
 /** One pack's removed media (§4.1): the installed pack it belongs to, the groups gone, when, and how much was freed. */
-data class OffloadRecord(val version: Int, val sha256: String, val removed: List<MediaGroup>, val removedAt: Long, val freedBytes: Long)
+data class OffloadRecord(val version: Int, val removed: List<MediaGroup>, val removedAt: Long, val freedBytes: Long)
 
 /** `filesDir/media_offload.json` as data (§4.1); a key with no record is complete. Unknown groups and broken items are dropped. */
 data class OffloadRecords(val items: Map<String, OffloadRecord> = emptyMap()) {
@@ -130,7 +133,7 @@ data class OffloadRecords(val items: Map<String, OffloadRecord> = emptyMap()) {
         add("items", JsonObject().apply {
             items.toSortedMap().forEach { (key, r) ->
                 add(key, JsonObject().apply {
-                    addProperty("version", r.version); addProperty("sha256", r.sha256)
+                    addProperty("version", r.version)
                     add("removed", JsonArray().apply { MediaGroup.entries.filter { it in r.removed }.forEach { add(it.id) } })
                     addProperty("removedAt", r.removedAt); addProperty("freedBytes", r.freedBytes)
                 })
@@ -146,7 +149,7 @@ data class OffloadRecords(val items: Map<String, OffloadRecord> = emptyMap()) {
                 runCatching {
                     val o = value.asJsonObject
                     val removed = o.getAsJsonArray("removed").mapNotNull { MediaGroup.of(it.asString) }
-                    key to OffloadRecord(o.get("version").asInt, o.get("sha256").asString,
+                    key to OffloadRecord(o.get("version").asInt,
                         MediaGroup.entries.filter { it in removed }, o.get("removedAt").asLong, o.get("freedBytes").asLong)
                 }.getOrNull()
             }.toMap())
@@ -161,10 +164,10 @@ data class OffloadRecords(val items: Map<String, OffloadRecord> = emptyMap()) {
  */
 data class ReconcileResult(val record: OffloadRecord?, val delete: List<String>)
 
-fun reconcileOffload(kind: PackKind, content: JsonObject, installedVersion: Int, installedSha256: String, record: OffloadRecord?,
+fun reconcileOffload(kind: PackKind, content: JsonObject, installedVersion: Int, record: OffloadRecord?,
     exists: (String) -> Boolean, hashOk: (RemovableMedia) -> Boolean, now: Long): ReconcileResult {
     // Step 2: another pack was installed since: the record no longer applies.
-    val current = record?.takeIf { it.version == installedVersion && it.sha256 == installedSha256 }
+    val current = record?.takeIf { it.version == installedVersion }
     val removable = removable(kind, content)
     val removed = current?.removed.orEmpty().toMutableSet()
     val delete = mutableListOf<String>()
@@ -182,7 +185,7 @@ fun reconcileOffload(kind: PackKind, content: JsonObject, installedVersion: Int,
     }
     if(removed.isEmpty()) return ReconcileResult(null, delete) // step 6
     val ordered = MediaGroup.entries.filter { it in removed }
-    return ReconcileResult(OffloadRecord(installedVersion, installedSha256, ordered, current?.removedAt ?: now, current?.freedBytes ?: 0L), delete)
+    return ReconcileResult(OffloadRecord(installedVersion, ordered, current?.removedAt ?: now, current?.freedBytes ?: 0L), delete)
 }
 
 private fun removable(kind: PackKind, content: JsonObject) = PackMediaPlan.removable(kind, content)

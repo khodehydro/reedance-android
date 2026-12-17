@@ -6,17 +6,16 @@ import com.hydro.reedance.data.*
 import java.io.File
 
 /**
- * Direct-link profile for a ReeView film pack (REEVIEW_ANDROID_FA.md §7): the trusted catalog's movie id, language,
- * size, hash and version, checked against the pack's own `reeview.json`.
+ * What the trusted catalog says about a film's pack (REEVIEW_ANDROID_FA.md §7, PACK_FILE_NAMES_FA.md): movie id, language,
+ * link and the required [version] (`packageVersion`), checked against the pack's own `reeview.json` after the download.
+ * Packs are deterministic (Studio 1.0.72), so the version alone identifies one. [bytes] is approximate, 0 when unknown.
+ * [catalogAccess]: the catalog record's raw `access`; the pack's `access.tier` must match it (PREMIUM_ACCESS §4.2).
  */
-/**
- * What the catalog says about a film's pack. [sha256] and [version] are null for a fixed file name (`01.rdpack`, replaced
- * in place on every release, like song packs): the version is then the pack's own `contentVersionCode`, read from the
- * authenticated pack after the download. [bytes] is approximate, 0 when unknown.
- */
-/** [catalogAccess]: the catalog record's raw `access`; the pack's `access.tier` must match it (PREMIUM_ACCESS §4.2). */
 internal data class ReeViewPackSpec(val movieId: String, val language: String, val url: String, val bytes: Long,
-    val sha256: String?, val version: Int?, val catalogAccess: String? = null)
+    val version: Int, val catalogAccess: String? = null) {
+    /** The version a versioned link name (`v000003.rdpack`) repeats; null for a simple name or no link. */
+    val namedVersion: Int? get() = url.takeIf { it.isNotEmpty() }?.let { runCatching { DirectSongPack.parse(it).version }.getOrNull() }
+}
 
 /**
  * Schema and published-pack rules of `reeview.json` (REEVIEW_ANDROID_FA.md §5). Exactly the rules Studio applies when it
@@ -42,9 +41,13 @@ internal object ReeViewValidation {
     /** RV1..RV11 (§5.3); RV12 needs the folder and is checked by [mediaFiles]. First failure wins. */
     fun semantics(film: JsonObject, spec: ReeViewPackSpec) {
         val lang = film.s("targetLanguage")
-        // RV1 only when the catalog pins a version; a fixed-name pack brings its own (it must still be 1 or more).
+        // RV1: a versioned file name repeats the version inside; a lower version than the catalog's is a host that still
+        // serves the previous file (the installed film stays); a higher one is refused.
         val version = film.n("contentVersionCode")
-        require(version in 1..Int.MAX_VALUE.toLong() && (spec.version == null || version == spec.version.toLong())) { RV1 }
+        require(version in 1..Int.MAX_VALUE.toLong()) { RV1 }
+        require(spec.namedVersion == null || version == spec.namedVersion.toLong()) { RV1 }
+        if(version < spec.version) throw StaleHostException(version.toInt(), spec.version)
+        require(version == spec.version.toLong()) { RV1 }
         require(film.s("movieId") == spec.movieId && lang == spec.language && film.s("movieId").startsWith("$lang-")) { RV2 }
         val speakers = film.a("speakers").map { it.s("id") }
         require(speakers.toSet().size == speakers.size) { RV3 }

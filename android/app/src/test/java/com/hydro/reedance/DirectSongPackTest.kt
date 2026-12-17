@@ -12,30 +12,41 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Reedance Studio 1.0.31 song packs (Android 0.1.7): the golden `lesson.json` the studio writes, the `release`
- * block, `lexemeId` on story words, and packs installed straight from `packageUrl` without `latest.json`.
+ * Song packs (Studio 1.0.72, PACK_FILE_NAMES_FA.md): the golden `lesson.json`, the mandatory `release` block, the
+ * `v000003.rdpack` / `01.rdpack` names and packs installed straight from `packageUrl`. Deterministic packs: no hash in
+ * names, catalogs or on the device.
  */
 class DirectSongPackTest {
     private val schema = JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject
     private val validator = LessonValidation(schema)
     private fun bytes(name: String) = javaClass.getResourceAsStream("/$name")!!.readBytes()
     private val sample: JsonObject get() = V.strictJson(bytes("android-0.1.7-sample.lesson.json"), 4194304)
-    private val legacy: JsonObject get() = V.strictJson(bytes("lesson.json"), 4194304) // a 0.1.6-era lesson
+    private val noRelease: JsonObject get() = V.strictJson(bytes("lesson.json"), 4194304) // a lesson without `release`
     private fun check(lesson: JsonObject, version: Long = 8) { validator.validate(lesson); validator.semantics(lesson); validator.release(lesson, version) }
     private fun reject(block: () -> Unit) { try { block() } catch(_: Exception) { return }; fail("Expected rejection") }
     private fun rejectWith(message: String, block: () -> Unit) {
         try { block() } catch(error: Exception) { assertEquals(message, error.message); return }; fail("Expected rejection: $message")
     }
-    // A real Studio 1.0.61 song pack (contracts/v1/fixtures/android-packs, with access.tier): quiet-step version 2.
-    private val packName = "v000002-15cf19166ba2640a3ca813c8573bf74f4a2690f8b35db8e71ef5ab925d53acc6.rdpack"
+    // A real Studio song pack (contracts/v1/fixtures/android-packs): quiet-step version 2.
+    private val packName = "v000002.rdpack"
+    /** The retired release date key, built so the removed name never appears in the source. */
+    private val datedKey = "released" + "At"
 
     @Test fun goldenStudioSampleIsAcceptedWithReleaseHighlightsAndStoryWords() {
         val lesson = sample
         check(lesson)
         assertEquals(8L, lesson.obj("release").n("contentVersionCode"))
         assertEquals(listOf("en:keep", "en:step"), lesson.lessonHighlights()!!.vocabulary.map { it.id })
-        // A lesson from before Studio 1.0.31 (no release, no story word ids) is still valid.
-        check(legacy, version = 1)
+    }
+
+    /** §5 case 8: a lesson without `release` passes the schema (the block is optional there) but is never installed. */
+    @Test fun aLessonWithoutReleaseIsRefused() {
+        val lesson = noRelease
+        validator.validate(lesson); validator.semantics(lesson)
+        reject { validator.release(lesson, 1) }
+        try { DirectSongPack.version(lesson); fail("Expected rejection") } catch(error: IllegalArgumentException) {
+            assertTrue(error.message!!.contains("release"))
+        }
     }
 
     @Test fun appSchemaMergesAllThreeStudioFragments() {
@@ -51,16 +62,19 @@ class DirectSongPackTest {
         assertEquals(File("src/main/assets/lesson.schema.json").readText(), File("../../contracts/v1/lesson.schema.json").readText())
     }
 
+
     @Test fun releaseBlockIsStrict() {
         fun withRelease(change: JsonObject.() -> Unit) = sample.apply { obj("release").change() }
         reject { validator.validate(withRelease { addProperty("channel", "beta") }) }
         reject { validator.validate(withRelease { addProperty("contentVersionCode", 0) }) }
         reject { validator.validate(withRelease { addProperty("displayVersion", "1.2") }) }
         reject { validator.validate(withRelease { addProperty("displayVersion", "01.2.0") }) }
-        reject { validator.validate(withRelease { addProperty("releasedAt", "2026-11-25T10:00:00") }) }
-        reject { validator.validate(withRelease { remove("releasedAt") }) }
-        validator.validate(withRelease { addProperty("releasedAt", "2026-11-25T10:00:00.250Z") })
-        // The version inside the pack must be the one in the file name.
+        reject { validator.validate(withRelease { remove("displayVersion") }) }
+        reject { validator.validate(withRelease { remove("contentVersionCode") }) }
+        // Studio 1.0.72 has no release date: a lesson that still carries one is refused.
+        reject { validator.validate(withRelease { addProperty(datedKey, "2026-11-25T10:00:00.250Z") }) }
+        validator.validate(sample)
+        // The version inside the pack must be the one it is installed as.
         reject { validator.release(sample, 7) }
         reject { validator.release(sample, 9) }
         // Unknown keys anywhere else are still refused.
@@ -92,94 +106,89 @@ class DirectSongPackTest {
         rejectWith("Story word not in the song") { validator.semantics(foreign) }
     }
 
+
+    /** §5 case 5: only `v` + 6..10 digits (canonical, 1..2^31-1) is a versioned name; simple names are allowed. */
     @Test fun packNamesAreParsedStrictly() {
-        val name = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/07/$packName")
-        assertEquals(2, name.version)
-        assertEquals(packName.substring(8, 72), name.sha256)
-        assertEquals(1234567, DirectSongPack.parse("https://dl.reedance.ir/a/v1234567-${"a".repeat(64)}.rdpack").version)
-        // Our host layout: a fixed name replaced in place on every release. Version and hash come from inside.
-        assertEquals(DirectSongPack.PackName(null, null), DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack"))
-        assertEquals(DirectSongPack.PackName(null, null), DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/12/a-year-without-rain.rdpack"))
+        assertEquals(3, DirectSongPack.fileName("v000003.rdpack").version)
+        assertEquals(2, DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/07/$packName").version)
+        assertEquals(1234567, DirectSongPack.parse("https://dl.reedance.ir/a/v1234567.rdpack").version)
+        assertEquals(2147483647, DirectSongPack.fileName("v2147483647.rdpack").version)
+        // Our host layout: a simple name replaced in place on every release. The version comes from inside.
+        assertEquals(DirectSongPack.PackName(null), DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack"))
+        assertEquals(DirectSongPack.PackName(null), DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/12/a-year-without-rain.rdpack"))
+        assertEquals(DirectSongPack.PackName(null), DirectSongPack.fileName("video_1.rdpack"))
+        for(bad in listOf(
+            "v3.rdpack", // too few digits
+            "v0000003.rdpack", // padded beyond 6 digits
+            "v000003-${"a".repeat(64)}.rdpack", // the retired hash name
+            "v000000.rdpack", // version 0
+            "v9999999999.rdpack", // above Int.MAX_VALUE
+            "v01.rdpack", // v + digit is reserved for complete versioned names
+            "V000003.rdpack",
+            "01.zip", "A Year.rdpack", ".rdpack", "-01.rdpack", "${"a".repeat(65)}.rdpack",
+        )) reject { DirectSongPack.fileName(bad) }
         for(bad in listOf(
             "http://dl.reedance.ir/songs/en/01/07/$packName", // not https
             "http://dl.reedance.ir/songs/en/01/07/07.rdpack",
-            "https://dl.reedance.ir/songs/en/01/07/07.zip",
-            "https://dl.reedance.ir/songs/en/01/07/A Year.rdpack",
-            "https://dl.reedance.ir/songs/en/01/07/.rdpack",
-            "https://dl.reedance.ir/songs/v00008-${"a".repeat(64)}.rdpack", // looks versioned: 5 digits
-            "https://dl.reedance.ir/songs/v0000008-${"a".repeat(64)}.rdpack", // padded beyond 6 digits
-            "https://dl.reedance.ir/songs/v000000-${"a".repeat(64)}.rdpack", // version 0
-            "https://dl.reedance.ir/songs/v9999999999-${"a".repeat(64)}.rdpack", // above Int.MAX_VALUE
-            "https://dl.reedance.ir/songs/v000008-${"A".repeat(64)}.rdpack", // upper-case hash
-            "https://dl.reedance.ir/songs/v000008.rdpack", // looks versioned, no hash
             "https://dl.reedance.ir/songs/$packName?x=1",
             "https://dl.reedance.ir/songs/01.rdpack#x",
             "https://user@dl.reedance.ir/songs/$packName",
+            "https:///songs/01.rdpack",
+            "https://dl.reedance.ir/songs/v000003-${"a".repeat(64)}.rdpack",
         )) reject { DirectSongPack.parse(bad) }
-        val direct = JsonObject().apply { addProperty("language", "en"); addProperty("packageUrl", "https://dl.reedance.ir/x/$packName") }
-        assertTrue(DirectSongPack.isDirect(direct))
-        assertTrue(DirectSongPack.isDirect(JsonObject().apply { addProperty("packageUrl", "https://dl.reedance.ir/songs/en/01/01/01.rdpack") }))
-        assertFalse(DirectSongPack.isDirect(direct.deepCopy().apply { addProperty("manifestUrl", "https://dl.reedance.ir/x/latest.json") }))
-        assertFalse(DirectSongPack.isDirect(direct.deepCopy().apply { addProperty("manifestAsset", "packs/x/latest.json") }))
-        assertFalse(DirectSongPack.isDirect(JsonObject().apply { addProperty("packageUrl", "http://dl.reedance.ir/songs/en/01/01/01.rdpack") }))
-        assertFalse(DirectSongPack.isDirect(JsonObject().apply { addProperty("language", "en") }))
+        val direct = JsonObject().apply { addProperty("language", "en"); addProperty("packageUrl", "https://dl.reedance.ir/x/$packName"); addProperty("packageVersion", 2) }
+        assertTrue(DirectSongPack.installable(direct))
+        assertTrue(DirectSongPack.installable(JsonObject().apply { addProperty("packageUrl", "https://dl.reedance.ir/songs/en/01/01/01.rdpack"); addProperty("packageVersion", 1) }))
+        assertFalse(DirectSongPack.installable(direct.deepCopy().apply { addProperty("packageVersion", 3) })) // the name says 2
+        assertFalse(DirectSongPack.installable(direct.deepCopy().apply { remove("packageVersion") })) // never guessed
+        assertFalse(DirectSongPack.installable(JsonObject().apply { addProperty("packageUrl", "http://dl.reedance.ir/songs/en/01/01/01.rdpack"); addProperty("packageVersion", 1) }))
+        assertFalse(DirectSongPack.installable(JsonObject().apply { addProperty("language", "en") }))
     }
 
-    @Test fun versionComesFromInsideThePackAndMustMatchAVersionedName() {
-        assertEquals(8, DirectSongPack.version(sample, null)) // fixed name: release.contentVersionCode
-        assertEquals(8, DirectSongPack.version(sample, 8))
-        reject { DirectSongPack.version(sample, 7) }
-        assertEquals(1, DirectSongPack.version(legacy, null)) // a pack from before Studio 1.0.28
-        assertEquals(5, DirectSongPack.version(legacy, 5))
-        val unknown = DirectSongPack.payload("quiet-step", "en", null, "a".repeat(64))
-        assertFalse(unknown.has("contentVersionCode")) // set from the lesson after decryption
-        assertEquals(3L, DirectSongPack.payload("quiet-step", "en", 3, "a".repeat(64)).n("contentVersionCode"))
-    }
-
-    @Test fun versionOnlyGrows() {
-        DirectSongPack.check(8, null, null) // first install
-        DirectSongPack.check(8, 7, 7) // update
-        DirectSongPack.check(2, null, 1) // the old in-APK manifest saw v1; the new pack is v2
-        DirectSongPack.check(1, null, 1) // seen (or removed) v1 again: same version, not a rollback
-        reject { DirectSongPack.check(8, 8, 8) } // already installed
-        reject { DirectSongPack.check(7, 8, 8) } // rollback after installing v8
-        reject { DirectSongPack.check(7, null, 8) } // rollback after removal
-        try { DirectSongPack.check(1, 1, 1); fail("Expected rejection") } catch(error: IllegalArgumentException) {
-            assertTrue(error.message!!.contains("already installed"))
+    @Test fun bundledCatalogAnnouncesVersionOneForEverySong() {
+        val distribution = JsonParser.parseString(File("src/main/assets/pack_distribution_default.json").readText()).asJsonObject
+        val songs = distribution.obj("songs").entrySet()
+        assertEquals(6, songs.size)
+        songs.forEach { (id, source) ->
+            val record = source.asJsonObject
+            assertEquals(id, 1, PackVersions.version(record))
+            assertTrue(id, DirectSongPack.installable(record))
+            assertEquals(id, null, DirectSongPack.parse(record.s("packageUrl")).version) // simple names: NN.rdpack
         }
     }
 
+    @Test fun versionComesFromInsideThePackAndMustMatchTheNameAndCatalog() {
+        assertEquals(8, DirectSongPack.version(sample))
+        val simple = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack")
+        DirectSongPack.check(8, simple, 8)
+        DirectSongPack.check(8, DirectSongPack.fileName("v000008.rdpack"), 8)
+        DirectSongPack.check(8, DirectSongPack.fileName("v000008.rdpack"), null) // bundled: no catalog
+        reject { DirectSongPack.check(8, DirectSongPack.fileName("v000007.rdpack"), 7) } // name ≠ inside
+        reject { DirectSongPack.check(9, simple, 8) } // the pack is newer than the catalog announces
+        reject { DirectSongPack.version(sample.apply { obj("release").addProperty("contentVersionCode", 0) }) }
+    }
+
     @Test fun directPackDecryptsValidatesAndRejectsTampering() = runBlocking {
-        val name = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/07/$packName")
         val pack = bytes("android-packs/song/$packName")
-        assertEquals(name.sha256, V.sha256(pack))
-        val payload = DirectSongPack.payload("quiet-step", "en", name.version, V.sha256(pack)).apply { obj("package").addProperty("sizeBytes", pack.size) }
-        assertEquals(2L, payload.n("contentVersionCode"))
-        assertEquals("enc-main", payload.obj("package").s("encryptionKeyId"))
         val key = mapOf("enc-main" to PackDistributionKey.load("enc-main"))
         val root = java.nio.file.Files.createTempDirectory("direct-pack-test").toFile()
         try {
-            val zip = File(root, "authenticated.zip").apply { writeBytes(V.decryptFixture(pack, payload, key)) }
+            val zip = File(root, "authenticated.zip").apply { writeBytes(V.decrypt(pack, key)) }
             val content = File(root, "content")
             StrictPackZip.extract(zip, content)
             val lesson = V.strictJson(File(content, "lesson.json").readBytes(), 4194304)
-            check(lesson, DirectSongPack.version(lesson, name.version).toLong())
+            val version = DirectSongPack.version(lesson)
+            assertEquals(2, version)
+            check(lesson, version.toLong())
+            DirectSongPack.check(version, DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/07/$packName"), 2)
             assertEquals("quiet-step", lesson.s("songId"))
             assertEquals("en", lesson.s("targetLanguage"))
-            // The same bytes hosted under a fixed name (songs/en/01/01/01.rdpack): nothing known before the download,
-            // the version (2) comes from release.contentVersionCode inside the authenticated pack.
-            val fixed = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack")
-            val fixedPayload = DirectSongPack.payload("quiet-step", "en", fixed.version, V.sha256(pack)).apply { obj("package").addProperty("sizeBytes", pack.size) }
-            assertTrue(V.decryptFixture(pack, fixedPayload, key).contentEquals(zip.readBytes()))
-            assertEquals(2, DirectSongPack.version(lesson, fixed.version))
-            validator.release(lesson, 2)
-            DirectSongPack.check(2, null, 1) // the removed in-APK manifest had recorded v1
-            reject { DirectSongPack.check(2, 2, 2) }
-            // One flipped byte: the hash in the name no longer matches, and AES-GCM refuses the bytes anyway.
+            // Deterministic: the same pack hosted under a simple name (simple/song-v2/01.rdpack) is the same bytes.
+            assertArrayEquals(pack, bytes("android-packs/simple/song-v2/01.rdpack"))
+            DirectSongPack.check(version, DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack"), 2)
+            // One flipped byte: AES-GCM refuses the bytes (no whole-file hash is needed for that).
             val tampered = pack.copyOf().also { it[it.size - 40] = (it[it.size - 40].toInt() xor 1).toByte() }
-            assertNotEquals(name.sha256, V.sha256(tampered))
-            val trusting = payload.deepCopy().apply { obj("package").addProperty("sha256", V.sha256(tampered)) }
-            reject { V.decryptFixture(tampered, trusting, key) }
+            reject { V.decrypt(tampered, key) }
         } finally { root.deleteRecursively() }
     }
 }

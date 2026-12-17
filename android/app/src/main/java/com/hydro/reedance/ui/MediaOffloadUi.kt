@@ -91,7 +91,11 @@ import kotlinx.coroutines.CancellationException
 }
 
 /** In place of the player when the song's audio was removed: the lyrics, words and quiz stay. */
-@Composable internal fun SongAudioRemovedBar(model: AppModel, songId: String) {
+/**
+ * The audio of an installed song was removed. «دانلود صوت» downloads the installed version again; when the catalog
+ * already has a higher one ([updateAvailable]) an update is offered instead (it brings the audio back too).
+ */
+@Composable internal fun SongAudioRemovedBar(model: AppModel, songId: String, updateAvailable: Boolean = false) {
     val busy by model.busy.collectAsStateWithLifecycle()
     val transfer by model.installTransfer.collectAsStateWithLifecycle()
     Panel {
@@ -102,7 +106,8 @@ import kotlinx.coroutines.CancellationException
             val fraction = transfer?.fraction?.takeIf { transfer?.phase == "download" }
             if(fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape))
             else LinearProgressIndicator(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape))
-        } else Action(tr("دانلود صوت", "Download audio"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled) { model.restoreSongMedia(songId) }
+        } else if(updateAvailable) Action(tr("به‌روزرسانی", "Update"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled) { model.installPackage(songId) }
+        else Action(tr("دانلود صوت", "Download audio"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled) { model.restoreSongMedia(songId) }
     }
 }
 

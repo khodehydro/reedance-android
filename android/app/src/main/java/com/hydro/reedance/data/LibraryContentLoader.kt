@@ -43,7 +43,7 @@ internal class LibraryContentLoader(private val dao: LearningDao, private val co
             synchronized(cache) { cache.remove(mark.songId) }
             return@withLock null
         }
-        val revision = "${row.activeVersionCode}:${row.signedPayloadSha256}:${row.activePath}"
+        val revision = "${row.activeVersionCode}:${row.activePath}"
         val cached = synchronized(cache) { cache[mark.songId] }
         if(cached?.revision == revision) return@withLock cached.resolve(mark)
         val lesson = content.installedLesson(mark.songId) ?: return@withLock null

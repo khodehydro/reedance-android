@@ -15,6 +15,7 @@
       "cardCount": 24,
       "durationMs": 427990,
       "packageUrl": "https://dl.reedance.ir/reeview/01/01.rdpack",
+      "packageVersion": 1,
       "packageSizeBytes": 51275366
     },
     {
@@ -31,9 +32,8 @@
       "access": "free",
       "cardCount": 5,
       "durationMs": 70100,
-      "packageUrl": "https://raw.githubusercontent.com/khodehydro/reedance-android/d5accf3dfea053d643b2d06903cd7139eb4d14cd/contracts/v1/fixtures/android-packs/reeview/v000001-8b8356e53a110e723444b88ab3e78cbe326f36ff39f3df4d6c3b317466714b16.rdpack",
+      "packageUrl": "https://raw.githubusercontent.com/khodehydro/reedance-android/arena/52f06eda-reedance-android/contracts/v1/fixtures/android-packs/reeview/v000001.rdpack",
       "packageVersion": 1,
-      "packageSha256": "8b8356e53a110e723444b88ab3e78cbe326f36ff39f3df4d6c3b317466714b16",
       "packageSizeBytes": 212376
     }
   ]

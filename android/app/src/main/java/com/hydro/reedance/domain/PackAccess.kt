@@ -54,10 +54,10 @@ fun catalogAccessOf(record: JsonObject): String? =
 internal fun reeViewAccessKey(movieId: String): String = reeViewFilmId(movieId)
 
 /** One installed pack's recorded access (§4.3). */
-data class ContentAccessRecord(val tier: AccessTier, val version: Long, val sha256: String)
+data class ContentAccessRecord(val tier: AccessTier, val version: Long)
 
 /**
- * The content of `filesDir/content_access.json` (§4.3): `{ "v": 1, "items": { "<contentKey>": { tier, version, sha256 } } }`.
+ * The content of `filesDir/content_access.json` (§4.3): `{ "v": 1, "items": { "<contentKey>": { tier, version } } }`.
  * Pure (no files), so the rules are unit-tested; [com.hydro.reedance.install.ContentAccessStore] keeps it on disk.
  */
 class ContentAccessRecords(val items: Map<String, ContentAccessRecord> = emptyMap()) {
@@ -77,14 +77,14 @@ class ContentAccessRecords(val items: Map<String, ContentAccessRecord> = emptyMa
 
     /**
      * §4.1: a record for every installed pack that has none, from the pack's own `access` ([installed]: key → the pack's
-     * content JSON, version and sha256). A pack whose access cannot be read stays without a record (so it stays locked).
+     * content JSON and version). A pack whose access cannot be read stays without a record (so it stays locked).
      */
-    fun repaired(installed: List<Triple<String, JsonObject, Pair<Long, String>>>): ContentAccessRecords {
+    fun repaired(installed: List<Triple<String, JsonObject, Long>>): ContentAccessRecords {
         var result = this
-        installed.forEach { (key, content, versionAndSha) ->
+        installed.forEach { (key, content, version) ->
             if(key in result.items) return@forEach
             val tier = PackAccessReader.readOrNull(content) ?: return@forEach
-            result = result.with(key, ContentAccessRecord(tier, versionAndSha.first, versionAndSha.second))
+            result = result.with(key, ContentAccessRecord(tier, version))
         }
         return result
     }
@@ -94,7 +94,7 @@ class ContentAccessRecords(val items: Map<String, ContentAccessRecord> = emptyMa
         add("items", JsonObject().apply {
             items.toSortedMap().forEach { (key, record) ->
                 add(key, JsonObject().apply {
-                    addProperty("tier", record.tier.packValue); addProperty("version", record.version); addProperty("sha256", record.sha256)
+                    addProperty("tier", record.tier.packValue); addProperty("version", record.version)
                 })
             }
         })
@@ -108,7 +108,7 @@ class ContentAccessRecords(val items: Map<String, ContentAccessRecord> = emptyMa
             ContentAccessRecords(root.getAsJsonObject("items").entrySet().mapNotNull { (key, value) ->
                 val item = value.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
                 val tier = AccessTier.parse(item.get("tier")?.takeIf { it.isJsonPrimitive }?.asString) ?: return@mapNotNull null
-                key to ContentAccessRecord(tier, item.get("version")?.asLong ?: 0, item.get("sha256")?.asString.orEmpty())
+                key to ContentAccessRecord(tier, item.get("version")?.asLong ?: 0)
             }.toMap())
         } catch(_: Exception) { ContentAccessRecords() }
     }

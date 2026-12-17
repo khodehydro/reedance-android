@@ -211,7 +211,6 @@ internal val LikeRed = Color(0xFFE5484D)
     val colors = MaterialTheme.colorScheme
     val fraction = transfer?.takeIf { it.phase in listOf("download", "copy") }?.fraction
     val phaseText = when(transfer?.phase) {
-        "manifest" -> tr("در حال آماده‌سازی دانلود", "Preparing download")
         "download" -> tr("در حال دانلود آهنگ", "Downloading song")
         "copy", "decrypt" -> tr("در حال آماده‌سازی آهنگ", "Preparing song")
         "validate" -> tr("در حال بررسی فایل آهنگ", "Checking song file")

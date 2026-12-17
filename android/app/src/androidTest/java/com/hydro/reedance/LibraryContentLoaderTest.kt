@@ -19,7 +19,7 @@ class LibraryContentLoaderTest {
             val loader = LibraryContentLoader(dao, LocalContentRepository(context, dao))
             val lesson = File(directory, "lesson.json")
             lesson.writeText("""{"songId":"test-song","title":"First","vocabulary":[{"lexemeId":"word","lemma":"one"}]}""")
-            dao.saveInstalled(InstalledPackage("test-song", 1, "first-hash", directory.path, "VERIFIED", 0))
+            dao.saveInstalled(InstalledPackage("test-song", 1, directory.path, "DIRECT", 0))
             val mark = Bookmark("test-song", "vocabulary", "word")
             val results = coroutineScope { (1..20).map { async { loader.load(mark) } }.awaitAll() }
             val first = results.first()!!
@@ -27,7 +27,7 @@ class LibraryContentLoaderTest {
             assertEquals("First", first.title)
             assertSame(first.item, loader.cached(mark)!!.item)
             lesson.writeText("""{"songId":"test-song","title":"Updated","vocabulary":[{"lexemeId":"word","lemma":"two"}]}""")
-            dao.saveInstalled(InstalledPackage("test-song", 2, "second-hash", directory.path, "VERIFIED", 0))
+            dao.saveInstalled(InstalledPackage("test-song", 2, directory.path, "DIRECT", 0))
             val updated = loader.load(mark)!!
             assertEquals("Updated", updated.title)
             assertNotSame(first.item, updated.item)

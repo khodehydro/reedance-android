@@ -3,7 +3,7 @@ package com.hydro.reedance
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.hydro.reedance.domain.*
-import com.hydro.reedance.install.PackVersions
+import com.hydro.reedance.install.DirectSongPack
 import com.hydro.reedance.install.StudioEmbeddedKeys
 import com.hydro.reedance.install.Update
 import org.junit.Assert.*
@@ -16,8 +16,9 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * The desktop's media offload fixture (`contracts/v1/fixtures/media-offload/index.json`, MEDIA_OFFLOAD_ANDROID_FA.md
- * §12): removable files of the six real packs and the voices lesson, the 9 update decisions, the 8 restore plans and
- * the 6 feature sets; plus the reconcile rules of §4.3 and the five media groups.
+ * §12, Studio 1.0.72): removable files of the six real packs and the voices lesson, the 8 update decisions, the 7
+ * restore plans and the 6 feature sets; plus the reconcile rules of §4.3 and the five media groups. "The same pack" is
+ * the same version (deterministic packs): no hash is compared.
  */
 class PackMediaTest {
     private fun resource(path: String) = javaClass.getResourceAsStream("/$path")!!.readBytes()
@@ -83,11 +84,10 @@ class PackMediaTest {
     /** decideUpdate: restore-media / up-to-date / update, and every refusal never offers a download. */
     @Test fun everyUpdateDecision() {
         val cases = index.getAsJsonArray("update").map { it.asJsonObject }
-        assertEquals(9, cases.size)
+        assertEquals(8, cases.size)
         cases.forEach { case ->
             val installed = case.getAsJsonObject("installed")
-            val state = PackVersions.state(PackVersions.announced(case.getAsJsonObject("catalog")),
-                PackVersions.Installed(installed.get("version").asInt, installed.get("sha256").asString),
+            val state = DirectSongPack.decide(case.getAsJsonObject("catalog"), installed.get("version").asInt,
                 mediaRemoved = installed.get("mediaRemoved")?.asBoolean == true)
             val name = case.get("name").asString
             when(case.get("expect").asString) {
@@ -102,15 +102,15 @@ class PackMediaTest {
 
     @Test fun everyRestorePlan() {
         val cases = index.getAsJsonArray("restore").map { it.asJsonObject }
-        assertEquals(8, cases.size)
+        assertEquals(7, cases.size)
         cases.forEach { case ->
             val name = case.get("name").asString
             val installed = case.getAsJsonObject("installed")
             val pack = packs.getValue(installed.get("pack").asString)
             val downloaded = packs.getValue(case.get("downloaded").asString)
             val plan = PackMediaPlan.planMediaRestore(kind(pack.get("kind").asString), content(pack),
-                InstalledMedia(installed.get("version").asInt, installed.get("sha256").asString, groups(installed.getAsJsonArray("removed"))),
-                downloaded.get("version").asInt, downloaded.get("sha256").asString)
+                InstalledMedia(installed.get("version").asInt, groups(installed.getAsJsonArray("removed"))),
+                downloaded.get("version").asInt)
             when(case.get("expect").asString) {
                 "restore-media" -> assertEquals(name, case.getAsJsonArray("files").map { it.asString }, (plan as RestorePlan.RestoreMedia).files.map { it.path })
                 "nothing-removed" -> assertEquals(name, RestorePlan.NothingRemoved, plan)
@@ -138,8 +138,9 @@ class PackMediaTest {
     }
 
     @Test fun recordsRoundTripAndDropWhatTheyDoNotKnow() {
-        val records = OffloadRecords().with("quiet-step", OffloadRecord(4, "a".repeat(64), listOf(MediaGroup.SONG, MediaGroup.STORY), 1795773600000, 7340032))
-            .with("reeview:en-lighthouse", OffloadRecord(1, "b".repeat(64), listOf(MediaGroup.CLIPS), 1795777200000, 96468992))
+        val records = OffloadRecords().with("quiet-step", OffloadRecord(4, listOf(MediaGroup.SONG, MediaGroup.STORY), 1795773600000, 7340032))
+            .with("reeview:en-lighthouse", OffloadRecord(1, listOf(MediaGroup.CLIPS), 1795777200000, 96468992))
+        assertFalse(records.toJson().contains("sha256")) // the version alone names the pack
         assertEquals(records, OffloadRecords.parse(records.toJson()))
         assertEquals(OffloadRecords(), OffloadRecords.parse("not json"))
         assertEquals(OffloadRecords(), OffloadRecords.parse("""{"v":2,"items":{}}"""))
@@ -159,14 +160,13 @@ class PackMediaTest {
     /** §4.3 steps 2–6 on the voices lesson (song + three voice box files). */
     @Test fun reconcileFollowsTheSixSteps() {
         val lesson = JsonParser.parseString(resource("voices.lesson.json").decodeToString()).asJsonObject
-        val sha = "c".repeat(64)
         fun run(record: OffloadRecord?, onDisk: Set<String>, hashOk: Boolean = true) =
-            reconcileOffload(PackKind.SONG, lesson, 3, sha, record, { it in onDisk }, { hashOk }, now = 99)
+            reconcileOffload(PackKind.SONG, lesson, 3, record, { it in onDisk }, { hashOk }, now = 99)
         val all = setOf("lesson.json", "audio.wav", "voice-v-1.mp3", "voice-v-2.mp3", "voice-v-3.mp3")
         // Complete and no record: nothing.
         assertEquals(ReconcileResult(null, emptyList()), run(null, all))
         // Step 3: recorded but the removal stopped before the files went (and the restore check fails): finish it.
-        val song = OffloadRecord(3, sha, listOf(MediaGroup.SONG), 5, 100)
+        val song = OffloadRecord(3, listOf(MediaGroup.SONG), 5, 100)
         assertEquals(ReconcileResult(song, listOf("audio.wav")), run(song, all, hashOk = false))
         // Step 5: every file back with the right hash (a restore stopped before clearing): the group is complete again.
         assertEquals(ReconcileResult(null, emptyList()), run(song, all, hashOk = true))
@@ -175,7 +175,7 @@ class PackMediaTest {
         assertEquals(listOf(MediaGroup.VOICES), missing.record!!.removed)
         assertEquals(listOf("voice-v-1.mp3", "voice-v-3.mp3"), missing.delete)
         // Step 2: a record of another version is dropped (the new install is complete).
-        assertEquals(ReconcileResult(null, emptyList()), run(OffloadRecord(2, sha, listOf(MediaGroup.SONG), 5, 100), all))
+        assertEquals(ReconcileResult(null, emptyList()), run(OffloadRecord(2, listOf(MediaGroup.SONG), 5, 100), all))
         // Removed and gone: kept as it is.
         assertEquals(ReconcileResult(song, emptyList()), run(song, all - "audio.wav"))
     }

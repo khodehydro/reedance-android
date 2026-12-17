@@ -198,6 +198,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val update = songUpdate(song)
     val installBusy by model.busy.collectAsStateWithLifecycle()
     val installTransfer by model.installTransfer.collectAsStateWithLifecycle()
+    val lastInstallError by model.lastInstallError.collectAsStateWithLifecycle()
     var updateTried by remember(songId) { mutableStateOf(false) }
     val highlightPrefs = remember(shortcutContext) { SongHighlightPrefs(shortcutContext) }
     var onlyHighlights by remember { mutableStateOf(highlightPrefs.onlyHighlights) }
@@ -277,16 +278,19 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     val data = lesson!!
                     item(key = "player", contentType = "player") {
                         // The audio was removed: a bar with «دانلود صوت» instead of a player (never a disabled one).
-                        if(features.songAudio) PlayerPanel(model, data, coverPath, song.s("coverUrl"), songLikes) else SongAudioRemovedBar(model, songId)
+                        if(features.songAudio) PlayerPanel(model, data, coverPath, song.s("coverUrl"), songLikes) else SongAudioRemovedBar(model, songId, update == Update.AVAILABLE)
                     }
                     item(key = "tabs") {
                         // One list item (lyricListOffset counts it): the update card and the essentials entry share it.
                         if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             PackUpdateCard(update, song.get("packageVersion")?.asInt, updateTried && installBusy,
-                                installTransfer?.fraction?.takeIf { installTransfer?.phase == "download" }, updateTried && !installBusy) {
+                                installTransfer?.fraction?.takeIf { installTransfer?.phase == "download" }, updateTried && !installBusy,
+                                staleHost = isStaleHost(lastInstallError)) {
                                 if(access.locked) subscriptionInfo = true
                                 else { updateTried = true; model.installPackage(songId) }
                             }
+                            // The update went through: the catalog version is installed («به‌روزرسانی» → «به‌روزه»).
+                            if(updateTried && !installBusy && update == Update.UP_TO_DATE) UpToDateNote(Modifier.padding(horizontal = 4.dp))
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, voices = voicesTab != null)
                             highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }

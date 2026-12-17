@@ -38,23 +38,13 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
             val actualId = distribution.obj("catalogBindings").s(song.s("distributionRef"))
             val distributionId = actualId.ifEmpty { song.s("id") }
             val source = distribution.obj("songs").obj(distributionId)
-            // An in-APK manifest is downloadable only once its package link is configured.
-            val bundledManifestReady = source.has("manifestAsset") && source.s("packageUrl").isNotBlank()
-            // Show the download size from the in-APK manifest (display only; the installer verifies it).
-            if(!song.has("packageSizeBytes") && source.s("manifestAsset") == "packs/$distributionId/latest.json") try {
-                val payload = java.util.Base64.getUrlDecoder().decode(parseObject(assetText(source.s("manifestAsset"))).s("payload"))
-                JsonParser.parseString(String(payload, Charsets.UTF_8)).asJsonObject.obj("package").n("sizeBytes")
-                    .takeIf { it > 0 }?.let { song.addProperty("packageSizeBytes", it) }
-            } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
-            // Studio 1.0.28+: a bare .rdpack link (vNNNNNN-<sha256>.rdpack) installs without latest.json.
-            if(source.has("manifestUrl") || bundledManifestReady || com.hydro.reedance.install.DirectSongPack.isDirect(source)) {
+            // A song pack link (versioned `v000003.rdpack` or simple `01.rdpack`) with the catalog's required
+            // `packageVersion` (PACK_FILE_NAMES_FA.md): without a well-formed version nothing is downloaded.
+            // The catalog version drives the button (PackVersions.state); the installer checks the pack against it.
+            if(com.hydro.reedance.install.DirectSongPack.installable(source)) {
                 song.addProperty("remotePackReady", true)
+                com.hydro.reedance.install.PackVersions.version(source)?.let { song.addProperty("packageVersion", it) }
             }
-            // The reviewed pack's version/hash (panel catalog `packageVersion`/`packageSha256`), only when well-formed:
-            // they drive the update button (PackVersions) and the installer checks the download against them.
-            val announced = com.hydro.reedance.install.PackVersions.announced(source)
-            announced.version?.let { song.addProperty("packageVersion", it) }
-            announced.sha256?.let { song.addProperty("packageSha256", it) }
             if(actualId.isNotEmpty()) song.addProperty("id", actualId)
         }
         val replacedPreviewIds = mutableSetOf<String>()
@@ -79,7 +69,6 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
                     val removed = offload.removed(row.songId)
                     if(removed.isNotEmpty()) addProperty("mediaRemoved", true)
                     if(com.hydro.reedance.domain.MediaGroup.SONG in removed) addProperty("audioRemoved", true)
-                    com.hydro.reedance.install.PackVersions.installedSha256(row.activePath, row.signedPayloadSha256)?.let { addProperty("installedSha256", it) }
                 }
             }
         }

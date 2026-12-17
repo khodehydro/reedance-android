@@ -1,11 +1,9 @@
 package com.hydro.reedance
 
-import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.hydro.reedance.install.DirectSongPack
 import com.hydro.reedance.install.PackVersions
-import com.hydro.reedance.install.PackVersions.Announced
-import com.hydro.reedance.install.PackVersions.Installed
+import com.hydro.reedance.install.StaleHostException
 import com.hydro.reedance.install.Update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,10 +11,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** reedance-site-doc `docs/package-version-handoff.md`: update state, version/hash checks and no rollback. */
+/**
+ * Deterministic packs (Studio 1.0.72, PACK_FILE_NAMES_FA.md; desktop `src/main/packCheck.ts`): the version alone
+ * identifies a pack — the button table, no rollback and the catalog version against the pack's.
+ */
 class PackVersionsTest {
-    private val a = "a".repeat(64)
-    private val b = "b".repeat(64)
     private fun json(text: String) = JsonParser.parseString(text).asJsonObject
     private fun reject(message: String? = null, block: () -> Unit) {
         try { block(); fail("Expected rejection") } catch(error: IllegalArgumentException) {
@@ -24,56 +23,72 @@ class PackVersionsTest {
         }
     }
 
-    @Test fun onlyWellFormedCatalogDataCounts() {
-        assertEquals(Announced(3, a), PackVersions.announced(json("""{"packageVersion":3,"packageSha256":"$a"}""")))
-        assertEquals(Announced(null, null), PackVersions.announced(json("""{"packageVersion":"3","packageSha256":"${a.uppercase()}"}""")))
-        assertEquals(Announced(null, null), PackVersions.announced(json("""{"packageVersion":0}""")))
-        assertEquals(Announced(null, null), PackVersions.announced(json("""{"packageVersion":2147483648}""")))
-        assertEquals(Announced(null, null), PackVersions.announced(json("""{"packageVersion":1.5}""")))
-        assertEquals(Announced(2147483647, null), PackVersions.announced(json("""{"packageVersion":2147483647}""")))
-        assertEquals(Announced(null, null), PackVersions.announced(null))
+    @Test fun onlyAWellFormedPackageVersionCounts() {
+        assertEquals(3, PackVersions.version(json("""{"packageVersion":3}""")))
+        assertEquals(2147483647, PackVersions.version(json("""{"packageVersion":2147483647}""")))
+        for(bad in listOf("""{"packageVersion":"3"}""", """{"packageVersion":0}""", """{"packageVersion":-1}""",
+            """{"packageVersion":2147483648}""", """{"packageVersion":1.5}""", """{"packageVersion":null}""", "{}"))
+            assertNull(bad, PackVersions.version(json(bad)))
+        assertNull(PackVersions.version(null))
+        assertEquals(4, PackVersions.version(json("""{"installedVersion":4}"""), "installedVersion"))
     }
 
-    @Test fun updateIsOfferedOnlyForAHigherAnnouncedVersion() {
-        assertEquals(Update.NOT_INSTALLED, PackVersions.state(Announced(2, a), Installed(null, null)))
-        assertEquals(Update.AVAILABLE, PackVersions.state(Announced(2, b), Installed(1, a)))
-        assertEquals(Update.UP_TO_DATE, PackVersions.state(Announced(2, a), Installed(2, a)))
-        assertEquals(Update.UP_TO_DATE, PackVersions.state(Announced(2, null), Installed(2, a)))
-        assertEquals(Update.UP_TO_DATE, PackVersions.state(Announced(1, b), Installed(2, a))) // never a rollback
-        assertEquals(Update.CONFLICT, PackVersions.state(Announced(2, b), Installed(2, a)))
-        // Offline / unreviewed catalog entry: no version announced, no update assumed.
-        assertEquals(Update.UNKNOWN, PackVersions.state(Announced(null, b), Installed(2, a)))
+    /** §5 case 6: the button of every state (desktop `decideUpdate`). */
+    @Test fun buttonTable() {
+        assertEquals(Update.NOT_INSTALLED, PackVersions.state(2, null)) // «دانلود»
+        assertEquals(Update.AVAILABLE, PackVersions.state(2, 1)) // «به‌روزرسانی» + «نسخهٔ تازه»
+        assertEquals(Update.AVAILABLE, PackVersions.state(2, 1, mediaRemoved = true)) // an update brings the media back too
+        assertEquals(Update.UP_TO_DATE, PackVersions.state(2, 2)) // «به‌روزه»
+        assertEquals(Update.RESTORE_MEDIA, PackVersions.state(2, 2, mediaRemoved = true)) // «بازگرداندن صدا»
+        assertEquals(Update.NONE, PackVersions.state(1, 2)) // lower: nothing (no rollback)
+        assertEquals(Update.NONE, PackVersions.state(null, 2)) // no catalog version: never guessed
+        assertEquals(Update.NONE, PackVersions.state(null, null))
+        // The same table for whole catalog records: a record that cannot be downloaded shows nothing.
+        val ok = json("""{"packageUrl":"https://dl.reedance.ir/songs/en/01/01/01.rdpack","packageVersion":2}""")
+        assertEquals(Update.NOT_INSTALLED, DirectSongPack.decide(ok, null))
+        assertEquals(Update.AVAILABLE, DirectSongPack.decide(ok, 1))
+        assertEquals(Update.UP_TO_DATE, DirectSongPack.decide(ok, 2))
+        assertEquals(Update.RESTORE_MEDIA, DirectSongPack.decide(ok, 2, mediaRemoved = true))
+        assertEquals(Update.NONE, DirectSongPack.decide(ok, 3))
+        assertEquals(Update.NONE, DirectSongPack.decide(json("""{"packageUrl":"https://dl.reedance.ir/songs/en/01/01/01.rdpack"}"""), null))
+        assertEquals(Update.NONE, DirectSongPack.decide(json("""{"packageUrl":"https://dl.reedance.ir/songs/v000003.rdpack","packageVersion":2}"""), 1))
+        assertEquals(Update.NONE, DirectSongPack.decide(json("""{"packageUrl":null,"packageVersion":2}"""), null))
     }
 
     @Test fun installsOnlyGrowAndNeverReplaceTheSameVersion() {
-        PackVersions.requireInstallable(2, b, Installed(1, a), 1)
-        PackVersions.requireInstallable(1, a, Installed(null, null), null)
-        reject("already installed") { PackVersions.requireInstallable(2, a, Installed(2, a), 2) }
-        reject("Mismatch") { PackVersions.requireInstallable(2, b, Installed(2, a), 2) }
-        reject("older than the installed") { PackVersions.requireInstallable(1, b, Installed(2, a), 2) }
-        reject("already published") { PackVersions.requireInstallable(1, b, Installed(null, null), 2) } // after removal
+        PackVersions.requireInstallable(2, 1, 1)
+        PackVersions.requireInstallable(1, null, null)
+        PackVersions.requireInstallable(1, null, 1) // removed v1 comes back: same version, not a rollback
+        reject("already installed") { PackVersions.requireInstallable(2, 2, 2) }
+        reject("older than the installed") { PackVersions.requireInstallable(1, 2, 2) }
+        reject("older than a version installed before") { PackVersions.requireInstallable(1, null, 2) } // after removal
     }
 
-    @Test fun installedShaComesFromProvenanceOrGenerationFolder() {
-        assertEquals(a, PackVersions.installedSha256("/files/packs/x/8-$b-stage", "DIRECT:$a"))
-        assertEquals(b, PackVersions.installedSha256("/files/packs/x/8-$b-.stage-1", "f".repeat(64))) // signed manifest
-        assertNull(PackVersions.installedSha256("/files/packs/x/legacy", "c".repeat(64)))
+    /** §5 case 7: the catalog says 4, the host still serves 3 — keep the installed pack, say the server is not ready. */
+    @Test fun staleHostKeepsTheInstalledPack() {
+        PackVersions.requireCatalogVersion(4, 4)
+        try { PackVersions.requireCatalogVersion(3, 4); fail("Expected a stale host") } catch(error: StaleHostException) {
+            assertEquals(3, error.packVersion)
+            assertEquals(4, error.catalogVersion)
+            assertTrue(error.message!!.startsWith("نسخهٔ تازه هنوز روی سرور آماده نیست"))
+        }
+        reject("higher") { PackVersions.requireCatalogVersion(5, 4) }
+        // Through the post-download check of a simple name (01.rdpack) and of a versioned one.
+        val simple = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack")
+        try { DirectSongPack.check(3, simple, 4); fail("Expected a stale host") } catch(_: StaleHostException) { }
+        DirectSongPack.check(4, simple, 4)
+        // A versioned name that disagrees with the pack is refused before the stale-host rule (the name is a promise).
+        val versioned = DirectSongPack.parse("https://dl.reedance.ir/songs/v000004.rdpack")
+        reject("file name") { DirectSongPack.check(3, versioned, 4) }
     }
 
-    @Test fun songVersionMustMatchTheCatalogAndNewPacksNeedRelease() {
-        val release = json("""{"release":{"contentVersionCode":8,"displayVersion":"1.2.0"}}""")
-        val legacy = JsonObject()
-        assertEquals(8, DirectSongPack.version(release, null, 8))
-        reject("catalog") { DirectSongPack.version(release, null, 9) }
-        assertEquals(1, DirectSongPack.version(legacy, null)) // fixed name, no catalog version: legacy policy
-        assertEquals(5, DirectSongPack.version(legacy, 5, 5)) // legacy versioned name
-        reject("release") { DirectSongPack.version(legacy, null, 3) } // reviewed by version → release required
-        val name = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack")
-        val source = json("""{"packageUrl":"https://dl.reedance.ir/songs/en/01/01/01.rdpack","packageVersion":8,"packageSha256":"$a"}""")
-        assertEquals(Announced(8, a), DirectSongPack.announced(source, name))
-        val versioned = DirectSongPack.parse("https://dl.reedance.ir/songs/v000008-$a.rdpack")
-        reject { DirectSongPack.announced(json("""{"packageVersion":9}"""), versioned) }
-        reject { DirectSongPack.announced(json("""{"packageSha256":"$b"}"""), versioned) }
-        assertEquals(8, DirectSongPack.payload("x", "en", null, a, 8).get("catalogVersion").asInt)
+    @Test fun theCatalogVersionIsRequiredAndAVersionedNameRepeatsIt() {
+        val simple = DirectSongPack.parse("https://dl.reedance.ir/songs/en/01/01/01.rdpack")
+        assertEquals(8, DirectSongPack.catalogVersion(json("""{"packageVersion":8}"""), simple))
+        reject("packageVersion") { DirectSongPack.catalogVersion(json("{}"), simple) }
+        reject("packageVersion") { DirectSongPack.catalogVersion(json("""{"packageVersion":"8"}"""), simple) }
+        val versioned = DirectSongPack.parse("https://dl.reedance.ir/songs/v000008.rdpack")
+        assertEquals(8, DirectSongPack.catalogVersion(json("""{"packageVersion":8}"""), versioned))
+        reject("catalog") { DirectSongPack.catalogVersion(json("""{"packageVersion":9}"""), versioned) }
     }
 }

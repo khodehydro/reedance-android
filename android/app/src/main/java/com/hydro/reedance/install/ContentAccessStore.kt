@@ -26,8 +26,8 @@ class ContentAccessStore private constructor(private val file: File) {
     @Synchronized fun tierOf(contentKey: String, installed: Boolean = true): AccessTier = records.tierOf(contentKey, installed)
     @Synchronized fun recorded(contentKey: String): ContentAccessRecord? = records.items[contentKey]
 
-    @Synchronized fun put(contentKey: String, tier: AccessTier, version: Long, sha256: String) {
-        val record = ContentAccessRecord(tier, version, sha256)
+    @Synchronized fun put(contentKey: String, tier: AccessTier, version: Long) {
+        val record = ContentAccessRecord(tier, version)
         if(records.items[contentKey] == record) return
         save(records.with(contentKey, record))
     }
@@ -38,7 +38,7 @@ class ContentAccessStore private constructor(private val file: File) {
     }
 
     /** §4.1, once at start-up: a record for every installed pack that has none, from the pack's own `access`. */
-    @Synchronized fun repair(installed: List<Triple<String, JsonObject, Pair<Long, String>>>) {
+    @Synchronized fun repair(installed: List<Triple<String, JsonObject, Long>>) {
         val repaired = records.repaired(installed)
         if(repaired.items != records.items) save(repaired)
     }

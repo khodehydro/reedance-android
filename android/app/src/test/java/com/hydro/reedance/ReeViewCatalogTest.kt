@@ -8,45 +8,44 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-/** Catalog record rules and the 15 index.json cases (REEVIEW_ANDROID_FA.md §8.2, §12.2). */
+/** Catalog record rules and the 13 index.json cases (REEVIEW_ANDROID_FA.md §8.2, §12.2; deterministic packs, Studio 1.0.72). */
 class ReeViewCatalogTest {
-    private val sha1 = "8b8356e53a110e723444b88ab3e78cbe326f36ff39f3df4d6c3b317466714b16"
     private fun record(edit: JsonObject.() -> Unit = {}) = JsonParser.parseString("""{
         "movieId": "en-the-lighthouse-keeper", "language": "en", "titleFa": "نگهبان فانوس دریایی", "titleEn": "The Lighthouse Keeper",
         "level": "B1", "kind": "animation", "year": 2024, "summaryFa": "مایا", "coverUrl": "", "access": "free", "cardCount": 5,
-        "durationMs": 70100, "packageVersion": 1, "packageSha256": "$sha1", "packageSizeBytes": 212376,
-        "packageUrl": "https://dl.reedance.ir/reeview/en/en-the-lighthouse-keeper/v000001-$sha1.rdpack" }""").asJsonObject.apply(edit)
+        "durationMs": 70100, "packageVersion": 1, "packageSizeBytes": 212376,
+        "packageUrl": "https://dl.reedance.ir/reeview/en/en-the-lighthouse-keeper/v000001.rdpack" }""").asJsonObject.apply(edit)
 
     @Test fun completeRecordMakesASpec() {
         val film = ReeViewCatalog.film(record())!!
-        assertEquals(ReeViewPackSpec("en-the-lighthouse-keeper", "en", record().s("packageUrl"), 212376, sha1, 1, "free"), film.pack)
+        assertEquals(ReeViewPackSpec("en-the-lighthouse-keeper", "en", record().s("packageUrl"), 212376, 1, "free"), film.pack)
+        assertEquals(1, film.pack!!.namedVersion)
         assertFalse(film.premium)
         assertEquals(5, film.cardCount)
         assertEquals(2024, film.year)
-        // A plain (unversioned) file name is allowed.
-        assertNotNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/en/01.rdpack") }))
+        // A simple file name is allowed; the catalog version is still required.
+        val simple = ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/en/01.rdpack") })!!
+        assertEquals(1, simple.version)
+        assertNull(simple.namedVersion)
     }
 
-    @Test fun aFixedNameNeedsNoPinnedHashOrVersion() {
-        val fixed: JsonObject.() -> Unit = { addProperty("packageUrl", "https://dl.reedance.ir/reeview/01/01.rdpack") }
-        val bare = ReeViewCatalog.spec(record { fixed(); remove("packageSha256"); remove("packageVersion"); remove("packageSizeBytes") })!!
-        assertEquals(null to null, bare.version to bare.sha256)
-        assertEquals(0L, bare.bytes)
-        // Not installed: a download. Installed: no update offer without an announced version (UNKNOWN).
-        assertEquals(ReeViewButton.DOWNLOAD, reeViewButton(reeViewUpdate(bare, null)))
-        // Whatever the catalog does announce is kept (and checked by the installer).
-        val pinned = ReeViewCatalog.spec(record { fixed() })!!
-        assertEquals(1 to sha1, pinned.version to pinned.sha256)
-        // Malformed values are errors, never "not pinned".
-        assertNull(ReeViewCatalog.spec(record { fixed(); addProperty("packageSha256", "abc") }))
-        assertNull(ReeViewCatalog.spec(record { fixed(); addProperty("packageVersion", 0) }))
-        // A versioned name still needs both (fixture case reeview-catalog-without-hash).
-        assertNull(ReeViewCatalog.spec(record { remove("packageSha256") }))
+    @Test fun thePackageVersionIsRequired() {
+        val simple: JsonObject.() -> Unit = { addProperty("packageUrl", "https://dl.reedance.ir/reeview/01/01.rdpack") }
+        // Without a well-formed packageVersion nothing is downloaded (never guessed), for both name shapes.
+        assertNull(ReeViewCatalog.spec(record { simple(); remove("packageVersion") }))
         assertNull(ReeViewCatalog.spec(record { remove("packageVersion") }))
+        assertNull(ReeViewCatalog.spec(record { simple(); add("packageVersion", com.google.gson.JsonNull.INSTANCE) }))
+        for(bad in listOf(0, -1)) assertNull(ReeViewCatalog.spec(record { simple(); addProperty("packageVersion", bad) }))
+        assertNull(ReeViewCatalog.spec(record { simple(); addProperty("packageVersion", 1.5) }))
+        assertNull(ReeViewCatalog.spec(record { simple(); addProperty("packageVersion", 2147483648L) }))
+        assertNull(ReeViewCatalog.spec(record { simple(); addProperty("packageVersion", "1") }))
+        // A versioned name repeats it.
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 2) }))
+        assertEquals(2, ReeViewCatalog.spec(record { simple(); addProperty("packageVersion", 2) })!!.version)
     }
 
     @Test fun theSizeIsOptionalAndApproximate() {
-        // Only the hash pins the file: a missing, zero, rounded or out-of-range size is "unknown" (0), never a refusal.
+        // Only for the progress and the space check: a missing, zero, rounded or out-of-range size is "unknown" (0).
         assertEquals(0L, ReeViewCatalog.spec(record { remove("packageSizeBytes") })!!.bytes)
         assertEquals(0L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 0) })!!.bytes)
         assertEquals(0L, ReeViewCatalog.spec(record { addProperty("packageSizeBytes", 268435457L) })!!.bytes)
@@ -55,20 +54,30 @@ class ReeViewCatalogTest {
         assertEquals(212376L, ReeViewCatalog.spec(record { })!!.bytes)
     }
 
-    @Test fun incompleteOrInconsistentRecordsMakeNoSpec() {
-        assertNull(ReeViewCatalog.spec(record { remove("packageSha256") }))
-        assertNull(ReeViewCatalog.spec(record { remove("packageVersion") }))
+    @Test fun incompleteOrInconsistentLinksMakeNoSpec() {
         assertNull(ReeViewCatalog.spec(record { remove("packageUrl") }))
         assertNull(ReeViewCatalog.spec(record { add("packageUrl", com.google.gson.JsonNull.INSTANCE) }))
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "http://dl.reedance.ir/reeview/v000001-$sha1.rdpack") }))
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageSha256", sha1.uppercase()) }))
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 0) }))
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 1.5) }))
-        // A versioned name must repeat the version and the hash.
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageVersion", 2) }))
-        assertNull(ReeViewCatalog.spec(record { addProperty("packageSha256", "a".repeat(64)) }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "http://dl.reedance.ir/reeview/v000001.rdpack") }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/v000001.rdpack?x=1") }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/v000001.rdpack#x") }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://u@dl.reedance.ir/reeview/v000001.rdpack") }))
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/v01.rdpack") }))
+        // The retired hash name is not a pack name any more.
+        assertNull(ReeViewCatalog.spec(record { addProperty("packageUrl", "https://dl.reedance.ir/reeview/v000001-${"a".repeat(64)}.rdpack") }))
         // The old names are not read.
-        assertNull(ReeViewCatalog.spec(record { remove("packageUrl"); addProperty("downloadUrl", "https://dl.reedance.ir/x/v000001-$sha1.rdpack") }))
+        assertNull(ReeViewCatalog.spec(record { remove("packageUrl"); addProperty("downloadUrl", "https://dl.reedance.ir/x/v000001.rdpack") }))
+    }
+
+    @Test fun buttonsFollowTheVersionTable() {
+        val spec = ReeViewCatalog.spec(record { addProperty("packageVersion", 2); addProperty("packageUrl", "https://dl.reedance.ir/reeview/01/01.rdpack") })!!
+        fun installed(version: Int) = InstalledReeView(JsonObject().apply { addProperty("contentVersionCode", version) }, File("x"), emptyMap())
+        assertEquals(ReeViewButton.DOWNLOAD, reeViewButton(reeViewUpdate(spec, null)))
+        assertEquals(ReeViewButton.UPDATE, reeViewButton(reeViewUpdate(spec, installed(1))))
+        assertEquals(Update.UP_TO_DATE, reeViewUpdate(spec, installed(2)))
+        assertEquals(Update.RESTORE_MEDIA, reeViewUpdate(spec, installed(2), mediaRemoved = true))
+        assertEquals(ReeViewButton.NONE, reeViewButton(reeViewUpdate(spec, installed(2), mediaRemoved = true)))
+        assertEquals(Update.NONE, reeViewUpdate(spec, installed(3)))
+        assertEquals(ReeViewButton.NONE, reeViewButton(null))
     }
 
     @Test fun recordsWithWrongIdentityAreSkipped() {
@@ -94,21 +103,29 @@ class ReeViewCatalogTest {
         assertEquals(24, film.cardCount)
         val spec = film.pack!!
         assertEquals("https://dl.reedance.ir/reeview/01/01.rdpack", spec.url)
-        // A fixed name replaced on every Studio build: nothing pinned, the version comes from inside the pack.
-        assertNull(spec.version)
-        assertNull(spec.sha256)
+        // A simple name rebuilt with Studio 1.0.72 as version 1: the catalog announces it.
+        assertEquals(1, spec.version)
+        assertNull(spec.namedVersion)
         assertEquals(ReeViewButton.DOWNLOAD, reeViewButton(reeViewUpdate(spec, null)))
         assertTrue(ReeViewCatalog.films(catalog, "es").isEmpty())
     }
 
+    @Test fun debugCatalogPointsAtVersionedFixtures() {
+        val catalog = JsonParser.parseString(File("src/debug/assets/reeview_catalog.json").readText()).asJsonObject
+        val films = ReeViewCatalog.films(catalog, "en")
+        assertEquals(2, films.size)
+        films.forEach { film -> assertEquals(film.movieId, 1, film.pack!!.version) }
+        assertEquals(1, films.single { it.movieId == "en-the-lighthouse-keeper" }.pack!!.namedVersion)
+    }
+
     @Test fun indexCasesGiveTheirButtonAndOutcome() {
         val cases = ReeViewFixtures.index.a("cases")
-        assertEquals(15, cases.size)
+        assertEquals(13, cases.size)
         for(case in cases) {
             val id = case.s("id")
             val spec = ReeViewCatalog.spec(case.obj("catalog"))
             val installed = case.get("installed")?.takeIf { it.isJsonObject }?.asJsonObject?.let {
-                InstalledReeView(JsonObject().apply { addProperty("contentVersionCode", it.n("version")) }, File("x"), emptyMap(), it.s("sha256"))
+                InstalledReeView(JsonObject().apply { addProperty("contentVersionCode", it.n("version")) }, File("x"), emptyMap())
             }
             val update = spec?.let { reeViewUpdate(it, installed) }
             val button = reeViewButton(update).name.lowercase()
@@ -120,7 +137,7 @@ class ReeViewCatalogTest {
             when(case.s("expect")) {
                 "no-action" -> assertEquals(id, Update.UP_TO_DATE, update)
                 "refuse" -> assertTrue(id, spec == null || button == "none" && runCatching {
-                    PackVersions.requireInstallable(spec.version!!, spec.sha256, PackVersions.Installed(installed?.version, installed?.sha256), installed?.version)
+                    PackVersions.requireInstallable(spec.version, installed?.version, installed?.version)
                 }.isFailure)
                 "install", "reject" -> {
                     val file = case.s("file")

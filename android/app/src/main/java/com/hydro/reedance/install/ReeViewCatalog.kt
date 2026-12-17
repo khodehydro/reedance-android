@@ -5,8 +5,8 @@ import com.hydro.reedance.data.*
 import java.io.File
 
 /**
- * One film of `assets/reeview_catalog.json` (REEVIEW_ANDROID_FA.md §8.1). [pack] is null when the record does not pin
- * a verifiable download (then no download button is shown). [cardCount] and [durationMs] are for display before the
+ * One film of `assets/reeview_catalog.json` (REEVIEW_ANDROID_FA.md §8.1). [pack] is null when the record has no valid
+ * link or `packageVersion` (then no download button is shown). [cardCount] and [durationMs] are for display before the
  * download only; after it the real numbers come from `reeview.json`.
  */
 internal data class ReeViewFilm(val movieId: String, val language: String, val titleFa: String, val titleEn: String,
@@ -33,16 +33,13 @@ internal object ReeViewCatalog {
     }
 
     /**
-     * §8.2 step 2–3: an https link. A **versioned** file name (`v000002-<sha>.rdpack`) needs `packageVersion` and
-     * `packageSha256`, and must repeat them. A **fixed** name (`01.rdpack`, our host layout, replaced in place on every
-     * Studio build) works like a song pack: nothing has to be pinned — every build has a new version and, with AES-GCM's
-     * random nonce, a new hash, so a pinned hash would go stale. AES-GCM (`enc-main`), the schema, RV1..RV12, every clip
-     * hash and the no-rollback rule on the pack's own `contentVersionCode` protect it. A version or hash the catalog
-     * does announce is still checked. The old names (`downloadUrl`, `downloadBytes`…) are not accepted.
+     * §8.2 step 2–3 (desktop `decideUpdate`): an https link (a host, no credentials, query or fragment) whose last segment
+     * is a versioned (`v000003.rdpack`) or simple (`01.rdpack`) pack name, and a required `packageVersion` (an integer
+     * 1..2^31-1) that a versioned name must repeat. Without a well-formed version nothing is downloaded (null). The old
+     * names (`downloadUrl`, `downloadBytes`…) are not accepted.
      *
-     * `packageSizeBytes` is optional and may be approximate (the owner's decision, 0.1.10): it only shows the size and
-     * sizes the free-space check. The SHA-256 pins the file; the download is capped at 256 MiB. Missing or out of range
-     * means unknown (0).
+     * `packageSizeBytes` is optional and may be approximate: it only shows the size and sizes the free-space check; the
+     * download is capped at 256 MiB. Missing or out of range means unknown (0).
      */
     fun spec(record: JsonObject): ReeViewPackSpec? {
         val movieId = record.s("movieId")
@@ -51,17 +48,11 @@ internal object ReeViewCatalog {
         val url = record.get("packageUrl")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString.orEmpty()
         if(url.isBlank()) return null
         val name = try { DirectSongPack.parse(url) } catch(_: IllegalArgumentException) { return null }
-        val announced = PackVersions.announced(record)
-        // A value that is there but malformed is an error, never "not pinned".
-        if(record.has("packageVersion") && !record.get("packageVersion").isJsonNull && announced.version == null) return null
-        if(record.has("packageSha256") && !record.get("packageSha256").isJsonNull && announced.sha256 == null) return null
-        if(name.version != null && (announced.version == null || announced.sha256 == null)) return null
-        val version = announced.version
-        val sha = announced.sha256
+        val version = PackVersions.version(record) ?: return null
+        if(name.version != null && name.version != version) return null
         val bytes = record.get("packageSizeBytes")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
             ?.let { runCatching { it.asBigDecimal.toLong() }.getOrNull() }?.takeIf { it in 1..MAX_BYTES } ?: 0L
-        if(name.version != null && (name.version != version || name.sha256 != sha)) return null
-        return ReeViewPackSpec(movieId, language, url, bytes, sha, version, com.hydro.reedance.domain.catalogAccessOf(record))
+        return ReeViewPackSpec(movieId, language, url, bytes, version, com.hydro.reedance.domain.catalogAccessOf(record))
     }
 }
 
@@ -74,16 +65,12 @@ internal fun reeViewButton(update: Update?): ReeViewButton = when(update) {
     else -> ReeViewButton.NONE
 }
 
-/**
- * One installed film (REEVIEW_ANDROID_FA.md §7). [clips]: card id -> clip file, in card order. [sha256] is the installed
- * pack's hash (the version is `reeview.json` `contentVersionCode`).
- */
-internal data class InstalledReeView(val film: JsonObject, val dir: File, val clips: Map<String, File>, val sha256: String? = null) {
+/** One installed film (REEVIEW_ANDROID_FA.md §7). [clips]: card id -> clip file, in card order; the version is `reeview.json` `contentVersionCode`. */
+internal data class InstalledReeView(val film: JsonObject, val dir: File, val clips: Map<String, File>) {
     val version: Int get() = film.get("contentVersionCode")?.asInt ?: 0
     val movieId: String get() = film.s("movieId")
 }
 
-/** Update state of [spec] (the catalog's pack) against what is installed (§8.2). */
-internal fun reeViewUpdate(spec: ReeViewPackSpec, installed: InstalledReeView?): Update =
-    PackVersions.state(PackVersions.Announced(spec.version, spec.sha256),
-        PackVersions.Installed(installed?.version?.takeIf { it > 0 }, installed?.sha256))
+/** Update state of [spec] (the catalog's pack) against what is installed (§8.2); [mediaRemoved]: its clips were removed. */
+internal fun reeViewUpdate(spec: ReeViewPackSpec, installed: InstalledReeView?, mediaRemoved: Boolean = false): Update =
+    PackVersions.state(spec.version, installed?.version?.takeIf { it > 0 }, mediaRemoved)

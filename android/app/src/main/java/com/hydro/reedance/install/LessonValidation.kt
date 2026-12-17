@@ -98,13 +98,15 @@ class LessonValidation(private val root: JsonObject) {
     }
 
     /**
-     * Studio 1.0.28 `release`: the version inside the pack must be the one the pack is installed as (the `vNNNNNN`
-     * of the file name, or the signed manifest's code). A lesson without the block (before 1.0.31) is accepted.
+     * `release` (Studio 1.0.72): mandatory in a song pack, and its `contentVersionCode` must be the version the pack is
+     * installed as (the catalog `packageVersion`, and a versioned file name). A lesson without the block is refused.
      */
     fun release(lesson: JsonObject, contentVersionCode: Long) {
-        if(!lesson.has("release")) return
+        require(lesson.has("release")) {
+            "این بسته شمارهٔ نسخه (release) نداره؛ با استودیوی جدید دوباره خروجی بگیر / This pack has no release block; re-export it with the current Studio"
+        }
         require(lesson.obj("release").n("contentVersionCode") == contentVersionCode) {
-            "نسخهٔ داخل بسته با نام فایل یکی نیست / Pack release version does not match the file name"
+            "نسخهٔ داخل بسته با نسخهٔ نصب یکی نیست / Pack release version does not match"
         }
     }
 

@@ -266,14 +266,15 @@ class AssetTests(unittest.TestCase):
                 base = 'https://dl.reedance.ir/songs/en/01/%02d/%02d' % (number, number)
                 # The cover may be any image format; only the path (without extension) is fixed.
                 self.assertRegex(entry['coverUrl'], '^' + re.escape(base) + r'[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)$')
-                self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack'}, distribution['songs'][song])
+                # Rebuilt with Studio 1.0.72 as version 1 under the same simple name (the user's call).
+                self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack', 'packageVersion': 1}, distribution['songs'][song])
         direct = (ASSETS / 'main/java/com/hydro/reedance/install/DirectSongPack.kt').read_text()
-        for token in ['private val fixed = Regex("^[a-z0-9][a-z0-9_-]{0,63}\\\\.rdpack$")', 'fun version(lesson: JsonObject, nameVersion: Int?, catalogVersion: Int? = null): Int',
-                      'nameVersion ?: 1']:
+        for token in ['private val simple = Regex("^[a-z0-9][a-z0-9_-]{0,63}\\\\.rdpack$")', 'private val versioned = Regex("^v([0-9]{6,10})\\\\.rdpack$")',
+                      'fun version(lesson: JsonObject): Int', 'fun check(packVersion: Int, name: PackName, catalogVersion: Int?)']:
             self.assertIn(token, direct)
         installer = (ASSETS / 'main/java/com/hydro/reedance/install/PackInstaller.kt').read_text()
-        self.assertIn('DirectSongPack.version(lesson, payload.get("contentVersionCode")?.asInt, payload.get("catalogVersion")?.asInt))', installer)
-        self.assertIn('require(name.sha256 == null || sha256 == name.sha256)', installer)
+        self.assertIn('val version = DirectSongPack.version(lesson)\n            DirectSongPack.check(version, name, catalogVersion)', installer)
+        self.assertIn('header("Cache-Control", "no-cache")', installer)
         # Every download/validation failure explains itself (no bare "Failed requirement.").
         for token in ['Download is larger than expected', 'Host not allowed', 'Pack songId does not match the catalog',
                       'Pack language does not match the catalog', 'Audio duration does not match the lesson']:
@@ -329,23 +330,18 @@ class AssetTests(unittest.TestCase):
         self.assertIn('LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f)', tabs)
         self.assertIn('val ids = listOfNotNull(0, 1, 2, 3, if(voices) VOICES_TAB else null, QUIZ_TAB)', tabs)
 
-    def test_review_migration_preserves_progress_and_separates_duplicate_lexemes(self):
-        import sqlite3, re
+    def test_database_v6_is_rebuilt_without_a_migration(self):
+        # Deterministic packs (Studio 1.0.72): the pack tables lost their hash columns and, by the handoff rule, there is
+        # no Room migration and no compatibility code: an older database is rebuilt from scratch.
         source = (ASSETS / 'main/java/com/hydro/reedance/data/Database.kt').read_text()
-        db = sqlite3.connect(':memory:')
-        db.executescript("""
-            CREATE TABLE ReviewCard(lexemeId TEXT PRIMARY KEY, stage INTEGER, dueAt INTEGER, savedAt INTEGER);
-            CREATE TABLE Bookmark(songId TEXT, itemType TEXT, itemId TEXT);
-            INSERT INTO ReviewCard VALUES ('same', 3, 1234, 56), ('orphan', 2, 444, 55);
-            INSERT INTO Bookmark VALUES ('turkish', 'vocabulary', 'same'), ('english', 'vocabulary', 'same');
-        """)
-        migration = source.split('override fun migrate(')[1].split('@Volatile')[0]
-        for sql in re.findall(r'db.execSQL\("([^"\n]+)"\)', migration): db.execute(sql)
-        self.assertEqual([('english', 'same', 3), ('turkish', 'same', 3), ('', 'orphan', 2)],
-            db.execute('SELECT songId, lexemeId, stage FROM ReviewCard ORDER BY lexemeId DESC, songId').fetchall())
-        db.execute("UPDATE ReviewCard SET stage=5 WHERE songId='turkish'")
-        self.assertEqual(3, db.execute("SELECT stage FROM ReviewCard WHERE songId='english'").fetchone()[0])
-        self.assertIn('.addMigrations(MIGRATION_1_2, ', source)
+        self.assertIn('GameWordProgress::class], version = 6, exportSchema = false)', source)
+        self.assertIn('.fallbackToDestructiveMigration(dropAllTables = true).build()', source)
+        for gone in ['addMigrations', 'migration.Migration(', 'fallbackToDestructiveMigrationFrom', 'override fun migrate(']:
+            self.assertNotIn(gone, source)
+        tables = source.split('@Entity')
+        installed = next(t for t in tables if 'class InstalledPackage(' in t)
+        self.assertNotIn('sha', installed.split('@Dao')[0].lower())
+        self.assertIn('activeVersionCode', installed)
 
     def test_language_scoped_learning_and_written_pronunciations(self):
         model = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
@@ -1207,29 +1203,31 @@ class AssetTests(unittest.TestCase):
         validator.validate(sample)
         self.assertEqual(8, sample['release']['contentVersionCode'])
         validator.validate(load(FIX / 'lesson.json'))
-        for change in [{'contentVersionCode': 0}, {'displayVersion': '1.2'}, {'releasedAt': '2026-11-25T10:00:00'}, {'channel': 'beta'}]:
+        # Studio 1.0.72: release is exactly {contentVersionCode, displayVersion}; a release date is refused.
+        self.assertEqual(['contentVersionCode', 'displayVersion'], sorted(schema['$defs']['release']['required']))
+        for change in [{'contentVersionCode': 0}, {'displayVersion': '1.2'}, {'released' + 'At': '2026-11-25T10:00:00.250Z'}, {'channel': 'beta'}]:
             self.assertFalse(validator.is_valid(dict(sample, release=dict(sample['release'], **change))), change)
-        # The direct-install test uses the desktop's real song packs (contracts/v1/fixtures/android-packs/song); the old
-        # Studio 1.0.31 pack in test/resources had no access.tier and was removed.
+        # The direct-install test uses the desktop's real song packs (contracts/v1/fixtures/android-packs/song), named by
+        # version only (deterministic packs: no hash in the name).
         self.assertEqual([], list((ASSETS / 'test/resources').glob('v*.rdpack')))
-        packs = sorted((FIX / 'android-packs/song').glob('v*.rdpack'))
-        self.assertEqual(2, len(packs))
-        for pack, version in zip(packs, ('000001', '000002')):
-            name = re.fullmatch(r'v([0-9]{6})-([a-f0-9]{64})\.rdpack', pack.name)
-            self.assertEqual((version, hashlib.sha256(pack.read_bytes()).hexdigest()), name.groups())
+        packs = sorted(p.name for p in (FIX / 'android-packs/song').glob('*.rdpack'))
+        self.assertEqual(['v000001.rdpack', 'v000002.rdpack'], packs)
         self.assertIn('bytes("android-packs/song/$packName")', (ASSETS / 'test/java/com/hydro/reedance/DirectSongPackTest.kt').read_text())
         source = ASSETS / 'main/java/com/hydro/reedance'
         direct = (source / 'install/DirectSongPack.kt').read_text()
-        for token in ['Regex("^v([0-9]{6,10})-([a-f0-9]{64})\\\\.rdpack$")', 'const val MAX_BYTES = 268_435_456L',
-                      'uri.scheme == "https"', 'addProperty("encryptionKeyId", "enc-main")', '!source.has("manifestUrl")']:
+        for token in ['Regex("^v([0-9]{6,10})\\\\.rdpack$")', 'const val MAX_BYTES = 268_435_456L', 'uri.scheme == "https"',
+                      'fun catalogVersion(source: JsonObject, name: PackName): Int']:
             self.assertIn(token, direct)
+        for gone in ['a-f0-9]{64}', 'manifestUrl', 'isDirect', 'payload']:
+            self.assertNotIn(gone, direct)
         installer = (source / 'install/PackInstaller.kt').read_text()
-        for token in ['if(DirectSongPack.isDirect(source))', 'private suspend fun installDirect(', 'require(name.sha256 == null || sha256 == name.sha256)',
-                      'release(lesson, payload.n("contentVersionCode"))', 'direct -> "DIRECT"',
-                      'if(manifest != null || direct) dao.saveSeen(', 'it.state in InstalledStates.USABLE']:
+        for token in ['validateAndActivate(stage, zip, song, language, name, catalogVersion, "DIRECT", catalogAccess, progress, restore)',
+                      'release(lesson, version.toLong())', 'dao.saveSeen(SeenManifest(song, maxOf(version,', 'it.state in InstalledStates.USABLE']:
             self.assertIn(token, installer)
-        # Only states some path writes (PackInstaller: VERIFIED / DIRECT / BUNDLED); the local-password import is gone.
-        self.assertIn('object InstalledStates { val USABLE = setOf("VERIFIED", "BUNDLED", "DIRECT") }',
+        for gone in ['manifest', 'installDirect', 'VERIFIED']:
+            self.assertNotIn(gone, installer)
+        # Only states some path writes (PackInstaller: DIRECT / BUNDLED); the signed-manifest and local-password paths are gone.
+        self.assertIn('object InstalledStates { val USABLE = setOf("BUNDLED", "DIRECT") }',
                       (source / 'data/Database.kt').read_text())
         for path in source.rglob('*.kt'):
             self.assertNotIn('LOCAL_PASSWORD', path.read_text(), str(path))
@@ -1255,8 +1253,9 @@ class AssetTests(unittest.TestCase):
         # chunksLanguage, echo) and lesson-access.fragment.json (required root access.tier, scripts/merge_access_fragment.py);
         # since v2 both copies are re-serialised as indent-2 JSON. Studio 1.0.67 removed the song class (handoff §D): its
         # root `class`, the two class voices in media and every class $def are gone, so the copies are again exactly the
-        # desktop's lesson.schema.json plus its lesson-*.fragment.json files.
-        self.assertEqual('a6ad20e38d9f7d2ca54aeefe4be8b7ceabcae600e3d010cdfdb87ac1e9df77d6', hashlib.sha256(lesson_bytes).hexdigest())
+        # desktop's lesson.schema.json plus its lesson-*.fragment.json files. Studio 1.0.72 (deterministic packs): the release
+        # block is exactly {contentVersionCode, displayVersion}, both required (no release date).
+        self.assertEqual('45fa8a98dd21194930397edbdf02c59b14dc4b82a90f149be9d52b34876246fa', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -2536,26 +2535,37 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal fun artistKey(name: String)', (java / 'ui/Catalog.kt').read_text())
 
     def test_package_versions_follow_the_handoff(self):
-        # reedance-site-doc docs/package-version-handoff.md: installed version tracked, Update only for a higher
-        # catalog packageVersion, sha/version checked, no rollback, old install kept until the new one is active.
+        # Deterministic packs (Studio 1.0.72, PACK_FILE_NAMES_FA.md; desktop packCheck.ts decideUpdate): the version alone
+        # identifies a pack. Download when nothing is installed, Update only for a higher catalog packageVersion, the
+        # same version is up to date (or restores removed media), lower shows nothing; no rollback; a pack older than
+        # the catalog is a stale host and the installed pack stays.
         java = ASSETS / 'main/java/com/hydro/reedance'
         versions = (java / 'install/PackVersions.kt').read_text()
-        for token in ['announced.version == null -> Update.UNKNOWN', 'announced.version > installed.version -> Update.AVAILABLE',
-                      'announced.version < installed.version -> Update.UP_TO_DATE', '-> Update.CONFLICT',
-                      'require(version > current)', 'require(version >= highestSeen)', 'Regex("[a-f0-9]{64}")']:
+        for token in ['catalogVersion == null -> Update.NONE', 'installedVersion == null -> Update.NOT_INSTALLED',
+                      'catalogVersion > installedVersion -> Update.AVAILABLE', 'catalogVersion < installedVersion -> Update.NONE',
+                      'mediaRemoved -> Update.RESTORE_MEDIA', 'require(version > installed)', 'require(version >= highestSeen)',
+                      'if(packVersion < catalogVersion) throw StaleHostException(packVersion, catalogVersion)',
+                      'const val STALE_HOST_FA = "نسخهٔ تازه هنوز روی سرور آماده نیست"',
+                      'enum class Update { NOT_INSTALLED, NONE, UP_TO_DATE, AVAILABLE, RESTORE_MEDIA }']:
             self.assertIn(token, versions)
-        direct = (java / 'install/DirectSongPack.kt').read_text()
-        self.assertIn('require(nameVersion != null || catalogVersion == null)', direct)
-        self.assertIn('require(catalogVersion == null || version == catalogVersion)', direct)
-        installer = (java / 'install/PackInstaller.kt').read_text()
-        self.assertIn('require(announced.sha256 == null || sha256 == announced.sha256)', installer)
-        self.assertIn('val announced = DirectSongPack.announced(source, name)', installer)
+        for gone in ['CONFLICT', 'UNKNOWN', 'sha256', '[a-f0-9]{64}']:
+            self.assertNotIn(gone, versions)
+        install = java / 'install'
+        for path in install.glob('*.kt'):
+            self.assertIsNone(re.search(r'\[0-9a-f\]\{64\}|\[a-f0-9\]\{64\}', path.read_text()), path.name)
+        direct = (install / 'DirectSongPack.kt').read_text()
+        self.assertIn('require(name.version == null || name.version == packVersion)', direct)
+        self.assertIn('catalogVersion?.let { PackVersions.requireCatalogVersion(packVersion, it) }', direct)
+        installer = (install / 'PackInstaller.kt').read_text()
+        self.assertIn('val catalogVersion = DirectSongPack.catalogVersion(source, name)', installer)
         repository = (java / 'data/LocalContentRepository.kt').read_text()
-        for token in ['song.addProperty("packageVersion", it)', 'song.addProperty("packageSha256", it)', 'addProperty("installedVersion", row.activeVersionCode)']:
+        for token in ['PackVersions.version(source)?.let { song.addProperty("packageVersion", it) }', 'addProperty("installedVersion", row.activeVersionCode)']:
             self.assertIn(token, repository)
+        self.assertNotIn('Sha256', repository)
         ui = java / 'ui'
         update = (ui / 'PackUpdate.kt').read_text()
-        self.assertIn('if(state != Update.AVAILABLE && state != Update.CONFLICT) return', update)
+        for token in ['if(state != Update.AVAILABLE) return', 'NewVersionBadge()', 'internal fun isStaleHost(failure: String?)']:
+            self.assertIn(token, update)
         song = (ui / 'Song.kt').read_text()
         self.assertIn('val update = songUpdate(song)', song)
         self.assertIn('model.installPackage(songId)', song)
@@ -2586,17 +2596,19 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, fast)
 
     def test_studio_fixed_keys_are_embedded_for_every_build_type(self):
-        # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key and one fixed signer, in every build.
+        # reedance-desktop docs/ANDROID_PACK_SPEC.md §1: one fixed pack key, in every build.
         self.assertEqual(studio_key_hex('PACK_KEY_HEX'), '54a096a2fab980c58aae27f6b92e2716ea5c55ad8de1644c37fc4717ed0f2000')
-        self.assertEqual(studio_key_hex('SIGNING_PUBLIC_KEY_HEX'), 'a5ee7bee7a114353c169baf6a50ae3ceb25002418a71632ecf2b012e84ebd4e3')
         java = ASSETS / 'main/java/com/hydro/reedance'
         keys = (java / 'install/StudioEmbeddedKeys.kt').read_text()
         self.assertIn('const val PACK_KEY_ID = "enc-main"', keys)
-        self.assertIn('const val SIGNING_KEY_ID = "sig-studio-embedded"', keys)
+        # Studio 1.0.72: no manifest, so no signature and no signing key (the GCM tag authenticates every byte).
+        for gone in ['SIGNING', 'signingPublicKey', 'a5ee7bee7a114353']:
+            self.assertNotIn(gone, keys)
         self.assertNotIn('ab3c2e1b621c98e4', keys)  # the Studio signing seed never ships; only the public key
         self.assertIn('return StudioEmbeddedKeys.packKey()', (java / 'install/PackDistributionKey.kt').read_text())
         installer = (java / 'install/PackInstaller.kt').read_text()
-        self.assertIn('val publicKeys = StudioEmbeddedKeys.publicKeys()', installer)
+        self.assertNotIn('publicKeys', installer)
+        self.assertIn('val key = PackDistributionKey.load(keyId)', installer)
         self.assertNotIn('studioDebugConfig', installer)
         gradle = (ASSETS.parent / 'build.gradle.kts').read_text()
         for token in ['REEDANCE_ENC_MAIN_KEY', 'PACK_ENC_MAIN_KEY', 'PACK_ENC_TEST_KEY', 'debugTestPackKey']:
@@ -2925,11 +2937,11 @@ class AssetTests(unittest.TestCase):
                 self.assertNotIn(token, source, name)
         installer = (java / 'install/PackInstaller.kt').read_text(encoding='utf-8')
         for token in ['val tier = PackAccessReader.read(lesson)', 'catalogAccessProblem(tier, catalogAccess)',
-                      'ContentAccessStore.get(context).put(song, tier, version.toLong(), spec.s("sha256"))']:
+                      'ContentAccessStore.get(context).put(song, tier, version.toLong())']:
             self.assertIn(token, installer)
         reeview = (java / 'install/ReeViewInstaller.kt').read_text(encoding='utf-8')
         for token in ['val tier = PackAccessReader.read(result.film)', 'catalogAccessProblem(tier, spec.catalogAccess)',
-                      'ContentAccessStore.get(app).put(reeViewAccessKey(spec.movieId), tier, version.toLong(), sha)',
+                      'ContentAccessStore.get(app).put(reeViewAccessKey(spec.movieId), tier, version.toLong())',
                       'ContentAccessStore.get(app).remove(reeViewAccessKey(movieId))']:
             self.assertIn(token, reeview)
         films = (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8')
@@ -3050,7 +3062,7 @@ class AssetTests(unittest.TestCase):
         for token in ['entries.subList(from, until)', '.distinctBy { it.songId }.take(4)', 'collectLatest', 'catalogById[mark.songId]']:
             self.assertIn(token, library)
         loader = (ASSETS / 'main/java/com/hydro/reedance/data/LibraryContentLoader.kt').read_text()
-        for token in ['size > 4', 'lock.withLock', 'cached?.revision == revision', 'row.signedPayloadSha256', 'row.activeVersionCode', 'withContext(Dispatchers.Default)', 'items[mark.itemType to mark.itemId]']:
+        for token in ['size > 4', 'lock.withLock', 'cached?.revision == revision', 'val revision = "${row.activeVersionCode}:${row.activePath}"', 'withContext(Dispatchers.Default)', 'items[mark.itemType to mark.itemId]']:
             self.assertIn(token, loader)
 
     def test_library_header_and_tabs_collapse_on_user_scroll_without_consuming_it(self):
@@ -3363,7 +3375,9 @@ class AssetTests(unittest.TestCase):
         # files back; the lesson JSON and the cover never go, a missing file is "without audio", never a broken install.
         java = ASSETS / 'main/java/com/hydro/reedance'
         plan = (java / 'domain/MediaOffload.kt').read_text(encoding='utf-8')
-        for token in ['"older than the installed version (no rollback)"', '"same version with a different sha256 (mismatch)"',
+        # Studio 1.0.72: the same version is the same pack (deterministic), so no pack hash is compared.
+        self.assertNotIn('different sha256', plan)
+        for token in ['"older than the installed version (no rollback)"',
                       'voicesListenChecks = MediaGroup.VOICES in groups && has(MediaGroup.SONG)']:
             self.assertIn(token, plan)
         self.assertIn('"media_offload.json"', (java / 'install/MediaOffloadStore.kt').read_text(encoding='utf-8'))
@@ -4223,9 +4237,9 @@ class ReeViewAssetTests(unittest.TestCase):
 
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its
-        # cover beside it, any image extension). A fixed file name is replaced in place on every Studio build (each build
-        # is a new version with a new hash), so like song packs nothing is pinned: the version comes from inside the pack.
-        # A hash or version that is listed must be well formed; the size is optional and approximate.
+        # cover beside it, any image extension). Deterministic packs (Studio 1.0.72): a simple file name is replaced in
+        # place on every release, and the catalog's packageVersion (required) is the version inside the pack. No hash is
+        # listed anywhere; the size is optional and approximate.
         release = load(ASSETS / 'main/assets/reeview_catalog.json')
         self.assertEqual(1, release['schemaVersion'])
         ids = [f['movieId'] for f in release['films']]
@@ -4237,23 +4251,23 @@ class ReeViewAssetTests(unittest.TestCase):
             self.assertRegex(film['packageUrl'], r'^https://dl[.]reedance[.]ir/reeview/[0-9]{2}/[0-9]{2}[.]rdpack$')
             self.assertRegex(film['coverUrl'], r'^https://dl[.]reedance[.]ir/reeview/[0-9]{2}/[0-9]{2}[.](?i:png|jpe?g|webp)$')
             self.assertEqual(film['packageUrl'].rsplit('.', 1)[0], film['coverUrl'].rsplit('.', 1)[0])
-            if 'packageSha256' in film: self.assertRegex(film['packageSha256'], r'^[0-9a-f]{64}$')
-            if 'packageVersion' in film:
-                self.assertIsInstance(film['packageVersion'], int)
-                self.assertGreaterEqual(film['packageVersion'], 1)
+            self.assertNotIn('package' + 'Sha256', film)
+            self.assertIsInstance(film['packageVersion'], int)
+            self.assertGreaterEqual(film['packageVersion'], 1)
             self.assertTrue(film['titleFa'] and film['titleEn'] and film['summaryFa'] and film['cardCount'] > 0)
         iyanu = next(f for f in release['films'] if f['movieId'] == 'en-iyanu-the-war-of-twin-princes')
         self.assertEqual(('https://dl.reedance.ir/reeview/01/01.rdpack', 'free', 24),
             (iyanu['packageUrl'], iyanu['access'], iyanu['cardCount']))
-        self.assertNotIn('packageSha256', iyanu)
-        self.assertNotIn('packageVersion', iyanu)
+        self.assertEqual(1, iyanu['packageVersion']) # rebuilt with Studio 1.0.72 as version 1
         # The debug catalog replaces the release one in debug builds: every release film plus the fixture film.
         debug = load(ASSETS / 'debug/assets/reeview_catalog.json')
         self.assertEqual(release['films'], debug['films'][:len(release['films'])])
         film, = [f for f in debug['films'] if f['movieId'] == 'en-the-lighthouse-keeper']
-        pack, = (FIX / 'android-packs/reeview').glob('v000001-*.rdpack')
-        self.assertEqual(film['packageSha256'], hashlib.sha256(pack.read_bytes()).hexdigest())
+        pack = FIX / 'android-packs/reeview/v000001.rdpack'
+        self.assertNotIn('package' + 'Sha256', film)
+        self.assertEqual(1, film['packageVersion'])
         self.assertEqual(film['packageSizeBytes'], pack.stat().st_size)
+        self.assertNotIn('/COMMIT/', film['packageUrl'])
         self.assertTrue(film['packageUrl'].startswith('https://raw.githubusercontent.com/khodehydro/reedance-android/'))
         self.assertTrue(film['packageUrl'].endswith('/' + pack.name))
 

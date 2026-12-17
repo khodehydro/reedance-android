@@ -200,7 +200,6 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
     var confirmRemoveClips by remember(movieId) { mutableStateOf(false) }
     var confirmRestart by remember(movieId) { mutableStateOf(false) }
     // «بررسی نسخهٔ تازه»: a fixed-name pack (01.rdpack) announces no version, so the app can only tell by downloading.
-    var recheck by remember(movieId) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     if(!deep) {
         if(films == null || installed == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -232,8 +231,6 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem({ Text(tr("شروع دوباره", "Start over")) }, { menu = false; confirmRestart = true },
                                 leadingIcon = { AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp)) })
-                            if(film.pack != null && film.pack.version == null) DropdownMenuItem({ Text(tr("بررسی نسخهٔ تازه", "Check for a new version")) },
-                                { menu = false; recheck++ }, leadingIcon = { AppIcon(UiIcons.CloudDownload, null, Modifier.size(18.dp)) })
                             // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §8): only the clips go; the cards' text, words and practice stay.
                             if(active.clips.isNotEmpty()) DropdownMenuItem({
                                 Text(tr("حذف ویدئوها", "Remove videos") + (clipsBytes?.let { " (${formatBytes(it, LocalFa.current)})" } ?: ""))
@@ -255,7 +252,7 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             Column(Modifier.fillMaxSize().then(if(showDiscussion) Modifier.clearAndSetSemantics {} else Modifier)) {
                                 val filmProgress = remember(film.movieId, active, revision) { reeViewFilmProgress(progress, active?.film, film.movieId) }
-                                ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium, recheck, thread, commentsOn,
+                                ReeViewFilmPage(model, film, active, subscribed, filmProgress, list, openPremium, thread, commentsOn,
                                     seeAll = { writeComment = false; discussion = true }, write = { writeComment = true; discussion = true },
                                     onInstalled = { installedRevision++ }, openCard = { id -> progress.opened(film.movieId, id); cardId = id })
                             }
@@ -446,7 +443,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
  * summary, the update card and — once downloaded — the scene list with ✓ watched and ★ practised (§10.3).
  */
 @Composable private fun ColumnScope.ReeViewFilmPage(model: AppModel, film: ReeViewFilm, installed: InstalledReeView?, subscribed: Boolean,
-    progress: ReeViewFilmProgress, list: LazyListState, openPremium: () -> Unit, recheck: Int, thread: CommentThread?, commentsOn: Boolean,
+    progress: ReeViewFilmProgress, list: LazyListState, openPremium: () -> Unit, thread: CommentThread?, commentsOn: Boolean,
     seeAll: () -> Unit, write: () -> Unit, onInstalled: () -> Unit, openCard: (String) -> Unit) {
     val context = LocalContext.current
     val commentsConfig = remember(context) { CommentServices.config(context) }
@@ -462,7 +459,8 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
     var upToDate by remember { mutableStateOf(false) }
     val busy = job != null
     val spec = film.pack
-    val update = spec?.let { reeViewUpdate(it, installed) }
+    val clipsRemoved = installed != null && installed.clips.isEmpty() && installed.film.a("cards").isNotEmpty()
+    val update = spec?.let { reeViewUpdate(it, installed, clipsRemoved) }
     val button = reeViewButton(update)
     val access = LessonAccess(premium = model.reeViewPremium(film), subscribed = subscribed)
     fun startInstall() {
@@ -491,9 +489,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
             }
         }
     }
-    LaunchedEffect(recheck) { if(recheck > 0) startInstall() }
     // Media offload: the learner removed this film's clips; «دانلود ویدئوها» brings back exactly the same ones (§7.2).
-    val clipsRemoved = installed != null && installed.clips.isEmpty() && installed.film.a("cards").isNotEmpty()
     fun startRestore() {
         val pack = spec ?: return
         if(model.reeViewPremium(film) && !PremiumEntitlement.active.value) { openPremium(); return }
@@ -571,7 +567,9 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
             Panel(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(tr("ویدئوهای این فیلم حذف شده. متن صحنه‌ها، واژه‌ها و تمرین‌ها سر جاشونه.",
                     "This film's videos were removed. The scenes' text, words and practice are still here."), style = MaterialTheme.typography.bodyMedium)
-                if(spec != null) Action(tr("دانلود ویدئوها", "Download videos"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled) { startRestore() }
+                // A higher version in the catalog: the update card below brings the clips back with it (no restore of the old one).
+                if(spec != null && update == com.hydro.reedance.install.Update.RESTORE_MEDIA)
+                    Action(tr("دانلود ویدئوها", "Download videos"), Modifier.fillMaxWidth(), icon = UiIcons.CloudDownloadFilled) { startRestore() }
             }
         }
         item(key = "facts") {
@@ -580,8 +578,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
             StoreSectionDivider()
         }
         if(upToDate && !busy && !failed) item(key = "up-to-date") {
-            Text(tr("آخرین نسخهٔ این فیلم نصبه.", "The newest version of this film is installed."),
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            UpToDateNote(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp))
         }
         if(failed || spec == null && installed == null) item(key = "availability") {
             Text(when {
@@ -594,7 +591,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
         // A higher reviewed version in the catalog: the installed film stays usable until it is replaced.
         if(installed != null && button == ReeViewButton.UPDATE && update != null) item(key = "update") {
             Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                PackUpdateCard(update, spec?.version, busy, fraction.takeIf { phase == "download" }, failed) { startInstall() }
+                PackUpdateCard(update, spec?.version, busy, fraction.takeIf { phase == "download" }, failed, isStaleHost(failure)) { startInstall() }
             }
         }
         if(model.reeViewPremium(film) && !subscribed) item(key = "premium") {

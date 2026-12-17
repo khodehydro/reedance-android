@@ -137,6 +137,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     val lesson = MutableStateFlow<JsonObject?>(null)
     val busy = MutableStateFlow(false)
     val message = MutableStateFlow("")
+    /** The last pack install's error (null after a success or a new start): the update card tells a stale host apart. */
+    val lastInstallError = MutableStateFlow<String?>(null)
     val premiumRequired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val playing = MutableStateFlow(false)
     val activePlayback = MutableStateFlow<ActivePlayback?>(null)
@@ -321,7 +323,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         if(missing.isEmpty()) return@withContext
         contentAccess.repair(missing.mapNotNull { row ->
             val data = try { content.installedLesson(row.songId) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
-            data?.let { Triple(row.songId, it, row.activeVersionCode.toLong() to (com.hydro.reedance.install.PackVersions.installedSha256(row.activePath, row.signedPayloadSha256) ?: "")) }
+            data?.let { Triple(row.songId, it, row.activeVersionCode.toLong()) }
         })
     }
     /** Premium songs are downloaded, opened and played only with a subscription; without one the Premium sheet opens. */
@@ -438,6 +440,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     private fun enqueuePackWork(input: Data, onDone: (() -> Unit)? = null) {
         if(busy.value) return
         busy.value = true
+        lastInstallError.value = null
         val manager = WorkManager.getInstance(getApplication())
         val request = OneTimeWorkRequestBuilder<com.hydro.reedance.install.PackInstallWorker>()
             .setInputData(input)
@@ -461,7 +464,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                             catalog.value = content.catalog()
                             onDone?.invoke()
                         }
-                        else if(info.state == WorkInfo.State.FAILED) message.value = info.outputData.getString("error") ?: "Installation failed"
+                        else if(info.state == WorkInfo.State.FAILED) {
+                            val error = info.outputData.getString("error") ?: "Installation failed"
+                            lastInstallError.value = error
+                            message.value = error
+                        }
                         true
                     } else false
                 }
@@ -1158,6 +1165,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** «دانلود صوت» (§7.2): the same pack again, through the install worker (progress, network, cancel). */
     fun restoreSongMedia(songId: String) {
         if(songLocked(songId)) { message.value = SubscriptionNeededMessage; premiumRequired.tryEmit(Unit); return }
+        // The pack is found by song id + installed version; a higher catalog version is an update instead (it brings the
+        // audio back too), never a restore from an older pack.
+        val entry = catalog.value.firstOrNull { it.s("id") == songId }
+        if(entry != null && com.hydro.reedance.install.PackVersions.state(com.hydro.reedance.install.PackVersions.version(entry),
+                com.hydro.reedance.install.PackVersions.version(entry, "installedVersion")) == com.hydro.reedance.install.Update.AVAILABLE) {
+            installPackage(songId); return
+        }
         viewModelScope.launch {
             val bundled = try { withContext(Dispatchers.IO) { dao.installed(songId)?.state } == "BUNDLED" } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { false }
             if(!bundled && !networkAvailable()) { message.value = OfflineRestoreMessage; return@launch }
