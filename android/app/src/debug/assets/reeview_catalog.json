@@ -32,7 +32,7 @@
       "access": "free",
       "cardCount": 5,
       "durationMs": 70100,
-      "packageUrl": "https://raw.githubusercontent.com/khodehydro/reedance-android/arena/52f06eda-reedance-android/contracts/v1/fixtures/android-packs/reeview/v000001.rdpack",
+      "packageUrl": "https://raw.githubusercontent.com/khodehydro/reedance-android/5a01e8ca2ebe0dce6005c06f2dfcf031820eae10/contracts/v1/fixtures/android-packs/reeview/v000001.rdpack",
       "packageVersion": 1,
       "packageSizeBytes": 212376
     }
