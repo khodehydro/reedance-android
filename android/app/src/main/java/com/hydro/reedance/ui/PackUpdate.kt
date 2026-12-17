@@ -35,16 +35,23 @@ internal fun songUpdate(song: JsonObject): Update =
 /** Whether [failure] (an installer error) is the host still serving the previous pack (the installed one stays). */
 internal fun isStaleHost(failure: String?): Boolean = failure?.startsWith(PackVersions.STALE_HOST_FA) == true
 
+/** What a [PackUpdateCard] updates: its title names a song or a ReeView film. */
+internal enum class PackContent { SONG, FILM }
+
 /**
  * Shown on an installed song or film only when the trusted catalog announces a higher version ([Update.AVAILABLE]),
  * with the «نسخهٔ تازه» badge. The installed content stays usable (also offline) until the new pack is fully verified
- * and activated; [staleHost]: the last try found the host still serving the previous pack.
+ * and activated; [content]: a song or a film (the title names it); [staleHost]: the last try found the host still
+ * serving the previous pack.
  */
-@Composable internal fun PackUpdateCard(state: Update, version: Int?, busy: Boolean, fraction: Float?, failed: Boolean,
+@Composable internal fun PackUpdateCard(content: PackContent, state: Update, version: Int?, busy: Boolean, fraction: Float?, failed: Boolean,
     staleHost: Boolean = false, onUpdate: () -> Unit) {
     if(state != Update.AVAILABLE) return
     val colors = MaterialTheme.colorScheme
-    val title = tr("نسخهٔ تازهٔ این آهنگ آماده‌ست", "A new version of this song is ready")
+    val title = when(content) {
+        PackContent.SONG -> tr("نسخهٔ تازهٔ این آهنگ آماده‌ست", "A new version of this song is ready")
+        PackContent.FILM -> tr("نسخهٔ تازهٔ این فیلم آماده‌ست", "A new version of this film is ready")
+    }
     val body = when {
         busy -> fraction?.let { "${(it * 100f).roundToInt()}% · " + tr("در حال به‌روزرسانی", "Updating") } ?: tr("در حال به‌روزرسانی", "Updating")
         failed && staleHost -> tr("${PackVersions.STALE_HOST_FA}؛ نسخهٔ فعلی سالم و در دسترسه.",

@@ -2564,8 +2564,12 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('Sha256', repository)
         ui = java / 'ui'
         update = (ui / 'PackUpdate.kt').read_text()
-        for token in ['if(state != Update.AVAILABLE) return', 'NewVersionBadge()', 'internal fun isStaleHost(failure: String?)']:
+        for token in ['if(state != Update.AVAILABLE) return', 'NewVersionBadge()', 'internal fun isStaleHost(failure: String?)',
+                      'PackContent.SONG -> tr("نسخهٔ تازهٔ این آهنگ آماده‌ست"', 'PackContent.FILM -> tr("نسخهٔ تازهٔ این فیلم آماده‌ست"']:
             self.assertIn(token, update)
+        # The card names what it updates: a song on the song page, a film on a ReeView film page.
+        self.assertIn('PackUpdateCard(PackContent.SONG, update,', (ui / 'Song.kt').read_text())
+        self.assertIn('PackUpdateCard(PackContent.FILM, update,', (ui / 'ReeViewCatalog.kt').read_text())
         song = (ui / 'Song.kt').read_text()
         self.assertIn('val update = songUpdate(song)', song)
         self.assertIn('model.installPackage(songId)', song)

@@ -591,7 +591,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
         // A higher reviewed version in the catalog: the installed film stays usable until it is replaced.
         if(installed != null && button == ReeViewButton.UPDATE && update != null) item(key = "update") {
             Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                PackUpdateCard(update, spec?.version, busy, fraction.takeIf { phase == "download" }, failed, isStaleHost(failure)) { startInstall() }
+                PackUpdateCard(PackContent.FILM, update, spec?.version, busy, fraction.takeIf { phase == "download" }, failed, isStaleHost(failure)) { startInstall() }
             }
         }
         if(model.reeViewPremium(film) && !subscribed) item(key = "premium") {

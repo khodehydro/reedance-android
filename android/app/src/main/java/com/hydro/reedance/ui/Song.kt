@@ -283,7 +283,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                     item(key = "tabs") {
                         // One list item (lyricListOffset counts it): the update card and the essentials entry share it.
                         if(!compactController) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PackUpdateCard(update, song.get("packageVersion")?.asInt, updateTried && installBusy,
+                            PackUpdateCard(PackContent.SONG, update, song.get("packageVersion")?.asInt, updateTried && installBusy,
                                 installTransfer?.fraction?.takeIf { installTransfer?.phase == "download" }, updateTried && !installBusy,
                                 staleHost = isStaleHost(lastInstallError)) {
                                 if(access.locked) subscriptionInfo = true
