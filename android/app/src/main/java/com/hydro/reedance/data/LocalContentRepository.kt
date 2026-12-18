@@ -15,7 +15,7 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
     private val access = com.hydro.reedance.install.ContentAccessStore.get(app)
     private val offload = com.hydro.reedance.install.MediaOffloadStore.get(app)
     // Bound retained parsed lessons; catalog reads must not grow memory with the whole library.
-    private data class CachedLesson(val row: InstalledPackage, val data: JsonObject)
+    private data class CachedLesson(val row: InstalledPackage, val language: String, val data: JsonObject)
     private val lessonCache = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, CachedLesson>(4, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedLesson>?): Boolean = size > 4
     })
@@ -85,15 +85,38 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         val text = try { assetText("artists.json") } catch(_: java.io.FileNotFoundException) { return@withContext emptyList() }
         JsonParser.parseString(text).asJsonObject.a("artists").filter { it.s("name").isNotBlank() }
     }
-    suspend fun installedLesson(id: String): JsonObject? = withContext(io) {
+    /**
+     * The installed lesson in the learner's teaching language (TEACHING_LANGUAGES_FA.md §6): `lesson.json`, or the pack's
+     * `lang-XX.json` when the teaching language is XX and that file is sound; a broken one falls back silently.
+     */
+    suspend fun installedLesson(id: String, language: String = LearningLanguage.teaching): JsonObject? = withContext(io) {
         val row = dao.installed(id) ?: run { lessonCache.remove(id); return@withContext null }
         val file = File(row.activePath, "lesson.json")
         check(file.isFile && row.state in InstalledStates.USABLE) { "Installed package is unavailable" }
         require(file.length() <= 4 * 1024 * 1024)
-        lessonCache[id]?.takeIf { it.row == row }?.let { return@withContext it.data }
+        lessonCache[id]?.takeIf { it.row == row && it.language == language }?.let { return@withContext it.data }
         val bytes = file.inputStream().use { it.readBytes() }
-        withContext(cpu) { com.hydro.reedance.contract.PackVerifier.strictJson(bytes, 4 * 1024 * 1024) }
-            .also { lessonCache[id] = CachedLesson(row, it) }
+        val base = withContext(cpu) { com.hydro.reedance.contract.PackVerifier.strictJson(bytes, 4 * 1024 * 1024) }
+        val lesson = if(language == "fa" || language == "en") base else teachingLesson(row, base, language)
+        lesson.also { lessonCache[id] = CachedLesson(row, language, it) }
+    }
+    private val lessonValidator by lazy {
+        com.hydro.reedance.install.LessonValidation(app.assets.open("lesson.schema.json").use {
+            com.hydro.reedance.contract.PackVerifier.strictJson(it.readBytes(), 131072)
+        })
+    }
+    private suspend fun teachingLesson(row: InstalledPackage, base: JsonObject, language: String): JsonObject {
+        val dir = File(row.activePath)
+        return withContext(cpu) {
+            com.hydro.reedance.install.TeachingLanguages.select(base, language, row.activeVersionCode.toLong(), lessonValidator,
+                read = { name -> File(dir, name).takeIf { it.isFile && it.length() <= 4 * 1024 * 1024 }?.readBytes() },
+                log = { problem -> com.hydro.reedance.AppLog.w("teaching", "${row.songId}: $problem") }).lesson
+        }
+    }
+    /** Teaching languages an installed song carries (its lang-XX.json files); empty when none or not installed. */
+    suspend fun teachingLanguages(id: String): List<String> = withContext(io) {
+        val row = dao.installed(id) ?: return@withContext emptyList()
+        com.hydro.reedance.install.TeachingLanguages.available(File(row.activePath).list().orEmpty().asIterable())
     }
     /** The song's audio, or null when the learner removed it to free space (MEDIA_OFFLOAD_ANDROID_FA.md §5, never an error). */
     suspend fun audioFile(id: String, lesson: JsonObject): File? = withContext(io) {

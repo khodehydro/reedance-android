@@ -415,6 +415,9 @@ class PackInstaller(private val context: Context) {
                 require(file.isFile && hash(file) == item.s("sha256")) { "Media hash mismatch" }
                 checkTrack(kind, file, item)
             }
+            // Teaching languages (TEACHING_LANGUAGES_FA.md §6): lang-XX.json files are part of the pack but never decide
+            // whether it installs; each one is checked when it is opened, and a broken one falls back to lesson.json.
+            expected += output.listFiles()!!.map { it.name }.filter(TeachingLanguages::isEntry)
             require(output.listFiles()!!.map { it.name }.toSet() == expected) { "فایل‌های بسته با درس نمی‌خوانند / Pack files do not match lesson media" }
             val parent = File(root, song).apply { mkdirs() }; syncDirectory(root)
             // Unique immutable generation: a crash can only leave an unreferenced directory.

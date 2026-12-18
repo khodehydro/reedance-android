@@ -10,7 +10,8 @@ import java.io.File
 
 /**
  * The song class is gone (Studio 1.0.67, ANDROID_PACKS_HANDOFF_FA.md §D): a lesson with a root `class` key fails the
- * schema, and a song ZIP with a class voice file or more than ten entries is refused.
+ * schema, and a song ZIP with a class voice file or more than ten media entries is refused (since Studio 1.0.75 the
+ * rest of the 20-entry cap is for teaching-language files only, TeachingLanguagesTest).
  */
 class ClassRemovalTest {
     /** The removed names are built at run time, so the repo's acceptance grep for them stays empty. */
@@ -61,7 +62,7 @@ class ClassRemovalTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun aSongZipHasAtMostTenEntries() {
+    @Test fun aSongZipHasAtMostTenMediaEntries() {
         val root = java.nio.file.Files.createTempDirectory("class-removed-ten").toFile()
         try {
             val ten = linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav, "cover.jpg" to byteArrayOf(-1, -40, -1),
@@ -69,6 +70,8 @@ class ClassRemovalTest {
             assertEquals(10, ten.size)
             assertTrue(extracts(root, ten, "ten"))
             assertFalse(extracts(root, LinkedHashMap(ten).apply { put("voice-v-1.m4a", m4a) }, "eleven"))
+            // The eleventh entry may only be a teaching language.
+            assertTrue(extracts(root, LinkedHashMap(ten).apply { put("lang-tr.json", "{}".toByteArray()) }, "eleven-lang"))
         } finally { root.deleteRecursively() }
     }
 }

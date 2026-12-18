@@ -23,11 +23,11 @@ object StrictPackZip {
             input.seek(input.length() - 22)
             require(input.u32() == 0x06054b50L) { "ZIP comments/trailing bytes unsupported" }
             require(input.u16() == 0 && input.u16() == 0)
-            // Songs: lesson + audio, optional cover and story, and up to six teacher voice boxes (SONG_VOICES_FA.md §3.3)
-            // -> 2 to 10 entries.
+            // Songs: lesson + audio, optional cover and story, up to six teacher voice boxes (SONG_VOICES_FA.md §3.3) and up
+            // to ten teaching-language lessons lang-XX.json (TEACHING_LANGUAGES_FA.md §7) -> 2 to 20 entries.
             // ReeView (REEVIEW_ANDROID_FA.md §3.3): reeview.json + 1..35 card clips -> 2..36 entries.
             val count = input.u16()
-            require((if(reeView) count in 2..36 else count in 2..10) && input.u16() == count)
+            require((if(reeView) count in 2..36 else count in 2..20) && input.u16() == count)
             val centralSize = input.u32(); val centralOffset = input.u32()
             require(input.u16() == 0 && centralOffset + centralSize == input.length() - 22)
             input.seek(centralOffset)
@@ -54,14 +54,15 @@ object StrictPackZip {
                     "audio.mp3", "audio.m4a", "audio.wav", "story.mp3", "story.m4a", "story.wav" -> 240L * 1024 * 1024
                     in voiceFiles -> 240L * 1024 * 1024
                     "cover.jpg", "cover.png", "cover.webp" -> 8L * 1024 * 1024
-                    else -> error("Unexpected ZIP path")
+                    // lang-XX.json is a whole lesson, under the same 4 MiB bound; any other "lang…" name is refused.
+                    else -> if(TeachingLanguages.isEntry(name)) 4L * 1024 * 1024 else error("Unexpected ZIP path")
                 }
                 require(size in 1..limit && compressed in 1..268435456L)
                 // Zip-bomb bound: 100x, as REEVIEW_ANDROID_FA.md §3.3 fixes for clips. A song's WAV is PCM, which Studio's
                 // maximum DEFLATE squeezes far further when it is quiet (the contract fixture's audio.wav is ~516x), so WAV
                 // entries get Studio's own reader bound (crypto/zip.ts readZipStrict: ratio <= 1000 for non-JSON).
                 val maxRatio = if(!reeView && name.endsWith(".wav")) 1000 else 100
-                require(name in setOf("lesson.json", "reeview.json") || size <= compressed * maxRatio)
+                require(name in setOf("lesson.json", "reeview.json") || TeachingLanguages.isEntry(name) || size <= compressed * maxRatio)
                 Entry(name, flags, method, crc, compressed, size, offset)
             }
             require(input.filePointer == centralOffset + centralSize)
@@ -126,5 +127,7 @@ object StrictPackZip {
         // Teacher voices: each box file voice-v-N at most once (one extension).
         val voices = entries.filter { it.name in voiceFiles }.map { it.name.substringBeforeLast('.') }
         require(voices.toSet().size == voices.size) { "Each voice-v-N file may appear only once in a song pack" }
+        // Teaching languages: at most ten lang-XX.json; a name that starts with "lang" but is not one never got this far.
+        require(entries.count { TeachingLanguages.isEntry(it.name) } <= TeachingLanguages.MAX_ENTRIES) { "Too many language files in a song pack" }
     }
 }

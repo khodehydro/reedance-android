@@ -1578,9 +1578,11 @@ class AssetTests(unittest.TestCase):
                     continue
                 match = pattern.search(path.read_text(encoding='utf-8', errors='ignore'))
                 self.assertIsNone(match, f'{path.relative_to(ROOT)}: {match.group(0) if match else ""}')
-        # D-2: ten entries at most and no class voice names.
+        # D-2: no class voice names. The entry cap was ten until Studio 1.0.75 raised it to twenty for the teaching-language
+        # files lang-XX.json (TEACHING_LANGUAGES_FA.md §7); the extra room is for those only (TeachingLanguagesTest).
         zip_rules = (main / 'install/StrictPackZip.kt').read_text()
-        self.assertIn('count in 2..10', zip_rules)
+        self.assertIn('count in 2..20', zip_rules)
+        self.assertIn('TeachingLanguages.MAX_ENTRIES', zip_rules)
         self.assertIn('require(nameLength in 1..13)', zip_rules)
         # D-3: five media groups.
         offload = (main / 'domain/MediaOffload.kt').read_text(encoding='utf-8')
