@@ -2583,6 +2583,24 @@ class AssetTests(unittest.TestCase):
                       (java / 'ui/CardSharing.kt').read_text())
         self.assertIn('internal fun artistKey(name: String)', (java / 'ui/Catalog.kt').read_text())
 
+    def test_smoothness_is_measured_and_hidden_pages_are_capped(self):
+        # Lag is measured, not guessed: test builds log each page's frames ([frames], FrameMonitor.kt), and the debuggable
+        # build says it is slow. Only the last few pages away from the main tabs stay composed (App.kt).
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        monitor = (java / 'FrameMonitor.kt').read_text()
+        for token in ['if(!BuildConfig.DEMO_BUILD) return', 'addOnFrameMetricsAvailableListener(', 'HandlerThread("reedance-frames")',
+                      'FrameMetrics.ANIMATION_DURATION', 'FrameMetrics.FIRST_DRAW_FRAME']:
+            self.assertIn(token, monitor)
+        activity = (java / 'MainActivity.kt').read_text()
+        self.assertIn('FrameMonitor.attach(this)', activity)
+        self.assertIn('savedInstanceState == null && FrameMonitor.debuggable(this)', activity)
+        app = (java / 'ui/App.kt').read_text()
+        for token in ['internal const val MaxHiddenPages = 3', 'com.hydro.reedance.FrameMonitor.page = page',
+                      'while(mountedPages.count { it !in mainTabRoutes } > MaxHiddenPages + 1)',
+                      'mountedPages.remove(mountedPages.first { it !in mainTabRoutes && it != to })']:
+            self.assertIn(token, app)
+        self.assertNotIn('if(to in mainPageTypes && to !in mountedPages) mountedPages += to', app)
+
     def test_notices_are_ios_banners(self):
         # Every app message is an iOS-style banner (ui/NoticeBanner.kt fed by data/Notices.kt): no Material snackbar and
         # no system toast anywhere; the app hosts one banner and every bottom sheet its own (above the sheet's window).

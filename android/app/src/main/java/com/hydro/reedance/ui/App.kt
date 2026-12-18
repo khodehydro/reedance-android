@@ -170,7 +170,15 @@ import com.hydro.reedance.domain.VocabBook
         if(to == "profile" && page != to && page !in settingsPages) profileReturnPage = page
         if(to == "explore" && page != "explore") { exploreReturnPage = page; exploreArtistDirect = exploreArtistKey != null }
         if(to == "quiz" || to == "song-story") model.pause()
-        if(to in mainPageTypes && to !in mountedPages) mountedPages += to
+        if(to in mainPageTypes) {
+            // Most recent last. Only the last few pages away from the tabs stay composed: each one kept alive costs
+            // memory and recomposes with shared state (settings, downloads, playback) while hidden, so a long visit
+            // (every word book, Settings and its pages…) made the whole app heavier. An older page leaves composition;
+            // its saved state (scroll position, tab) is kept by [pageStates] and comes back with it.
+            if(mountedPages.lastOrNull() != to) { mountedPages.remove(to); mountedPages += to }
+            while(mountedPages.count { it !in mainTabRoutes } > MaxHiddenPages + 1)
+                mountedPages.remove(mountedPages.first { it !in mainTabRoutes && it != to })
+        }
         if(to in songPageTypes) {
             val route = to to songId
             mountedSongPages.removeAll { it.first == to && it.second != songId }
@@ -280,6 +288,7 @@ import com.hydro.reedance.domain.VocabBook
     }
     LaunchedEffect(page) {
         com.hydro.reedance.AppLog.i("page", page)
+        com.hydro.reedance.FrameMonitor.page = page
         val index = mainTabRoutes.indexOf(page)
         val slide = lastShellPage in mainTabRoutes
         lastShellPage = page
@@ -523,6 +532,9 @@ import com.hydro.reedance.domain.VocabBook
     }
     }
 }
+
+/** Pages away from the main tabs kept composed besides the one on screen (back to them is instant). */
+internal const val MaxHiddenPages = 3
 
 // Retain visited compositions and remember state, without sending Scaffold constraint
 // changes through every hidden lazy list or placing it outside the viewport.

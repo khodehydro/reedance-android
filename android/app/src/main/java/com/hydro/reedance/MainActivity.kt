@@ -31,6 +31,14 @@ class MainActivity: ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         val model = ViewModelProvider(this)[AppModel::class.java]
+        // Test builds: how smoothly each page draws, in logcat (`[frames]`, FrameMonitor.kt).
+        FrameMonitor.attach(this)
+        // The debuggable build runs several times slower than the real app (ART neither optimises it nor applies
+        // Baseline Profiles), which feels like laggy taps and stuck scrolling: say so once, so speed is judged on fastDemo.
+        if(savedInstanceState == null && FrameMonitor.debuggable(this)) com.hydro.reedance.data.Notices.show(
+            "این نسخهٔ دیباگه و چند برابر کندتر از نسخهٔ واقعیه. برای سنجیدن سرعت، fastDemo رو بساز. / " +
+                "This debug build is several times slower than the real app. Build fastDemo to judge speed.",
+            com.hydro.reedance.data.NoticeKind.INFO)
         appModel = model
         // The system splash (plain blue) leaves with the first frame: the app draws the same blue under it (BrandSplash
         // after signing in, a blue page before Setup), so the second layer follows at once. No exit-animation listener:
