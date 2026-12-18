@@ -48,7 +48,7 @@ internal class ContentLikeState(val likes: ContentLikes?, val toggle: () -> Unit
                 scope.launch {
                     try { repository.setLiked(thread, !now.likedByMe) }
                     catch(cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                    catch(ignored: Exception) { android.widget.Toast.makeText(context, failed, android.widget.Toast.LENGTH_SHORT).show() }
+                    catch(ignored: Exception) { com.hydro.reedance.data.Notices.show(failed, com.hydro.reedance.data.NoticeKind.ERROR) }
                 }
             }
             Unit

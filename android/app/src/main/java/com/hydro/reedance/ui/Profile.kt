@@ -3,7 +3,6 @@ package com.hydro.reedance.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -62,7 +61,7 @@ import com.hydro.reedance.data.*
             ReedanceMember("حمید رضا سلیم وند", "Hamidreza Salimvand", "HS",
                 tr("بنیان‌گذار ری‌دنس", "Reedance founder"), portrait = R.drawable.reedance_founder, onInstagram = {
                     try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/8.25.4.18.15/"))) }
-                    catch(_: ActivityNotFoundException) { Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show() }
+                    catch(_: ActivityNotFoundException) { Notices.show(unavailable, NoticeKind.ERROR) }
                 })
             GroupedDivider(84.dp)
             ReedanceMember("سجاد علی وزیری", "Sajjad Alivaziri", "SA",
@@ -76,7 +75,7 @@ import com.hydro.reedance.data.*
             GroupedDivider()
             SettingsAction(UiIcons.SendFilled, tr("پشتیبانی در تلگرام", "Telegram support"), color = UiTint.Sky) {
                 try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/reedance"))) }
-                catch(_: ActivityNotFoundException) { Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show() }
+                catch(_: ActivityNotFoundException) { Notices.show(unavailable, NoticeKind.ERROR) }
             }
             GroupedDivider()
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

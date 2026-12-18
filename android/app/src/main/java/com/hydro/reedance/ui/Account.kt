@@ -1,6 +1,5 @@
 package com.hydro.reedance.ui
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -624,7 +623,7 @@ private class PhoneGrouping(private val persian: Boolean) : VisualTransformation
         confirmButton = { PressTextButton({
             confirm = false
             repository.signOut()
-            Toast.makeText(context, if(fa) "از حساب خارج شدی." else "Signed out.", Toast.LENGTH_SHORT).show()
+            com.hydro.reedance.data.Notices.show(if(fa) "از حساب خارج شدی." else "Signed out.", com.hydro.reedance.data.NoticeKind.SUCCESS)
         }) { Text(tr("خروج", "Sign out"), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { PressTextButton({ confirm = false }) { Text(tr("انصراف", "Cancel")) } })
 }

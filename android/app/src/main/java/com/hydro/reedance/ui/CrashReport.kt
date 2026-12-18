@@ -1,7 +1,6 @@
 package com.hydro.reedance.ui
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -62,7 +61,7 @@ import com.hydro.reedance.CrashLog
             Row {
                 PressTextButton(onClick = {
                     clipboard.setText(AnnotatedString(text))
-                    Toast.makeText(context, if(fa) "گزارش کپی شد." else "Report copied.", Toast.LENGTH_SHORT).show()
+                    com.hydro.reedance.data.Notices.show(if(fa) "گزارش کپی شد." else "Report copied.", com.hydro.reedance.data.NoticeKind.SUCCESS, UiIcons.Copy)
                     done()
                 }) { Text(tr("کپی", "Copy")) }
                 PressTextButton(onClick = ::done) { Text(tr("بستن", "Close")) }

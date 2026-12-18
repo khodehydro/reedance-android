@@ -69,7 +69,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 stamp = end
                 wall = System.currentTimeMillis()
             }
-            try { while(true) { delay(5_000); flush() } } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "ذخیره فعالیت ناموفق / Activity save failed" } finally { withContext(NonCancellable) { try { flush() } catch(_: Exception) { message.value = "ذخیره فعالیت ناموفق / Activity save failed" } } }
+            try { while(true) { delay(5_000); flush() } } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { showNotice("ذخیره فعالیت ناموفق / Activity save failed") } finally { withContext(NonCancellable) { try { flush() } catch(_: Exception) { showNotice("ذخیره فعالیت ناموفق / Activity save failed") } } }
         }
     }
     /**
@@ -109,7 +109,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 }
                 contentRevision.value++
             } catch(cancelled: CancellationException) { throw cancelled }
-            catch(_: Exception) { message.value = "به‌روزرسانی ناموفق بود / Could not refresh" }
+            catch(_: Exception) { showNotice("به‌روزرسانی ناموفق بود / Could not refresh") }
             finally {
                 // Keep the spinner up briefly even when everything is local, so the gesture visibly did something.
                 try { delay((MinRefreshMs - (android.os.SystemClock.elapsedRealtime() - started)).coerceAtLeast(0)) }
@@ -136,7 +136,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
 
     val lesson = MutableStateFlow<JsonObject?>(null)
     val busy = MutableStateFlow(false)
-    val message = MutableStateFlow("")
+    /**
+     * A short notice at the top of the screen (data/Notices.kt, ui/NoticeBanner.kt). Most of the model's messages report a
+     * problem; [kind] says otherwise. A bilingual «فارسی / English» text shows the side of the app language.
+     */
+    fun showNotice(text: String, kind: NoticeKind = NoticeKind.ERROR) = Notices.show(text, kind)
     /** The last pack install's error (null after a success or a new start): the update card tells a stale host apart. */
     val lastInstallError = MutableStateFlow<String?>(null)
     /**
@@ -211,7 +215,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     }
                     val catalogTask = viewModelScope.launch {
                         try { catalog.value = content.catalog() }
-                        catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" }
+                        catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { showNotice("خطا در بارگذاری / Could not load local data") }
                     }
                     val artistsTask = viewModelScope.launch {
                         try { artists.value = content.artists() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { }
@@ -221,7 +225,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     withTimeoutOrNull(StartupWaitMs) { settingsLoaded.first { it } }
                     withTimeoutOrNull(StartupWaitMs) { catalogTask.join(); artistsTask.join() }
                 }
-            } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "خطا در بارگذاری / Could not load local data" } finally {
+            } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { showNotice("خطا در بارگذاری / Could not load local data") } finally {
                 ready.value = true
                 com.hydro.reedance.AppLog.i("model", "ready${if(gamesOnly) " (game)" else ""}: ${catalog.value.size} songs, ${artists.value.size} artists")
             }
@@ -282,7 +286,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     mediaMutex.withLock { controller?.clearMediaItems() }
                     started.value = false; playing.value = false; activePlayback.value = null
                 }
-                if(wasActive && !subscribed) message.value = SubscriptionEndedMessage
+                if(wasActive && !subscribed) showNotice(SubscriptionEndedMessage, NoticeKind.PREMIUM)
                 wasActive = subscribed
             }
         }
@@ -294,12 +298,12 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         // A single conflated writer prevents old playback checkpoints overtaking newer ones.
         viewModelScope.launch(Dispatchers.IO) {
             for(value in checkpoints) {
-                try { dao.savePlayback(value) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = "ذخیرهٔ موقعیت ناموفق / Could not save playback position" }
+                try { dao.savePlayback(value) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { showNotice("ذخیرهٔ موقعیت ناموفق / Could not save playback position") }
             }
         }
     }
     private fun operation(error: String, block: suspend () -> Unit): Job = viewModelScope.launch {
-        try { block() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { message.value = error }
+        try { block() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { showNotice(error) }
     }
     private suspend fun awaitController(future: ListenableFuture<MediaController>): MediaController = suspendCancellableCoroutine { continuation ->
         future.addListener({
@@ -370,7 +374,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                         updateProgress(); checkpoint(force = true)
                     }
-                    override fun onPlayerError(error: PlaybackException) { message.value = "پخش ناموفق / Playback failed" }
+                    override fun onPlayerError(error: PlaybackException) { showNotice("پخش ناموفق / Playback failed") }
                     // The Player tab's queue moved on (next, previous, the end of a song, the notification).
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { onTrackChanged(mediaItem); updateProgress() }
                     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -388,7 +392,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         if(songLocked(data.s("songId"), data)) { premiumRequired.tryEmit(Unit); return@withLock null }
         val coverPath = content.coverPath(data.s("songId"), data)
         // The learner removed this song's audio (media offload): the song page shows «دانلود صوت» instead of the player.
-        val audioUri = (content.audioFile(data.s("songId"), data) ?: run { message.value = NoSongAudioMessage; return@withLock null }).toURI().toString()
+        val audioUri = (content.audioFile(data.s("songId"), data) ?: run { showNotice(NoSongAudioMessage, NoticeKind.INFO); return@withLock null }).toURI().toString()
         val player = connect()
         if(player.currentMediaItem?.mediaId != data.s("songId") || player.currentMediaItem?.localConfiguration?.uri.toString() != audioUri) {
             checkpoint(force = true)
@@ -485,12 +489,12 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                         else if(info.state == WorkInfo.State.FAILED) {
                             val error = info.outputData.getString("error") ?: "Installation failed"
                             lastInstallError.value = error
-                            message.value = error
+                            showNotice(error)
                         }
                         true
                     } else false
                 }
-            } catch(cancelled: CancellationException) { throw cancelled } catch(error: Exception) { message.value = error.message ?: "Installation failed" } finally { busy.value = false; installTransfer.value = null }
+            } catch(cancelled: CancellationException) { throw cancelled } catch(error: Exception) { showNotice(error.message ?: "Installation failed") } finally { busy.value = false; installTransfer.value = null }
         }
     }
     fun togglePlay() {
@@ -853,7 +857,7 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 val engine = speech ?: Speech(getApplication<Application>()).also { speech = it }
                 if(!engine.say(text, locale, onFinished = { stop() })) {
                     stop()
-                    message.value = "صدای آفلاین نصب نیست؛ متن رو بخون / No offline voice installed; use the text"
+                    showNotice("صدای آفلاین نصب نیست؛ متن رو بخون / No offline voice installed; use the text", NoticeKind.INFO)
                 } else {
                     // Some engines never report the end; never leave a button lit.
                     viewModelScope.launch { delay(12_000); stop() }
@@ -1188,21 +1192,21 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 started.value = false; playing.value = false; activePlayback.value = null
             }
             val freed = com.hydro.reedance.install.PackInstaller(appContext).removeMedia(songId, groups)
-            message.value = "صوت حذف شد؛ ${com.hydro.reedance.domain.formatBytes(freed, fa = true)} آزاد شد. / " +
-                "Audio removed; ${com.hydro.reedance.domain.formatBytes(freed, fa = false)} freed."
+            showNotice("صوت حذف شد؛ ${com.hydro.reedance.domain.formatBytes(freed, fa = true)} آزاد شد. / " +
+                "Audio removed; ${com.hydro.reedance.domain.formatBytes(freed, fa = false)} freed.", NoticeKind.SUCCESS)
         }
     }
 
     /** «دانلود صوت» (§7.2): the same pack again, through the install worker (progress, network, cancel). */
     fun restoreSongMedia(songId: String) {
-        if(songLocked(songId)) { message.value = SubscriptionNeededMessage; premiumRequired.tryEmit(Unit); return }
+        if(songLocked(songId)) { showNotice(SubscriptionNeededMessage, NoticeKind.PREMIUM); premiumRequired.tryEmit(Unit); return }
         // A new pack on the host is an update instead (it brings the audio back too), never a restore from an older pack.
         if(songHostChanged.value[songId] == true) { installPackage(songId); return }
         viewModelScope.launch {
             val bundled = try { withContext(Dispatchers.IO) { dao.installed(songId)?.state } == "BUNDLED" } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { false }
-            if(!bundled && !networkAvailable()) { message.value = OfflineRestoreMessage; return@launch }
+            if(!bundled && !networkAvailable()) { showNotice(OfflineRestoreMessage, NoticeKind.OFFLINE); return@launch }
             enqueuePackWork(workDataOf("restoreSong" to songId, "catalogAccess" to catalogAccessFor(songId), "restoreBundled" to bundled.toString()),
-                onDone = { message.value = SongAudioBackMessage })
+                onDone = { showNotice(SongAudioBackMessage, NoticeKind.SUCCESS) })
         }
     }
     private fun networkAvailable(): Boolean {
@@ -1216,8 +1220,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     fun removeReeViewClips(movieId: String): Job =
         operation("حذف ویدئوها ناموفق / Could not remove the videos") {
             val freed = reeView.removeClips(movieId)
-            message.value = "ویدئوها حذف شد؛ ${com.hydro.reedance.domain.formatBytes(freed, fa = true)} آزاد شد. / " +
-                "Videos removed; ${com.hydro.reedance.domain.formatBytes(freed, fa = false)} freed."
+            showNotice("ویدئوها حذف شد؛ ${com.hydro.reedance.domain.formatBytes(freed, fa = true)} آزاد شد. / " +
+                "Videos removed; ${com.hydro.reedance.domain.formatBytes(freed, fa = false)} freed.", NoticeKind.SUCCESS)
         }
 
     /** Sizes of an installed film for its «حذف ویدئوها (⟨حجم⟩)» item (§8.1), like [songStorage]. */

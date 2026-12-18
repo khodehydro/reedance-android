@@ -234,7 +234,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     try {
                                         val artwork = songShortcutArtwork(shortcutContext.applicationContext, songId, coverPath, song.s("coverUrl"))
                                         if(shortcutPageActive && !SongShortcut.request(shortcutContext, songId, shortcutTitle, artwork)) {
-                                            model.message.value = shortcutFailed
+                                            model.showNotice(shortcutFailed)
                                         }
                                     } finally { preparingShortcut = false }
                                 }

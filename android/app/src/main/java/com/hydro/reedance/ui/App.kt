@@ -98,6 +98,8 @@ import com.hydro.reedance.domain.VocabBook
                 if(showBrandSplash) BrandSplash(ready = ready, onEntered = { brandSplashEntered = true }) { brandSplash = false }
                 // The last crash (CrashLog), offered once the app is on screen; main screen only.
                 if(destination == null && ready && !showBrandSplash) CrashReportPrompt()
+                // The app's notices (NoticeBanner.kt): an iOS-style banner over everything, Setup included.
+                AppNoticeHost()
             } }
         }
     }
@@ -121,8 +123,6 @@ import com.hydro.reedance.domain.VocabBook
     var exploreReturnPage by rememberSaveable { mutableStateOf("home") }
     var exploreArtistDirect by rememberSaveable { mutableStateOf(false) }
     val currentPage by rememberUpdatedState(page)
-    val snackbar = remember { SnackbarHostState() }
-    val message by model.message.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val settings by model.settings.collectAsStateWithLifecycle()
     // Decode Home's large artwork (banners, Premium mascot) off the UI thread before Home first draws it.
@@ -161,7 +161,6 @@ import com.hydro.reedance.domain.VocabBook
             if((page == "quiz" || page == "song-story" && storyReturnPage == "song-playback") && songId.isNotBlank()) add("song-playback" to songId)
         }
     }
-    LaunchedEffect(message) { if(message.isNotEmpty()) { snackbar.showSnackbar(message); model.message.value = "" } }
     val settingsPages = remember { setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute) }
     fun navigate(to: String) {
         if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz", "song-playback")) studyReturnPage = page
@@ -208,7 +207,7 @@ import com.hydro.reedance.domain.VocabBook
             if(songId != id || page != "song-playback") songTab = 0
             songId = id
             navigate(if(installed && !model.songLocked(id)) "song-playback" else "song-download")
-        } else model.message.value = shortcutUnavailable
+        } else model.showNotice(shortcutUnavailable)
         onShortcutHandled(id)
     }
     // The home-screen widget opens Review in the language it shows (Review lists the current song language only).
@@ -325,7 +324,7 @@ import com.hydro.reedance.domain.VocabBook
                 if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
             }
       }
-      Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
+      Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, topBar = {
         if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {
             // Settings and its kin: a plain flat header in the page colour, under the status bar; the page starts below it.
             if(plainTitle != null) Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {

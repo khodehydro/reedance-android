@@ -2583,6 +2583,28 @@ class AssetTests(unittest.TestCase):
                       (java / 'ui/CardSharing.kt').read_text())
         self.assertIn('internal fun artistKey(name: String)', (java / 'ui/Catalog.kt').read_text())
 
+    def test_notices_are_ios_banners(self):
+        # Every app message is an iOS-style banner (ui/NoticeBanner.kt fed by data/Notices.kt): no Material snackbar and
+        # no system toast anywhere; the app hosts one banner and every bottom sheet its own (above the sheet's window).
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        for path in java.rglob('*.kt'):
+            text = path.read_text()
+            for gone in ['Snackbar', 'Toast.makeText', 'android.widget.Toast']:
+                self.assertNotIn(gone, text, path.name)
+        banner = (java / 'ui/NoticeBanner.kt').read_text()
+        for token in ['@Composable internal fun AppNoticeHost()', '@Composable internal fun SheetNoticeHost()',
+                      'return noticeHosts.lastOrNull() == id', 'PopupProperties(focusable = false',
+                      'detectVerticalDragGestures(', 'liveRegion = LiveRegionMode.Polite', 'HapticFeedbackConstants.CONFIRM',
+                      'HapticFeedbackConstants.REJECT', 'text.substring(0, split).trim() else text.substring(split + 3).trim()']:
+            self.assertIn(token, banner)
+        self.assertIn('AppNoticeHost()', (java / 'ui/App.kt').read_text())
+        self.assertIn('SheetNoticeHost()', (java / 'ui/ReedanceBottomSheet.kt').read_text())
+        notices = (java / 'data/Notices.kt').read_text()
+        self.assertIn('enum class NoticeKind { INFO, SUCCESS, ERROR, OFFLINE, PREMIUM }', notices)
+        model = (java / 'data/AppModel.kt').read_text()
+        self.assertIn('fun showNotice(text: String, kind: NoticeKind = NoticeKind.ERROR) = Notices.show(text, kind)', model)
+        self.assertNotIn('val message = MutableStateFlow', model)
+
     def test_package_versions_follow_the_handoff(self):
         # #40: the only version is the one inside the pack; nothing in the app or its catalogs pins one. The host's
         # headers (Last-Modified / ETag / length, RemoteStamps) tell when it serves a new pack: Download when nothing is
@@ -3430,7 +3452,7 @@ class AssetTests(unittest.TestCase):
         # widget skip locked cards (a word in an open song stays), bookmarks show only the title and a lock.
         java = ASSETS / 'main/java/com/hydro/reedance'
         model = (java / 'data/AppModel.kt').read_text(encoding='utf-8')
-        for token in ['controller?.clearMediaItems()', 'if(wasActive && !subscribed) message.value = SubscriptionEndedMessage',
+        for token in ['controller?.clearMediaItems()', 'if(wasActive && !subscribed) showNotice(SubscriptionEndedMessage, NoticeKind.PREMIUM)',
                       'اشتراکت تمام شد. محتوای پریمیوم تا تمدید قفله. پیشرفتت محفوظه.']:
             self.assertIn(token, model)
         service = (java / 'media/PlaybackService.kt').read_text(encoding='utf-8')

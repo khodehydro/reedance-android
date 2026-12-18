@@ -1,7 +1,6 @@
 package com.hydro.reedance.ui
 
 import com.hydro.reedance.domain.BidiText
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -126,9 +125,9 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
         while(config.showDates && config.dateStyle == CommentDateStyle.RELATIVE) { delay(60_000); value = System.currentTimeMillis() }
     }
     val failed = tr("انجام نشد؛ دوباره تلاش کن.", "That didn't work. Please try again.")
-    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    fun toast(text: String, kind: com.hydro.reedance.data.NoticeKind = com.hydro.reedance.data.NoticeKind.INFO, icon: Int? = null) = com.hydro.reedance.data.Notices.show(text, kind, icon)
     fun guarded(block: suspend () -> Unit) = scope.launch {
-        try { block() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { toast(failed) }
+        try { block() } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { toast(failed, com.hydro.reedance.data.NoticeKind.ERROR) }
     }
     val tooShortOrLong = tr("نظر باید بین ${JalaliText.digits(config.minLength, true)} تا ${JalaliText.digits(config.maxLength, true)} نویسه باشه.",
         "A comment must be ${config.minLength}–${config.maxLength} characters.")
@@ -223,7 +222,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
     actionsFor?.let { comment ->
         CommentActionsSheet(comment, config, onDismiss = { actionsFor = null },
             onReply = { actionsFor = null; startReply(comment) },
-            onCopy = { actionsFor = null; clipboard.setText(AnnotatedString(splitCommentQuote(comment.text).body.ifBlank { comment.text })); toast(if(fa) "متن نظر کپی شد." else "Comment copied.") },
+            onCopy = { actionsFor = null; clipboard.setText(AnnotatedString(splitCommentQuote(comment.text).body.ifBlank { comment.text })); toast(if(fa) "متن نظر کپی شد." else "Comment copied.", com.hydro.reedance.data.NoticeKind.SUCCESS, UiIcons.Copy) },
             onReport = { actionsFor = null; reportFor = comment },
             onDelete = { actionsFor = null; deleteFor = comment })
     }
@@ -232,7 +231,7 @@ private val AvatarPalette = listOf(0xFF5B8DEF, 0xFFE0719B, 0xFF4CB28B, 0xFFF0A04
             reportFor = null
             guarded {
                 repository.report(thread, comment.id, reason)
-                toast(if(fa) "ممنون؛ گزارش ثبت شد و بررسی می‌شه." else "Thanks. The report was sent for review.")
+                toast(if(fa) "ممنون؛ گزارش ثبت شد و بررسی می‌شه." else "Thanks. The report was sent for review.", com.hydro.reedance.data.NoticeKind.SUCCESS)
             }
         }
     }

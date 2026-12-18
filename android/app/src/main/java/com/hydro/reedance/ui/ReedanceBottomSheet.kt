@@ -73,6 +73,8 @@ internal fun sheetContainerColor(colors: ColorScheme): Color =
             contentWindowInsets = insets,
             content = {
                 CompositionLocalProvider(LocalSheetDismiss provides dismiss) {
+                    // Notices above the sheet (NoticeBanner.kt): the sheet is its own window, so it hosts its own banner.
+                    SheetNoticeHost()
                     if(fullScreen) Column(Modifier.fillMaxSize()) { content() } else content()
                 }
             }

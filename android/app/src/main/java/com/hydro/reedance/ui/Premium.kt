@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -192,7 +191,7 @@ private const val PremiumMascotAspect = 480f / 465f
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(InsetControlShape).background(colors.surfaceContainerHigh)
                         .clickable(enabled = code != null, role = Role.Button, onClickLabel = copied) {
-                            if(code != null) { clipboard.setText(AnnotatedString(code)); Toast.makeText(context, copied, Toast.LENGTH_SHORT).show() }
+                            if(code != null) { clipboard.setText(AnnotatedString(code)); com.hydro.reedance.data.Notices.show(copied, com.hydro.reedance.data.NoticeKind.SUCCESS, UiIcons.Copy) }
                         }, contentAlignment = Alignment.Center) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Text(code ?: "········", style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace,

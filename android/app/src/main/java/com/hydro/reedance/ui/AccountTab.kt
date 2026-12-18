@@ -1,7 +1,6 @@
 package com.hydro.reedance.ui
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.lazy.LazyRow
@@ -425,7 +424,7 @@ private const val SliceGrowMs = 650
     if(editName) CommentNameDialog(displayName.orEmpty(), commentConfig, onDismiss = { editName = false }) { name ->
         profile.setName(name)
         editName = false
-        Toast.makeText(context, nameSaved, Toast.LENGTH_SHORT).show()
+        Notices.show(nameSaved, NoticeKind.SUCCESS)
     }
     val signedOut = tr("از حساب خارج شدی.", "Signed out.")
     if(confirm) AlertDialog(onDismissRequest = { confirm = false },
@@ -434,7 +433,7 @@ private const val SliceGrowMs = 650
         confirmButton = { PressTextButton({
             confirm = false
             repository.signOut()
-            Toast.makeText(context, signedOut, Toast.LENGTH_SHORT).show()
+            Notices.show(signedOut, NoticeKind.SUCCESS)
         }) { Text(tr("خروج", "Sign out"), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { PressTextButton({ confirm = false }) { Text(tr("انصراف", "Cancel")) } })
 }
@@ -476,7 +475,7 @@ private const val SliceGrowMs = 650
                 val shareText = inviteShareText(code, LocalFa.current)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PressButton({
-                        if(code != null) { clipboard.setText(AnnotatedString(code)); Toast.makeText(context, copied, Toast.LENGTH_SHORT).show() }
+                        if(code != null) { clipboard.setText(AnnotatedString(code)); Notices.show(copied, NoticeKind.SUCCESS, UiIcons.Copy) }
                     }, Modifier.weight(1f).heightIn(min = 46.dp), enabled = code != null, shape = InsetControlShape,
                         colors = ButtonDefaults.buttonColors(containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer)) {
                         AppIcon(UiIcons.Copy, null, Modifier.size(18.dp))

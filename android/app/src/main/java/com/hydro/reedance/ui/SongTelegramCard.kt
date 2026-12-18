@@ -3,7 +3,6 @@ package com.hydro.reedance.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -23,7 +22,7 @@ import com.hydro.reedance.R
     val unavailable = tr("لینک تلگرام باز نشد.", "Could not open Telegram.")
     Surface(onClick = {
         try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/reedance"))) }
-        catch(_: ActivityNotFoundException) { Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show() }
+        catch(_: ActivityNotFoundException) { com.hydro.reedance.data.Notices.show(unavailable, com.hydro.reedance.data.NoticeKind.ERROR) }
     }, modifier = Modifier.fillMaxWidth(), shape = GroupedCardShape, color = Color(0xFF075582), contentColor = Color.White) {
         Box {
             Image(painterResource(R.drawable.telegram_card_art), contentDescription = null,
