@@ -47,7 +47,7 @@ object TeachingLanguages {
             val lesson = PackVerifier.strictJson(bytes, 4 * 1024 * 1024)
             validator.validate(lesson); validator.semantics(lesson); validator.release(lesson, version)
             sameSong(baseLesson, lesson)?.let { problem -> throw IllegalArgumentException(problem) }
-            TeachingLesson(lesson, language, persianSlots = true)
+            TeachingLesson(lesson, name, persianSlots = true)
         } catch(e: Exception) {
             log("$name: ${e.message}")
             TeachingLesson(baseLesson, null, persianSlots = false)
