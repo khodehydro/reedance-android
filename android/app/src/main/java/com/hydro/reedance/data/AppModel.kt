@@ -230,8 +230,6 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 com.hydro.reedance.AppLog.i("model", "ready${if(gamesOnly) " (game)" else ""}: ${catalog.value.size} songs, ${artists.value.size} artists")
             }
         }
-        // Every message the app shows (a snackbar: a failed save, load or download) goes to logcat too.
-        viewModelScope.launch { message.collect { text -> if(text.isNotBlank()) com.hydro.reedance.AppLog.w("model", "message: $text") } }
         // Cards saved before shared words: link the same word across songs (ReviewGrading.kt) once ready.
         if(!gamesOnly) viewModelScope.launch {
             ready.first { it }

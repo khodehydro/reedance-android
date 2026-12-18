@@ -25,6 +25,8 @@ object Notices {
     fun show(text: String, kind: NoticeKind = NoticeKind.INFO, icon: Int? = null) {
         val clean = text.trim()
         if(clean.isEmpty()) return
+        // Every notice the app shows (a failed save, load or download, a copy…) goes to logcat too.
+        com.hydro.reedance.AppLog.w("notice", "${kind.name.lowercase()}: $clean")
         synchronized(this) {
             pending.update { list ->
                 val same = list.indexOfFirst { it.text == clean }
