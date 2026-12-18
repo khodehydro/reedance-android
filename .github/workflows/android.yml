@@ -34,7 +34,7 @@ jobs:
       - name: Gradle checks
         run: |
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue --stacktrace 2>&1 | tee ../gradle.log
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:compileDebugAndroidTestKotlin --continue --stacktrace 2>&1 | tee ../gradle.log
         working-directory: android
       - name: Annotate the Gradle failure
         if: failure()

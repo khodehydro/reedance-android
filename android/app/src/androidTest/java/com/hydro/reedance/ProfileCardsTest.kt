@@ -18,7 +18,7 @@ class ProfileCardsTest {
             CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
                 ReedanceTheme(Settings(language = "en")) {
                     Column {
-                        ProfileMembershipCard { upgrades++ }
+                        ProfileMembershipCard(onUpgrade = { upgrades++ })
                     }
                 }
             }

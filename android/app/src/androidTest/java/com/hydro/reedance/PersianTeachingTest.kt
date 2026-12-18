@@ -21,17 +21,17 @@ class PersianTeachingTest {
                 ReedanceTheme(Settings(language = "en")) {
                     Column {
                         Text(tr("ادامه", "Continue"))
-                        PracticeChoices(question, listOf("a"), null, null, false, {})
+                        PracticeChoices(question, listOf("a"), null, null, false, onSelect = {})
                         LearningNote(note)
                     }
                 }
             }
         }
         compose.onNodeWithText("Continue").assertIsDisplayed()
-        compose.onNodeWithText("○ قلب").assertIsDisplayed()
+        compose.onNodeWithText("قلب").assertIsDisplayed()
         compose.onNodeWithText("نکته فارسی").assertIsDisplayed()
         compose.onNodeWithText("توضیح فارسی").assertIsDisplayed()
-        compose.onNodeWithText("○ heart").assertDoesNotExist()
+        compose.onNodeWithText("heart").assertDoesNotExist()
         compose.onNodeWithText("English explanation").assertDoesNotExist()
     }
 }
