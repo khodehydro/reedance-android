@@ -90,7 +90,8 @@ class ReeViewValidationTest {
     }
 
     @Test fun eachRuleRefusesWithItsBilingualMessage() {
-        rv(ReeViewValidation.RV1, { it.addProperty("contentVersionCode", 3) })
+        // RV1: a versioned file name (v000001.rdpack) that disagrees with the version inside (#40: no catalog version).
+        rv(ReeViewValidation.RV1, { it.addProperty("contentVersionCode", 3) }, spec.copy(url = "https://dl.reedance.ir/reeview/v000001.rdpack"))
         rv(ReeViewValidation.RV2, { }, spec.copy(movieId = "en-another-film"))
         rv(ReeViewValidation.RV2, { }, spec.copy(language = "es"))
         rv(ReeViewValidation.RV2, { it.addProperty("targetLanguage", "es") })
