@@ -139,6 +139,21 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     val message = MutableStateFlow("")
     /** The last pack install's error (null after a success or a new start): the update card tells a stale host apart. */
     val lastInstallError = MutableStateFlow<String?>(null)
+    /**
+     * Song id → whether the host serves another pack than the installed one (a HEAD request, [checkSongHost]). Absent:
+     * not checked yet or unknown (offline), which shows no update.
+     */
+    val songHostChanged = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    private var songHostCheck: Job? = null
+    /** Asks the host whether [songId] has a new pack (the song page does when it opens); nothing is downloaded. */
+    fun checkSongHost(songId: String) {
+        songHostCheck?.cancel()
+        songHostCheck = viewModelScope.launch {
+            val changed = try { com.hydro.reedance.install.PackInstaller(appContext).songHostChanged(songId) }
+                catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+            songHostChanged.update { if(changed == null) it - songId else it + (songId to changed) }
+        }
+    }
     val premiumRequired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val playing = MutableStateFlow(false)
     val activePlayback = MutableStateFlow<ActivePlayback?>(null)
@@ -460,7 +475,10 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                     installTransfer.value = InstallTransferProgress(phase, bytes, totalBytes)
                     if(info.state.isFinished) {
                         if(info.state == WorkInfo.State.SUCCEEDED) {
-                            lesson.value = content.installedLesson(info.outputData.getString("songId") ?: input.getString("songId") ?: "")
+                            val installedSong = info.outputData.getString("songId") ?: input.getString("songId") ?: ""
+                            // The host's pack is the installed one now (its stamp was recorded by the installer).
+                            songHostChanged.update { it + (installedSong to false) }
+                            lesson.value = content.installedLesson(installedSong)
                             catalog.value = content.catalog()
                             onDone?.invoke()
                         }
@@ -1178,13 +1196,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     /** «دانلود صوت» (§7.2): the same pack again, through the install worker (progress, network, cancel). */
     fun restoreSongMedia(songId: String) {
         if(songLocked(songId)) { message.value = SubscriptionNeededMessage; premiumRequired.tryEmit(Unit); return }
-        // The pack is found by song id + installed version; a higher catalog version is an update instead (it brings the
-        // audio back too), never a restore from an older pack.
-        val entry = catalog.value.firstOrNull { it.s("id") == songId }
-        if(entry != null && com.hydro.reedance.install.PackVersions.state(com.hydro.reedance.install.PackVersions.version(entry),
-                com.hydro.reedance.install.PackVersions.version(entry, "installedVersion")) == com.hydro.reedance.install.Update.AVAILABLE) {
-            installPackage(songId); return
-        }
+        // A new pack on the host is an update instead (it brings the audio back too), never a restore from an older pack.
+        if(songHostChanged.value[songId] == true) { installPackage(songId); return }
         viewModelScope.launch {
             val bundled = try { withContext(Dispatchers.IO) { dao.installed(songId)?.state } == "BUNDLED" } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { false }
             if(!bundled && !networkAvailable()) { message.value = OfflineRestoreMessage; return@launch }

@@ -6,7 +6,7 @@ import java.io.File
 
 /**
  * One film of `assets/reeview_catalog.json` (REEVIEW_ANDROID_FA.md §8.1). [pack] is null when the record has no valid
- * link or `packageVersion` (then no download button is shown). [cardCount] and [durationMs] are for display before the
+ * link (then no download button is shown). [cardCount] and [durationMs] are for display before the
  * download only; after it the real numbers come from `reeview.json`.
  */
 internal data class ReeViewFilm(val movieId: String, val language: String, val titleFa: String, val titleEn: String,
@@ -33,10 +33,9 @@ internal object ReeViewCatalog {
     }
 
     /**
-     * §8.2 step 2–3 (desktop `decideUpdate`): an https link (a host, no credentials, query or fragment) whose last segment
-     * is a versioned (`v000003.rdpack`) or simple (`01.rdpack`) pack name, and a required `packageVersion` (an integer
-     * 1..2^31-1) that a versioned name must repeat. Without a well-formed version nothing is downloaded (null). The old
-     * names (`downloadUrl`, `downloadBytes`…) are not accepted.
+     * §8.2 step 2–3: an https link (a host, no credentials, query or fragment) whose last segment is a versioned
+     * (`v000003.rdpack`) or simple (`01.rdpack`) pack name. The version is the one inside the pack; a catalog never pins
+     * it. The old names (`downloadUrl`, `downloadBytes`…) are not accepted.
      *
      * `packageSizeBytes` is optional and may be approximate: it only shows the size and sizes the free-space check; the
      * download is capped at 256 MiB. Missing or out of range means unknown (0).
@@ -47,12 +46,10 @@ internal object ReeViewCatalog {
         if(!ReeViewValidation.validMovieId(movieId) || language != movieId.substringBefore('-')) return null
         val url = record.get("packageUrl")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString.orEmpty()
         if(url.isBlank()) return null
-        val name = try { DirectSongPack.parse(url) } catch(_: IllegalArgumentException) { return null }
-        val version = PackVersions.version(record) ?: return null
-        if(name.version != null && name.version != version) return null
+        if(runCatching { DirectSongPack.parse(url) }.isFailure) return null
         val bytes = record.get("packageSizeBytes")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
             ?.let { runCatching { it.asBigDecimal.toLong() }.getOrNull() }?.takeIf { it in 1..MAX_BYTES } ?: 0L
-        return ReeViewPackSpec(movieId, language, url, bytes, version, com.hydro.reedance.domain.catalogAccessOf(record))
+        return ReeViewPackSpec(movieId, language, url, bytes, com.hydro.reedance.domain.catalogAccessOf(record))
     }
 }
 
@@ -71,6 +68,9 @@ internal data class InstalledReeView(val film: JsonObject, val dir: File, val cl
     val movieId: String get() = film.s("movieId")
 }
 
-/** Update state of [spec] (the catalog's pack) against what is installed (§8.2); [mediaRemoved]: its clips were removed. */
-internal fun reeViewUpdate(spec: ReeViewPackSpec, installed: InstalledReeView?, mediaRemoved: Boolean = false): Update =
-    PackVersions.state(spec.version, installed?.version?.takeIf { it > 0 }, mediaRemoved)
+/**
+ * Update state of the catalog's pack against what is installed (§8.2): [hostChanged] whether the host serves another file
+ * than the installed one (null: not known); [mediaRemoved]: its clips were removed.
+ */
+internal fun reeViewUpdate(installed: InstalledReeView?, hostChanged: Boolean?, mediaRemoved: Boolean = false): Update =
+    PackVersions.state(installed?.version?.takeIf { it > 0 }, hostChanged, mediaRemoved)

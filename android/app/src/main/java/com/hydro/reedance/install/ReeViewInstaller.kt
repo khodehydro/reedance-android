@@ -60,6 +60,16 @@ internal class ReeViewInstaller(context: Context) {
     private val stateRoot = File(root, ".state")
     private val transport by lazy { PackInstaller(app) }
     private val offload = MediaOffloadStore.get(app)
+    private val stamps = RemoteStampStore.get(app)
+
+    /**
+     * Whether the host now serves another pack for [spec]'s film than the installed one ([RemoteStamps.changed]); null when
+     * the film is not installed or the host cannot be asked. A HEAD request: nothing is downloaded.
+     */
+    suspend fun hostChanged(spec: ReeViewPackSpec): Boolean? {
+        if(installed(spec.movieId) == null) return null
+        return RemoteStamps.changed(stamps.get(reeViewAccessKey(spec.movieId)), transport.probe(spec.url, HOSTS))
+    }
     private val validator by lazy {
         ReeViewValidation.validator(app.assets.open("reeview.schema.json").bufferedReader().use { it.readText() })
     }
@@ -75,8 +85,9 @@ internal class ReeViewInstaller(context: Context) {
         val dir = activeDir(movieId, record.version)
         if(!dir.isDirectory) return null
         cache[dir.path]?.let { return it }
-        val spec = ReeViewPackSpec(movieId, movieId.substringBefore('-'), "", 1, record.version)
-        return readContent(dir, spec, clipsRemoved(movieId, record.version)).also { cache[dir.path] = it }
+        val spec = ReeViewPackSpec(movieId, movieId.substringBefore('-'), "", 1)
+        return readContent(dir, spec, clipsRemoved(movieId, record.version))
+            .also { require(it.version == record.version) { ReeViewValidation.RV1 }; cache[dir.path] = it }
     }
 
     private fun activeDir(movieId: String, version: Int) = File(root, ReeViewInstallRecord.folder(movieId, version))
@@ -120,8 +131,8 @@ internal class ReeViewInstaller(context: Context) {
         val film = filmJson(active)
         fun plan(version: Int) = PackMediaPlan.planMediaRestore(PackKind.REEVIEW, film,
             InstalledMedia(record.version, removed?.removed.orEmpty()), version)
-        // Known before the download from the catalog version: only the installed version is downloaded again.
-        when(plan(spec.version)) {
+        // Only the installed version is restored; whether anything was removed is known before the download.
+        when(plan(record.version)) {
             is RestorePlan.RestoreMedia -> Unit
             RestorePlan.NothingRemoved -> return@withContext activeLocked(spec.movieId) ?: error("Film not installed")
             else -> throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
@@ -134,7 +145,7 @@ internal class ReeViewInstaller(context: Context) {
         try {
             val pack = File(stage, "download.part")
             progress("download", 0, expected)
-            transport.download(spec.url, pack, ReeViewCatalog.MAX_BYTES, setOf("github.com", "raw.githubusercontent.com", "dl.reedance.ir")) { received, total ->
+            transport.download(spec.url, pack, ReeViewCatalog.MAX_BYTES, HOSTS) { received, total ->
                 check(allowed()); progress("download", received, if(total in 1 until ReeViewCatalog.MAX_BYTES) total else expected)
             }
             val zip = File(stage, "authenticated.zip")
@@ -245,11 +256,6 @@ internal class ReeViewInstaller(context: Context) {
         check(root.isDirectory || root.mkdirs())
         val current = try { activeLocked(spec.movieId) } catch(_: Exception) { null }
         val record = record(spec.movieId)
-        // The installed version again: nothing to do (removed clips come back through [restoreClips]).
-        if(current != null && current.version == spec.version) return@withContext current
-        // Checked before the download too (no wasted download). A removed film, or one whose folder is gone, keeps its
-        // highest version, so an older pack is still refused (no rollback) while the same version may come back (repair).
-        PackVersions.requireInstallable(spec.version, current?.version, record?.highestSeen)
         removeReplaced()
         // The announced size is approximate or unknown (0): an unknown film is reckoned at 64 MiB for the space check.
         val expected = spec.bytes.takeIf { it > 0 } ?: (64L * 1024 * 1024)
@@ -260,7 +266,7 @@ internal class ReeViewInstaller(context: Context) {
             val pack = File(stage, "download.part")
             progress("download", 0, expected)
             // Capped at the contract's 256 MiB; the progress uses the server's length. AES-GCM authenticates every byte.
-            transport.download(spec.url, pack, ReeViewCatalog.MAX_BYTES, setOf("github.com", "raw.githubusercontent.com", "dl.reedance.ir")) { received, total ->
+            val stamp = transport.download(spec.url, pack, ReeViewCatalog.MAX_BYTES, HOSTS) { received, total ->
                 check(allowed()); progress("download", received, if(total in 1 until ReeViewCatalog.MAX_BYTES) total else expected)
             }
             val zip = File(stage, "authenticated.zip")
@@ -283,8 +289,11 @@ internal class ReeViewInstaller(context: Context) {
                 android.util.Log.w("ReeViewInstaller", "${spec.movieId}: $problem")
                 throw IllegalArgumentException(CATALOG_MISMATCH)
             }
-            // The pack's own version (RV1 already matched the catalog's): never below what is installed or was seen.
+            // The pack's own version: the installed one again is «already up to date» (the host still serves it); otherwise
+            // never below what is installed or was seen. A removed film keeps its highest version, so an older pack is still
+            // refused (no rollback) while the same version may come back (repair).
             val version = result.version
+            if(current != null && version == current.version) { stamps.put(reeViewAccessKey(spec.movieId), stamp); return@withContext current }
             PackVersions.requireInstallable(version, current?.version, record?.highestSeen)
             verifyMedia(result)
             val active = activeDir(spec.movieId, version)
@@ -298,6 +307,7 @@ internal class ReeViewInstaller(context: Context) {
                 } catch(e: Exception) { active.deleteRecursively(); throw e }
                 ContentAccessStore.get(app).put(reeViewAccessKey(spec.movieId), tier, version.toLong())
                 offload.clear(reeViewAccessKey(spec.movieId)) // a new install is complete (§7.3)
+                stamps.put(reeViewAccessKey(spec.movieId), stamp) // what the host served: the next update check compares with it
                 removeReplaced()
             }
             InstalledReeView(result.film, active, result.clips.mapValues { File(active, it.value.name) })
@@ -314,12 +324,13 @@ internal class ReeViewInstaller(context: Context) {
         saveRecord(movieId, record.copy(removed = true))
         ContentAccessStore.get(app).remove(reeViewAccessKey(movieId))
         offload.clear(reeViewAccessKey(movieId))
+        stamps.remove(reeViewAccessKey(movieId))
         removeReplaced()
     } }
 
     private fun checkSpec(spec: ReeViewPackSpec) {
         require(ReeViewValidation.validMovieId(spec.movieId) && spec.language == spec.movieId.substringBefore('-'))
-        require(spec.bytes in 0..268435456L && spec.version > 0)
+        require(spec.bytes in 0..268435456L)
     }
 
     /** §5.1: strict JSON, schema, RV1..RV11, then the exact file set (RV12). */
@@ -357,6 +368,8 @@ internal class ReeViewInstaller(context: Context) {
 
     companion object {
         private val lock = Mutex()
+        /** Where film packs may come from (downloads and update checks). */
+        private val HOSTS = setOf("github.com", "raw.githubusercontent.com", "dl.reedance.ir")
         /** `<movieId>-v000003`: an active or replaced version folder. */
         private val FOLDER = Regex("((?:en|es|ko|tr|de|fr|ru)-[a-z0-9]+(?:-[a-z0-9]+)*)-v([0-9]{6,10})")
         /** Parsed films by folder (a folder's content never changes: a new version is a new folder). */

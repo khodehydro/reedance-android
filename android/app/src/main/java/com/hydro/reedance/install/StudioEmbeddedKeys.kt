@@ -8,7 +8,7 @@ package com.hydro.reedance.install
  *
  * It is distribution material, not a secret: they keep generic tools out of the `.rdpack` format.
  * Packs are installed straight from the catalog link: only HTTPS from allowed hosts, AES-GCM, full
- * content validation, the catalog's identity/language and the catalog's `packageVersion` (`DirectSongPack`). Since
+ * content validation, the catalog's identity/language and the version rules (`DirectSongPack`). Since
  * Studio 1.0.72 there is no manifest, so no signing key either: the GCM tag authenticates every byte.
  */
 internal object StudioEmbeddedKeys {

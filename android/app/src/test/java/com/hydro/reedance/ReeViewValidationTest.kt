@@ -10,7 +10,7 @@ import java.io.File
 
 /** Schema + RV1..RV12 (REEVIEW_ANDROID_FA.md §5) on the Studio fixture and broken copies. */
 class ReeViewValidationTest {
-    private val spec = ReeViewPackSpec("en-the-lighthouse-keeper", "en", "", 1, 1)
+    private val spec = ReeViewPackSpec("en-the-lighthouse-keeper", "en", "", 1)
     private val validator = ReeViewFixtures.validator
 
     private fun accepts(film: JsonObject): Boolean = try {
@@ -30,23 +30,22 @@ class ReeViewValidationTest {
         val film = ReeViewFixtures.film
         ReeViewValidation.schema(validator, film)
         ReeViewValidation.semantics(film, spec)
-        ReeViewValidation.semantics(film.apply { addProperty("contentVersionCode", 2) }, spec.copy(version = 2))
+        ReeViewValidation.semantics(film.apply { addProperty("contentVersionCode", 2) }, spec)
     }
 
-    @Test fun theVersionInsideIsTheCatalogVersion() {
-        // A simple name (01.rdpack): the catalog's packageVersion is the version; lower is a stale host, higher is RV1.
-        val simple = spec.copy(url = "https://dl.reedance.ir/reeview/01/01.rdpack", version = 7)
-        ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 7) }, simple)
-        val stale = runCatching { ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 6) }, simple) }
-        assertTrue("${stale.exceptionOrNull()}", stale.exceptionOrNull() is StaleHostException)
-        val higher = runCatching { ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 8) }, simple) }
-        assertEquals(ReeViewValidation.RV1, higher.exceptionOrNull()?.message)
+    @Test fun theVersionInsideIsTheOnlyVersion() {
+        // A simple name (01.rdpack): any valid version inside is accepted (#40: nothing in the app pins one).
+        val simple = spec.copy(url = "https://dl.reedance.ir/reeview/01/01.rdpack")
+        for(version in listOf(6, 7, 8)) ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", version) }, simple)
         val zero = runCatching { ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 0) }, simple) }
         assertEquals(ReeViewValidation.RV1, zero.exceptionOrNull()?.message)
-        // A versioned name must equal the version inside, even when that is lower (never a "stale host").
-        val versioned = spec.copy(url = "https://dl.reedance.ir/reeview/v000004.rdpack", version = 4)
-        val named = runCatching { ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 3) }, versioned) }
-        assertEquals(ReeViewValidation.RV1, named.exceptionOrNull()?.message)
+        // A versioned name must equal the version inside, lower or higher.
+        val versioned = spec.copy(url = "https://dl.reedance.ir/reeview/v000004.rdpack")
+        ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", 4) }, versioned)
+        for(version in listOf(3, 5)) {
+            val named = runCatching { ReeViewValidation.semantics(ReeViewFixtures.film.apply { addProperty("contentVersionCode", version) }, versioned) }
+            assertEquals(ReeViewValidation.RV1, named.exceptionOrNull()?.message)
+        }
     }
 
     /** The 20 mutations of the Studio test (tests/reeview-fixtures.test.ts, `broken`). */

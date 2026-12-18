@@ -1,9 +1,10 @@
 """Check that every pack on dl.reedance.ir is what the app will accept.
 
 Usage (needs internet, Python 3.8+):  python scripts/check_cdn_packs.py
-Songs: packageUrl + packageVersion in pack_distribution_default.json (Studio 1.0.72 deterministic packs, no hash).
+Songs: packageUrl in pack_distribution_default.json (Studio 1.0.72 deterministic packs, no hash, no version in the app).
 The pack must be an RDPACK1/enc-main file; with the `cryptography` package installed it is also decrypted and its
-lesson's songId, language and release version are compared with the catalog entry (what the app checks).
+lesson's songId and language are compared with the catalog entry, and its release version with a versioned file name
+(what the app checks). The version found is printed: the app installs it when it is higher than the installed one.
 Also reports whether each cover link (or a jpg/png/webp/jpeg variant) exists.
 """
 import base64
@@ -44,8 +45,8 @@ def cover_status(url):
     return 'cover MISSING'
 
 
-def check_song(name, url, language, cover, package_version=None):
-    """A song pack (install/DirectSongPack.kt): the version inside must equal the catalog packageVersion (and a versioned name)."""
+def check_song(name, url, language, cover):
+    """A song pack (install/DirectSongPack.kt): the version inside is the only version; a versioned name repeats it."""
     import io
     import re
     import zipfile
@@ -56,10 +57,6 @@ def check_song(name, url, language, cover, package_version=None):
     file = url.rsplit('/', 1)[1]
     versioned = re.fullmatch(r'v([0-9]{6,10})\.rdpack', file)
     problems = []
-    if package_version is None:
-        problems.append('catalog has no packageVersion (the app never downloads it)')
-    if versioned and package_version is not None and int(versioned.group(1)) != package_version:
-        problems.append('file name version does not match catalog packageVersion')
     if len(data) < 50 or data[:8] != b'RDPACK1\0':
         return f'{name}: NOT AN RDPACK ({len(data)} bytes)', False
     length = data[8]
@@ -85,10 +82,6 @@ def check_song(name, url, language, cover, package_version=None):
         problems.append('release must hold exactly contentVersionCode and displayVersion (re-export with Studio 1.0.72)')
     if versioned and version is not None and version != int(versioned.group(1)):
         problems.append('release.contentVersionCode does not match the file name')
-    if package_version is not None and version is not None and version < package_version:
-        problems.append(f'the host still serves version {version}; the catalog expects {package_version}')
-    elif package_version is not None and version is not None and version != package_version:
-        problems.append(f'version {version} does not match catalog packageVersion {package_version}')
     if lesson.get('songId') != name:
         problems.append(f'songId is {lesson.get("songId")!r}, catalog expects {name!r}')
     if lesson.get('targetLanguage') != language:
@@ -104,8 +97,7 @@ def main():
     for song, source in distribution['songs'].items():
         if not source.get('packageUrl'):
             continue
-        results.append(check_song(song, source['packageUrl'], source.get('language'), catalog.get(song, {}).get('coverUrl'),
-                                      source.get('packageVersion')))
+        results.append(check_song(song, source['packageUrl'], source.get('language'), catalog.get(song, {}).get('coverUrl')))
     for line, _ in results:
         print(line)
     failed = sum(not ok for _, ok in results)

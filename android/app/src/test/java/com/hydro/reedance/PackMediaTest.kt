@@ -4,6 +4,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.hydro.reedance.domain.*
 import com.hydro.reedance.install.DirectSongPack
+import com.hydro.reedance.install.PackVersions
 import com.hydro.reedance.install.StudioEmbeddedKeys
 import com.hydro.reedance.install.Update
 import org.junit.Assert.*
@@ -81,20 +82,29 @@ class PackMediaTest {
         }
     }
 
-    /** decideUpdate: restore-media / up-to-date / update, and every refusal never offers a download. */
+    /**
+     * decideUpdate: restore-media / up-to-date / update. The app reads no catalog version: the fixture's `packageVersion`
+     * stands for the pack the host serves, so the host's file changed exactly when it differs from the installed version
+     * (deterministic packs). An older pack on the host shows «به‌روزرسانی» and is then refused by the installer.
+     */
     @Test fun everyUpdateDecision() {
         val cases = index.getAsJsonArray("update").map { it.asJsonObject }
         assertEquals(8, cases.size)
         cases.forEach { case ->
             val installed = case.getAsJsonObject("installed")
-            val state = DirectSongPack.decide(case.getAsJsonObject("catalog"), installed.get("version").asInt,
+            val installedVersion = installed.get("version").asInt
+            val served = case.getAsJsonObject("catalog").get("packageVersion").asInt
+            val state = DirectSongPack.decide(case.getAsJsonObject("catalog"), installedVersion, hostChanged = served != installedVersion,
                 mediaRemoved = installed.get("mediaRemoved")?.asBoolean == true)
             val name = case.get("name").asString
             when(case.get("expect").asString) {
                 "restore-media" -> assertEquals(name, Update.RESTORE_MEDIA, state)
                 "up-to-date" -> assertEquals(name, Update.UP_TO_DATE, state)
-                "update" -> assertEquals(name, Update.AVAILABLE, state)
-                "refuse" -> assertTrue("$name: $state", state != Update.RESTORE_MEDIA && state != Update.AVAILABLE && state != Update.NOT_INSTALLED)
+                "update" -> {
+                    assertEquals(name, Update.AVAILABLE, state)
+                    PackVersions.requireInstallable(served, installedVersion, installedVersion)
+                }
+                "refuse" -> assertTrue("$name: $state", runCatching { PackVersions.requireInstallable(served, installedVersion, installedVersion) }.isFailure)
                 else -> fail(name)
             }
         }

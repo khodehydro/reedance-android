@@ -268,14 +268,14 @@ class AssetTests(unittest.TestCase):
                 base = 'https://dl.reedance.ir/songs/en/01/%02d/%02d' % (number, number)
                 # The cover may be any image format; only the path (without extension) is fixed.
                 self.assertRegex(entry['coverUrl'], '^' + re.escape(base) + r'[.](?i:png|jpe?g|webp|gif|bmp|hei[cf]|avif)$')
-                # Rebuilt with Studio 1.0.72 as version 1 under the same simple name (the user's call).
-                self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack', 'packageVersion': 1}, distribution['songs'][song])
+                # A simple name replaced in place on every release; no version is written in the app (#40).
+                self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack'}, distribution['songs'][song])
         direct = (ASSETS / 'main/java/com/hydro/reedance/install/DirectSongPack.kt').read_text()
         for token in ['private val simple = Regex("^[a-z0-9][a-z0-9_-]{0,63}\\\\.rdpack$")', 'private val versioned = Regex("^v([0-9]{6,10})\\\\.rdpack$")',
-                      'fun version(lesson: JsonObject): Int', 'fun check(packVersion: Int, name: PackName, catalogVersion: Int?)']:
+                      'fun version(lesson: JsonObject): Int', 'fun check(packVersion: Int, name: PackName)']:
             self.assertIn(token, direct)
         installer = (ASSETS / 'main/java/com/hydro/reedance/install/PackInstaller.kt').read_text()
-        self.assertIn('val version = DirectSongPack.version(lesson)\n            DirectSongPack.check(version, name, catalogVersion)', installer)
+        self.assertIn('val version = DirectSongPack.version(lesson)\n            DirectSongPack.check(version, name)', installer)
         self.assertIn('header("Cache-Control", "no-cache")', installer)
         # Every download/validation failure explains itself (no bare "Failed requirement.").
         for token in ['Download is larger than expected', 'Host not allowed', 'Pack songId does not match the catalog',
@@ -1259,12 +1259,12 @@ class AssetTests(unittest.TestCase):
         source = ASSETS / 'main/java/com/hydro/reedance'
         direct = (source / 'install/DirectSongPack.kt').read_text()
         for token in ['Regex("^v([0-9]{6,10})\\\\.rdpack$")', 'const val MAX_BYTES = 268_435_456L', 'uri.scheme == "https"',
-                      'fun catalogVersion(source: JsonObject, name: PackName): Int']:
+                      'fun installable(source: JsonObject): Boolean']:
             self.assertIn(token, direct)
-        for gone in ['a-f0-9]{64}', 'manifestUrl', 'isDirect', 'payload']:
+        for gone in ['a-f0-9]{64}', 'manifestUrl', 'isDirect', 'payload', 'catalogVersion']:
             self.assertNotIn(gone, direct)
         installer = (source / 'install/PackInstaller.kt').read_text()
-        for token in ['validateAndActivate(stage, zip, song, language, name, catalogVersion, "DIRECT", catalogAccess, progress, restore)',
+        for token in ['validateAndActivate(stage, zip, song, language, name, "DIRECT", catalogAccess, progress, restore)',
                       'release(lesson, version.toLong())', 'dao.saveSeen(SeenManifest(song, maxOf(version,', 'it.state in InstalledStates.USABLE']:
             self.assertIn(token, installer)
         for gone in ['manifest', 'installDirect', 'VERIFIED']:
@@ -2584,43 +2584,60 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal fun artistKey(name: String)', (java / 'ui/Catalog.kt').read_text())
 
     def test_package_versions_follow_the_handoff(self):
-        # Deterministic packs (Studio 1.0.72, PACK_FILE_NAMES_FA.md; desktop packCheck.ts decideUpdate): the version alone
-        # identifies a pack. Download when nothing is installed, Update only for a higher catalog packageVersion, the
-        # same version is up to date (or restores removed media), lower shows nothing; no rollback; a pack older than
-        # the catalog is a stale host and the installed pack stays.
+        # #40: the only version is the one inside the pack; nothing in the app or its catalogs pins one. The host's
+        # headers (Last-Modified / ETag / length, RemoteStamps) tell when it serves a new pack: Download when nothing is
+        # installed, Update when the host's file changed, up to date (or restore removed media) otherwise. Any higher
+        # version installs; the installed version again is «already up to date»; lower is refused (no rollback).
         java = ASSETS / 'main/java/com/hydro/reedance'
         versions = (java / 'install/PackVersions.kt').read_text()
-        for token in ['catalogVersion == null -> Update.NONE', 'installedVersion == null -> Update.NOT_INSTALLED',
-                      'catalogVersion > installedVersion -> Update.AVAILABLE', 'catalogVersion < installedVersion -> Update.NONE',
+        for token in ['installedVersion == null -> Update.NOT_INSTALLED', 'hostChanged == true -> Update.AVAILABLE',
                       'mediaRemoved -> Update.RESTORE_MEDIA', 'require(version > installed)', 'require(version >= highestSeen)',
-                      'if(packVersion < catalogVersion) throw StaleHostException(packVersion, catalogVersion)',
-                      'const val STALE_HOST_FA = "نسخهٔ تازه هنوز روی سرور آماده نیست"',
                       'enum class Update { NOT_INSTALLED, NONE, UP_TO_DATE, AVAILABLE, RESTORE_MEDIA }']:
             self.assertIn(token, versions)
-        for gone in ['CONFLICT', 'UNKNOWN', 'sha256', '[a-f0-9]{64}']:
+        for gone in ['CONFLICT', 'UNKNOWN', 'sha256', '[a-f0-9]{64}', 'catalogVersion', 'StaleHost', 'STALE_HOST', 'packageVersion']:
             self.assertNotIn(gone, versions)
+        stamps = (java / 'install/RemotePackStamp.kt').read_text()
+        for token in ['fun changed(installed: RemoteStamp?, host: RemoteStamp?): Boolean?', 'removePrefix("W/")',
+                      'if(installed == null || !installed.known) return true', '"remote_pack_stamps.json"']:
+            self.assertIn(token, stamps)
+        # No version is pinned anywhere in the app's sources or catalogs.
+        for path in list(java.rglob('*.kt')) + list((ASSETS / 'main/assets').glob('*.json')) + list((ASSETS / 'debug/assets').glob('*.json')):
+            if path.name in ('lesson.schema.json', 'reeview.schema.json'):
+                continue # contract copies (descriptions only)
+            text = path.read_text()
+            for gone in ['"packageVersion"', 'StaleHostException', 'requireCatalogVersion', 'catalogVersion: Int']:
+                self.assertNotIn(gone, text, path.name)
         install = java / 'install'
         for path in install.glob('*.kt'):
             self.assertIsNone(re.search(r'\[0-9a-f\]\{64\}|\[a-f0-9\]\{64\}', path.read_text()), path.name)
         direct = (install / 'DirectSongPack.kt').read_text()
         self.assertIn('require(name.version == null || name.version == packVersion)', direct)
-        self.assertIn('catalogVersion?.let { PackVersions.requireCatalogVersion(packVersion, it) }', direct)
         installer = (install / 'PackInstaller.kt').read_text()
-        self.assertIn('val catalogVersion = DirectSongPack.catalogVersion(source, name)', installer)
+        for token in ['.also { stamps.put(song, stamp) }', 'follow(url, hosts, allowHttp = false, headOnly = true) { stampOf(it) }',
+                      'header("Accept-Encoding", "identity")', 'suspend fun songHostChanged(song: String): Boolean?',
+                      '?.let { return activeLesson(it) }']:
+            self.assertIn(token, installer)
+        reeview = (install / 'ReeViewInstaller.kt').read_text()
+        for token in ['suspend fun hostChanged(spec: ReeViewPackSpec): Boolean?', 'stamps.remove(reeViewAccessKey(movieId))',
+                      'if(current != null && version == current.version) { stamps.put(reeViewAccessKey(spec.movieId), stamp); return@withContext current }']:
+            self.assertIn(token, reeview)
         repository = (java / 'data/LocalContentRepository.kt').read_text()
-        for token in ['PackVersions.version(source)?.let { song.addProperty("packageVersion", it) }', 'addProperty("installedVersion", row.activeVersionCode)']:
+        for token in ['if(com.hydro.reedance.install.DirectSongPack.installable(source)) song.addProperty("remotePackReady", true)',
+                      'addProperty("installedVersion", row.activeVersionCode)']:
             self.assertIn(token, repository)
         self.assertNotIn('Sha256', repository)
         ui = java / 'ui'
         update = (ui / 'PackUpdate.kt').read_text()
-        for token in ['if(state != Update.AVAILABLE) return', 'NewVersionBadge()', 'internal fun isStaleHost(failure: String?)',
+        self.assertNotIn('isStaleHost', update)
+        for token in ['if(state != Update.AVAILABLE) return', 'NewVersionBadge()', 'internal fun songUpdate(song: JsonObject, hostChanged: Boolean?): Update',
                       'PackContent.SONG -> tr("نسخهٔ تازهٔ این آهنگ آماده‌ست"', 'PackContent.FILM -> tr("نسخهٔ تازهٔ این فیلم آماده‌ست"']:
             self.assertIn(token, update)
         # The card names what it updates: a song on the song page, a film on a ReeView film page.
         self.assertIn('PackUpdateCard(PackContent.SONG, update,', (ui / 'Song.kt').read_text())
         self.assertIn('PackUpdateCard(PackContent.FILM, update,', (ui / 'ReeViewCatalog.kt').read_text())
         song = (ui / 'Song.kt').read_text()
-        self.assertIn('val update = songUpdate(song)', song)
+        self.assertIn('val update = songUpdate(song, hostChanges[songId])', song)
+        self.assertIn('LaunchedEffect(songId, installedVersion) { if(installedVersion != null) model.checkSongHost(songId) }', song)
         self.assertIn('model.installPackage(songId)', song)
 
     def test_smoothness_large_artwork_off_main_thread_profile_and_fast_variant(self):
@@ -4325,7 +4342,7 @@ class ReeViewAssetTests(unittest.TestCase):
     def test_catalog_films_and_debug_catalog(self):
         # The release catalog lists the published films (Iyanu is film 01: dl.reedance.ir/reeview/01/01.rdpack and its
         # cover beside it, any image extension). Deterministic packs (Studio 1.0.72): a simple file name is replaced in
-        # place on every release, and the catalog's packageVersion (required) is the version inside the pack. No hash is
+        # place on every release, and the version is only the one inside the pack (#40: no packageVersion). No hash is
         # listed anywhere; the size is optional and approximate.
         release = load(ASSETS / 'main/assets/reeview_catalog.json')
         self.assertEqual(1, release['schemaVersion'])
@@ -4339,20 +4356,18 @@ class ReeViewAssetTests(unittest.TestCase):
             self.assertRegex(film['coverUrl'], r'^https://dl[.]reedance[.]ir/reeview/[0-9]{2}/[0-9]{2}[.](?i:png|jpe?g|webp)$')
             self.assertEqual(film['packageUrl'].rsplit('.', 1)[0], film['coverUrl'].rsplit('.', 1)[0])
             self.assertNotIn('package' + 'Sha256', film)
-            self.assertIsInstance(film['packageVersion'], int)
-            self.assertGreaterEqual(film['packageVersion'], 1)
+            self.assertNotIn('packageVersion', film)
             self.assertTrue(film['titleFa'] and film['titleEn'] and film['summaryFa'] and film['cardCount'] > 0)
         iyanu = next(f for f in release['films'] if f['movieId'] == 'en-iyanu-the-war-of-twin-princes')
         self.assertEqual(('https://dl.reedance.ir/reeview/01/01.rdpack', 'free', 24),
             (iyanu['packageUrl'], iyanu['access'], iyanu['cardCount']))
-        self.assertEqual(1, iyanu['packageVersion']) # rebuilt with Studio 1.0.72 as version 1
         # The debug catalog replaces the release one in debug builds: every release film plus the fixture film.
         debug = load(ASSETS / 'debug/assets/reeview_catalog.json')
         self.assertEqual(release['films'], debug['films'][:len(release['films'])])
         film, = [f for f in debug['films'] if f['movieId'] == 'en-the-lighthouse-keeper']
         pack = FIX / 'android-packs/reeview/v000001.rdpack'
         self.assertNotIn('package' + 'Sha256', film)
-        self.assertEqual(1, film['packageVersion'])
+        self.assertNotIn('packageVersion', film)
         self.assertEqual(film['packageSizeBytes'], pack.stat().st_size)
         self.assertNotIn('/COMMIT/', film['packageUrl'])
         self.assertTrue(film['packageUrl'].startswith('https://raw.githubusercontent.com/khodehydro/reedance-android/'))

@@ -26,26 +26,23 @@ import com.hydro.reedance.install.Update
 import kotlin.math.roundToInt
 
 /**
- * The button state of a catalog song (desktop `decideUpdate`): the catalog `packageVersion` against `installedVersion`.
- * The version alone identifies a pack (Studio 1.0.72), so nothing else is compared.
+ * The button state of a catalog song: [hostChanged] whether the host serves another pack than the installed one
+ * (AppModel.songHostChanged; null when not known). No version is written in the app: the pack carries its own.
  */
-internal fun songUpdate(song: JsonObject): Update =
-    PackVersions.state(PackVersions.version(song), PackVersions.version(song, "installedVersion"), mediaRemoved = song.has("mediaRemoved"))
-
-/** Whether [failure] (an installer error) is the host still serving the previous pack (the installed one stays). */
-internal fun isStaleHost(failure: String?): Boolean = failure?.startsWith(PackVersions.STALE_HOST_FA) == true
+internal fun songUpdate(song: JsonObject, hostChanged: Boolean?): Update =
+    if(song.get("remotePackReady")?.asBoolean != true) Update.NONE // no download link (e.g. bundled only): no button
+    else PackVersions.state(PackVersions.version(song, "installedVersion"), hostChanged, mediaRemoved = song.has("mediaRemoved"))
 
 /** What a [PackUpdateCard] updates: its title names a song or a ReeView film. */
 internal enum class PackContent { SONG, FILM }
 
 /**
- * Shown on an installed song or film only when the trusted catalog announces a higher version ([Update.AVAILABLE]),
- * with the «نسخهٔ تازه» badge. The installed content stays usable (also offline) until the new pack is fully verified
- * and activated; [content]: a song or a film (the title names it); [staleHost]: the last try found the host still
- * serving the previous pack.
+ * Shown on an installed song or film only when the host serves a new pack ([Update.AVAILABLE]), with the «نسخهٔ تازه»
+ * badge. The installed content stays usable (also offline) until the new pack is fully verified and activated;
+ * [content]: a song or a film (the title names it).
  */
-@Composable internal fun PackUpdateCard(content: PackContent, state: Update, version: Int?, busy: Boolean, fraction: Float?, failed: Boolean,
-    staleHost: Boolean = false, onUpdate: () -> Unit) {
+@Composable internal fun PackUpdateCard(content: PackContent, state: Update, busy: Boolean, fraction: Float?, failed: Boolean,
+    onUpdate: () -> Unit) {
     if(state != Update.AVAILABLE) return
     val colors = MaterialTheme.colorScheme
     val title = when(content) {
@@ -54,11 +51,8 @@ internal enum class PackContent { SONG, FILM }
     }
     val body = when {
         busy -> fraction?.let { "${(it * 100f).roundToInt()}% · " + tr("در حال به‌روزرسانی", "Updating") } ?: tr("در حال به‌روزرسانی", "Updating")
-        failed && staleHost -> tr("${PackVersions.STALE_HOST_FA}؛ نسخهٔ فعلی سالم و در دسترسه.",
-            "The new version isn’t on the server yet; your current version is safe.")
         failed -> tr("به‌روزرسانی انجام نشد؛ نسخهٔ فعلی سالم و در دسترسه.", "The update didn’t finish; your current version is safe.")
-        else -> (version?.let { tr("نسخهٔ $it", "Version $it") + " · " } ?: "") +
-            tr("پیشرفت و نشانک‌ها حفظ می‌شن.", "Progress and bookmarks are kept.")
+        else -> tr("پیشرفت و نشانک‌ها حفظ می‌شن.", "Progress and bookmarks are kept.")
     }
     Surface(Modifier.fillMaxWidth(), shape = InsetControlShape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -85,7 +79,7 @@ internal enum class PackContent { SONG, FILM }
     }
 }
 
-/** The «نسخهٔ تازه» pill beside an update (the catalog has a higher version than installed). */
+/** The «نسخهٔ تازه» pill beside an update (the host serves a new pack). */
 @Composable internal fun NewVersionBadge() {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.clip(CircleShape).background(colors.primary).padding(horizontal = 8.dp, vertical = 2.dp)) {
@@ -93,7 +87,7 @@ internal enum class PackContent { SONG, FILM }
     }
 }
 
-/** The quiet line of an installed song or film whose catalog version equals the installed one (desktop `up-to-date`). */
+/** The quiet line of an installed song or film whose pack on the host is the installed one. */
 @Composable internal fun UpToDateNote(modifier: Modifier = Modifier) {
     Text(tr("به‌روزه", "Up to date"), modifier, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

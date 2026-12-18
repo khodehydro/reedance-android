@@ -15,7 +15,6 @@
       "cardCount": 24,
       "durationMs": 427990,
       "packageUrl": "https://dl.reedance.ir/reeview/01/01.rdpack",
-      "packageVersion": 1,
       "packageSizeBytes": 51275366
     },
     {
@@ -33,7 +32,6 @@
       "cardCount": 5,
       "durationMs": 70100,
       "packageUrl": "https://raw.githubusercontent.com/khodehydro/reedance-android/11b96ccf209d9d016f386a0af6f001f15f909324/contracts/v1/fixtures/android-packs/reeview/v000001.rdpack",
-      "packageVersion": 1,
       "packageSizeBytes": 212392
     }
   ]

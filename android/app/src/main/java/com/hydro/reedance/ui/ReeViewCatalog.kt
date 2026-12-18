@@ -460,7 +460,12 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
     val busy = job != null
     val spec = film.pack
     val clipsRemoved = installed != null && installed.clips.isEmpty() && installed.film.a("cards").isNotEmpty()
-    val update = spec?.let { reeViewUpdate(it, installed, clipsRemoved) }
+    // Whether the host serves another pack than the installed one (a HEAD request; nothing is downloaded).
+    var hostChanged by remember(film.movieId) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(film.movieId, installed?.version) {
+        hostChanged = if(spec != null && installed != null) model.reeView.hostChanged(spec) else null
+    }
+    val update = spec?.let { reeViewUpdate(installed, hostChanged, clipsRemoved) }
     val button = reeViewButton(update)
     val access = LessonAccess(premium = model.reeViewPremium(film), subscribed = subscribed)
     fun startInstall() {
@@ -479,6 +484,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
                 }
                 // The same file came back: the newest version is already installed.
                 upToDate = before != null && after.dir.path == before
+                hostChanged = false // the host's pack is the installed one now (its stamp was recorded)
                 onInstalled()
             } catch(cancelled: CancellationException) {
                 throw cancelled
@@ -591,7 +597,7 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
         // A higher reviewed version in the catalog: the installed film stays usable until it is replaced.
         if(installed != null && button == ReeViewButton.UPDATE && update != null) item(key = "update") {
             Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                PackUpdateCard(PackContent.FILM, update, spec?.version, busy, fraction.takeIf { phase == "download" }, failed, isStaleHost(failure)) { startInstall() }
+                PackUpdateCard(PackContent.FILM, update, busy, fraction.takeIf { phase == "download" }, failed) { startInstall() }
             }
         }
         if(model.reeViewPremium(film) && !subscribed) item(key = "premium") {

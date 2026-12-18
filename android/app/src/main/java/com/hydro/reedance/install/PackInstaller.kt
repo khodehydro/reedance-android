@@ -49,8 +49,12 @@ class PackInstaller(private val context: Context) {
     } catch(_: java.io.FileNotFoundException) {
         context.assets.open("pack_distribution_default.json").use { PackVerifier.strictJson(it.readBytes(), 65536) }
     }
-    internal suspend fun download(url: String, file: File, limit: Long, hosts: Set<String>, allowHttp: Boolean = false,
-        progress: suspend (Long, Long) -> Unit) {
+    /**
+     * The final response for [url] after at most four redirects, each one checked: https only (http only with [allowHttp]),
+     * an allowed host, the same port, no credentials, query or fragment. [headOnly]: a HEAD request (only the headers).
+     */
+    private suspend fun <T> follow(url: String, hosts: Set<String>, allowHttp: Boolean, headOnly: Boolean,
+        block: suspend (okhttp3.Response) -> T): T {
         val initial = url.toHttpUrl()
         var current = initial
         require((current.isHttps || allowHttp && current.scheme == "http") && current.username.isEmpty() && current.password.isEmpty() && current.fragment == null && current.query == null) {
@@ -61,7 +65,10 @@ class PackInstaller(private val context: Context) {
         require(current.host in hosts) { "این میزبان مجاز نیست / Host not allowed: ${current.host}" }
         repeat(4) {
             currentCoroutineContext().ensureActive()
-            client.newCall(Request.Builder().url(current).header("Cache-Control", "no-cache").build()).execute().use { response ->
+            val request = Request.Builder().url(current).header("Cache-Control", "no-cache")
+                // The stored bytes, never a compressed transfer: Content-Length is then the file's own size (RemoteStamp).
+                .header("Accept-Encoding", "identity").apply { if(headOnly) this.head() }.build()
+            client.newCall(request).execute().use { response ->
                 if(response.code in 300..399) {
                     val next = current.resolve(response.header("Location") ?: error("Missing redirect")) ?: error("Invalid redirect")
                     val secure = next.isHttps || allowHttp && !secureRequired && next.scheme == "http"
@@ -71,27 +78,51 @@ class PackInstaller(private val context: Context) {
                     if(current.isHttps) secureRequired = true
                 } else {
                     require(response.isSuccessful) { "HTTP ${response.code}" }
-                    val body = response.body ?: error("Empty response")
-                    val contentLength = body.contentLength()
-                    require(contentLength <= limit) { "حجم فایل بیش از حد مجازه / Download is larger than expected ($contentLength > $limit bytes)" }
-                    val total = contentLength.takeIf { it > 0 } ?: limit
-                    var count = 0L
-                    body.byteStream().use { input -> file.outputStream().use { output ->
-                        val buffer = ByteArray(65536); var last = 0L
-                        while(true) {
-                            currentCoroutineContext().ensureActive()
-                            val n = input.read(buffer); if(n < 0) break
-                            count += n; require(count <= limit) { "حجم فایل بیش از حد مجازه / Download is larger than expected" }; output.write(buffer, 0, n)
-                            if(count - last >= 262144) { progress(count, total); last = count }
-                        }
-                    } }
-                    progress(count, total)
-                    return
+                    return block(response)
                 }
             }
         }
         error("Too many redirects")
     }
+    /** The pack file's headers on the host: what it serves now, compared with the stamp of the installed pack. */
+    private fun stampOf(response: okhttp3.Response) = RemoteStamp.of(response.header("Last-Modified"), response.header("ETag"),
+        response.header("Content-Length")?.toLongOrNull())
+    /** Downloads [url] into [file] (at most [limit] bytes) and returns the host's stamp of that file. */
+    internal suspend fun download(url: String, file: File, limit: Long, hosts: Set<String>, allowHttp: Boolean = false,
+        progress: suspend (Long, Long) -> Unit): RemoteStamp = follow(url, hosts, allowHttp, headOnly = false) { response ->
+        val body = response.body ?: error("Empty response")
+        val contentLength = body.contentLength()
+        require(contentLength <= limit) { "حجم فایل بیش از حد مجازه / Download is larger than expected ($contentLength > $limit bytes)" }
+        val total = contentLength.takeIf { it > 0 } ?: limit
+        var count = 0L
+        body.byteStream().use { input -> file.outputStream().use { output ->
+            val buffer = ByteArray(65536); var last = 0L
+            while(true) {
+                currentCoroutineContext().ensureActive()
+                val n = input.read(buffer); if(n < 0) break
+                count += n; require(count <= limit) { "حجم فایل بیش از حد مجازه / Download is larger than expected" }; output.write(buffer, 0, n)
+                if(count - last >= 262144) { progress(count, total); last = count }
+            }
+        } }
+        progress(count, total)
+        stampOf(response).let { if(it.length == null) it.copy(length = count) else it }
+    }
+    /** The host's stamp of [url] (a HEAD request, nothing downloaded); null when it cannot be asked (offline, refused). */
+    internal suspend fun probe(url: String, hosts: Set<String>): RemoteStamp? = try {
+        withContext(Dispatchers.IO) { follow(url, hosts, allowHttp = false, headOnly = true) { stampOf(it) } }
+    } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
+    /**
+     * Whether the host now serves another pack for [song] than the installed one ([RemoteStamps.changed]); null when it
+     * is not installed from a link, or the host cannot be asked.
+     */
+    suspend fun songHostChanged(song: String): Boolean? = withContext(Dispatchers.IO) {
+        val row = dao.installed(song)?.takeIf { it.state in InstalledStates.USABLE } ?: return@withContext null
+        val config = config()
+        val url = config.obj("songs").obj(song).s("packageUrl")
+        if(url.isBlank() || runCatching { DirectSongPack.parse(url) }.isFailure) return@withContext null
+        RemoteStamps.changed(stamps.get(row.songId), probe(url, config.strings("allowedHosts").toSet()))
+    }
+    private val stamps by lazy { RemoteStampStore.get(context) }
     internal suspend fun hash(file: File): String {
         val hash = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input -> val buffer = ByteArray(65536)
@@ -283,10 +314,10 @@ class PackInstaller(private val context: Context) {
     }
 
     /**
-     * A song pack straight from its catalog `packageUrl` (PACK_FILE_NAMES_FA.md, ANDROID_PACK_SPEC.md §5): the link and the
-     * catalog `packageVersion` are checked before the download, then HTTPS from an allowed host (≤ 256 MiB), GCM
-     * decryption, validation, the version inside the pack against the catalog, activation. Every error leaves the
-     * installed pack untouched. [catalogAccess]: the catalog record's raw `access` (null when it has none); it must equal
+     * A song pack straight from its catalog `packageUrl` (PACK_FILE_NAMES_FA.md, ANDROID_PACK_SPEC.md §5): the link is
+     * checked before the download, then HTTPS from an allowed host (≤ 256 MiB), GCM decryption, validation and
+     * activation. The version is the one inside the pack: higher than installed installs, the installed one again is
+     * «already up to date» (nothing changes), a lower one is refused. Every error leaves the installed pack untouched. [catalogAccess]: the catalog record's raw `access` (null when it has none); it must equal
      * the pack's (§A-4). [restore]: put back the removed audio from the same version (MEDIA_OFFLOAD_ANDROID_FA.md §7.2).
      */
     suspend fun install(song: String, catalogAccess: String?, progress: suspend (String, Long, Long) -> Unit,
@@ -300,12 +331,6 @@ class PackInstaller(private val context: Context) {
         val packageUrl = source.s("packageUrl")
         require(packageUrl.isNotBlank()) { "لینک پکیج این آهنگ هنوز تنظیم نشده / Package link not configured yet" }
         val name = DirectSongPack.parse(packageUrl)
-        val catalogVersion = DirectSongPack.catalogVersion(source, name)
-        val installed = dao.installed(song)
-        if(restore && installed != null) {
-            // The same version again; a higher one becomes a normal update below (restoreFromStage), a lower one never.
-            if(catalogVersion < installed.activeVersionCode) throw MediaRestoreException(MediaRestoreException.Reason.MISMATCH)
-        } else PackVersions.requireInstallable(catalogVersion, installed?.activeVersionCode, dao.seen(song)?.highestVersionCode)
         val stagingRoot = File(root, ".staging").apply { mkdirs() }
         // Protected by the process-wide install lock. Previous crashes never change active pointers.
         stagingRoot.listFiles()?.forEach { it.deleteRecursively() }
@@ -314,12 +339,13 @@ class PackInstaller(private val context: Context) {
             require(root.usableSpace > 64L * 1024 * 1024) { "فضای خالی کافی نیست / Insufficient storage" }
             val pack = File(stage, "download.part")
             progress("download", 0, 0)
-            download(packageUrl, pack, DirectSongPack.MAX_BYTES, hosts) { bytes, total -> progress("download", bytes, total) }
+            val stamp = download(packageUrl, pack, DirectSongPack.MAX_BYTES, hosts) { bytes, total -> progress("download", bytes, total) }
             require(root.usableSpace > pack.length() * 2 + 32L * 1024 * 1024) { "فضای خالی کافی نیست / Insufficient storage" }
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip")
             decrypt(pack, zip)
-            validateAndActivate(stage, zip, song, language, name, catalogVersion, "DIRECT", catalogAccess, progress, restore)
+            validateAndActivate(stage, zip, song, language, name, "DIRECT", catalogAccess, progress, restore)
+                .also { stamps.put(song, stamp) } // what the host served for the installed pack: the next update check compares with it
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     } }
     /** Bundled bytes are authenticated by the signed APK and use the same app key as network exports. */
@@ -360,16 +386,17 @@ class PackInstaller(private val context: Context) {
             require(expectedSize == null || pack.length() == expectedSize) { "Bundled download size mismatch" }
             progress("decrypt", pack.length(), pack.length())
             val zip = File(stage, "authenticated.zip"); decrypt(pack, zip)
-            return validateAndActivate(stage, zip, song, language, name, null, "BUNDLED", catalogAccess, progress, restore)
+            return validateAndActivate(stage, zip, song, language, name, "BUNDLED", catalogAccess, progress, restore)
         } finally { withContext(NonCancellable) { stage.deleteRecursively() } }
     }
     /**
-     * The authenticated ZIP of [song]: extracted, the version inside (`release.contentVersionCode`, mandatory) against the
-     * file [name] and the [catalogVersion] (equal installs, lower is a stale host, higher is refused), the identity
-     * against the catalog, schema and practice rules, every media file against its sha256, then the atomic activation.
+     * The authenticated ZIP of [song]: extracted, the version inside (`release.contentVersionCode`, mandatory) against a
+     * versioned file [name], the identity against the catalog, schema and practice rules, every media file against its
+     * sha256, then the atomic activation. The installed version again is «already up to date»: the installed lesson is
+     * returned and nothing changes.
      */
     private suspend fun validateAndActivate(stage: File, zip: File, expectedSong: String, expectedLanguage: String,
-        name: DirectSongPack.PackName, catalogVersion: Int?, state: String, catalogAccess: String?,
+        name: DirectSongPack.PackName, state: String, catalogAccess: String?,
         progress: suspend (String, Long, Long) -> Unit, restore: Boolean = false): JsonObject {
             val output = File(stage, "content"); StrictPackZip.extract(zip, output)
             progress("validate", 0, 0)
@@ -384,11 +411,13 @@ class PackInstaller(private val context: Context) {
             }
             // The version is the one inside the authenticated pack; nothing is guessed.
             val version = DirectSongPack.version(lesson)
-            DirectSongPack.check(version, name, catalogVersion)
+            DirectSongPack.check(version, name)
             val schema = context.assets.open("lesson.schema.json").use { PackVerifier.strictJson(it.readBytes(), 131072) }
             LessonValidation(schema).apply { validate(lesson); semantics(lesson); release(lesson, version.toLong()) }
             // Media offload: the same pack again puts back only the removed audio; a newer one installs as usual.
             if(restore) restoreFromStage(output, version, song)?.let { return it }
+            // The host still serves the installed pack (one version is always the same bytes): nothing to install.
+            if(!restore) dao.installed(song)?.takeIf { it.activeVersionCode == version && it.state in InstalledStates.USABLE }?.let { return activeLesson(it) }
             // Whole-pack access (PREMIUM_ACCESS_ANDROID_FA.md §4.1–4.2): the tier is the pack's own; the catalog record
             // must carry the same value, or nothing is installed. The schema already refused a pack without access.
             val tier = PackAccessReader.read(lesson)

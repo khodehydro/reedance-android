@@ -38,13 +38,9 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
             val actualId = distribution.obj("catalogBindings").s(song.s("distributionRef"))
             val distributionId = actualId.ifEmpty { song.s("id") }
             val source = distribution.obj("songs").obj(distributionId)
-            // A song pack link (versioned `v000003.rdpack` or simple `01.rdpack`) with the catalog's required
-            // `packageVersion` (PACK_FILE_NAMES_FA.md): without a well-formed version nothing is downloaded.
-            // The catalog version drives the button (PackVersions.state); the installer checks the pack against it.
-            if(com.hydro.reedance.install.DirectSongPack.installable(source)) {
-                song.addProperty("remotePackReady", true)
-                com.hydro.reedance.install.PackVersions.version(source)?.let { song.addProperty("packageVersion", it) }
-            }
+            // A song pack link (versioned `v000003.rdpack` or simple `01.rdpack`, PACK_FILE_NAMES_FA.md). No version is
+            // written here: the pack carries its own, and the host's headers tell when it has a new one (RemoteStamps).
+            if(com.hydro.reedance.install.DirectSongPack.installable(source)) song.addProperty("remotePackReady", true)
             if(actualId.isNotEmpty()) song.addProperty("id", actualId)
         }
         val replacedPreviewIds = mutableSetOf<String>()

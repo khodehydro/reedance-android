@@ -34,11 +34,9 @@ internal object ReeViewFixtures {
         return film
     }
 
-    /** The spec the trusted catalog would give for [file]: its versioned name is the catalog `packageVersion`. */
-    fun specFor(file: String, size: Long): ReeViewPackSpec {
-        val name = DirectSongPack.parse("https://dl.reedance.ir/reeview/en/en-the-lighthouse-keeper/" + file.substringAfterLast('/'))
-        return ReeViewPackSpec("en-the-lighthouse-keeper", "en", "https://dl.reedance.ir/x/${file.substringAfterLast('/')}", size, name.version!!)
-    }
+    /** The spec the trusted catalog would give for [file] (a link; the version is the pack's own). */
+    fun specFor(file: String, size: Long): ReeViewPackSpec =
+        ReeViewPackSpec("en-the-lighthouse-keeper", "en", "https://dl.reedance.ir/x/${file.substringAfterLast('/')}", size)
 
     fun <T> temp(block: (File) -> T): T {
         val root = java.nio.file.Files.createTempDirectory("reeview-pack").toFile()
@@ -87,13 +85,15 @@ class ReeViewPackTest {
         assertTrue("$error", error is javax.crypto.AEADBadTagException)
     }
 
-    /** §5 case 7 for a film: a simple link name, the catalog says v2, the host still serves v1 — the installed film stays. */
-    @Test fun staleHostIsReportedNotInstalled() = ReeViewFixtures.temp { root ->
-        val spec = ReeViewPackSpec("en-the-lighthouse-keeper", "en", "https://dl.reedance.ir/reeview/01/01.rdpack", 212376, 2)
-        val error = runCatching { ReeViewFixtures.install("v000001.rdpack", spec, root) }.exceptionOrNull()
-        assertTrue("$error", error is StaleHostException)
-        // The same file is installed when the catalog announces its own version.
-        val film = ReeViewFixtures.install("v000001.rdpack", spec.copy(version = 1), File(root, "ok").apply { mkdirs() })
-        assertEquals(1L, film.n("contentVersionCode"))
+    /** #40 for a film: one simple link name (01.rdpack) serves v1, then the host replaces it with v2; both are accepted. */
+    @Test fun aSimpleLinkTakesWhateverVersionTheHostServes() = ReeViewFixtures.temp { root ->
+        val spec = ReeViewPackSpec("en-the-lighthouse-keeper", "en", "https://dl.reedance.ir/reeview/01/01.rdpack", 212376)
+        val first = ReeViewFixtures.install("v000001.rdpack", spec, File(root, "v1").apply { mkdirs() })
+        assertEquals(1L, first.n("contentVersionCode"))
+        val second = ReeViewFixtures.install("v000002.rdpack", spec, File(root, "v2").apply { mkdirs() })
+        assertEquals(2L, second.n("contentVersionCode"))
+        // The installer then keeps only growth: v2 over v1 installs, v1 over v2 is refused.
+        PackVersions.requireInstallable(2, 1, 1)
+        assertTrue(runCatching { PackVersions.requireInstallable(1, 2, 2) }.isFailure)
     }
 }

@@ -6,13 +6,13 @@ import com.google.gson.JsonObject
  * Song packs installed straight from the catalog `packageUrl` (ANDROID_PACK_SPEC.md §5, PACK_FILE_NAMES_FA.md). Two link
  * shapes, the same rule as Studio and the site panel (desktop `src/shared/packNames.ts`):
  *
- * - **Versioned** `v<code>.rdpack` (6+ digits, canonical padding, 1..2^31-1): the code must equal the catalog
- *   `packageVersion` (checked before the download) and the version inside the pack (after it).
+ * - **Versioned** `v<code>.rdpack` (6+ digits, canonical padding, 1..2^31-1): the code must equal the version inside
+ *   the pack.
  * - **Simple** (our host layout, e.g. `songs/en/01/01/01.rdpack`, replaced in place on every release): the name means
  *   nothing; `v` + digit is reserved for versioned names.
  *
- * The version that counts is `release.contentVersionCode` inside the authenticated pack; a lesson without `release` is
- * refused. Pure rules, so they are unit-tested without Android; [PackInstaller.install] does the IO.
+ * The only version is `release.contentVersionCode` inside the authenticated pack (no version is written in the app or
+ * its catalogs); a lesson without `release` is refused. Pure rules, so they are unit-tested without Android; [PackInstaller.install] does the IO.
  */
 internal object DirectSongPack {
     const val MAX_BYTES = 268_435_456L // 256 MiB, as for every song pack.
@@ -49,19 +49,6 @@ internal object DirectSongPack {
         return fileName(uri.rawPath.orEmpty().substringAfterLast('/'))
     }
 
-    /**
-     * The catalog's `packageVersion` for [source], required and well-formed; a versioned link name must repeat it. Checked
-     * before anything is downloaded.
-     */
-    fun catalogVersion(source: JsonObject, name: PackName): Int {
-        val version = PackVersions.version(source) ?: throw IllegalArgumentException(
-            "کاتالوگ برای این بسته packageVersion نداره / The catalog record has no valid packageVersion")
-        require(name.version == null || name.version == version) {
-            "نسخهٔ نام فایل (${name.version}) با کاتالوگ ($version) یکی نیست / The link name says v${name.version}, the catalog says $version"
-        }
-        return version
-    }
-
     /** The version inside the pack: `release.contentVersionCode`. A lesson without `release` is refused (no fallback). */
     fun version(lesson: JsonObject): Int {
         val release = lesson.get("release")?.takeIf { it.isJsonObject }?.asJsonObject
@@ -74,27 +61,19 @@ internal object DirectSongPack {
         return code.toInt()
     }
 
-    /**
-     * After the download, under the install lock: a versioned file name must equal the version inside the pack, then the
-     * pack against the catalog (equal installs, lower is a stale host, higher is refused). [catalogVersion] is null only
-     * for a pack bundled in the APK (no catalog).
-     */
-    fun check(packVersion: Int, name: PackName, catalogVersion: Int?) {
+    /** After the download: a versioned file name (`v000003.rdpack`) must equal the version inside the pack. */
+    fun check(packVersion: Int, name: PackName) {
         require(name.version == null || name.version == packVersion) {
             "نسخهٔ داخل بسته ($packVersion) با نام فایل (${name.version}) یکی نیست / The file name says v${name.version} but the pack says v$packVersion"
         }
-        catalogVersion?.let { PackVersions.requireCatalogVersion(packVersion, it) }
     }
 
-    /** A distribution entry that can be downloaded: a valid https pack link and a valid `packageVersion` agreeing with it. */
+    /** A distribution entry that can be downloaded: a valid https pack link. Its version is the one inside the pack. */
     fun installable(source: JsonObject): Boolean = runCatching {
-        catalogVersion(source, parse(source.get("packageUrl")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()))
+        parse(source.get("packageUrl")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty())
     }.isSuccess
 
-    /**
-     * Desktop `decideUpdate` for a catalog record (song or ReeTalk): a record that cannot be downloaded (no or a bad link,
-     * no valid `packageVersion`, a versioned name that disagrees) is [Update.NONE]; otherwise the version table.
-     */
-    fun decide(source: JsonObject, installedVersion: Int?, mediaRemoved: Boolean = false): Update =
-        if(!installable(source)) Update.NONE else PackVersions.state(PackVersions.version(source), installedVersion, mediaRemoved)
+    /** The button of a catalog record: no valid link is [Update.NONE]; otherwise [PackVersions.state]. */
+    fun decide(source: JsonObject, installedVersion: Int?, hostChanged: Boolean?, mediaRemoved: Boolean = false): Update =
+        if(!installable(source)) Update.NONE else PackVersions.state(installedVersion, hostChanged, mediaRemoved)
 }

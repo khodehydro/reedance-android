@@ -99,7 +99,7 @@ class LessonValidation(private val root: JsonObject) {
 
     /**
      * `release` (Studio 1.0.72): mandatory in a song pack, and its `contentVersionCode` must be the version the pack is
-     * installed as (the catalog `packageVersion`, and a versioned file name). A lesson without the block is refused.
+     * installed as (and a versioned file name). A lesson without the block is refused.
      */
     fun release(lesson: JsonObject, contentVersionCode: Long) {
         require(lesson.has("release")) {

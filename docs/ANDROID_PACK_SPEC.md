@@ -104,8 +104,8 @@ If `storyAudio` is present, verify its `sha256` against the extracted `story.*` 
 - `release` (required, `contracts/lesson-release.fragment.json`):
   `{ contentVersionCode: 1..2147483647, displayVersion: "x.y.z" }`, no other keys (1.0.72: no
   `releasedAt` — a date would make packs differ). `contentVersionCode` is chosen by the owner in
-  Studio, equals the `v<code>` of a versioned file name and the catalog `packageVersion`, and is
-  the number the app compares with the installed version.
+  Studio, equals the `v<code>` of a versioned file name, and is the number the app compares with
+  the installed version (see «Android: no pinned versions» below).
 - `highlights` (optional, Studio 1.0.26, `contracts/lesson-highlights.fragment.json`): always
   written by Studio 1.0.31+ when the song has a selection. Key words of
   `highlights.vocabulary` are drawn bold in song-language lyric lines (by token `lexemeId`).
@@ -156,6 +156,25 @@ every identity field and the version inside the pack must equal the catalog reco
 keep the previous install. Real packs and expected outcomes:
 `contracts/fixtures/android-packs/index.json`.
 
+**Android: no pinned versions (#40).** The Android app and its bundled catalogs
+(`pack_distribution*.json`, `reeview_catalog.json`) write **no version** and ignore a
+`packageVersion` if one is present. The only version is the one inside the pack:
+
+- Whether the host serves a new pack is told by the pack file's HTTP headers (`Last-Modified`,
+  `ETag`, `Content-Length`), read with a HEAD request when a song or film page opens and compared
+  with the headers recorded at install (`files/remote_pack_stamps.json`). Another file → the
+  «به‌روزرسانی» button; the same file → up to date; no answer (offline) → nothing is shown. An
+  install without recorded headers counts as changed once.
+- After the download: a versioned name (`v000003.rdpack`) must equal the version inside; a pack
+  **higher** than the installed one installs; the **same** version is «already up to date» (only the
+  headers are recorded, nothing is reinstalled, no error); a **lower** one, or one lower than a
+  version installed before, is refused and the installed pack stays.
+- So replacing `01.rdpack` on the host with a higher version needs no app or catalog change.
+
+The shared fixture cases whose result came from `packageVersion` (rollback links, a catalog number
+that disagrees with the name or is missing, a host still serving the installed pack) are run by
+`AndroidPacksIndexTest` / `ReeViewCatalogTest` with the result under this rule.
+
 **Access (Studio 1.0.62):** every pack carries `access` and every catalog record must carry the
 same value (`premium` = `paid`); a missing or different catalog value refuses the install
 (`the catalog record has no access; …` / `access in the pack is premium (paid) but the catalog says free`). After install only the tier
@@ -169,7 +188,7 @@ a changed tier ships as a new version). Real packs (including three refused ones
 `packageUrl`: download with a size cap, check the file name pattern of §6, decrypt (GCM
 authenticates the bytes), validate `lesson.json` and the sha256 of every entry it declares, check
 `songId` / `targetLanguage` against the catalog item, and require `release.contentVersionCode`
-to equal `packageVersion` and be greater than the installed one. Full Android brief:
+to be greater than the installed one (Android reads no `packageVersion`; see above). Full Android brief:
 `docs/prompts/ANDROID_PACK_ONLY_SONGS_PROMPT_FA.md`.
 
 Nothing released ever used a manifest; the signed `latest.json` format below is kept only as the

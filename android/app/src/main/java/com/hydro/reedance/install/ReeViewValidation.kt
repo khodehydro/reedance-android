@@ -6,13 +6,13 @@ import com.hydro.reedance.data.*
 import java.io.File
 
 /**
- * What the trusted catalog says about a film's pack (REEVIEW_ANDROID_FA.md §7, PACK_FILE_NAMES_FA.md): movie id, language,
- * link and the required [version] (`packageVersion`), checked against the pack's own `reeview.json` after the download.
- * Packs are deterministic (Studio 1.0.72), so the version alone identifies one. [bytes] is approximate, 0 when unknown.
+ * What the trusted catalog says about a film's pack (REEVIEW_ANDROID_FA.md §7, PACK_FILE_NAMES_FA.md): movie id, language
+ * and link. The version is only the one inside the pack (`reeview.json` `contentVersionCode`); nothing in the app pins
+ * it. [bytes] is approximate, 0 when unknown.
  * [catalogAccess]: the catalog record's raw `access`; the pack's `access.tier` must match it (PREMIUM_ACCESS §4.2).
  */
 internal data class ReeViewPackSpec(val movieId: String, val language: String, val url: String, val bytes: Long,
-    val version: Int, val catalogAccess: String? = null) {
+    val catalogAccess: String? = null) {
     /** The version a versioned link name (`v000003.rdpack`) repeats; null for a simple name or no link. */
     val namedVersion: Int? get() = url.takeIf { it.isNotEmpty() }?.let { runCatching { DirectSongPack.parse(it).version }.getOrNull() }
 }
@@ -41,14 +41,12 @@ internal object ReeViewValidation {
     /** RV1..RV11 (§5.3); RV12 needs the folder and is checked by [mediaFiles]. First failure wins. */
     fun semantics(film: JsonObject, spec: ReeViewPackSpec) {
         val lang = film.s("targetLanguage")
-        // RV1: a versioned file name repeats the version inside; a lower version than the catalog's is a host that still
-        // serves the previous file (the installed film stays); a higher one is refused.
+        // RV1: a valid version, and a versioned file name (v000003.rdpack) repeats it. The installer compares it with what
+        // is installed (packs only grow).
         val version = film.n("contentVersionCode")
         require(version in 1..Int.MAX_VALUE.toLong()) { RV1 }
         val named = spec.namedVersion
         require(named == null || version == named.toLong()) { RV1 }
-        if(version < spec.version) throw StaleHostException(version.toInt(), spec.version)
-        require(version == spec.version.toLong()) { RV1 }
         require(film.s("movieId") == spec.movieId && lang == spec.language && film.s("movieId").startsWith("$lang-")) { RV2 }
         val speakers = film.a("speakers").map { it.s("id") }
         require(speakers.toSet().size == speakers.size) { RV3 }
@@ -135,7 +133,7 @@ internal object ReeViewValidation {
 
     fun damaged(cardId: String) = "کلیپ کارت $cardId سالم نیست / Clip of $cardId is damaged"
 
-    const val RV1 = "نسخهٔ داخل بسته با نام فایل یا کاتالوگ یکی نیست / Pack version does not match the file name or catalog"
+    const val RV1 = "نسخهٔ داخل بسته معتبر نیست یا با نام فایل یکی نیست / Pack version is invalid or does not match the file name"
     const val RV2 = "این بسته مال یه فیلم دیگه‌ست / This pack belongs to another film"
     const val RV3 = "گوینده‌ها در بسته ناسازگارند / Unknown or duplicate speaker"
     const val RV4 = "شمارهٔ کارت یا نام کلیپ درست نیست / Card id or clip name is wrong"
