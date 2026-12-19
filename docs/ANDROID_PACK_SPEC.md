@@ -3,8 +3,7 @@
 This document is the complete contract for reading **Reedance Studio `.rdpack` release packs**.
 The Android app is the **only** program allowed to read these files. Implement exactly what
 this document describes; the reference implementation is the TypeScript code in this
-repository (`src/main/crypto/pack.ts`, `src/main/crypto/zip.ts`, `src/main/crypto/sign.ts`,
-`src/main/exporter.ts`).
+repository (`src/main/crypto/pack.ts`, `src/main/crypto/zip.ts`, `src/main/exporter.ts`).
 
 ## 1. Embedded key material (embed these exact bytes in the app)
 
@@ -16,24 +15,12 @@ Studio binary and must be embedded in the Android app. The operator never sees o
 | Encryption key id | `enc-main` |
 | AES-256 pack key, hex (32 bytes) | `54a096a2fab980c58aae27f6b92e2716ea5c55ad8de1644c37fc4717ed0f2000` |
 | AES-256 pack key, base64url | `VKCWovq5gMWKrif2uS4nFupcVa2N4WRMN_xHF-0PIAA` |
-| Signing key id | `sig-studio-embedded` |
-| Ed25519 signing seed, hex (32 bytes) | `ab3c2e1b621c98e4332415775a66b514970617c33d06d1e94dc5f2dd7e77ae5f` |
-| Ed25519 signing seed, base64url | `qzwuG2IcmOQzJBV3Wma1FJcGF8M9BtHpTcXy3X53rl8` |
-| Ed25519 raw public key, hex (32 bytes) | `a5ee7bee7a114353c169baf6a50ae3ceb25002418a71632ecf2b012e84ebd4e3` |
-| Ed25519 raw public key, base64url | `pe577noRQ1PBabr2pQrjzrJQAkGKcWMuzysBLoTr1OM` |
 
-**Ed25519 key construction (RFC 8410):**
+There is **no signing key** (Studio 1.0.73): nothing is signed, there is no manifest, and the
+app must delete the former `sig-studio-embedded` key and the test key `sig-test-v1`.
 
-- Private key = PKCS#8 DER: prefix bytes `30 2e 02 01 00 30 05 06 03 2b 65 70 04 22 04 20`
-  followed by the 32-byte seed above.
-- Public key = the raw 32 bytes listed above. It is exactly the last 32 bytes of the SPKI DER
-  of the public key (verified: `der[-32:] === a5ee7bee...`).
-- Verify with the raw 32-byte public key; do **not** use a DER/SPKI wrapper unless you strip it
-  to the last 32 bytes.
-
-If a pack header carries any key id other than `enc-main`, or the manifest carries any signing
-key id other than `sig-studio-embedded`, reject the file with an error — do not attempt to
-decrypt.
+If a pack header carries any key id other than `enc-main`, reject the file with an error — do
+not attempt to decrypt.
 
 ## 2. `.rdpack` container — `RDPACK1` v1
 
@@ -76,16 +63,17 @@ The plaintext is a **ZIP archive** with strict rules:
 - Entries only: `STORE` (level 0) or `DEFLATE` level **9** (maximum). Every real entry is
   packed at maximum DEFLATE.
 - **No** ZIP64, no data descriptors, no extra fields, no encryption, no duplicate entries.
-- **2..20 entries** total, in this exact shape (a full song pack has at most 14 real entries:
-  lesson + audio + cover + one `voice.<ext>` + ten teaching languages):
+- **2..20 entries** total (hard cap `ZIP_MAX_ENTRIES = 20`; a full song pack has at most 14 real
+  entries: lesson + audio + cover + one `voice.<ext>` + ten languages), in this exact shape
+  (Studio 1.0.76: no `story.*`, no `voice-v-*`; one `voice.<ext>` take, `lang-XX.json` ≤ 10):
 
 | Entry name | Required | Content |
 | --- | --- | --- |
 | `lesson.json` | always | The lesson document (JSON, UTF-8, ≤ 4 MiB). See §4. |
 | `audio.mp3` / `audio.m4a` / `audio.wav` | always | The song audio, exactly the bytes the operator imported (hash-checked at export time). |
 | `cover.jpg` / `cover.png` / `cover.webp` | optional | The cover image. |
-| `voice.mp3` / `voice.m4a` / `voice.wav` | with `voices` | **One** teacher take that narrates every box of `voices` in order (Studio 1.0.76). At most one `voice.<ext>`; `voice-v-*`, `story.*` and any other `voice…` name are refused. |
-| `lang-XX.json` | optional | A whole lesson in another teaching language (`^[a-z]{2,3}$`), at most ten; never decides whether the pack installs (`docs/interop/TEACHING_LANGUAGES_FA.md` §6–§7). |
+| `voice.mp3` / `voice.m4a` / `voice.wav` | with `voices` | **The single teacher take** that narrates every box in order (at most once); any other `voice…` or `voice-v-*` name is refused. |
+| `lang-XX.json` (`^[a-z]{2,3}`) | optional | Teaching-language bundle (≤ 10), see `docs/interop/TEACHING_LANGUAGES_FA.md`. |
 
 A song has **no story**: `story.*`, `media.storyAudio` and `story-words` were deleted outright in Studio
 1.0.76 (`docs/interop/STORY_AUDIO_SYNC_FA.md` is void, no compatibility path).
@@ -101,27 +89,26 @@ audio by `sha256` and duration:
 
 - `media.audio`: `{ path, mimeType, durationMs, sha256 }` — corresponds to the `audio.*` entry.
 - `media.cover` (optional): the cover image, `cover.*`.
-- `media` has exactly these two keys (Studio 1.0.76): there is no `storyAudio` any more. A lesson
-  of an older version that still carries `story` / `media.storyAudio` is **not refused**: the
-  parser drops those keys before the schema check and never reads them.
+
+`media` has exactly these two keys (Studio 1.0.76): there is no `storyAudio` any more. A lesson of an
+older version that still carries `story` / `media.storyAudio` is **not refused**: the parser drops
+those keys before the schema check and never reads them.
 
 - `release` (required, `contracts/lesson-release.fragment.json`):
   `{ contentVersionCode: 1..2147483647, displayVersion: "x.y.z" }`, no other keys (1.0.72: no
   `releasedAt` — a date would make packs differ). `contentVersionCode` is chosen by the owner in
-  Studio, equals the `v<code>` of a versioned file name, and is the number the app compares with
-  the installed version (see «Android: no pinned versions» below).
+  Studio, equals the `v<code>` of a versioned file name and the catalog `packageVersion`, and is
+  the number the app compares with the installed version.
 - `highlights` (optional, Studio 1.0.26, `contracts/lesson-highlights.fragment.json`): always
   written by Studio 1.0.31+ when the song has a selection. Key words of
   `highlights.vocabulary` are drawn bold in song-language lyric lines (by token `lexemeId`).
-- `voices` (optional, Studio 1.0.76, `contracts/lesson-voices.fragment.json`): the song's teacher
-  voices — 3–5 published boxes (6 at most), each with 1–3 in-box checks (choice, listen,
-  true/false, blank, match, order), plus **one** take for the whole tab:
-  `voices.audio = { path: "voice.<mp3|m4a|wav>", mimeType, durationMs, sha256 }` (required in the
-  published block, absent in the draft). There is no `boxes[].audio`, no `durations` and no
-  `voice-v-*` file; `replayFromMs` of a check must stay inside the take (V10). The app builds **one**
-  player above the boxes. Full contract and player behaviour: `docs/interop/SONG_VOICES_FA.md`.
-  There is no `class` key (the song class was removed in Studio 1.0.67; a lesson carrying `class`
-  is invalid).
+- `voices` (optional, Studio 1.0.48, rewritten 1.0.76, `contracts/lesson-voices.fragment.json`):
+  the song's teacher voices — **one single take** `voices.audio = { path: "voice.<ext>",
+  mimeType, durationMs, sha256 }` narrates every box in order (no per-box audio, no timings).
+  3–6 boxes, each with `id/titleFa/focus/noteFa/checks` and 1–3 in-box checks (choice, listen,
+  true/false, blank, match, order). Full contract and player behaviour:
+  `docs/interop/SONG_VOICES_FA.md`. There is no `class` key (removed in Studio 1.0.67) and no
+  `story` key (removed in Studio 1.0.76; a lesson carrying either is invalid).
 - `access` (**required** since Studio 1.0.62; added in 1.0.59, `contracts/lesson-access.fragment.json`):
   exactly `{ "tier": "free" | "premium" }`, no other keys, at the root of `lesson.json` (and of
   ReeTalk `dialogue.json` and ReeView `reeview.json`). Chosen by the owner at the final export and
@@ -145,9 +132,9 @@ audio by `sha256` and duration:
   `src/shared/practice.ts`; golden sample `contracts/fixtures/practice-v2.lesson.json`.
 - Golden sample of a Studio 1.0.31 lesson: `contracts/fixtures/android-0.1.7-sample.lesson.json`.
 
-## 5. `latest.json` manifest — legacy only (songs ≤ 1.0.27, ReeTalk ≤ 1.0.33)
+## 5. Versions, the catalog and `catalog.json` (no manifest)
 
-**Studio 1.0.34+ writes no manifest for either kind.** The version is inside the pack (song
+**The Studio writes no manifest for any kind and has no manifest code (1.0.73).** The version is inside the pack (song
 `lesson.json` `release.contentVersionCode`, ReeTalk `dialogue.json` `contentVersionCode`,
 integer 1…2147483647) and the file name repeats it; identity (`songId` / `dialogueId`),
 `targetLanguage` and ReeTalk `categoryId` never change across versions. ReeTalk ids match
@@ -195,38 +182,16 @@ authenticates the bytes), validate `lesson.json` and the sha256 of every entry i
 to be greater than the installed one (Android reads no `packageVersion`; see above). Full Android brief:
 `docs/prompts/ANDROID_PACK_ONLY_SONGS_PROMPT_FA.md`.
 
-Nothing released ever used a manifest; the signed `latest.json` format below is kept only as the
-contract vector of `sign.ts` (`contracts/fixtures/latest.json`).
-
-Envelope shape (exactly three keys):
-
-```json
-{
-  "signatureKeyId": "sig-studio-embedded",
-  "payload": "<base64url, no padding: the UTF-8 JSON payload bytes>",
-  "signature": "<base64url, no padding: 64-byte Ed25519 signature>"
-}
-```
-
-Signature computation — sign over exactly these concatenated bytes:
-
-```
-UTF8("REEDANCE-MANIFEST-V1\n")  ||  UTF8(signatureKeyId)  ||  UTF8("\n")  ||  payloadBytes
-```
-
-Verify with the raw 32-byte public key from §1. Constraints: payload ≤ 16 KiB, envelope
-≤ 32 KiB, signature exactly 64 bytes. Any failure → reject the manifest (and therefore the
-release) with an error.
-
-Payload fields the app may consume: `manifestVersion: 1`, `songId`, `targetLanguage`,
-`contentVersionCode`, `displayVersion`, `containerVersion: 1`, `lessonSchemaVersion: 1`,
-`releasedAt`, and `package: { fileName, sizeBytes, sha256, encryptionKeyId }`. The
-`package.sha256` must match the hash of the whole `.rdpack` file bytes.
+**`catalog.json` (Studio 1.0.73):** next to every pack the Studio writes `catalog.json`, the full
+record of the newest pack (identity, title, artist/film, level, access, `packageVersion`, size,
+sha256, entries, cover, words, grammar, sentences & expressions, notes, question counts …), read back from the pack
+itself and byte-identical on every machine. The content panel imports it instead of typing the
+record by hand. It is unsigned and is never read by the app: the app keeps reading the server
+catalog (`/api/catalog/v1`). Contract `contracts/catalog.schema.json`; guide
+`docs/interop/CATALOG_JSON_FA.md`.
 
 **Removable media (Studio 1.0.60):** the app may delete the media files of an installed pack
-(song `audio.*` and `voice.*`; ReeTalk `audio.*`; ReeView `clip-c-*.mp4` — the song has no
-`story.*` since Studio 1.0.76, so its four groups are song audio, teacher voices, dialogue audio
-and card videos)
+(song `audio.*`, `voice.*`; ReeTalk `audio.*`; ReeView `clip-c-*.mp4`)
 to free storage while the content JSON and cover stay, and every word, mark, review card and
 result keyed by it is untouched. No format change: each media file is a separate entry with its
 `sha256` in the content JSON. With media removed, the same version in the catalog is
@@ -254,21 +219,20 @@ the version comes from inside the pack. Contract: `docs/interop/PACK_FILE_NAMES_
 2. Parse and decrypt a real `.rdpack` with the header as AAD; a tampered byte anywhere must
    fail with a GCM error.
 3. A pack whose header `keyId` is not `enc-main` is rejected.
-4. A manifest whose `signatureKeyId` is not `sig-studio-embedded`, or whose signature does not
-   verify against the embedded public key, is rejected.
+4. There is no manifest and no signature to check; the version is inside the pack.
 5. Extract all entries; `lesson.json` validates, `media.audio.sha256` matches the `audio.*`
-   entry and — when the lesson has `voices` — `voices.audio.sha256` matches the single
-   `voice.<ext>` entry.
+   entry, and — when `voices` is present — `voices.audio.sha256` matches the single `voice.*`
+   entry.
 6. A song has no story: a pack with `story.*` or `voice-v-*` is refused, and a lesson that still
-   carries the old `story` key opens with no story page and no story question.
+   carries the old `story` key opens with no story page and no story question; a box with
+   `boxes[].audio` is refused; a song without `voices` opens with no voices tab content.
 
 ## 8. Reference in this repository
 
 - `src/main/crypto/pack.ts` — container encode/decode (authoritative byte layout).
 - `src/main/crypto/zip.ts` — ZIP plaintext rules.
-- `src/main/crypto/sign.ts` — Ed25519 manifest signing/verification.
 - `src/main/crypto/appkey.ts` — the embedded constants in code.
 - `src/main/exporter.ts` — how a pack is produced end to end.
-- `tests/handoff.test.ts`, `tests/pack.test.ts` — worked examples and fixtures
-  (`contracts/fixtures/*.rdpack`).
+- `tests/handoff.test.ts`, `tests/pack.test.ts` — worked examples
+  and fixtures (`contracts/fixtures/*.rdpack`).
 - `docs/CRYPTO.md` — the architecture rationale (Persian).
