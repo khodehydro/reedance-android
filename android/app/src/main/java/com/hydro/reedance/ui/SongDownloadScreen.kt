@@ -498,13 +498,13 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** What the lesson includes (counts and story). */
+/** What the lesson includes (word, grammar, sentence, note and question counts from the catalog). */
 @Composable private fun IncludedContent(song: JsonObject) {
     fun count(key: String): String = if(song.has(key)) song.n(key).toString() else "—"
     // Studio 1.0.74 (CATALOG_JSON_FA.md): sentences & expressions and notes are counted per kind under `counts`.
     fun total(section: String): String = song.obj("counts").obj(section).takeIf { it.has("total") }?.n("total")?.toString() ?: "—"
     // Each part in its colour from the account tab's chart (TabTint): words purple, grammar teal, notes sky,
-    // sentences & expressions amber, questions pink, story indigo.
+    // sentences & expressions amber, questions pink.
     val countItems = listOf(
         IncludedPart(UiIcons.WordsFilled, TabTint.Words, tr("لغت", "Words"), count("vocabularyCount")),
         IncludedPart(UiIcons.NotesFilled, TabTint.Grammar, tr("گرامر", "Grammar"), count("grammarCount")),
@@ -512,12 +512,6 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
         IncludedPart(UiIcons.Bulb, TabTint.Notes, tr("نکته‌ها", "Notes"), total("notes")),
         IncludedPart(UiIcons.QuizFilled, TabTint.Questions, tr("سؤال‌ها", "Questions"), count("questionCount"))
     )
-    val hasStory = song.get("hasStory")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
-    val storyStatus = when(hasStory) {
-        true -> tr("داستان داره", "Story included")
-        false -> tr("داستان نداره", "No story included")
-        null -> tr("وضعیت داستان نامشخصه", "Story availability unknown")
-    }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StoreSectionTitle(tr("محتوای این آهنگ", "What's Included"))
         Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -527,17 +521,6 @@ private data class IncludedPart(val icon: Int, val tint: Color, val label: Strin
                     DownloadContentRow(icon, label, tint) {
                         Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
-                DownloadContentDivider()
-                DownloadContentRow(UiIcons.HeadphonesFilled, tr("داستان", "Story"), TabTint.Stories) {
-                    Text(when(hasStory) { true -> "✓"; false -> "×"; null -> "—" },
-                        Modifier.semantics { contentDescription = storyStatus },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = when(hasStory) {
-                            true -> MaterialTheme.colorScheme.primary
-                            false -> MaterialTheme.colorScheme.error
-                            null -> MaterialTheme.colorScheme.onSurfaceVariant
-                        })
                 }
             }
         }

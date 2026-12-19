@@ -288,11 +288,14 @@ class PackInstaller(private val context: Context) {
         }
     }
 
-    /** The lesson's media files as (check kind, media item): audio, cover, story, then the voice boxes. */
+    /**
+     * The lesson's media files as (check kind, media item): the song audio, the cover and — for a lesson with teacher
+     * voices — the one take `voices.audio` (Studio 1.0.76; there is no per-box file and no story audio).
+     */
     private fun mediaTracks(lesson: JsonObject): List<Pair<String, JsonObject>> {
         val media = lesson.obj("media")
-        return listOf("audio", "cover", "storyAudio").filter { media.has(it) }.map { it to media.obj(it) } +
-            lesson.obj("voices").a("boxes").map { "voice" to it.obj("audio") }
+        return listOf("audio", "cover").filter { media.has(it) }.map { it to media.obj(it) } +
+            lesson.obj("voices").takeIf { it.has("audio") }?.let { listOf("voice" to it.obj("audio")) }.orEmpty()
     }
 
     /** Mime by extension and magic, then the image bounds or the audio duration against the lesson. */
@@ -437,8 +440,8 @@ class PackInstaller(private val context: Context) {
                 }
             }
             val expected = mutableSetOf("lesson.json")
-            // Teacher voices (SONG_VOICES_FA.md §10.2): every box brings voice-<id>.<ext>, checked like storyAudio (mime by
-            // `audio.<ext>`, magic, hash, duration); V11 fixed its name.
+            // Teacher voices (SONG_VOICES_FA.md §10.2, Studio 1.0.76): one take `voice.<ext>` for every box, checked like
+            // the song audio (mime by `audio.<ext>`, magic, hash, duration); V11 fixed its name.
             for((kind, item) in mediaTracks(lesson)) {
                 val file = File(output, item.s("path")); require(file.name !in expected) { "Repeated pack file ${file.name}" }; expected += file.name
                 require(file.isFile && hash(file) == item.s("sha256")) { "Media hash mismatch" }

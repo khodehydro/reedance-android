@@ -9,12 +9,13 @@ import com.hydro.reedance.domain.VoiceBoxProgress
 import com.hydro.reedance.domain.VoiceResult
 import com.hydro.reedance.domain.VoicesProgress
 
-/** Open the voices tab of [songId] at [boxId], playing it when [play]. */
+/** Open the voices tab of [songId] at [boxId]; [play] also starts the song's one take from its beginning. */
 internal data class VoiceTarget(val songId: String, val boxId: String, val play: Boolean)
 
 /**
- * Teacher voices progress (SONG_VOICES_FA.md §6.7), stored locally per `songId` and box id: heard to the end, questions
- * opened, each answer (correct, wrong or «نمی‌دونم»), finished. VoicesProgress.reconciled fits it to an updated pack.
+ * Teacher voices progress (SONG_VOICES_FA.md §6.7), stored locally per `songId` and box id: questions opened (by
+ * «متوجه شدم»; nothing waits for a clock since the boxes share one take), each answer (correct, wrong or «نمی‌دونم») and
+ * finished. VoicesProgress.reconciled fits it to an updated pack.
  */
 internal class VoicesProgressStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("song_voices_progress", Context.MODE_PRIVATE)
@@ -25,7 +26,7 @@ internal class VoicesProgressStore(context: Context) {
             VoicesProgress(JsonParser.parseString(text).asJsonObject.entrySet().associate { (id, value) ->
                 val box = value.asJsonObject
                 id to VoiceBoxProgress(box.getAsJsonArray("results").map { if(it.isJsonNull) null else VoiceResult.of(it.asString) },
-                    box.get("heard")?.asBoolean == true, box.get("opened")?.asBoolean == true, box.get("finished")?.asBoolean == true)
+                    box.get("opened")?.asBoolean == true, box.get("finished")?.asBoolean == true)
             })
         } catch(_: RuntimeException) { VoicesProgress() }
     }
@@ -35,7 +36,6 @@ internal class VoicesProgressStore(context: Context) {
         progress.boxes.forEach { (id, box) ->
             json.add(id, JsonObject().apply {
                 add("results", JsonArray().apply { box.results.forEach { result -> if(result == null) add(JsonNull.INSTANCE) else add(result.json) } })
-                addProperty("heard", box.heard)
                 addProperty("opened", box.opened)
                 addProperty("finished", box.finished)
             })

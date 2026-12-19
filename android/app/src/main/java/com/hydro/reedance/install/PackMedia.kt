@@ -5,10 +5,10 @@ import java.io.File
 /** Mime mapping and magic bytes of the pack media files (PackInstaller). */
 internal object PackMedia {
     /**
-     * Media kinds whose mime comes from `audio.<ext>`, whatever the file is called (the story, and a teacher voice box
-     * file `voice-v-N.*`, SONG_VOICES_FA.md §3.3).
+     * Media kinds whose mime comes from `audio.<ext>`, whatever the file is called (the teacher voices' one take
+     * `voice.*`, SONG_VOICES_FA.md §4).
      */
-    val audioTracks = setOf("storyAudio", "voice")
+    val audioTracks = setOf("voice")
     private val mime = mapOf("audio.mp3" to "audio/mpeg", "audio.m4a" to "audio/mp4", "audio.wav" to "audio/wav",
         "cover.jpg" to "image/jpeg", "cover.png" to "image/png", "cover.webp" to "image/webp",
         // A ReeView card clip clip-c-N.mp4 (REEVIEW_ANDROID_FA.md §6.2).

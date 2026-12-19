@@ -20,8 +20,8 @@ class LearningCollectionTest {
                        {"id": "i1", "kind": "idiom", "text": "fall for", "translationFa": "عاشق شدن"}],
          "notes": [{"id": "n1", "kind": "culture", "titleFa": "عشق توی ترانه‌ها", "bodyFa": "…", "lineIds": ["l1"]}],
          "questions": [{"id": "q1", "type": "choice", "promptFa": "کدام درست است؟", "skillFa": "واژه"}],
-         "voices": {"boxes": [{"id": "v1", "titleFa": "تلفظ love", "noteFa": "به صدای v گوش کن"}]},
-         "story": {"title": "A Long Night", "pages": [{"lines": [{"text": "She waited.", "meaningFa": "او منتظر ماند."}]}]}}
+         "voices": {"audio": {"path": "voice.mp3", "mimeType": "audio/mpeg", "durationMs": 1000, "sha256": "aa"},
+                    "boxes": [{"id": "v1", "titleFa": "تلفظ love", "noteFa": "به صدای v گوش کن"}]}}
     """).asJsonObject
 
     @Test fun everyKindOfASongIsCollected() {
@@ -38,23 +38,15 @@ class LearningCollectionTest {
             listOf(CollectionKind.Grammar, CollectionKind.Notes, CollectionKind.Sentences).map { it.labelFa })
         assertEquals("تلفظ love", kinds.getValue(CollectionKind.Voices).single().title)
         assertEquals("کدام درست است؟", kinds.getValue(CollectionKind.Questions).single().title)
-        val story = kinds.getValue(CollectionKind.Stories).single()
-        assertEquals("A Long Night", story.title)
-        assertEquals("او منتظر ماند.", story.detail)
+        // Studio 1.0.76 removed the song's story: the chart has no stories slice any more.
+        assertEquals(listOf("words", "voices", "grammar", "notes", "questions", "sentences"), CollectionKind.entries.map { it.key })
         assertTrue(items.all { it.songId == "song-a" && it.songTitle == "Song A" })
     }
 
-    @Test fun aStoryCountsOnlyWhenItHasATitleAndSomethingToRead() {
-        fun stories(json: String) = lessonCollectionItems("s", "S", JsonParser.parseString(json).asJsonObject)
-            .filter { it.kind == CollectionKind.Stories }
-        // Prose pages are plain strings: no cast error, no meaning on the card.
-        val prose = stories("""{"story": {"title": "Rain", "pages": ["It rained all day."]}}""").single()
-        assertEquals("Rain", prose.title)
-        assertEquals("", prose.detail)
-        assertEquals(1, stories("""{"story": {"title": "One", "text": "Once upon a time."}}""").size)
-        assertEquals(0, stories("""{"story": {"title": "", "pages": ["text"]}}""").size)
-        assertEquals(0, stories("""{"story": {"title": "Empty", "pages": [{"lines": []}]}}""").size)
-        assertEquals(0, stories("""{"lyrics": []}""").size)
+    @Test fun aLegacyLessonWithAStoryMakesNoCard() {
+        // The key of an older lesson is ignored (Studio 1.0.76); nothing is read from it and no page is built.
+        val legacy = lessonCollectionItems("s", "S", JsonParser.parseString("""{"story": {"title": "Rain", "pages": ["It rained all day."]}}""").asJsonObject)
+        assertEquals(emptyList<CollectionItem>(), legacy)
     }
 
     @Test fun aWordTaughtByTwoSongsCountsOnce() {

@@ -113,65 +113,6 @@
         "$ref": "#/$defs/table"
       }
     },
-    "story": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "title"
-      ],
-      "oneOf": [
-        {
-          "required": [
-            "text"
-          ]
-        },
-        {
-          "required": [
-            "pages"
-          ]
-        }
-      ],
-      "properties": {
-        "title": {
-          "$ref": "#/$defs/shortText"
-        },
-        "text": {
-          "$ref": "#/$defs/text"
-        },
-        "pages": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 30,
-          "items": {
-            "oneOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 3000,
-                "pattern": "\\S"
-              },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "lines"
-                ],
-                "properties": {
-                  "lines": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 12,
-                    "items": {
-                      "$ref": "#/$defs/storyLine"
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        }
-      }
-    },
     "questions": {
       "type": "array",
       "minItems": 1,
@@ -207,62 +148,6 @@
     }
   },
   "$defs": {
-    "storyLine": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "text"
-      ],
-      "properties": {
-        "text": {
-          "$ref": "#/$defs/shortText"
-        },
-        "meaningFa": {
-          "$ref": "#/$defs/text"
-        },
-        "meaningEn": {
-          "$ref": "#/$defs/text"
-        },
-        "words": {
-          "type": "array",
-          "maxItems": 80,
-          "items": {
-            "$ref": "#/$defs/storyGloss"
-          }
-        },
-        "startMs": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Narration start in media.storyAudio (ms). Present on every story line exactly when media.storyAudio is present."
-        },
-        "endMs": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Narration end in media.storyAudio (ms); > startMs, <= next line's startMs and <= media.storyAudio.durationMs."
-        }
-      }
-    },
-    "storyGloss": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "text"
-      ],
-      "properties": {
-        "text": {
-          "$ref": "#/$defs/shortText"
-        },
-        "meaningFa": {
-          "$ref": "#/$defs/shortText"
-        },
-        "meaningEn": {
-          "$ref": "#/$defs/shortText"
-        },
-        "lexemeId": {
-          "$ref": "#/$defs/lexemeId"
-        }
-      }
-    },
     "text": {
       "type": "string",
       "minLength": 1,
@@ -408,40 +293,6 @@
                 "image/png",
                 "image/webp"
               ]
-            },
-            "sha256": {
-              "$ref": "#/$defs/sha256"
-            }
-          }
-        },
-        "storyAudio": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "path",
-            "mimeType",
-            "durationMs",
-            "sha256"
-          ],
-          "properties": {
-            "path": {
-              "enum": [
-                "story.mp3",
-                "story.m4a",
-                "story.wav"
-              ]
-            },
-            "mimeType": {
-              "enum": [
-                "audio/mpeg",
-                "audio/mp4",
-                "audio/wav"
-              ]
-            },
-            "durationMs": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 86400000
             },
             "sha256": {
               "$ref": "#/$defs/sha256"
@@ -1562,8 +1413,8 @@
       "properties": {
         "path": {
           "type": "string",
-          "pattern": "^voice-v-[1-6]\\.(mp3|m4a|wav)$",
-          "description": "voice-<box id>.<ext>, one file per box inside the pack."
+          "pattern": "^voice\\.(mp3|m4a|wav)$",
+          "description": "voice.<ext>: the single take that narrates every box, one file inside the pack."
         },
         "mimeType": {
           "enum": [
@@ -1575,7 +1426,7 @@
         "durationMs": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 900000
+          "maximum": 1800000
         },
         "sha256": {
           "$ref": "#/$defs/sha256"
@@ -2037,7 +1888,7 @@
           "description": "Draft only: what the teacher says (teacher sheet, or the text for generated speech). Never published."
         }
       },
-      "description": "A box in the draft: no audio yet (the studio adds it)."
+      "description": "A box in the draft: text and questions only; the studio records or generates the single take for the whole tab."
     },
     "voiceBox": {
       "type": "object",
@@ -2047,8 +1898,7 @@
         "titleFa",
         "focus",
         "noteFa",
-        "checks",
-        "audio"
+        "checks"
       ],
       "properties": {
         "id": {
@@ -2100,12 +1950,9 @@
             "$ref": "#/$defs/voiceCheck"
           },
           "description": "Shown inside the box when the voice ends or the learner taps «متوجه شدم». Each is asked once."
-        },
-        "audio": {
-          "$ref": "#/$defs/voiceAudio"
         }
       },
-      "description": "A published box: content + its own voice file + its questions."
+      "description": "A published box: content + its questions. Its narration lives in the single take voices.audio."
     },
     "voices": {
       "type": "object",
@@ -2113,6 +1960,7 @@
       "required": [
         "version",
         "teacher",
+        "audio",
         "boxes"
       ],
       "properties": {
@@ -2121,6 +1969,9 @@
         },
         "teacher": {
           "$ref": "#/$defs/voiceTeacher"
+        },
+        "audio": {
+          "$ref": "#/$defs/voiceAudio"
         },
         "boxes": {
           "type": "array",
@@ -2131,7 +1982,7 @@
           }
         }
       },
-      "description": "Teacher voices tab (Studio 1.0.48): a few teaching boxes, each with its own voice file and questions."
+      "description": "Teacher voices tab (Studio 1.0.76): teaching boxes with one single take narrating all of them in order."
     },
     "voicesDraft": {
       "type": "object",
@@ -2318,7 +2169,7 @@
       "unevaluatedProperties": false
     },
     "contentAccess": {
-      "description": "Who may open this content. free = everyone; premium = only with an active subscription (catalog value \"paid\"). Without a subscription a premium pack follows the app's preview limits (LessonAccess); everything learned from it (words, grammar, story, voices, review cards) is locked the same way.",
+      "description": "Who may open this content. free = everyone; premium = only with an active subscription (catalog value \"paid\"). Without a subscription a premium pack follows the app's preview limits (LessonAccess); everything learned from it (words, grammar, voices, review cards) is locked the same way.",
       "type": "object",
       "additionalProperties": false,
       "required": [

@@ -32,7 +32,7 @@ class DirectSongPackTest {
     /** The retired release date key, built so the removed name never appears in the source. */
     private val datedKey = "released" + "At"
 
-    @Test fun goldenStudioSampleIsAcceptedWithReleaseHighlightsAndStoryWords() {
+    @Test fun goldenStudioSampleIsAcceptedWithItsReleaseBlockAndHighlights() {
         val lesson = sample
         check(lesson)
         assertEquals(8L, lesson.obj("release").n("contentVersionCode"))
@@ -49,14 +49,20 @@ class DirectSongPackTest {
         }
     }
 
-    @Test fun appSchemaMergesAllThreeStudioFragments() {
+    @Test fun appSchemaMergesTheStudioFragmentsAndDropsTheStoryOne() {
         val defs = schema.obj("\$defs")
         val release = JsonParser.parseString(File("../../contracts/v1/fragments/lesson-release.fragment.json").readText()).asJsonObject
         assertEquals(release.obj("\$defs").obj("release"), defs.obj("release"))
         assertEquals(release.obj("properties").obj("release"), schema.obj("properties").obj("release"))
-        val story = JsonParser.parseString(File("../../contracts/v1/fragments/lesson-story-words.fragment.json").readText()).asJsonObject
-        assertEquals(story.obj("defs").obj("storyGloss").obj("properties").obj("lexemeId"), defs.obj("storyGloss").obj("properties").obj("lexemeId"))
-        assertFalse(defs.obj("storyGloss").get("additionalProperties").asBoolean)
+        // Studio 1.0.76: the story fragment and its two defs are gone; the voices fragment brings the one take.
+        assertFalse(File("../../contracts/v1/fragments/lesson-story-words.fragment.json").exists())
+        assertNull(defs.get("storyGloss"))
+        assertNull(defs.get("storyLine"))
+        assertFalse(schema.obj("properties").has("story"))
+        assertFalse(defs.obj("media").obj("properties").has("storyAudio"))
+        val voices = JsonParser.parseString(File("../../contracts/v1/fragments/lesson-voices.fragment.json").readText()).asJsonObject
+        assertEquals(voices.obj("\$defs").obj("voiceAudio"), defs.obj("voiceAudio"))
+        assertFalse(defs.obj("voiceBox").obj("properties").has("audio"))
         val highlights = JsonParser.parseString(File("../../contracts/v1/fragments/lesson-highlights.fragment.json").readText()).asJsonObject
         highlights.obj("\$defs").entrySet().forEach { (name, definition) -> assertEquals(name, definition, defs.get(name)) }
         assertEquals(File("src/main/assets/lesson.schema.json").readText(), File("../../contracts/v1/lesson.schema.json").readText())
@@ -81,38 +87,20 @@ class DirectSongPackTest {
         reject { validator.validate(sample.apply { addProperty("unknown", true) }) }
     }
 
-    @Test fun storyWordsMayOnlyLinkCardsHeardInTheSong() {
-        fun firstWord(lesson: JsonObject): JsonObject =
-            lesson.obj("story").getAsJsonArray("pages")[0].asJsonObject.a("lines")[0].a("words")[0]
-        // Another key on a story word is still refused by the schema.
-        reject { validator.validate(sample.apply { firstWord(this).addProperty("bold", true) }) }
-        // Unknown card.
-        val unknown = sample.apply { firstWord(this).addProperty("lexemeId", "en:missing") }
-        validator.validate(unknown)
-        rejectWith("Unknown story word") { validator.semantics(unknown) }
-        // A card that is in vocabulary but on no lyric token.
-        val unlinked = sample.apply {
-            a("vocabulary").first { it.s("lexemeId") == "en:step" }.deepCopy().let { card ->
-                card.addProperty("lexemeId", "en:spare"); card.addProperty("lemma", "spare"); card.addProperty("normalizedKey", "spare")
-                getAsJsonArray("vocabulary").add(card)
-            }
-            firstWord(this).addProperty("lexemeId", "en:spare")
+    /**
+     * Studio 1.0.76: a legacy `story` key (and `media.storyAudio`) is ignored, not read — the lesson still opens and
+     * nothing builds a page from it; a `story.mp3` in the pack is refused by StrictPackZip.
+     */
+    @Test fun aLegacyStoryKeyIsIgnored() {
+        val legacy = sample.apply {
+            add("story", JsonParser.parseString("""{"title":"An old story","pages":[{"lines":[{"text":"A quiet step."}]}]}"""))
+            obj("media").apply { add("storyAudio", obj("audio").deepCopy().apply { addProperty("path", "story.wav") }) }
         }
-        validator.validate(unlinked)
-        rejectWith("Story word not in the song") { validator.semantics(unlinked) }
-        // "Hope" links en:hope, which is then only heard on a lyric line in another language.
-        val foreign = sample.apply { a("lyrics")[1].addProperty("language", "ko") }
-        validator.validate(foreign)
-        // Studio 1.0.74: a sentence (or a note) on that line is refused first; it teaches nothing in another language.
-        rejectWith("Sentence links an unknown line") { validator.semantics(foreign) }
-        val foreignStoryOnly = foreign.deepCopy().apply {
-            a("sentences")[0].remove("lineId")
-            getAsJsonArray("notes").remove(1) // note-keep-alive names line-2
-        }
-        validator.validate(foreignStoryOnly)
-        rejectWith("Story word not in the song") { validator.semantics(foreignStoryOnly) }
-        val foreignNote = foreign.deepCopy().apply { a("sentences")[0].remove("lineId") }
-        rejectWith("Note links an unknown line") { validator.semantics(foreignNote) }
+        check(legacy)
+        assertFalse(legacy.has("story")) // dropped before the schema, so an unknown-key refusal never sees it
+        assertFalse(legacy.obj("media").has("storyAudio"))
+        // The key is gone from the schema: a story the lesson keeps is never validated or shown.
+        assertFalse(schema.obj("properties").has("story"))
     }
 
 

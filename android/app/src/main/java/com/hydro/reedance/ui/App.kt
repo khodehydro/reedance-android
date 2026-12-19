@@ -107,7 +107,6 @@ import com.hydro.reedance.domain.VocabBook
 @Composable internal fun MainShell(model: AppModel, shortcutSong: String? = null, onShortcutHandled: (String) -> Unit = {},
     reviewRequest: String? = null, onReviewHandled: (String) -> Unit = {}) {
     var page by rememberSaveable { mutableStateOf("home") }
-    var storyReturnPage by rememberSaveable { mutableStateOf("song-playback") }
     var songReturnPage by rememberSaveable { mutableStateOf("home") }
     var songId by rememberSaveable { mutableStateOf("") }
     var songTab by rememberSaveable { mutableIntStateOf(0) }
@@ -139,7 +138,7 @@ import com.hydro.reedance.domain.VocabBook
     // page can be captured.
     SecureWindow(ScreenshotLockEnabled && page == "song-playback")
     SideEffect {
-        if(page != "song-story") (context as? android.app.Activity)?.window?.let { window ->
+        (context as? android.app.Activity)?.window?.let { window ->
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = lightSystemBars
                 isAppearanceLightNavigationBars = lightSystemBars
@@ -151,25 +150,24 @@ import com.hydro.reedance.domain.VocabBook
     val shellScope = rememberCoroutineScope()
     val pageStates = rememberSaveableStateHolder()
     val mainPageTypes = remember { setOf("home", "explore", PlayerRoute, ReeViewRoute, StudyHubRoute, AccountRoute, CollectionRoute, DownloadedSongsRoute, "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, "quiz") + studySectionRoutes }
-    val songPageTypes = remember { setOf("song-download", "song-playback", "song-story") }
+    val songPageTypes = remember { setOf("song-download", "song-playback") }
     val mountedPages = remember {
         mutableStateListOf<String>().apply { if(page in mainPageTypes) add(page) }
     }
     val mountedSongPages = remember {
         mutableStateListOf<Pair<String, String>>().apply {
             if(page in songPageTypes && songId.isNotBlank()) add(page to songId)
-            if((page == "quiz" || page == "song-story" && storyReturnPage == "song-playback") && songId.isNotBlank()) add("song-playback" to songId)
+            if(page == "quiz" && songId.isNotBlank()) add("song-playback" to songId)
         }
     }
     val settingsPages = remember { setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute) }
     fun navigate(to: String) {
         if(to in studySectionRoutes && page in setOf(StudyHubRoute, "home", "profile", "quiz", "song-playback")) studyReturnPage = page
-        if(to == "song-story" && page != to) storyReturnPage = page
         // Back from Settings returns where Settings was opened from, never to one of its own pages (equalizer, floating
         // lyrics, storage): their back leads to Settings, so recording them would trap back between the two.
         if(to == "profile" && page != to && page !in settingsPages) profileReturnPage = page
         if(to == "explore" && page != "explore") { exploreReturnPage = page; exploreArtistDirect = exploreArtistKey != null }
-        if(to == "quiz" || to == "song-story") model.pause()
+        if(to == "quiz") model.pause()
         if(to in mainPageTypes) {
             // Most recent last. Only the last few pages away from the tabs stay composed: each one kept alive costs
             // memory and recomposes with shared state (settings, downloads, playback) while hidden, so a long visit
@@ -198,7 +196,7 @@ import com.hydro.reedance.domain.VocabBook
         navigate(if(id in installedIds && !model.songLocked(id)) "song-playback" else "song-download")
     }
     LaunchedEffect(page, songId, subscribed) {
-        if(page in setOf("song-playback", "song-story", "quiz") && songId.isNotBlank() && model.songLocked(songId)) {
+        if(page in setOf("song-playback", "quiz") && songId.isNotBlank() && model.songLocked(songId)) {
             model.pause()
             navigate("song-download")
         }
@@ -229,11 +227,6 @@ import com.hydro.reedance.domain.VocabBook
     val navigateAction = remember { { destination: String -> navigateLatest.value(destination) } }
     val openSongLatest = rememberUpdatedState<(String) -> Unit>({ id -> openSong(id) })
     val openSongAction = remember { { id: String -> openSongLatest.value(id) } }
-    val openStoryLatest = rememberUpdatedState<(String) -> Unit>({ id ->
-        songId = id
-        navigate("song-story")
-    })
-    val openStoryAction = remember { { id: String -> openStoryLatest.value(id) } }
     val openCollectionAction = remember { { kind: com.hydro.reedance.domain.CollectionKind ->
         collectionKind = kind.key
         collectionVisit++
@@ -259,7 +252,6 @@ import com.hydro.reedance.domain.VocabBook
         else if(artistDetail) { exploreArtistKey = null; exploreArtistDirect = false; navigate(exploreReturnPage) }
         else navigate(when(page) {
             "explore" -> exploreReturnPage
-            "song-story" -> storyReturnPage
             "song-download", "song-playback" -> songReturnPage
             "quiz" -> "song-playback"
             "profile" -> profileReturnPage
@@ -310,7 +302,7 @@ import com.hydro.reedance.domain.VocabBook
       // Leitner, Gym and the song quiz draw their own edge-to-edge header (wash under the status bar, big title, back):
       // StudySectionStyle.kt.
       val ownStudyHeader = page in studyStyledRoutes || page == "quiz"
-      val scaffoldInsets = if(artistDetail || page == "song-story" || reeViewPage || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
+      val scaffoldInsets = if(artistDetail || reeViewPage || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       val headerBackground = MaterialTheme.colorScheme.background
       // The main tabs (Player, ReeView, Home, Learn, Account) have no app header at all (the user's request): their pages
       // start under the status bar. Settings and the song language live in the Account tab. Sub-pages keep back + title.
@@ -421,7 +413,6 @@ import com.hydro.reedance.domain.VocabBook
                                         setSongTab = setSongTabAction,
                                         navigate = navigateAction,
                                         openSong = openSongAction,
-                                        openStory = openStoryAction,
                                         openPremium = openPremiumAction,
                                         songReturnPage = songReturnPage,
                                         explorePager = explorePager,
@@ -465,7 +456,6 @@ import com.hydro.reedance.domain.VocabBook
                                         setSongTab = setSongTabAction,
                                         navigate = navigateAction,
                                         openSong = openSongAction,
-                                        openStory = openStoryAction,
                                         openPremium = openPremiumAction,
                                         songReturnPage = songReturnPage,
                                         explorePager = explorePager,
@@ -488,28 +478,24 @@ import com.hydro.reedance.domain.VocabBook
                         pageStates.SaveableStateProvider(route) {
                             CompositionLocalProvider(LocalPageActive provides active) {
                                 Box(Modifier.visiblePageLayout(active).padding(top = topPadding)) {
-                                    if(route == "song-story") {
-                                        if(active) SongStoryScreen(model, routeSongId) { navigateAction(storyReturnPage) }
-                                    } else {
-                                        ShellPageContent(
-                                            page = route,
-                                            model = model,
-                                            songId = routeSongId,
-                                            songTab = songTab,
-                                            setSongTab = setSongTabAction,
-                                            navigate = navigateAction,
-                                            openSong = openSongAction,
-                                            openStory = openStoryAction,
-                                            openPremium = openPremiumAction,
-                                            songReturnPage = songReturnPage,
-                                            explorePager = explorePager,
-                                            exploreArtistKey = exploreArtistKey,
-                                            setExploreArtist = { exploreArtistKey = it },
-                                            targetLanguage = settings.targetLanguage,
-                                            closeStudySection = { navigateAction(studyReturnPage) },
-                                            collectionKind = collectionKind,
-                                            collectionVisit = collectionVisit
-                                        )
+                                    ShellPageContent(
+                                        page = route,
+                                        model = model,
+                                        songId = routeSongId,
+                                        songTab = songTab,
+                                        setSongTab = setSongTabAction,
+                                        navigate = navigateAction,
+                                        openSong = openSongAction,
+                                        openPremium = openPremiumAction,
+                                        songReturnPage = songReturnPage,
+                                        explorePager = explorePager,
+                                        exploreArtistKey = exploreArtistKey,
+                                        setExploreArtist = { exploreArtistKey = it },
+                                        targetLanguage = settings.targetLanguage,
+                                        closeStudySection = { navigateAction(studyReturnPage) },
+                                        collectionKind = collectionKind,
+                                        collectionVisit = collectionVisit
+                                    )
                                     }
                                 }
                             }
@@ -551,7 +537,6 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     setSongTab: (Int) -> Unit,
     navigate: (String) -> Unit,
     openSong: (String) -> Unit,
-    openStory: (String) -> Unit,
     openPremium: () -> Unit,
     songReturnPage: String,
     explorePager: PagerState,
@@ -577,7 +562,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
             openPremium) { navigate("song-playback") }
         "song-playback" -> SongPlaybackScreen(
             model, songId, songTab, setSongTab, { navigate(songReturnPage) }, { navigate("song-download") },
-            { navigate("review") }, { navigate("song-story") }, openPremium
+            { navigate("review") }, openPremium
         )
         StudyHubRoute -> StudyHubScreen(targetLanguage, navigate)
         // The Player tab (where Explore was): downloaded Reedance songs and the phone's songs, with a player.
@@ -615,7 +600,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         DownloadedSongsRoute -> DownloadedSongsScreen(model, targetLanguage, openSong)
         CollectionRoute -> key(collectionVisit) {
             CollectionScreen(model, targetLanguage, com.hydro.reedance.domain.CollectionKind.of(collectionKind)
-                ?: com.hydro.reedance.domain.CollectionKind.Words, openSong, openStory)
+                ?: com.hydro.reedance.domain.CollectionKind.Words, openSong)
         }
     }
 }

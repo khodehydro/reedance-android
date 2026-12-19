@@ -26,10 +26,10 @@ class PackInstallValidationTest {
             reject { runBlocking { StrictPackZip.extract(input, File(root, "bad")) } }
         } finally { root.deleteRecursively() }
     }
-    @Test fun zipAcceptsOneOptionalStoryTrackAndRejectsMultipleTracks() = runBlocking {
-        val root = java.nio.file.Files.createTempDirectory("story-pack-test").toFile()
+    @Test fun zipAcceptsTheOneVoiceTakeAndRejectsTheStoryAndPerBoxFiles() = runBlocking {
+        val root = java.nio.file.Files.createTempDirectory("voice-pack-test").toFile()
         try {
-            fun zip(vararg paths: String): File = File(root, "story.zip").apply {
+            fun zip(vararg paths: String): File = File(root, "voice.zip").apply {
                 java.util.zip.ZipOutputStream(outputStream()).use { output ->
                     paths.forEach { name ->
                         val data = byteArrayOf(1, 2, 3)
@@ -45,11 +45,17 @@ class PackInstallValidationTest {
                 }
             }
             val out = File(root, "ok")
-            StrictPackZip.extract(zip("lesson.json", "audio.wav", "cover.jpg", "story.m4a"), out)
-            assertArrayEquals(byteArrayOf(1, 2, 3), File(out, "story.m4a").readBytes())
+            StrictPackZip.extract(zip("lesson.json", "audio.wav", "cover.jpg", "voice.m4a"), out)
+            assertArrayEquals(byteArrayOf(1, 2, 3), File(out, "voice.m4a").readBytes())
+            // Studio 1.0.76: one take for every box; the story narration and the old per-box files are invalid names.
             reject { runBlocking {
-                StrictPackZip.extract(zip("lesson.json", "audio.wav", "story.m4a", "story.wav"), File(root, "bad"))
+                StrictPackZip.extract(zip("lesson.json", "audio.wav", "voice.m4a", "voice.wav"), File(root, "two-takes"))
             } }
+            for(name in listOf("story.m4a", "story.mp3", "story.wav", "voice-v-1.mp3")) {
+                reject { runBlocking {
+                    StrictPackZip.extract(zip("lesson.json", "audio.wav", name), File(root, "bad-$name"))
+                } }
+            }
         } finally { root.deleteRecursively() }
     }
 
@@ -125,42 +131,18 @@ class PackInstallValidationTest {
         reject { validator.semantics(foreign) }
     }
 
-    @Test fun lessonSchemaAcceptsStudioStoryMetadataAndRejectsUnknownStoryPaths() {
-        val schema = JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject
-        val validator = LessonValidation(schema)
-        val lesson = V.strictJson(bytes("lesson.json"), 4194304)
-        val narration = lesson.obj("media").obj("audio").deepCopy().apply { addProperty("path", "story.wav") }
-        lesson.obj("media").add("storyAudio", narration)
-        lesson.add("story", JsonParser.parseString("""{"title":"An optional story","text":"A quiet step."}"""))
-        validator.validate(lesson)
-        narration.addProperty("path", "audio.wav")
-        reject { validator.validate(lesson) }
-    }
-
-    @Test fun storyTimingAcceptsCompleteAndLegacyNarrationButRejectsInvalidRanges() {
+    @Test fun aLegacyStoryAndItsNarrationAreIgnored() {
+        // Studio 1.0.76: the song has no story. An older lesson's key is ignored (never read, never validated), so the
+        // lesson opens and the pack is complete without any story file.
         val validator = LessonValidation(JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject)
         val lesson = V.strictJson(bytes("lesson.json"), 4194304)
-        lesson.obj("media").add("storyAudio", lesson.obj("media").obj("audio").deepCopy().apply {
-            addProperty("path", "story.wav")
-            addProperty("durationMs", 500)
-        })
-        lesson.add("story", JsonParser.parseString("""{"title":"Story","pages":[
-          {"lines":[{"text":"One","startMs":20,"endMs":100}]},
-          {"lines":[{"text":"Two","startMs":120,"endMs":500}]}]}"""))
-        fun check(candidate: com.google.gson.JsonObject) { validator.validate(candidate); validator.semantics(candidate) }
-        fun edit(change: (com.google.gson.JsonObject, com.google.gson.JsonArray, List<com.google.gson.JsonObject>) -> Unit) =
-            lesson.deepCopy().apply {
-                val pages = obj("story").getAsJsonArray("pages")
-                change(this, pages, pages.flatMap { it.asJsonObject.a("lines") })
-            }
-        check(lesson)
-        check(edit { _, _, lines -> lines.forEach { it.remove("startMs"); it.remove("endMs") } })
-        assertThrows(IllegalArgumentException::class.java) { check(edit { value, _, _ -> value.obj("media").remove("storyAudio") }) }
-        assertThrows(IllegalArgumentException::class.java) { check(edit { _, pages, _ -> pages.add("Untimed prose") }) }
-        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.last().remove("endMs") }) }
-        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.last().addProperty("startMs", 10) }) }
-        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.first().addProperty("endMs", 121) }) }
-        assertThrows(IllegalArgumentException::class.java) { check(edit { _, _, lines -> lines.last().addProperty("endMs", 501) }) }
+        lesson.obj("media").add("storyAudio", lesson.obj("media").obj("audio").deepCopy().apply { addProperty("path", "story.wav") })
+        lesson.add("story", JsonParser.parseString("""{"title":"An optional story","pages":[{"lines":[{"text":"One","startMs":20,"endMs":100}]}]}"""))
+        validator.validate(lesson); validator.semantics(lesson)
+        assertFalse(lesson.has("story"))
+        assertFalse(lesson.obj("media").has("storyAudio"))
+        // A story word may not smuggle an unknown key in: there is no story shape left to validate.
+        reject { validator.validate(V.strictJson(bytes("lesson.json"), 4194304).apply { addProperty("unknown", true) }) }
     }
 
     @Test fun schemaAndSemanticChecksRejectBadReferencesAndTimeline() {

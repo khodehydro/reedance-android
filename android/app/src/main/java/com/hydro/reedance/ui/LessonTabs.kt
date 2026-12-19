@@ -48,7 +48,7 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
 
 /** Shared tile styling for playback tabs and their sibling actions. */
 @Composable internal fun LessonTabs(tab: Int, onTab: (Int) -> Unit, mode: Int, onMode: (Int) -> Unit,
-    single: Boolean, onLayout: () -> Unit, onQuiz: () -> Unit, onStory: (() -> Unit)?, compact: Boolean = false,
+    single: Boolean, onLayout: () -> Unit, onQuiz: () -> Unit, compact: Boolean = false,
     autoScroll: Boolean = true, onAutoScroll: ((Boolean) -> Unit)? = null, voices: Boolean = false, notes: Boolean = false) {
     // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab (VOICES_TAB) only for a lesson that carries `voices`; the
     // notes tab (NOTES_TAB) only for one with `notes`.
@@ -77,10 +77,6 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
                 LessonTab(option, tabColor(option, index), tab == id, Modifier.weight(1f), compact = compact) {
                     if(id == QUIZ_TAB) onQuiz() else onTab(id)
                 }
-            }
-            if(onStory != null) {
-                LessonTab(PillOption(tr("داستان", "Story"), UiIcons.HeadphonesFilled), TabTint.Stories, false, Modifier.weight(1f),
-                    action = true, compact = compact, onClick = onStory)
             }
         }
         if(tab == 0) {
@@ -136,7 +132,7 @@ internal fun songTabTint(tab: Int): Color = when(tab) {
 
 /**
  * A tile of the song page's tab track, in the colour-chip look (ColorTabs.kt): the open tab filled with its [tint] in
- * white, the others with the icon in their colour. An [action] (quiz, class, story) opens something instead.
+ * white, the others with the icon in their colour. An [action] (quiz) opens something instead.
  */
 @Composable private fun LessonTab(option: PillOption, tint: Color, selected: Boolean, modifier: Modifier, action: Boolean = false,
     compact: Boolean = false, onClick: () -> Unit) {

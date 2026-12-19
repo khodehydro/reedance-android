@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Rebuild Android's lesson schema from the Studio's base schema and its lesson fragments (Studio 1.0.74).
+"""Rebuild Android's lesson schema from the Studio's base schema and its lesson fragments (Studio 1.0.76).
 
 The app's `contracts/v1/lesson.schema.json` and `android/app/src/main/assets/lesson.schema.json` are the desktop's
 `contracts/lesson.schema.json` with these merged in (the fragments are the copies in `contracts/v1/fragments/`):
 
 1. lesson-highlights, lesson-release and lesson-voices: each fragment `properties` entry is set as a root property and
    each `$defs` entry as a `$def` of the same name;
-2. lesson-story-words: each `defs[name].properties` is added to `$defs[name].properties`;
-3. lesson-practice (scripts/merge_practice_fragment.py) and lesson-access (scripts/merge_access_fragment.py).
+2. lesson-practice (scripts/merge_practice_fragment.py) and lesson-access (scripts/merge_access_fragment.py).
+
+The story fragment (lesson-story-words, Studio 1.0.30) is gone with Studio 1.0.76: the song has no `story` key, no
+`story.mp3` and no «story comprehension» questions, and the studio's base schema no longer has `storyGloss`/`storyLine`.
 
 Both copies are written as indent-2 JSON. Pass the desktop base schema (it is not kept in this repository):
 
@@ -41,9 +43,6 @@ def merged(base):
         for section in ['properties', '$defs']:
             for key, value in part.get(section, {}).items():
                 schema[section][key] = value
-    for name, definition in fragment('story-words')['defs'].items():
-        for key, value in definition['properties'].items():
-            schema['$defs'][name]['properties'][key] = value
     schema = module('merge_practice_fragment').expected(schema, fragment('practice'))
     return module('merge_access_fragment').expected(schema, fragment('access'))
 

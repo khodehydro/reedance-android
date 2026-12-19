@@ -11,9 +11,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Teacher voices contract (docs/interop/SONG_VOICES_FA.md §7, §10.1, §10.3): the merged schema accepts the Studio
+ * Teacher voices contract (docs/interop/SONG_VOICES_FA.md §7, §10, Studio 1.0.76): the merged schema accepts the Studio
  * fixture and rejects broken shapes; each semantic rule V1–V12 rejects one broken sample with a bilingual message;
- * lessons without voices are unchanged.
+ * lessons without voices are unchanged, and the one-take shape is the only one accepted (`boxes[].audio`, `durations`
+ * and `voice-v-*` are gone).
  */
 class SongVoicesValidationTest {
     private val validator = LessonValidation(JsonParser.parseString(File("src/main/assets/lesson.schema.json").readText()).asJsonObject)
@@ -58,8 +59,11 @@ class SongVoicesValidationTest {
     @Test fun theSchemaRejectsBrokenShapes() {
         // The teacher text is draft-only.
         schemaRejects { box(0).addProperty("scriptFa", "متن معلم") }
-        // A published box needs its audio.
-        schemaRejects { box(1).remove("audio") }
+        // The tab needs its one take; a box that brings its own audio is an unknown key now.
+        schemaRejects { voices().remove("audio") }
+        schemaRejects { box(1).add("audio", fixture.box(0).deepCopy()) }
+        schemaRejects { box(1).add("durations", json("[1000]")) }
+        schemaRejects { voices().getAsJsonObject("audio").addProperty("path", "voice-v-1.mp3") }
         // The teacher needs a gender (and a name).
         schemaRejects { voices().getAsJsonObject("teacher").remove("gender") }
         schemaRejects { voices().getAsJsonObject("teacher").remove("nameFa") }
@@ -67,8 +71,8 @@ class SongVoicesValidationTest {
         schemaRejects { box(0).addProperty("id", "v-7") }
         schemaRejects { box(0).addProperty("focus", "grammar") }
         schemaRejects { box(0).add("checks", JsonArray()) }
-        schemaRejects { box(0).getAsJsonObject("audio").addProperty("path", "voice-v-1.ogg") }
-        schemaRejects { box(0).getAsJsonObject("audio").addProperty("durationMs", 900_001) }
+        schemaRejects { voices().getAsJsonObject("audio").addProperty("path", "voice.ogg") }
+        schemaRejects { voices().getAsJsonObject("audio").addProperty("durationMs", 1_800_001) }
         schemaRejects { voices().addProperty("version", 2) }
         schemaRejects { voices().add("boxes", JsonArray().apply { repeat(7) { add(fixture.box(0)) } }) }
         schemaRejects { check(0, 0).addProperty("type", "typing") }
@@ -135,18 +139,23 @@ class SongVoicesValidationTest {
         rejects("V9") { check(0, 0).addProperty("explainFa", "keep + object + adjective") }
     }
 
-    @Test fun v10ReplayStartsInsideTheBoxVoice() {
-        rejects("V10") { check(1, 0).addProperty("replayFromMs", 74_500) }
-        val inside = fixture.apply { check(1, 0).addProperty("replayFromMs", 74_499) }
+    @Test fun v10ReplayStartsInsideTheOneTake() {
+        rejects("V10") { check(1, 0).addProperty("replayFromMs", 231_700) }
+        val inside = fixture.apply { check(1, 0).addProperty("replayFromMs", 231_699) }
         validator.validate(inside); validator.semantics(inside)
     }
 
-    @Test fun v11AudioNameAndType() {
-        rejects("V11") { box(0).getAsJsonObject("audio").addProperty("path", "voice-v-2.mp3") }
-        rejects("V11") { box(0).getAsJsonObject("audio").addProperty("mimeType", "audio/mp4") }
+    @Test fun v11OneTakeNameAndType() {
+        // The schema's own pattern refuses a voice-v-N name before V11 can; the rule still guards a lesson that reaches it.
+        val wrongName = fixture.apply { voices().getAsJsonObject("audio").addProperty("path", "voice-v-1.mp3") }
+        val nameError = assertThrows(IllegalArgumentException::class.java) { VoiceValidation.validate(wrongName) }
+        assertTrue(nameError.message.orEmpty(), nameError.message.orEmpty().startsWith("[V11] "))
+        rejects("V11") { voices().getAsJsonObject("audio").addProperty("mimeType", "audio/mp4") }
         // Another extension with its own type is fine.
-        val m4a = fixture.apply { box(0).getAsJsonObject("audio").apply { addProperty("path", "voice-v-1.m4a"); addProperty("mimeType", "audio/mp4") } }
+        val m4a = fixture.apply { voices().getAsJsonObject("audio").apply { addProperty("path", "voice.m4a"); addProperty("mimeType", "audio/mp4") } }
         validator.validate(m4a); validator.semantics(m4a)
+        // A box's own audio (the old shape) never reaches V11: the schema refuses the key first.
+        schemaRejects { box(0).add("audio", JsonObject().apply { addProperty("path", "voice-v-1.mp3") }) }
     }
 
     @Test fun v12TheTeacherIsNamed() {

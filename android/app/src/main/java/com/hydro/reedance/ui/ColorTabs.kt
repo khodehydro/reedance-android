@@ -55,6 +55,7 @@ internal object TabTint {
     val Sentences = UiTint.Green
     val Voices = UiTint.Orange
     val Questions = UiTint.Pink
+    /** The word books' story part (their own asset JSON; the songs have no story since Studio 1.0.76). */
     val Stories = UiTint.Indigo
     val Artists = UiTint.Pink
     val Free = UiTint.Green

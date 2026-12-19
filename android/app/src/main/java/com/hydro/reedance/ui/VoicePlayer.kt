@@ -20,29 +20,31 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * The teacher voices player (SONG_VOICES_FA.md §6.8): one ExoPlayer for the box files, main thread only.
+ * The teacher voices player (SONG_VOICES_FA.md §6, Studio 1.0.76): one ExoPlayer for the song's **one take**
+ * `voice.<ext>`, which narrates every box in order; main thread only. There are no per-box files and no cutting: the
+ * tab plays the take from wherever the learner puts it, and «دوباره گوش بده» seeks to the box's `replayFromMs`.
  *
- * It asks for audio focus like the song player does, so starting a box voice pauses the song and starting the song
- * pauses the box voice; a focus loss and unplugged headphones pause it (ExoPlayer's own handling). The screen pauses it
- * when the app goes to the background.
+ * It asks for audio focus like the song player does, so starting the take pauses the song and starting the song pauses
+ * the take; a focus loss and unplugged headphones pause it (ExoPlayer's own handling). The screen pauses it when the app
+ * goes to the background.
  */
 internal class VoicePlayer(context: Context) {
-    data class State(val boxId: String? = null, val playWhenReady: Boolean = false, val playing: Boolean = false, val ended: Boolean = false,
+    data class State(val playWhenReady: Boolean = false, val playing: Boolean = false, val ended: Boolean = false,
         val positionMs: Long = 0, val durationMs: Long = 0, val failed: Boolean = false)
 
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
-    /** A box voice reached its end (not a pause, not another box). */
-    var onEnded: (String) -> Unit = {}
+    /** The take reached its end (not a pause). */
+    var onEnded: () -> Unit = {}
     private var file: File? = null
+    private var declaredMs = 0L
     private var ticker: Job? = null
 
     private val player = ExoPlayer.Builder(app).build().apply {
@@ -51,7 +53,7 @@ internal class VoicePlayer(context: Context) {
         addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) { publish() }
             override fun onPlaybackStateChanged(state: Int) {
-                if(state == Player.STATE_ENDED) _state.value.boxId?.let { id -> publish(); onEnded(id) }
+                if(state == Player.STATE_ENDED) { publish(); onEnded() }
             }
             override fun onPlayerError(error: PlaybackException) { _state.value = _state.value.copy(playWhenReady = false, playing = false, failed = true) }
         })
@@ -67,37 +69,33 @@ internal class VoicePlayer(context: Context) {
         }
     }
 
-    /** Plays [boxId] from [fromMs] (null: where it stood, or from the start when it had ended or is another box). */
-    fun play(boxId: String, source: File, durationMs: Long, fromMs: Long? = null) {
-        if(_state.value.boxId != boxId || file != source || player.playbackState == Player.STATE_IDLE) {
-            file = source
-            player.setMediaItem(MediaItem.fromUri(Uri.fromFile(source)))
-            player.prepare()
-            _state.value = State(boxId = boxId, durationMs = durationMs)
-            player.seekTo(fromMs ?: 0)
-        } else if(fromMs != null) player.seekTo(fromMs)
-        else if(player.playbackState == Player.STATE_ENDED) player.seekTo(0)
-        player.play()
-        _state.value = _state.value.copy(boxId = boxId, playWhenReady = true, ended = false, failed = false)
+    /** Hands the take file to the player (once per installed pack): [durationMs] is the length the lesson declares. */
+    fun load(source: File, durationMs: Long) {
+        if(file == source && player.playbackState != Player.STATE_IDLE) { declaredMs = durationMs; return }
+        file = source
+        declaredMs = durationMs
+        player.setMediaItem(MediaItem.fromUri(Uri.fromFile(source)))
+        player.prepare()
+        _state.value = State(durationMs = durationMs)
     }
 
-    fun toggle(boxId: String, source: File, durationMs: Long) {
-        if(_state.value.boxId == boxId && _state.value.playWhenReady) pause() else play(boxId, source, durationMs)
+    /** Plays the take from [fromMs], or from where it stood (the start when it had ended). */
+    fun play(fromMs: Long? = null) {
+        if(file == null) return
+        if(fromMs != null) player.seekTo(fromMs.coerceIn(0, player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE))
+        else if(player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+        player.play()
+        _state.value = _state.value.copy(playWhenReady = true, ended = false, failed = false)
     }
+
+    fun toggle(fromMs: Long? = null) { if(_state.value.playWhenReady) pause() else play(fromMs) }
 
     fun pause() { player.pause(); publish() }
 
-    fun seek(boxId: String, source: File, durationMs: Long, ms: Long) {
-        if(_state.value.boxId != boxId) { play(boxId, source, durationMs, ms); pause(); return }
-        player.seekTo(ms.coerceIn(0, durationMs)); publish()
-    }
+    fun seek(ms: Long) { player.seekTo(ms.coerceIn(0, _state.value.durationMs.coerceAtLeast(1))); publish() }
 
-    /** «پخش همه»: plays one box; true when it reached its end, false when it was paused, failed or replaced. */
-    suspend fun playToEnd(boxId: String, source: File, durationMs: Long): Boolean {
-        play(boxId, source, durationMs, 0)
-        val last = state.first { it.boxId != boxId || it.ended || !it.playWhenReady || it.failed }
-        return last.boxId == boxId && last.ended
-    }
+    /** The length to show: the player's own when it knows it, else the lesson's. */
+    fun declaredDuration(actual: Long): Long = if(actual > 0) actual else declaredMs
 
     fun release() { scope.cancel(); player.release() }
 }

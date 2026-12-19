@@ -10,8 +10,9 @@ import java.io.File
 
 /**
  * The song class is gone (Studio 1.0.67, ANDROID_PACKS_HANDOFF_FA.md §D): a lesson with a root `class` key fails the
- * schema, and a song ZIP with a class voice file or more than ten media entries is refused (since Studio 1.0.75 the
- * rest of the 20-entry cap is for teaching-language files only, TeachingLanguagesTest).
+ * schema, and a song ZIP with a class voice file or an entry that is not lesson/audio/cover/voice/lang is refused (since
+ * Studio 1.0.76 a pack has at most five real entries; the rest of the 20-entry cap is for teaching languages,
+ * TeachingLanguagesTest).
  */
 class ClassRemovalTest {
     /** The removed names are built at run time, so the repo's acceptance grep for them stays empty. */
@@ -62,16 +63,18 @@ class ClassRemovalTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun aSongZipHasAtMostTenMediaEntries() {
+    @Test fun aSongZipHasFiveRealEntriesAndTheRestAreLanguages() {
         val root = java.nio.file.Files.createTempDirectory("class-removed-ten").toFile()
         try {
-            val ten = linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav, "cover.jpg" to byteArrayOf(-1, -40, -1),
-                "story.m4a" to m4a).apply { (1..6).forEach { put("voice-v-$it.mp3", mp3) } }
-            assertEquals(10, ten.size)
-            assertTrue(extracts(root, ten, "ten"))
-            assertFalse(extracts(root, LinkedHashMap(ten).apply { put("voice-v-1.m4a", m4a) }, "eleven"))
-            // The eleventh entry may only be a teaching language.
-            assertTrue(extracts(root, LinkedHashMap(ten).apply { put("lang-tr.json", "{}".toByteArray()) }, "eleven-lang"))
+            // Studio 1.0.76: lesson + audio + cover + one voice take = four real entries (a story or voice-v-N is invalid).
+            val real = linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav, "cover.jpg" to byteArrayOf(-1, -40, -1),
+                "voice.mp3" to mp3)
+            assertEquals(4, real.size)
+            assertTrue(extracts(root, real, "real"))
+            assertFalse(extracts(root, LinkedHashMap(real).apply { put("voice.m4a", m4a) }, "two-takes"))
+            assertFalse(extracts(root, LinkedHashMap(real).apply { put("story.m4a", m4a) }, "story"))
+            // Every further entry may only be a teaching language.
+            assertTrue(extracts(root, LinkedHashMap(real).apply { put("lang-tr.json", "{}".toByteArray()) }, "four-lang"))
         } finally { root.deleteRecursively() }
     }
 }

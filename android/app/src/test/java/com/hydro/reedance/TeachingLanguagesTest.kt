@@ -42,7 +42,8 @@ class TeachingLanguagesTest {
         }
     }
     private val tenLanguages = listOf("tr", "ja", "ar", "de", "es", "fr", "it", "ko", "ru", "zh").map { "lang-$it.json" }
-    private val fullSong = listOf("lesson.json", "audio.mp3", "cover.jpg", "story.mp3") + (1..6).map { "voice-v-$it.mp3" }
+    /** The full song pack of Studio 1.0.76: lesson + audio + cover + the one voice take. */
+    private val fullSong = listOf("lesson.json", "audio.mp3", "cover.jpg", "voice.mp3")
 
     @Test fun languageEntriesAreKnownZipNamesUpToTenAndTwentyEntries() = runBlocking {
         val root = java.nio.file.Files.createTempDirectory("lang-zip").toFile()
@@ -52,10 +53,10 @@ class TeachingLanguagesTest {
             assertTrue(File(one, "lang-tr.json").isFile)
             // A three-letter code is a language too.
             StrictPackZip.extract(zip(root, listOf("lesson.json", "audio.mp3", "lang-fil.json")), File(root, "fil"))
-            // A full pack: lesson + audio + cover + story + six voices + ten languages = 20 entries (§7).
+            // A full pack: lesson + audio + cover + one voice take + ten languages = 14 real entries (hard cap 20, §7).
             val full = File(root, "full")
             StrictPackZip.extract(zip(root, fullSong + tenLanguages), full)
-            assertEquals(20, full.list()!!.size)
+            assertEquals(14, full.list()!!.size)
             // 11 to 20 entries also open without voices.
             StrictPackZip.extract(zip(root, listOf("lesson.json", "audio.mp3") + tenLanguages), File(root, "twelve"))
         } finally { root.deleteRecursively() }

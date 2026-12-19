@@ -121,16 +121,13 @@ class LocalContentRepository(context: Context, private val dao: LearningDao,
         require(name.isNotBlank() && '/' !in name && '\\' !in name)
         File(row.activePath, name).takeIf { it.isFile }
     }
-    suspend fun storyAudioFile(id: String, lesson: JsonObject): File? = withContext(io) {
+    /**
+     * Teacher voices: the song's one take `voice.<ext>` (V11 fixes the name), or null when it is missing from the
+     * installed pack or was removed to free space (MEDIA_OFFLOAD_ANDROID_FA.md §5, never an error).
+     */
+    suspend fun voiceAudioFile(id: String, path: String): File? = withContext(io) {
         val row = dao.installed(id) ?: return@withContext null
-        val name = lesson.obj("media").obj("storyAudio").s("path")
-        if(name !in listOf("story.mp3", "story.m4a", "story.wav")) return@withContext null
-        File(row.activePath, name).takeIf { it.isFile }
-    }
-    /** Teacher voices: one box file `voice-<boxId>.<ext>` (V11 guarantees the name), or null when not installed. */
-    suspend fun voiceAudioFile(id: String, boxId: String, path: String): File? = withContext(io) {
-        val row = dao.installed(id) ?: return@withContext null
-        if(path !in listOf("mp3", "m4a", "wav").map { "voice-$boxId.$it" }) return@withContext null
+        if(path !in listOf("mp3", "m4a", "wav").map { "voice.$it" }) return@withContext null
         File(row.activePath, path).takeIf { it.isFile }
     }
     suspend fun coverPath(id: String, lesson: JsonObject): String? = withContext(io) {

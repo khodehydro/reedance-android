@@ -10,8 +10,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import kotlinx.coroutines.launch
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -98,7 +96,6 @@ internal val CollectionKind.color: Color get() = when(this) {
     CollectionKind.Notes -> TabTint.Notes
     CollectionKind.Questions -> TabTint.Questions
     CollectionKind.Sentences -> TabTint.Expressions
-    CollectionKind.Stories -> TabTint.Stories
 }
 
 internal val CollectionKind.icon: Int get() = when(this) {
@@ -108,7 +105,6 @@ internal val CollectionKind.icon: Int get() = when(this) {
     CollectionKind.Notes -> UiIcons.Bulb
     CollectionKind.Questions -> UiIcons.QuizFilled
     CollectionKind.Sentences -> UiIcons.PhrasesFilled
-    CollectionKind.Stories -> UiIcons.BookOpenFilled
 }
 
 @Composable internal fun collectionLabel(kind: CollectionKind) = tr(kind.labelFa, kind.labelEn)
@@ -174,8 +170,8 @@ internal val CollectionKind.icon: Int get() = when(this) {
             }
             LearningDonut(collection, open)
             if(collection != null && collection.total == 0) Text(
-                tr("یه آهنگ دانلود کن تا واژه‌ها، ویس‌ها، نکته‌ها، سؤال‌ها و داستانش این‌جا جمع بشن.",
-                    "Download a song and its words, voices, tips, questions and story gather here."),
+                tr("یه آهنگ دانلود کن تا واژه‌ها، ویس‌ها، نکته‌ها و سؤال‌هاش این‌جا جمع بشن.",
+                    "Download a song and its words, voices, tips and questions gather here."),
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
             Column {
@@ -630,8 +626,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
  * sideways to the next list, or tap its chip on top (the chips follow the finger and keep the open one in view).
  * The search field above filters the open list. Tapping a card opens its full card in a sheet, with a way to its song.
  */
-@Composable internal fun CollectionScreen(model: AppModel, targetLanguage: String, initial: CollectionKind, openSong: (String) -> Unit,
-    openStory: (String) -> Unit) {
+@Composable internal fun CollectionScreen(model: AppModel, targetLanguage: String, initial: CollectionKind, openSong: (String) -> Unit) {
     val collection by rememberLearningCollection(model, targetLanguage)
     val kinds = CollectionKind.entries
     val pager = rememberPagerState(initialPage = initial.ordinal) { kinds.size }
@@ -688,7 +683,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
             TabTinted(kinds[page].color) { CollectionGrid(kinds[page], collection, query) { opened = it } }
         }
     }
-    opened?.let { item -> CollectionItemSheet(model, item, { opened = null }, { openStory(item.songId) }) { openSong(item.songId) } }
+    opened?.let { item -> CollectionItemSheet(model, item, { opened = null }) { openSong(item.songId) } }
 }
 
 /** One kind's page: its cards in a grid (filtered by [query]), or a loading / empty state. */
@@ -742,7 +737,7 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
     }
 }
 
-@Composable private fun CollectionItemSheet(model: AppModel, item: CollectionItem, dismiss: () -> Unit, openStory: () -> Unit, openSong: () -> Unit) {
+@Composable private fun CollectionItemSheet(model: AppModel, item: CollectionItem, dismiss: () -> Unit, openSong: () -> Unit) {
     ReedanceBottomSheet(onDismissRequest = dismiss) {
         val dismissSheet = LocalSheetDismiss.current
         // The sheet's buttons, seek bar and highlights in the kind's colour (voices orange, …).
@@ -760,49 +755,12 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
                 CollectionKind.Sentences -> PhraseLearningContent(item.json)
                 CollectionKind.Questions -> QuestionPreview(item.json)
                 CollectionKind.Voices -> VoicePreview(model, item)
-                CollectionKind.Stories -> StoryPreview(item.json)
-            }
-            // A story is read on its own page (with its audio); the song stays one tap further.
-            if(item.kind == CollectionKind.Stories) Action(tr("خواندن داستان", "Read the story"), Modifier.fillMaxWidth(), icon = UiIcons.BookOpenFilled) {
-                dismissSheet { openStory() }
             }
             Action(tr("رفتن به آهنگ «${BidiText.isolate(item.songTitle)}»", "Open “${item.songTitle}”"), Modifier.fillMaxWidth()) {
                 dismissSheet { openSong() }
             }
         }
         }
-    }
-}
-
-/**
- * A story's first lines: each sung-language line (left to right) with its Persian meaning hidden behind the spoiler
- * like the books, or the start of a prose story; and how many pages it has.
- */
-@Composable private fun StoryPreview(story: JsonObject) {
-    val colors = MaterialTheme.colorScheme
-    val pages = remember(story) { story.get("pages")?.takeIf { it.isJsonArray }?.asJsonArray?.toList().orEmpty() }
-    val lines = remember(story) {
-        pages.asSequence().flatMap { page -> if(page.isJsonObject) page.asJsonObject.a("lines").asSequence() else emptySequence() }
-            .filter { it.s("text").isNotBlank() }.take(3).toList()
-    }
-    val prose = remember(story) {
-        pages.firstOrNull { it.isJsonPrimitive && it.asJsonPrimitive.isString && it.asString.isNotBlank() }?.asString
-            ?: story.s("text")
-    }
-    Panel {
-        PersianText(story.s("title"), style = MaterialTheme.typography.titleLarge)
-        if(pages.size > 1) Text(tr("${appNumber(pages.size)} صفحه", "${pages.size} pages"), style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurfaceVariant)
-        if(lines.isNotEmpty()) lines.forEach { line ->
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Foreign(line.s("text"))
-                line.s("meaningFa").takeIf { it.isNotBlank() }?.let { meaning ->
-                    SpoilerText(meaning, MaterialTheme.typography.bodyMedium.copy(color = colors.onSurfaceVariant),
-                        showLabel = tr("نمایش معنی", "Show meaning"), hideLabel = tr("پنهان کردن معنی", "Hide meaning"),
-                        hiddenState = tr("معنی پنهانه", "Meaning hidden"))
-                }
-            }
-        } else if(prose.isNotBlank()) Foreign(if(prose.length > 220) prose.take(220).trimEnd() + "…" else prose)
     }
 }
 
@@ -840,7 +798,10 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
     }
 }
 
-/** A teacher voice box: its title, focus, its player (play / pause and a seek bar), the note and the examples. */
+/**
+ * A teacher voice box: its title, focus, the note and the examples. The voice itself is the song's one take, which
+ * narrates every box in order (Studio 1.0.76), so it is heard on the song page's Voices tab, not in this card.
+ */
 @Composable private fun VoicePreview(model: AppModel, item: CollectionItem) {
     val box = item.json
     val colors = MaterialTheme.colorScheme
@@ -849,7 +810,6 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
             PersianText(tr(it.labelFa, it.labelEn), style = MaterialTheme.typography.labelMedium, color = colors.primary)
         }
         PersianText(box.s("titleFa"), style = MaterialTheme.typography.titleLarge)
-        SheetVoicePlayer(model, item)
         box.s("noteFa").takeIf { it.isNotBlank() }?.let { PersianText(it) }
         box.a("examples").forEach { example ->
             LearningSection("مثال") {
@@ -857,72 +817,5 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
                 example.s("meaningFa").takeIf { it.isNotBlank() }?.let { PersianText(it, style = MaterialTheme.typography.bodyMedium) }
             }
         }
-    }
-}
-
-/**
- * The voice's own player in the sheet (the song page's [VoicePlayer]): play / pause and a seek bar with the times, which
- * run left to right in both languages. Like on the song page the voice and the song never play together, and the voice
- * pauses when the app goes to the background; closing the sheet stops it.
- */
-@Composable private fun SheetVoicePlayer(model: AppModel, item: CollectionItem) {
-    val colors = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val fa = LocalFa.current
-    val player = remember(item) { VoicePlayer(context) }
-    DisposableEffect(player) { onDispose { player.release() } }
-    val boxId = item.json.s("id")
-    var file by remember(item) { mutableStateOf<java.io.File?>(null) }
-    var loaded by remember(item) { mutableStateOf(false) }
-    LaunchedEffect(item) {
-        file = try { model.voiceAudio(item.songId, item.json) } catch(cancelled: CancellationException) { throw cancelled } catch(_: Exception) { null }
-        loaded = true
-    }
-    // The song starting (mini player, notification) pauses the voice; the app going to the background too.
-    LaunchedEffect(player) { model.playing.collect { if(it) player.pause() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
-    val voice by player.state.collectAsStateWithLifecycle()
-    val duration = item.json.obj("audio").n("durationMs").takeIf { it > 0 } ?: voice.durationMs
-    val position = if(voice.boxId == boxId) voice.positionMs.coerceIn(0, duration.coerceAtLeast(0)) else 0L
-    var dragging by remember(item) { mutableStateOf<Float?>(null) }
-    val source = file
-    val playing = voice.boxId == boxId && voice.playWhenReady
-    val playLabel = if(playing) tr("مکث ویس", "Pause voice") else tr("پخش ویس", "Play voice")
-    val seekLabel = tr("جای پخش ویس", "Voice position")
-    Column(Modifier.fillMaxWidth().clip(InsetControlShape).background(colors.surfaceContainerHigh).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PressIconButton({
-                if(source != null) {
-                    if(!playing) model.pause() // the song stops while the teacher speaks
-                    player.toggle(boxId, source, duration)
-                }
-            }, Modifier.size(48.dp).background(if(source != null) CollectionKind.Voices.color else colors.outlineVariant, CircleShape),
-                enabled = source != null) {
-                AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, playLabel, Modifier.size(22.dp), tint = Color.White)
-            }
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Slider(value = dragging ?: position.toFloat(), onValueChange = { dragging = it },
-                    onValueChangeFinished = {
-                        val target = dragging
-                        if(target != null && source != null) player.seek(boxId, source, duration, target.toLong())
-                        dragging = null
-                    },
-                    valueRange = 0f..duration.toFloat().coerceAtLeast(1f), enabled = source != null,
-                    modifier = Modifier.weight(1f).semantics { contentDescription = seekLabel },
-                    colors = SliderDefaults.colors(thumbColor = CollectionKind.Voices.color, activeTrackColor = CollectionKind.Voices.color))
-            }
-        }
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(Modifier.fillMaxWidth().padding(start = 60.dp, end = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(voiceClock(dragging?.toLong() ?: position, fa), fontSize = 11.sp, color = colors.onSurfaceVariant)
-                Text(voiceClock(duration, fa), fontSize = 11.sp, color = colors.onSurfaceVariant)
-            }
-        }
-        if(loaded && source == null) Text(tr("فایل این ویس در بستهٔ نصب‌شده پیدا نشد؛ آهنگ رو دوباره دریافت کن.",
-            "This voice file is missing from the installed pack. Download the song again."),
-            style = MaterialTheme.typography.bodySmall, color = colors.error)
-        else if(voice.boxId == boxId && voice.failed) Text(tr("پخش این ویس ناموفق بود.", "Could not play this voice."),
-            style = MaterialTheme.typography.bodySmall, color = colors.error)
     }
 }

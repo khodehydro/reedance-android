@@ -76,15 +76,19 @@ The plaintext is a **ZIP archive** with strict rules:
 - Entries only: `STORE` (level 0) or `DEFLATE` level **9** (maximum). Every real entry is
   packed at maximum DEFLATE.
 - **No** ZIP64, no data descriptors, no extra fields, no encryption, no duplicate entries.
-- **2..10 entries** total, in this exact shape:
+- **2..20 entries** total, in this exact shape (a full song pack has at most 14 real entries:
+  lesson + audio + cover + one `voice.<ext>` + ten teaching languages):
 
 | Entry name | Required | Content |
 | --- | --- | --- |
 | `lesson.json` | always | The lesson document (JSON, UTF-8, ≤ 4 MiB). See §4. |
 | `audio.mp3` / `audio.m4a` / `audio.wav` | always | The song audio, exactly the bytes the operator imported (hash-checked at export time). |
 | `cover.jpg` / `cover.png` / `cover.webp` | optional | The cover image. |
-| `story.mp3` / `story.m4a` / `story.wav` | optional | The story/narration audio. **Some songs have no story** — the entry may be absent. |
-| `voice-v-1.mp3` … `voice-v-6.(mp3\|m4a\|wav)` | with `voices` | One teacher-voice file per box of `voices` (at most six, each at most once); an unknown `voice-…` name is refused. |
+| `voice.mp3` / `voice.m4a` / `voice.wav` | with `voices` | **One** teacher take that narrates every box of `voices` in order (Studio 1.0.76). At most one `voice.<ext>`; `voice-v-*`, `story.*` and any other `voice…` name are refused. |
+| `lang-XX.json` | optional | A whole lesson in another teaching language (`^[a-z]{2,3}$`), at most ten; never decides whether the pack installs (`docs/interop/TEACHING_LANGUAGES_FA.md` §6–§7). |
+
+A song has **no story**: `story.*`, `media.storyAudio` and `story-words` were deleted outright in Studio
+1.0.76 (`docs/interop/STORY_AUDIO_SYNC_FA.md` is void, no compatibility path).
 
 Extraction must be memory-safe: enforce a total budget of 252 MiB and per-entry checks; reject
 any name containing `/`, `\` or `..`.
@@ -96,10 +100,10 @@ glosses, vocabulary, questions, and the `media` block). The `media` block refere
 audio by `sha256` and duration:
 
 - `media.audio`: `{ path, mimeType, durationMs, sha256 }` — corresponds to the `audio.*` entry.
-- `media.storyAudio` (optional): `{ path, mimeType, durationMs 1..86400000, sha256 }` —
-  corresponds to the `story.*` entry. When this key is absent, the song has no story.
-
-If `storyAudio` is present, verify its `sha256` against the extracted `story.*` bytes.
+- `media.cover` (optional): the cover image, `cover.*`.
+- `media` has exactly these two keys (Studio 1.0.76): there is no `storyAudio` any more. A lesson
+  of an older version that still carries `story` / `media.storyAudio` is **not refused**: the
+  parser drops those keys before the schema check and never reads them.
 
 - `release` (required, `contracts/lesson-release.fragment.json`):
   `{ contentVersionCode: 1..2147483647, displayVersion: "x.y.z" }`, no other keys (1.0.72: no
@@ -109,21 +113,21 @@ If `storyAudio` is present, verify its `sha256` against the extracted `story.*` 
 - `highlights` (optional, Studio 1.0.26, `contracts/lesson-highlights.fragment.json`): always
   written by Studio 1.0.31+ when the song has a selection. Key words of
   `highlights.vocabulary` are drawn bold in song-language lyric lines (by token `lexemeId`).
-- `voices` (optional, Studio 1.0.48, `contracts/lesson-voices.fragment.json`): the song's teacher
-  voices — 1–6 boxes, each with its own audio entry `voice-v-N.*` (`sha256`, `durationMs`) and 1–3
-  in-box checks (choice, listen, true/false, blank, match, order). Always written when complete.
-  Full contract and player behaviour: `docs/interop/SONG_VOICES_FA.md`. There is no `class` key
-  (the song class was removed in Studio 1.0.67; a lesson carrying `class` is invalid).
-- `story.pages[].lines[].words[].lexemeId` (optional, Studio 1.0.30,
-  `contracts/lesson-story-words.fragment.json`): present only on a story word borrowed from the
-  song (the card exists and is linked from a song-language lyric token); always written by
-  Studio 1.0.31+. The app draws such words bold. Android ≤ 0.1.6 rejects it.
+- `voices` (optional, Studio 1.0.76, `contracts/lesson-voices.fragment.json`): the song's teacher
+  voices — 3–5 published boxes (6 at most), each with 1–3 in-box checks (choice, listen,
+  true/false, blank, match, order), plus **one** take for the whole tab:
+  `voices.audio = { path: "voice.<mp3|m4a|wav>", mimeType, durationMs, sha256 }` (required in the
+  published block, absent in the draft). There is no `boxes[].audio`, no `durations` and no
+  `voice-v-*` file; `replayFromMs` of a check must stay inside the take (V10). The app builds **one**
+  player above the boxes. Full contract and player behaviour: `docs/interop/SONG_VOICES_FA.md`.
+  There is no `class` key (the song class was removed in Studio 1.0.67; a lesson carrying `class`
+  is invalid).
 - `access` (**required** since Studio 1.0.62; added in 1.0.59, `contracts/lesson-access.fragment.json`):
   exactly `{ "tier": "free" | "premium" }`, no other keys, at the root of `lesson.json` (and of
   ReeTalk `dialogue.json` and ReeView `reeview.json`). Chosen by the owner at the final export and
   always written; a pack without it is refused (`access is missing: every pack carries access.tier
   (free or premium)`). `premium` equals catalog `access: "paid"`. A premium pack
-  locks completely (lesson, audio, story, voices, words, review cards, bookmarks) while
+  locks completely (lesson, audio, voices, words, review cards, bookmarks) while
   the user's subscription is not active, offline too, judged from a server-signed entitlement
   stored on the device. Full contract, Kotlin port and server side:
   `docs/interop/PREMIUM_ACCESS_ANDROID_FA.md`; reference `src/shared/access.ts`,
@@ -220,7 +224,9 @@ Payload fields the app may consume: `manifestVersion: 1`, `songId`, `targetLangu
 `package.sha256` must match the hash of the whole `.rdpack` file bytes.
 
 **Removable media (Studio 1.0.60):** the app may delete the media files of an installed pack
-(song `audio.*`, `story.*`, `voice-v-*.*`; ReeTalk `audio.*`; ReeView `clip-c-*.mp4`)
+(song `audio.*` and `voice.*`; ReeTalk `audio.*`; ReeView `clip-c-*.mp4` — the song has no
+`story.*` since Studio 1.0.76, so its four groups are song audio, teacher voices, dialogue audio
+and card videos)
 to free storage while the content JSON and cover stay, and every word, mark, review card and
 result keyed by it is untouched. No format change: each media file is a separate entry with its
 `sha256` in the content JSON. With media removed, the same version in the catalog is
@@ -251,8 +257,10 @@ the version comes from inside the pack. Contract: `docs/interop/PACK_FILE_NAMES_
 4. A manifest whose `signatureKeyId` is not `sig-studio-embedded`, or whose signature does not
    verify against the embedded public key, is rejected.
 5. Extract all entries; `lesson.json` validates, `media.audio.sha256` matches the `audio.*`
-   entry, and `media.storyAudio.sha256` matches the `story.*` entry **when present**.
-6. A song without story audio still opens and shows no story section.
+   entry and — when the lesson has `voices` — `voices.audio.sha256` matches the single
+   `voice.<ext>` entry.
+6. A song has no story: a pack with `story.*` or `voice-v-*` is refused, and a lesson that still
+   carries the old `story` key opens with no story page and no story question.
 
 ## 8. Reference in this repository
 
@@ -261,6 +269,6 @@ the version comes from inside the pack. Contract: `docs/interop/PACK_FILE_NAMES_
 - `src/main/crypto/sign.ts` — Ed25519 manifest signing/verification.
 - `src/main/crypto/appkey.ts` — the embedded constants in code.
 - `src/main/exporter.ts` — how a pack is produced end to end.
-- `tests/handoff.test.ts`, `tests/pack.test.ts`, `tests/story-audio.test.ts` — worked examples
-  and fixtures (`contracts/fixtures/*.rdpack`).
+- `tests/handoff.test.ts`, `tests/pack.test.ts` — worked examples and fixtures
+  (`contracts/fixtures/*.rdpack`).
 - `docs/CRYPTO.md` — the architecture rationale (Persian).

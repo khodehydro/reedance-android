@@ -362,7 +362,7 @@ class AssetTests(unittest.TestCase):
         extra = (ui / 'SongLearningExtras.kt').read_text()
         self.assertIn('.filter { it.isNotBlank() }.distinct()', extra)
         # The song quiz is a tile of the lesson tabs (the separate invitation card is gone).
-        self.assertIn('singleLyric = !singleLyric }, openQuiz, openStory', (ui / 'Song.kt').read_text())
+        self.assertIn('singleLyric = !singleLyric }, openQuiz', (ui / 'Song.kt').read_text())
 
     def test_practice_choices_submit_on_tap_and_only_errors_wait_for_continue(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
@@ -526,16 +526,76 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Box(Modifier.padding(top = 6.dp)) { HomePager(openSongs) }', catalog)
 
 
-    def test_story_reader_remembers_only_text_size_and_paper(self):
-        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
-        prefs = (ui / 'StoryReaderPrefs.kt').read_text()
-        for token in ['getSharedPreferences("story_reader"', 'prefs.getInt(FONT, 1).coerceIn(0, 2)', 'prefs.getInt(PAPER, 0).coerceIn(0, 2)']:
-            self.assertIn(token, prefs)
-        story = (ui / 'SongStory.kt').read_text()
-        for token in ['mutableIntStateOf(readerPrefs.paperIndex)', 'mutableIntStateOf(readerPrefs.fontIndex)',
-                      'LaunchedEffect(fontIndex, paperIndex) { readerPrefs.save(fontIndex, paperIndex) }',
-                      'var meaningMode by rememberSaveable { mutableIntStateOf(0) }', 'var speedIndex by rememberSaveable { mutableIntStateOf(1) }']:
-            self.assertIn(token, story)
+    def test_the_song_story_is_gone_from_the_app(self):
+        """Studio 1.0.76 deleted the song story (STORY_AUDIO_SYNC_FA.md is void): no reader, no page, no shelf."""
+        source = ASSETS / 'main/java/com/hydro/reedance'
+        for gone in ['ui/SongStory.kt', 'ui/StorySync.kt', 'ui/StoryReaderPrefs.kt']:
+            self.assertFalse((source / gone).exists(), gone)
+        for path in source.rglob('*.kt'):
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('MediaGroup.STORY', text, str(path))
+            self.assertNotIn('storyNarration', text, str(path))
+            self.assertNotIn('CollectionKind.Stories', text, str(path))
+            self.assertNotIn('story_reader', text, str(path))
+        tabs = (source / 'ui/LessonTabs.kt').read_text(encoding='utf-8')
+        self.assertNotIn('story', tabs.lower())
+        self.assertIn('internal const val VOICES_TAB = 4', tabs)
+        # The story audio and the per-box takes are never read; one `voice.mp3|m4a|wav` serves every box.
+        voices = (source / 'install/VoiceValidation.kt').read_text(encoding='utf-8')
+        self.assertIn('Regex("^voice\\\\.(mp3|m4a|wav)$")', voices)
+        self.assertIn('voice-v-', voices)
+
+    def test_the_voice_take_is_one_file_for_every_box(self):
+        """Studio 1.0.76: `voices.audio` is the only narration, one `voice.<ext>` for every box (no `boxes[].audio`)."""
+        schema = load(ASSETS / 'main/assets/lesson.schema.json')
+        validator = Draft202012Validator(schema)
+        audio = schema['$defs']['voiceAudio']
+        self.assertEqual('^voice\\.(mp3|m4a|wav)$', audio['properties']['path']['pattern'])
+        self.assertEqual(['audio/mpeg', 'audio/mp4', 'audio/wav'], audio['properties']['mimeType']['enum'])
+        self.assertIn('audio', schema['$defs']['voices']['required'])
+        self.assertNotIn('audio', schema['$defs']['voiceBox']['properties'])
+        self.assertNotIn('durations', schema['$defs']['voiceBox']['properties'])
+        self.assertFalse(schema['$defs']['voiceBox']['additionalProperties'])
+        self.assertNotIn('audio', schema['$defs']['voicesDraft']['properties'])
+        fixture = load(ROOT / 'contracts/v1/fixtures/voices.lesson.json')
+        self.assertEqual([], [e.message for e in validator.iter_errors(fixture)])
+        take = fixture['voices']['audio']
+        self.assertEqual('voice.mp3', take['path'])
+        self.assertEqual(231_700, take['durationMs'])
+        self.assertEqual(['audio', 'boxes', 'teacher', 'version'], sorted(fixture['voices']))
+        self.assertEqual(['durationMs', 'mimeType', 'path', 'sha256'], sorted(take))
+        self.assertEqual(['v-1', 'v-2', 'v-3'], [box['id'] for box in fixture['voices']['boxes']])
+        for box in fixture['voices']['boxes']:
+            self.assertNotIn('audio', box)
+            self.assertNotIn('durations', box)
+            self.assertTrue(1 <= len(box['checks']) <= 3, box['id'])
+            for check in box['checks']:
+                if 'replayFromMs' in check:
+                    self.assertTrue(0 <= check['replayFromMs'] < take['durationMs'])
+        def errors(change):
+            lesson = json.loads(json.dumps(fixture))
+            change(lesson)
+            return bool(list(validator.iter_errors(lesson)))
+        self.assertTrue(errors(lambda l: l['voices'].pop('audio')), 'the take is required')
+        self.assertTrue(errors(lambda l: l['voices']['boxes'][0].update(audio={'path': 'voice-v-1.mp3'})), 'no per-box audio')
+        self.assertTrue(errors(lambda l: l['voices']['boxes'][0].update(durations=[1000])), 'no timings')
+        for name in ['voice-v-1.mp3', 'voice-1.mp3', 'voice.ogg', 'story.mp3']:
+            self.assertTrue(errors(lambda l, n=name: l['voices']['audio'].update(path=n)), name)
+        for name, mime in [('voice.m4a', 'audio/mp4'), ('voice.wav', 'audio/wav')]:
+            self.assertFalse(errors(lambda l, n=name, m=mime: l['voices']['audio'].update(path=n, mimeType=m)), name)
+        source = ASSETS / 'main/java/com/hydro/reedance'
+        voices = (source / 'install/VoiceValidation.kt').read_text(encoding='utf-8')
+        for token in ['private val audioPath = Regex("^voice\\\\.(mp3|m4a|wav)$")', 'rule("V11"', 'rule("V12"']:
+            self.assertIn(token, voices)
+        model = (source / 'domain/SongVoices.kt').read_text(encoding='utf-8')
+        self.assertIn('val audio = root.obj("audio")', model)
+        # One player above the boxes: the tab builds it once and never a player per box.
+        screen = (source / 'ui/VoicesScreen.kt').read_text(encoding='utf-8')
+        self.assertIn('private fun TakePlayer(state: VoicesTabState)', screen)
+        self.assertEqual(1, screen.count('VoicePlayer(context)'))
+        self.assertIn('state.player.load(file, voices.audio.durationMs)', screen)
+        self.assertNotIn('playToEnd', screen)
+        self.assertNotIn('boxId, source, duration', screen)
 
     def test_splash_ends_when_stored_settings_equal_the_defaults(self):
         # A fresh install stores the default settings; the StateFlow does not emit an equal value, so the start-up must
@@ -645,7 +705,8 @@ class AssetTests(unittest.TestCase):
         quiz = (ui / 'Quiz.kt').read_text(encoding='utf-8')
         self.assertIn('@Composable internal fun SongQuizTab(model: AppModel, data: JsonObject, modifier: Modifier, openReview: () -> Unit)', quiz)
         app = (ui / 'App.kt').read_text(encoding='utf-8')
-        self.assertIn('{ navigate("review") }, { navigate("song-story") }, openPremium', app)
+        self.assertIn('{ navigate("review") }, openPremium', app)
+        self.assertNotIn('song-story', app)
         self.assertNotIn('{ navigate("quiz") }', app)
 
     def test_question_cards_and_progress_in_the_app_look(self):
@@ -783,8 +844,9 @@ class AssetTests(unittest.TestCase):
                       'animateDpAsState(if(dragged || pressed) 20.dp else 14.dp', 'val thick = 6.dp.toPx()',
                       'drawRoundRect(ink.copy(alpha = if(enabled) .16f else .08f)', 'return@Canvas']:
             self.assertIn(token, wave)
-        # The story keeps its white wave.
-        self.assertNotIn('capsule = true', (ui / 'SongStory.kt').read_text(encoding='utf-8'))
+        # The song story is gone with Studio 1.0.76: no reader, no story wave, no story prefs.
+        for gone in ['SongStory.kt', 'StorySync.kt', 'StoryReaderPrefs.kt']:
+            self.assertFalse((ui / gone).exists(), gone)
 
     def test_share_app_dialog_in_the_setup_look(self):
         dialog = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/ShareAppDialog.kt').read_text(encoding='utf-8')
@@ -1238,9 +1300,12 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(release['$defs']['release'], schema['$defs']['release'])
         self.assertEqual(release['properties']['release'], schema['properties']['release'])
         self.assertFalse(schema['$defs']['release']['additionalProperties'])
-        story = load(fragments / 'lesson-story-words.fragment.json')
-        self.assertEqual(story['defs']['storyGloss']['properties']['lexemeId'], schema['$defs']['storyGloss']['properties']['lexemeId'])
-        self.assertFalse(schema['$defs']['storyGloss']['additionalProperties'])
+        # Studio 1.0.76 deleted the song story and its story-word fragment outright (STORY_AUDIO_SYNC_FA.md is void).
+        self.assertFalse((fragments / 'lesson-story-words.fragment.json').exists())
+        for key in ['story', 'storyGloss', 'storyLine']:
+            self.assertNotIn(key, schema['$defs'])
+        self.assertNotIn('story', schema['properties'])
+        self.assertEqual(['audio', 'cover'], sorted(schema['$defs']['media']['properties']))
         validator = Draft202012Validator(schema)
         sample = load(FIX / 'android-0.1.7-sample.lesson.json')
         validator.validate(sample)
@@ -1275,16 +1340,18 @@ class AssetTests(unittest.TestCase):
         for path in source.rglob('*.kt'):
             self.assertNotIn('LOCAL_PASSWORD', path.read_text(), str(path))
         validation = (source / 'install/LessonValidation.kt').read_text()
-        for token in ['fun release(lesson: JsonObject, contentVersionCode: Long)', '"Unknown story word"', '"Story word not in the song"']:
-            self.assertIn(token, validation)
+        self.assertIn('fun release(lesson: JsonObject, contentVersionCode: Long)', validation)
+        for gone in ['Unknown story word', 'Story word not in the song', 'storyGloss', 'storyLine']:
+            self.assertNotIn(gone, validation)
+        # A legacy pack that still carries `story` installs: the reader strips it instead of refusing the lesson.
+        self.assertIn('dropLegacyStory(value.asJsonObject)', validation)
+        self.assertIn('private fun dropLegacyStory(lesson: JsonObject)', validation)
+        self.assertIn('lesson.remove("story")', validation)
+        self.assertIn('remove("storyAudio")', validation)
         for name in ['data/AppModel.kt', 'data/LibraryContentLoader.kt', 'data/LocalContentRepository.kt']:
             self.assertIn('InstalledStates.USABLE', (source / name).read_text(), name)
-        stories = (source / 'ui/StorySync.kt').read_text()
-        self.assertIn('internal fun storyBoldRanges(line: StoryLine): List<IntRange>', stories)
-        self.assertIn('ignoreCase = true', stories)
-        reader = (source / 'ui/SongStory.kt').read_text()
-        for token in ['storyBoldRanges(line).forEach', 'fontWeight = if(word.fromSong) FontWeight.Bold else null']:
-            self.assertIn(token, reader)
+        for gone in ['ui/StorySync.kt', 'ui/SongStory.kt', 'ui/StoryReaderPrefs.kt']:
+            self.assertFalse((source / gone).exists(), gone)
 
     def test_target_languages_have_one_source_matching_the_studio_schema(self):
         lesson_bytes = (ASSETS / 'main/assets/lesson.schema.json').read_bytes()
@@ -1300,7 +1367,7 @@ class AssetTests(unittest.TestCase):
         # block is exactly {contentVersionCode, displayVersion}, both required (no release date).
         # Studio 1.0.74: one `sentences` list with a kind (no `idioms`), a `notes` list, highlights.sentences up to 8 and
         # voice links to notes (scripts/merge_lesson_fragments.py rebuilds both copies).
-        self.assertEqual('2fcdda61cdd3b15baea6a008f879471cf1957d1df0727dbbf903bd678fde8cc5', hashlib.sha256(lesson_bytes).hexdigest())
+        self.assertEqual('97a3608d87ac55e6305873b3293009e1e22477e3083899a764205bc6bcd2d2e1', hashlib.sha256(lesson_bytes).hexdigest())
         self.assertEqual(lesson_bytes, (ROOT / 'contracts/v1/lesson.schema.json').read_bytes())
         for name, digest in [('manifest-payload.schema.json', 'b3327a60d2e10376aaecdc9799b91651564b9e06e91b67d617ee3c000a4aef6b'),
                              ('bootstrap-catalog.schema.json', '15dd88c0c64c4e57d50543aa18730074d89c1f29d1d51ac64901fa6a2c44e886')]:
@@ -1584,10 +1651,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('count in 2..20', zip_rules)
         self.assertIn('TeachingLanguages.MAX_ENTRIES', zip_rules)
         self.assertIn('require(nameLength in 1..13)', zip_rules)
-        # D-3: five media groups.
+        # D-3: four media groups (Studio 1.0.76 dropped the story narration; only `voice` is audio now).
         offload = (main / 'domain/MediaOffload.kt').read_text(encoding='utf-8')
-        self.assertEqual(['song', 'story', 'voices', 'dialogue', 'clips'], re.findall(r'^    [A-Z]+\("([a-z]+)", "', offload.split('enum class MediaGroup')[1].split('}')[0], re.M))
-        self.assertIn('val audioTracks = setOf("storyAudio", "voice")', (main / 'install/PackMedia.kt').read_text())
+        self.assertEqual(['song', 'voices', 'dialogue', 'clips'], re.findall(r'^    [A-Z]+\("([a-z]+)", "', offload.split('enum class MediaGroup')[1].split('}')[0], re.M))
+        self.assertIn('val audioTracks = setOf("voice")', (main / 'install/PackMedia.kt').read_text())
         # D-4: no route, button or screen.
         ui = main / 'ui'
         self.assertNotIn('onClass', (ui / 'LessonTabs.kt').read_text())
@@ -3062,7 +3129,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, model)
         app = (java / 'ui/App.kt').read_text(encoding='utf-8')
         self.assertIn('navigate(if(id in installedIds && !model.songLocked(id)) "song-playback" else "song-download")', app)
-        self.assertIn('if(page in setOf("song-playback", "song-story", "quiz") && songId.isNotBlank() && model.songLocked(songId))', app)
+        self.assertIn('if(page in setOf("song-playback", "quiz") && songId.isNotBlank() && model.songLocked(songId))', app)
         store = (java / 'ui/SongDownloadScreen.kt').read_text(encoding='utf-8')
         self.assertNotIn('پیش‌نمایش رایگان', store)
         self.assertNotIn('دریافتش رایگانه', store)
@@ -3644,21 +3711,22 @@ class AssetTests(unittest.TestCase):
         tab = (ui / 'AccountTab.kt').read_text()
         self.assertIn('GroupedRow(UiIcons.FilmFilled, UiTint.Indigo, tr("دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو", "Full access to ReeView films and animations")', tab)
 
-    def test_stories_moved_from_learn_to_the_account_chart(self):
-        # Stories are a kind of the account tab's chart (with their own list and sheet); Learn no longer has a Stories tile.
+    def test_the_account_chart_has_no_story_kind(self):
+        """Studio 1.0.76 removed the song story, so «یادگیری من» lists six kinds (no Stories)."""
         java = ASSETS / 'main/java/com/hydro/reedance'
-        domain = (java / 'domain/LearningCollection.kt').read_text()
-        self.assertIn('Stories("stories", "داستان‌ها", "Stories")', domain)
-        self.assertIn('lesson.storyObject()?.let { story -> item(CollectionKind.Stories, story, "story", story.s("title"), storyFirstMeaning(story)) }', domain)
-        tab = (java / 'ui/AccountTab.kt').read_text()
-        for token in ['CollectionKind.Stories -> TabTint.Stories', 'CollectionKind.Stories -> UiIcons.BookOpenFilled',
-                      'CollectionKind.Stories -> StoryPreview(item.json)', 'tr("خواندن داستان", "Read the story")', 'dismissSheet { openStory() }',
-                      '@Composable private fun StoryPreview(story: JsonObject)', 'SpoilerText(meaning,']:
-            self.assertIn(token, tab)
-        app = (java / 'ui/App.kt').read_text()
-        self.assertIn('CollectionKind.Words, openSong, openStory)', app)
-        self.assertNotIn('StoriesScreen(', app)
-        hub = (java / 'ui/StudyHub.kt').read_text()
+        domain = (java / 'domain/LearningCollection.kt').read_text(encoding='utf-8')
+        self.assertNotIn('Stories(', domain)
+        self.assertNotIn('storyObject()', domain)
+        self.assertIn('enum class CollectionKind(val key: String, val labelFa: String, val labelEn: String) {', domain)
+        tab = (java / 'ui/AccountTab.kt').read_text(encoding='utf-8')
+        self.assertNotIn('CollectionKind.Stories', tab)
+        self.assertNotIn('StoryPreview', tab)
+        # The voice sheet shows the box's text only: the one take is heard on the song page's Voices tab.
+        self.assertIn('CollectionKind.Voices -> VoicePreview(model, item)', tab)
+        app = (java / 'ui/App.kt').read_text(encoding='utf-8')
+        for gone in ['StoriesScreen(', 'openStory']:
+            self.assertNotIn(gone, app)
+        hub = (java / 'ui/StudyHub.kt').read_text(encoding='utf-8')
         self.assertNotIn('StoriesRoute', hub)
         self.assertFalse((java / 'ui/StoriesScreen.kt').exists())
 
@@ -3756,13 +3824,15 @@ class AssetTests(unittest.TestCase):
                       'val active = index == pager.targetPage', 'pager.animateScrollToPage(index)', 'chips.animateScrollToItem(',
                       'CollectionGrid(kinds[page], collection, query) { opened = it }']:
             self.assertIn(token, tab)
-        # A voice's sheet plays the voice: play / pause and a seek bar (the song page's VoicePlayer), the song pauses.
-        for token in ['CollectionKind.Voices -> VoicePreview(model, item)', 'SheetVoicePlayer(model, item)',
-                      'val player = remember(item) { VoicePlayer(context) }', 'DisposableEffect(player) { onDispose { player.release() } }',
-                      'player.toggle(boxId, source, duration)', 'player.seek(boxId, source, duration, target.toLong())',
-                      'if(!playing) model.pause()', 'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }']:
+        # Studio 1.0.76: one take narrates every box, so the voice sheet has no player of its own (no per-box audio).
+        for token in ['CollectionKind.Voices -> VoicePreview(model, item)', '@Composable private fun VoicePreview(model: AppModel, item: CollectionItem)']:
             self.assertIn(token, tab)
-        self.assertIn('internal suspend fun voiceAudio(songId: String, box: JsonObject): File?', (java / 'data/AppModel.kt').read_text())
+        for gone in ['SheetVoicePlayer', 'VoicePlayer(context)', 'boxId, source, duration']:
+            self.assertNotIn(gone, tab)
+        model_source = (java / 'data/AppModel.kt').read_text()
+        self.assertIn('internal suspend fun voiceTake(lesson: JsonObject): File? =', model_source)
+        self.assertIn('content.voiceAudioFile(lesson.s("songId"), lesson.obj("voices").obj("audio").s("path"))', model_source)
+        self.assertNotIn('suspend fun voiceAudio(songId: String, box: JsonObject)', model_source)
         domain = (java / 'domain/LearningCollection.kt').read_text()
         for token in ['Words("words", "واژه‌ها", "Words")', 'Voices("voices", "ویس‌ها", "Voices")', 'Grammar("grammar", "گرامر", "Grammar")', 'Notes("notes", "نکته‌ها", "Notes")',
                       'Sentences("sentences", "جمله‌ها و اصطلاحات", "Sentences & expressions")',

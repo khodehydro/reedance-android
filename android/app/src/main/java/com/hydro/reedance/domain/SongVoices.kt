@@ -4,9 +4,10 @@ import com.google.gson.JsonObject
 import com.hydro.reedance.data.*
 
 /*
- * Teacher voices (the «ویس‌ها» tab), docs/interop/SONG_VOICES_FA.md §4 and §6: a few teaching boxes per song, each
- * one point with its own voice file and one to three questions. Pure Kotlin: the parser (run only after
- * LessonValidation accepted the lesson), the per-box progress rules and the texts of the tab.
+ * Teacher voices (the «ویس‌ها» tab), docs/interop/SONG_VOICES_FA.md §4 and §6 (Studio 1.0.76): a few teaching boxes per
+ * song, each one point with one to three questions, and **one single take** `voice.<ext>` that narrates every box in
+ * order. There are no per-box files, no timings and no cutting: the learner plays the take from the top of the tab and
+ * «متوجه شدم» opens that box's questions.
  *
  * The six question types, their grading and the result card's texts are in VoiceChecks.kt.
  */
@@ -45,10 +46,12 @@ data class VoiceCheck(val boxId: String, val index: Int, val check: VoiceCheckTy
 /** The question a box shows: [order] is the shuffled chunk order of an `order` question; [answer] and [grade] once answered. */
 data class VoiceQuestion(val check: VoiceCheck, val order: List<String>, val answer: VoiceAnswer? = null, val grade: VoiceGrade? = null)
 
+/** A published box: its text and questions; its narration lives in the song's single [SongVoices.audio]. */
 data class VoiceBox(val id: String, val titleFa: String, val focus: VoiceFocus, val lineIds: List<String>, val noteFa: String,
-    val examples: List<VoiceExample>, val links: VoiceLinks, val checks: List<VoiceCheck>, val audio: VoiceAudio)
+    val examples: List<VoiceExample>, val links: VoiceLinks, val checks: List<VoiceCheck>)
 
-data class SongVoices(val teacher: VoiceTeacher, val boxes: List<VoiceBox>) {
+/** The tab of one song: the teacher, the one take that narrates every box in order, and the boxes themselves. */
+data class SongVoices(val teacher: VoiceTeacher, val audio: VoiceAudio, val boxes: List<VoiceBox>) {
     fun box(id: String): VoiceBox? = boxes.firstOrNull { it.id == id }
     fun indexOf(id: String): Int = boxes.indexOfFirst { it.id == id }
 
@@ -58,18 +61,18 @@ data class SongVoices(val teacher: VoiceTeacher, val boxes: List<VoiceBox>) {
             if(!lesson.has("voices") || !lesson.get("voices").isJsonObject) return null
             val root = lesson.obj("voices")
             val teacher = root.obj("teacher")
-            return SongVoices(VoiceTeacher(teacher.s("nameFa"), teacher.s("gender")), root.a("boxes").map(::box))
+            val audio = root.obj("audio")
+            return SongVoices(VoiceTeacher(teacher.s("nameFa"), teacher.s("gender")),
+                VoiceAudio(audio.s("path"), audio.s("mimeType"), audio.n("durationMs"), audio.s("sha256")), root.a("boxes").map(::box))
         }
 
         private fun box(json: JsonObject): VoiceBox {
             val id = json.s("id")
             val links = json.obj("links")
-            val audio = json.obj("audio")
             return VoiceBox(id, json.s("titleFa"), VoiceFocus.of(json.s("focus")), json.strings("lineIds"), json.s("noteFa"),
                 json.a("examples").map { VoiceExample(it.s("text"), it.s("meaningFa")) },
                 VoiceLinks(links.strings("lexemeIds"), links.strings("grammarIds"), links.strings("sentenceIds"), links.strings("noteIds")),
-                json.a("checks").mapIndexed { index, check -> VoiceCheck(id, index, check(check), if(check.has("replayFromMs")) check.n("replayFromMs") else null) },
-                VoiceAudio(audio.s("path"), audio.s("mimeType"), audio.n("durationMs"), audio.s("sha256")))
+                json.a("checks").mapIndexed { index, check -> VoiceCheck(id, index, check(check), if(check.has("replayFromMs")) check.n("replayFromMs") else null) })
         }
 
         private fun options(json: JsonObject) = json.a("options").map { VoiceOption(it.s("id"), it.s("text")) }
@@ -104,20 +107,17 @@ fun voiceResult(grade: VoiceGrade): VoiceResult = when {
 }
 
 /**
- * One box for one song: was the voice heard to the end, are the questions open, every answer (locked as soon as it is
- * given), and has the box been closed with «پایان باکس». A question that has a result is never asked again.
+ * One box for one song: are the questions open (nothing waits for a clock: the one take narrates every box), every
+ * answer (locked as soon as it is given), and has the box been closed with «پایان باکس». A question that has a result is
+ * never asked again.
  */
-data class VoiceBoxProgress(val results: List<VoiceResult?>, val heard: Boolean = false, val opened: Boolean = false, val finished: Boolean = false) {
+data class VoiceBoxProgress(val results: List<VoiceResult?>, val opened: Boolean = false, val finished: Boolean = false) {
     val checkCount: Int get() = results.size
     val correct: Int get() = results.count { it == VoiceResult.Correct }
     val allAnswered: Boolean get() = results.none { it == null }
     /** The next question to ask, or null when every question has its answer. */
     val nextQuestion: Int? get() = results.indexOfFirst { it == null }.takeIf { it >= 0 }
-    /** «سؤال‌ها منتظر تو هستند»: the voice played to the end but the questions were not opened yet (§6.2, §6.5). */
-    val waiting: Boolean get() = heard && !opened && !finished
 
-    /** The voice reached its end; it opens the questions unless it played inside «پخش همه». */
-    fun heardToEnd(openQuestions: Boolean): VoiceBoxProgress = copy(heard = true, opened = opened || (openQuestions && !finished))
     /** «متوجه شدم». */
     fun reveal(): VoiceBoxProgress = if(finished) this else copy(opened = true)
     fun answer(index: Int, result: VoiceResult): VoiceBoxProgress {
@@ -151,8 +151,6 @@ data class VoicesProgress(val boxes: Map<String, VoiceBoxProgress> = emptyMap())
 /* ---------------------------------------------------------------- access, play all, next box (§6.4, §6.5) */
 
 object VoiceTiming {
-    /** «پخش همه»: silence between two box voices. */
-    const val PLAY_ALL_GAP_MS = 600L
     /** Feedback sounds stay short and under the teacher (§6.8). */
     const val FEEDBACK_VOLUME = 1f
     const val FEEDBACK_VOLUME_UNDER_VOICE = .35f
@@ -160,9 +158,6 @@ object VoiceTiming {
 
 /** Boxes a learner may open: all, or none for a locked Premium song (LessonAccess.limit("voices") = 0, P10). */
 fun openVoiceBoxes(voices: SongVoices, limit: Int): Int = voices.boxes.size.coerceAtMost(limit.coerceAtLeast(0))
-
-/** «پخش همه»: the open boxes in order (finished ones too, for review). The caller shows the subscription sheet after the last when boxes stay locked. */
-fun playAllQueue(voices: SongVoices, openCount: Int): List<String> = voices.boxes.take(openCount).map { it.id }
 
 sealed class NextVoiceBox {
     data class Open(val id: String): NextVoiceBox()
@@ -200,13 +195,11 @@ fun faDigits(value: Int): String = faDigits(value.toString())
 val VOICE_PRAISE_FA = listOf("آفرین!", "عالی بود!", "دقیقاً همین!", "درسته، آفرین!", "خیلی خوب بود!")
 const val VOICE_WRONG_FA = "بیشتر دقت کن"
 const val VOICE_DONT_KNOW_FA = "اشکالی نداره"
-const val VOICE_WAITING_FA = "سؤال‌ها منتظر تو هستن"
 const val VOICE_GOT_IT_FA = "متوجه شدم"
 const val VOICE_LISTEN_AGAIN_FA = "دوباره گوش بده"
 const val VOICE_NEXT_QUESTION_FA = "سؤال بعدی"
 const val VOICE_END_BOX_FA = "پایان باکس"
 const val VOICE_NEXT_BOX_FA = "باکس بعدی"
-const val VOICE_PLAY_ALL_FA = "پخش همه"
 const val VOICE_RESTART_FA = "شروع دوباره"
 
 /** Digits in the app language: Persian digits in Persian, Latin in English (box numbers, counts, clocks). */
@@ -269,36 +262,31 @@ fun voiceSpokenDuration(ms: Long, fa: Boolean = true): String {
 }
 
 /** What the box header shows on its far side (§6.2). */
-enum class VoiceHeaderState { Locked, Finished, Waiting, Toggle }
+enum class VoiceHeaderState { Locked, Finished, Toggle }
 
 fun voiceHeaderState(progress: VoiceBoxProgress, locked: Boolean): VoiceHeaderState = when {
     locked -> VoiceHeaderState.Locked
     progress.finished -> VoiceHeaderState.Finished
-    progress.waiting -> VoiceHeaderState.Waiting
     else -> VoiceHeaderState.Toggle
 }
 
-/** «سؤال‌ها منتظر تو هستند» / "Questions are waiting for you". */
-fun voiceWaitingText(fa: Boolean = true): String = if(fa) VOICE_WAITING_FA else "Questions are waiting for you"
-
 /**
- * TalkBack (§6.9): «باکس ۲، عنوان، تلفظ و شنیدن، ۲ دقیقه و ۱۰ ثانیه، سؤال‌ها منتظر تو هستند»; in English
- * "Box 2, title, Sound, 2 minutes 10 seconds, Questions are waiting for you". The title stays as the pack wrote it.
+ * TalkBack (§6.9): «باکس ۲، عنوان، تلفظ و شنیدن، بسته»; in English "Box 2, title, Sound, Collapsed". The title stays as
+ * the pack wrote it.
  */
 fun voiceHeaderDescription(number: Int, box: VoiceBox, progress: VoiceBoxProgress, locked: Boolean, expanded: Boolean, fa: Boolean = true): String {
     val state = when(voiceHeaderState(progress, locked)) {
         VoiceHeaderState.Locked -> if(fa) "قفل" else "Locked"
         VoiceHeaderState.Finished -> voiceScoreText(progress, fa)
-        VoiceHeaderState.Waiting -> voiceWaitingText(fa)
         VoiceHeaderState.Toggle -> if(expanded) (if(fa) "باز" else "Expanded") else (if(fa) "بسته" else "Collapsed")
     }
-    return if(fa) "باکس ${faDigits(number)}، ${box.titleFa}، ${box.focus.labelFa}، ${voiceSpokenDuration(box.audio.durationMs)}، $state"
-    else "Box $number, ${box.titleFa}, ${box.focus.labelEn}, ${voiceSpokenDuration(box.audio.durationMs, false)}, $state"
+    return if(fa) "باکس ${faDigits(number)}، ${box.titleFa}، ${box.focus.labelFa}، $state"
+    else "Box $number, ${box.titleFa}, ${box.focus.labelEn}, $state"
 }
 
-/** Where «دوباره گوش بده» starts the box voice for this question (reserved `replayFromMs`, else the start). */
-fun voiceReplayStart(check: VoiceCheck?, box: VoiceBox): Long =
-    check?.replayFromMs?.takeIf { it in 0 until box.audio.durationMs } ?: 0L
+/** Where «دوباره گوش بده» starts the one take for this question (its `replayFromMs`, else the start). */
+fun voiceReplayStart(check: VoiceCheck?, audio: VoiceAudio): Long =
+    check?.replayFromMs?.takeIf { it in 0 until audio.durationMs } ?: 0L
 
 /** A song line as a `listen` question plays it: verbatim text and its timing in the song file. */
 data class VoiceLyric(val id: String, val text: String, val startMs: Long, val endMs: Long?) {

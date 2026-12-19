@@ -16,18 +16,17 @@ class LessonTabsTest {
         var tab by mutableIntStateOf(0)
         var mode by mutableIntStateOf(0)
         var quizzes = 0
-        var stories = 0
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
                 ReedanceTheme(Settings(language = "en")) {
-                    LessonTabs(tab, { tab = it }, mode, { mode = it }, false, {}, { quizzes++ }, { stories++ })
+                    LessonTabs(tab, { tab = it }, mode, { mode = it }, false, {}, { quizzes++ })
                 }
             }
         }
         compose.onNodeWithText("Lyrics: Original").performClick()
         compose.onNodeWithText("Lyrics: Line by line").assertExists()
-        compose.onNodeWithText("Story").performClick()
-        compose.runOnIdle { assertEquals(1, stories) }
+        // The story tile is gone with Studio 1.0.76: the song page has no story action any more.
+        compose.onNodeWithText("Story").assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, mode) }
         compose.onNodeWithText("Quiz").performClick()
         compose.runOnIdle { assertEquals(1, quizzes); assertEquals(0, tab) }
@@ -42,7 +41,7 @@ class LessonTabsTest {
         compose.setContent {
             CompositionLocalProvider(LocalFa provides false, LocalReducedMotion provides true) {
                 ReedanceTheme(Settings(language = "en")) {
-                    LessonTabs(0, {}, 0, {}, single, { single = !single }, {}, null,
+                    LessonTabs(0, {}, 0, {}, single, { single = !single }, {},
                         compact = true, autoScroll = autoScroll, onAutoScroll = { autoScroll = it })
                 }
             }

@@ -1237,12 +1237,12 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         com.hydro.reedance.domain.PackMediaPlan.packStorage(com.hydro.reedance.domain.PackKind.SONG, data, sizes)
     }
 
-    internal suspend fun storyAudio(lesson: JsonObject): File? = content.storyAudioFile(lesson.s("songId"), lesson)
-    /** Teacher voices: the file of one box (null when it is missing from the installed pack). */
-    internal suspend fun voiceAudio(lesson: JsonObject, box: VoiceBox): File? = content.voiceAudioFile(lesson.s("songId"), box.id, box.audio.path)
-    /** A voice box's file from its lesson JSON (the account tab's voice sheet), or null when it is not installed. */
-    internal suspend fun voiceAudio(songId: String, box: JsonObject): File? =
-        content.voiceAudioFile(songId, box.s("id"), box.obj("audio").s("path"))
+    /**
+     * Teacher voices (Studio 1.0.76): the song's one take `voice.<ext>` that narrates every box in order; null when the
+     * learner removed the voices to free space or the file is missing.
+     */
+    internal suspend fun voiceTake(lesson: JsonObject): File? =
+        content.voiceAudioFile(lesson.s("songId"), lesson.obj("voices").obj("audio").s("path"))
     internal suspend fun installedVersion(songId: String): Long = withContext(Dispatchers.IO) { dao.installed(songId)?.activeVersionCode?.toLong() ?: 0L }
 
     /**

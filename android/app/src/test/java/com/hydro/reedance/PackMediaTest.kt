@@ -140,39 +140,40 @@ class PackMediaTest {
             val f = PackMediaPlan.offlineFeatures(kind(case.get("kind").asString), json, groups(case.getAsJsonArray("removed")))
             val e = case.getAsJsonObject("expect")
             val name = case.get("name").asString
-            val keys = listOf("songAudio", "storyNarration", "voicesAudio", "voicesListenChecks", "dialogueAudio", "clipVideo", "text")
+            val keys = listOf("songAudio", "voicesAudio", "voicesListenChecks", "dialogueAudio", "clipVideo", "text")
             assertEquals(name, keys.toSet(), e.keySet())
             assertEquals(name, keys.map { e.get(it).asBoolean },
-                listOf(f.songAudio, f.storyNarration, f.voicesAudio, f.voicesListenChecks, f.dialogueAudio, f.clipVideo, f.text))
+                listOf(f.songAudio, f.voicesAudio, f.voicesListenChecks, f.dialogueAudio, f.clipVideo, f.text))
         }
     }
 
     @Test fun recordsRoundTripAndDropWhatTheyDoNotKnow() {
-        val records = OffloadRecords().with("quiet-step", OffloadRecord(4, listOf(MediaGroup.SONG, MediaGroup.STORY), 1795773600000, 7340032))
+        val records = OffloadRecords().with("quiet-step", OffloadRecord(4, listOf(MediaGroup.SONG, MediaGroup.VOICES), 1795773600000, 7340032))
             .with("reeview:en-lighthouse", OffloadRecord(1, listOf(MediaGroup.CLIPS), 1795777200000, 96468992))
         assertFalse(records.toJson().contains("sha256")) // the version alone names the pack
         assertEquals(records, OffloadRecords.parse(records.toJson()))
         assertEquals(OffloadRecords(), OffloadRecords.parse("not json"))
         assertEquals(OffloadRecords(), OffloadRecords.parse("""{"v":2,"items":{}}"""))
-        val odd = OffloadRecords.parse("""{"v":1,"items":{"a":{"version":1,"sha256":"x","removed":["song","gold"],"removedAt":1,"freedBytes":2},"b":{"version":"x"}}}""")
+        val odd = OffloadRecords.parse("""{"v":1,"items":{"a":{"version":1,"sha256":"x","removed":["song","gold","story"],"removedAt":1,"freedBytes":2},"b":{"version":"x"}}}""")
         assertEquals(listOf(MediaGroup.SONG), odd.items.getValue("a").removed)
         assertFalse("b" in odd.items)
     }
 
-    /** The song class is gone (Studio 1.0.67, handoff §D-3): five groups, and no class feature. */
-    @Test fun fiveMediaGroupsAndNoClassFeature() {
-        assertEquals(listOf("song", "story", "voices", "dialogue", "clips"), MediaGroup.entries.map { it.id })
+    /** The song class is gone (Studio 1.0.67, handoff §D-3) and the story with Studio 1.0.76: four groups. */
+    @Test fun fourMediaGroupsAndNoClassFeature() {
+        assertEquals(listOf("song", "voices", "dialogue", "clips"), MediaGroup.entries.map { it.id })
         assertNull(MediaGroup.of("class"))
+        assertNull(MediaGroup.of("story"))
         val fields = OfflineFeatures::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }
-        assertEquals(setOf("songAudio", "storyNarration", "voicesAudio", "voicesListenChecks", "dialogueAudio", "clipVideo"), fields.toSet())
+        assertEquals(setOf("songAudio", "voicesAudio", "voicesListenChecks", "dialogueAudio", "clipVideo"), fields.toSet())
     }
 
-    /** §4.3 steps 2–6 on the voices lesson (song + three voice box files). */
+    /** §4.3 steps 2–6 on the voices lesson (song audio + the one voice take). */
     @Test fun reconcileFollowsTheSixSteps() {
         val lesson = JsonParser.parseString(resource("voices.lesson.json").decodeToString()).asJsonObject
         fun run(record: OffloadRecord?, onDisk: Set<String>, hashOk: Boolean = true) =
             reconcileOffload(PackKind.SONG, lesson, 3, record, { it in onDisk }, { hashOk }, now = 99)
-        val all = setOf("lesson.json", "audio.wav", "voice-v-1.mp3", "voice-v-2.mp3", "voice-v-3.mp3")
+        val all = setOf("lesson.json", "audio.wav", "voice.mp3")
         // Complete and no record: nothing.
         assertEquals(ReconcileResult(null, emptyList()), run(null, all))
         // Step 3: recorded but the removal stopped before the files went (and the restore check fails): finish it.
@@ -181,9 +182,9 @@ class PackMediaTest {
         // Step 5: every file back with the right hash (a restore stopped before clearing): the group is complete again.
         assertEquals(ReconcileResult(null, emptyList()), run(song, all, hashOk = true))
         // Step 4: a missing file without a record is "without this audio"; the group's other files go too.
-        val missing = run(null, all - "voice-v-2.mp3")
+        val missing = run(null, all - "voice.mp3")
         assertEquals(listOf(MediaGroup.VOICES), missing.record!!.removed)
-        assertEquals(listOf("voice-v-1.mp3", "voice-v-3.mp3"), missing.delete)
+        assertEquals(emptyList<String>(), missing.delete)
         // Step 2: a record of another version is dropped (the new install is complete).
         assertEquals(ReconcileResult(null, emptyList()), run(OffloadRecord(2, listOf(MediaGroup.SONG), 5, 100), all))
         // Removed and gone: kept as it is.

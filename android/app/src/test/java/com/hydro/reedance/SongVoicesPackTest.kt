@@ -7,7 +7,11 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-/** Teacher voice files in a song pack (docs/interop/SONG_VOICES_FA.md §3.3, §10.2): voice-v-1 … voice-v-6 (with teaching languages up to 20 entries). */
+/**
+ * The teacher voices' one take in a song pack (docs/interop/SONG_VOICES_FA.md §3, §10.2, Studio 1.0.76): exactly one
+ * `voice.mp3|m4a|wav` for every box. `voice-v-*`, `story.*` and a second take are refused (teaching languages still
+ * take the pack up to 20 entries).
+ */
 class SongVoicesPackTest {
     private val mp3 = "ID3".toByteArray() + ByteArray(13) { 4 }
     private val m4a = byteArrayOf(0, 0, 0, 0x18) + "ftypM4A ".toByteArray() + ByteArray(8)
@@ -29,45 +33,47 @@ class SongVoicesPackTest {
     }
 
     private fun full(): LinkedHashMap<String, ByteArray> = linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav,
-        "cover.jpg" to byteArrayOf(-1, -40, -1), "story.m4a" to m4a).apply {
-        (1..6).forEach { put("voice-v-$it.mp3", mp3) }
-    }
+        "cover.jpg" to byteArrayOf(-1, -40, -1), "voice.mp3" to mp3)
 
-    @Test fun tenEntriesWithSixVoiceBoxesPass() = runBlocking {
+    @Test fun oneTakeWithCoverAndAudioPasses() = runBlocking {
         val root = java.nio.file.Files.createTempDirectory("voices-pack").toFile()
         try {
             val out = File(root, "full")
             StrictPackZip.extract(zip(root, full()), out)
-            assertArrayEquals(mp3, File(out, "voice-v-6.mp3").readBytes())
-            PackMedia.checkTypeAndMagic("voice", File(out, "voice-v-1.mp3"), "audio/mpeg")
-            // A song with only its voices; m4a and wav boxes.
+            assertArrayEquals(mp3, File(out, "voice.mp3").readBytes())
+            PackMedia.checkTypeAndMagic("voice", File(out, "voice.mp3"), "audio/mpeg")
+            // The same one take as m4a or wav; and a song with no voices at all.
             val small = File(root, "small")
             StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.mp3" to mp3,
-                "voice-v-1.m4a" to m4a, "voice-v-2.wav" to wav, "voice-v-3.mp3" to mp3)), small)
-            PackMedia.checkTypeAndMagic("voice", File(small, "voice-v-1.m4a"), "audio/mp4")
-            PackMedia.checkTypeAndMagic("voice", File(small, "voice-v-2.wav"), "audio/wav")
-            // Songs without voices are unchanged.
+                "voice.m4a" to m4a)), small)
+            PackMedia.checkTypeAndMagic("voice", File(small, "voice.m4a"), "audio/mp4")
+            val wavTake = File(root, "wav")
+            StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.mp3" to mp3,
+                "voice.wav" to wav)), wavTake)
+            PackMedia.checkTypeAndMagic("voice", File(wavTake, "voice.wav"), "audio/wav")
             StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav)), File(root, "plain"))
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun brokenVoiceFilesAreRejected() {
+    @Test fun aSecondTakeTheOldPerBoxFilesAndTheStoryAreRejected() {
         val root = java.nio.file.Files.createTempDirectory("voices-pack-bad").toFile()
         try {
-            // 11 entries: the same box twice with two extensions.
-            reject { StrictPackZip.extract(zip(root, full().apply { put("voice-v-1.m4a", m4a) }), File(root, "a")) }
-            // The same box twice with two extensions.
-            reject { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav,
-                "voice-v-1.mp3" to mp3, "voice-v-1.m4a" to m4a)), File(root, "b")) }
-            // Unknown voice names.
-            for(name in listOf("voice-v-7.mp3", "voice-v-1.ogg", "voice-1.mp3", "voice-v-01.mp3")) {
-                reject { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav, name to mp3)), File(root, "c-$name")) }
+            val base = linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav)
+            // Two takes (two extensions) no longer exist: one file narrates every box.
+            reject { StrictPackZip.extract(zip(root, full().apply { put("voice.m4a", m4a) }), File(root, "a")) }
+            // The per-box names of the old contract.
+            for(name in listOf("voice-v-1.mp3", "voice-v-6.wav", "voice-1.mp3", "voice-v-01.mp3", "voice.ogg")) {
+                reject { StrictPackZip.extract(zip(root, base + (name to mp3)), File(root, "c-$name")) }
+            }
+            // The story and its narration are gone with Studio 1.0.76.
+            for(name in listOf("story.mp3", "story.m4a", "story.wav")) {
+                reject { StrictPackZip.extract(zip(root, base + (name to mp3)), File(root, "s-$name")) }
             }
             // Wrong mime for the extension, or content that is not what the name says.
             val out = File(root, "e")
-            runBlocking { StrictPackZip.extract(zip(root, linkedMapOf("lesson.json" to "{}".toByteArray(), "audio.wav" to wav, "voice-v-1.mp3" to mp3)), out) }
-            reject { PackMedia.checkTypeAndMagic("voice", File(out, "voice-v-1.mp3"), "audio/mp4") }
-            val fake = File(root, "voice-v-2.m4a").apply { writeBytes(mp3) }
+            runBlocking { StrictPackZip.extract(zip(root, base + ("voice.mp3" to mp3)), out) }
+            reject { PackMedia.checkTypeAndMagic("voice", File(out, "voice.mp3"), "audio/mp4") }
+            val fake = File(root, "voice.m4a").apply { writeBytes(mp3) }
             reject { PackMedia.checkTypeAndMagic("voice", fake, "audio/mp4") }
         } finally { root.deleteRecursively() }
     }

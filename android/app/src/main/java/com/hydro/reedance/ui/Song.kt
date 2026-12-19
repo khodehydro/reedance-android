@@ -52,7 +52,7 @@ import com.hydro.reedance.domain.SongVoices
 
 fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, openReview: () -> Unit, story: () -> Unit, premium: () -> Unit) {
+@Composable fun SongPlaybackScreen(model: AppModel, songId: String, tab: Int, setTab: (Int) -> Unit, back: () -> Unit, download: () -> Unit, openReview: () -> Unit, premium: () -> Unit) {
     val catalog by model.catalog.collectAsStateWithLifecycle()
     val loadedLesson by model.lesson.collectAsStateWithLifecycle()
     val lesson = loadedLesson?.takeIf { it.s("songId") == songId } ?: model.cachedLesson(songId)
@@ -84,8 +84,6 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     } }
     val reducedMotion = LocalReducedMotion.current
     val motionDuration = if(reducedMotion) 0 else 180
-    val hasStory = remember(lesson, songId) { lessonStory(lesson, songId) != null }
-    val openStory = if(!access.locked && hasStory) story else null
     // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §9): what still works with the audio the learner removed.
     val features = rememberSongFeatures(model, lesson?.takeIf { it.s("songId") == songId })
     // Teacher voices (SONG_VOICES_FA.md §6): an in-page tab for a lesson that carries `voices`; packs without it are unchanged.
@@ -119,7 +117,8 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
         val tabState = voicesTab ?: return@LaunchedEffect
         model.voiceTarget.value = null
         setTab(VOICES_TAB)
-        tabState.open(target.boxId, target.play)
+        tabState.open(target.boxId)
+        if(target.play) tabState.playTake(0)
         val index = tabState.voices.indexOf(target.boxId).takeIf { it >= 0 } ?: return@LaunchedEffect
         val item = 2 + VOICES_ITEMS_BEFORE_BOXES + index
         snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > item }
@@ -260,7 +259,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                     setTab(next)
                                     scroll.requestScrollToItem(2) // The first lesson item, after player and tab slots.
                                 }
-                            }, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory, compact = true,
+                            }, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, compact = true,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, voices = voicesTab != null, notes = hasNotes)
                         }
                     }
@@ -299,7 +298,7 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             }
                             // The update went through: the host's pack is installed («به‌روزرسانی» → «به‌روزه»).
                             if(updateTried && !installBusy && update == Update.UP_TO_DATE) UpToDateNote(Modifier.padding(horizontal = 4.dp))
-                            LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
+                            LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, voices = voicesTab != null, notes = hasNotes)
                             // "Listen and fill in" (LyricGapGameSheet.kt) and "Listen and say" (LyricEchoSheet.kt): only when
                             // the pack has gapFill / echo lines (ANDROID_PACKS_HANDOFF_FA.md §B8, §B9); the app makes none.
@@ -582,7 +581,7 @@ private val PlayerCoverShape = RoundedCornerShape(PlayerCoverRadius)
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column {
-                    // The app's seek bar: the blue capsule track with a round thumb (the story keeps its white wave).
+                    // The app's seek bar: the blue capsule track with a round thumb.
                     WaveSeekBar(value = dragging ?: position.toFloat(), duration = duration.toFloat(), playing = playing, ink = colors.primary, capsule = true,
                         interpolate = dragging == null, onValueChange = { dragging = it }, onValueChangeFinished = { dragging?.let { model.seek(it.toLong()) }; dragging = null })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

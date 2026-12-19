@@ -5,7 +5,10 @@ import com.hydro.reedance.domain.*
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Teacher voices model and tab rules (docs/interop/SONG_VOICES_FA.md §4, §6): parser, grading, progress, access and texts. */
+/**
+ * Teacher voices model and tab rules (docs/interop/SONG_VOICES_FA.md §4, §6, Studio 1.0.76): parser (one take for every
+ * box), grading, progress, access and texts.
+ */
 class SongVoicesTest {
     private val lesson = JsonParser.parseString(javaClass.getResourceAsStream("/voices.lesson.json")!!.readBytes().decodeToString()).asJsonObject
     private val voices = SongVoices.parse(lesson)!!
@@ -21,7 +24,8 @@ class SongVoicesTest {
         assertEquals(VoiceExample("Keep the door open.", "در را باز نگه دار."), first.examples[0])
         assertEquals(listOf("en:keep", "en:hope"), first.links.lexemeIds)
         assertEquals(listOf("keep-object"), first.links.grammarIds)
-        assertEquals(VoiceAudio("voice-v-1.mp3", "audio/mpeg", 96_000, "3".repeat(64)), first.audio)
+        // One take for the whole tab (1.0.76): no per-box audio any more.
+        assertEquals(VoiceAudio("voice.mp3", "audio/mpeg", 231_700, "3".repeat(64)), voices.audio)
         assertEquals(listOf("choice", "order"), first.checks.map { it.check.type })
         val second = voices.boxes[1]
         assertEquals(listOf("listen", "truefalse", "blank"), second.checks.map { it.check.type })
@@ -60,22 +64,14 @@ class SongVoicesTest {
         assertEquals(VoiceResult.Wrong, voiceResult(VoiceGrade(false)))
     }
 
-    @Test fun questionsOpenAfterTheVoiceOrGotItAndAreAskedOnce() {
+    @Test fun gotItOpensTheQuestionsAndEachIsAskedOnce() {
         var box = VoiceBoxProgress.fresh(2)
         assertEquals(0, box.nextQuestion)
         assertFalse(box.opened)
-        // Played to the end on its own: the first question opens.
-        assertTrue(box.heardToEnd(openQuestions = true).opened)
-        // Inside «پخش همه»: nothing opens; the box waits.
-        val waiting = box.heardToEnd(openQuestions = false)
-        assertFalse(waiting.opened)
-        assertTrue(waiting.waiting)
-        assertEquals(VoiceHeaderState.Waiting, voiceHeaderState(waiting, locked = false))
-        assertFalse(waiting.reveal().waiting)
-        // «متوجه شدم» opens the questions before the voice ends.
+        assertEquals(VoiceHeaderState.Toggle, voiceHeaderState(box, locked = false))
+        // Nothing waits for a clock since every box shares the one take: «متوجه شدم» opens the questions.
         box = box.reveal()
         assertTrue(box.opened)
-        assertFalse(box.heard)
         // An answer is locked at once and never asked again.
         box = box.answer(0, VoiceResult.Wrong)
         assertEquals(1, box.nextQuestion)
@@ -89,17 +85,16 @@ class SongVoicesTest {
         assertTrue(box.finished)
         assertEquals(1, box.correct)
         assertEquals(VoiceHeaderState.Finished, voiceHeaderState(box, locked = false))
-        // Replaying a finished box (play all) leaves its result alone.
-        assertEquals(box.results, box.heardToEnd(openQuestions = false).results)
-        assertFalse(box.heardToEnd(openQuestions = false).waiting)
+        // Replaying the take leaves the answers alone.
+        assertEquals(box.results, box.reveal().results)
         assertEquals(VoiceHeaderState.Locked, voiceHeaderState(box, locked = true))
     }
 
     @Test fun anUpdateResetsOnlyTheBoxWhoseQuestionsChanged() {
         val saved = VoicesProgress(mapOf(
-            "v-1" to VoiceBoxProgress(listOf(VoiceResult.Correct, null), heard = true, opened = true),
-            "v-2" to VoiceBoxProgress(listOf(VoiceResult.Correct, VoiceResult.Wrong), heard = true, opened = true),
-            "v-3" to VoiceBoxProgress(listOf(VoiceResult.Correct), heard = true, opened = true),
+            "v-1" to VoiceBoxProgress(listOf(VoiceResult.Correct, null), opened = true),
+            "v-2" to VoiceBoxProgress(listOf(VoiceResult.Correct, VoiceResult.Wrong), opened = true),
+            "v-3" to VoiceBoxProgress(listOf(VoiceResult.Correct), opened = true),
             "v-6" to VoiceBoxProgress(listOf(VoiceResult.Correct), finished = true)))
         val now = saved.reconciled(voices)
         // v-1 has two questions: kept as it was.
@@ -118,15 +113,12 @@ class SongVoicesTest {
         val locked = LessonAccess(premium = true)
         val open = openVoiceBoxes(voices, locked.limit("voices"))
         assertEquals(0, open)
-        assertEquals(emptyList<String>(), playAllQueue(voices, open))
         assertEquals(NextVoiceBox.Locked, nextVoiceBox(voices, "v-1", open))
         val paid = openVoiceBoxes(voices, LessonAccess(premium = true, subscribed = true).limit("voices"))
         assertEquals(3, paid)
         assertEquals(3, openVoiceBoxes(voices, LessonAccess(premium = false).limit("voices")))
-        assertEquals(listOf("v-1", "v-2", "v-3"), playAllQueue(voices, paid))
         assertEquals(NextVoiceBox.Open("v-2"), nextVoiceBox(voices, "v-1", paid))
         assertEquals(NextVoiceBox.None, nextVoiceBox(voices, "v-3", paid))
-        assertEquals(600L, VoiceTiming.PLAY_ALL_GAP_MS)
     }
 
     @Test fun theProgressStripMarksDoneOpenAndRest() {
@@ -151,18 +143,19 @@ class SongVoicesTest {
         assertEquals(voiceFeedbackHeadline(VoiceResult.Correct, check), voiceFeedbackHeadline(VoiceResult.Correct, check))
         assertEquals("بیشتر دقت کن", voiceFeedbackHeadline(VoiceResult.Wrong, check))
         assertEquals("اشکالی نداره", voiceFeedbackHeadline(VoiceResult.DontKnow, check))
-        val waiting = VoiceBoxProgress.fresh(3).heardToEnd(openQuestions = false)
-        assertEquals("باکس ۲، quiet و quite را قاطی نکن، اشتباه رایج، ۱ دقیقه و ۱۵ ثانیه، سؤال‌ها منتظر تو هستن",
-            voiceHeaderDescription(2, voices.boxes[1], waiting, locked = false, expanded = false))
-        assertTrue(voiceHeaderDescription(2, voices.boxes[1], waiting, locked = true, expanded = false).endsWith("، قفل"))
+        val fresh = VoiceBoxProgress.fresh(3)
+        assertEquals("باکس ۲، quiet و quite را قاطی نکن، اشتباه رایج، بسته",
+            voiceHeaderDescription(2, voices.boxes[1], fresh, locked = false, expanded = false))
+        assertTrue(voiceHeaderDescription(2, voices.boxes[1], fresh.reveal(), locked = false, expanded = true).endsWith("، باز"))
+        assertTrue(voiceHeaderDescription(2, voices.boxes[1], fresh, locked = true, expanded = false).endsWith("، قفل"))
     }
 
     @Test fun listenAgainAndSongLines() {
         val box = voices.boxes[1]
-        assertEquals(2000L, voiceReplayStart(box.checks[0], box))
-        assertEquals(0L, voiceReplayStart(box.checks[1], box))
-        assertEquals(0L, voiceReplayStart(null, box))
-        assertEquals(0L, voiceReplayStart(box.checks[0].copy(replayFromMs = box.audio.durationMs), box))
+        assertEquals(2000L, voiceReplayStart(box.checks[0], voices.audio))
+        assertEquals(0L, voiceReplayStart(box.checks[1], voices.audio))
+        assertEquals(0L, voiceReplayStart(null, voices.audio))
+        assertEquals(0L, voiceReplayStart(box.checks[0].copy(replayFromMs = voices.audio.durationMs), voices.audio))
         val lines = listOf(VoiceLyric("line-1", "One quiet step.", 0, null), VoiceLyric("line-2", "I keep hope alive.", 2000, null))
         assertEquals(0L to 2000L, lyricLineRange(lines, "line-1"))
         assertEquals(2000L to null, lyricLineRange(lines, "line-2"))
@@ -172,7 +165,7 @@ class SongVoicesTest {
 
     /** The tab follows the app language like the other tabs: English labels and Latin digits; pack titles stay as written. */
     @Test fun textsFollowTheAppLanguage() {
-        val done = VoiceBoxProgress(listOf(VoiceResult.Correct, VoiceResult.Wrong, VoiceResult.Correct), heard = true, opened = true, finished = true)
+        val done = VoiceBoxProgress(listOf(VoiceResult.Correct, VoiceResult.Wrong, VoiceResult.Correct), opened = true, finished = true)
         assertEquals("1 of 3 boxes", voiceBoxesProgressText(1, 3, fa = false))
         assertEquals("1 of 1 box", voiceBoxesProgressText(1, 1, fa = false))
         assertEquals("2 of 3 right", voiceScoreText(done, fa = false))
@@ -190,9 +183,9 @@ class SongVoicesTest {
         assertEquals("Listen more closely", voiceFeedbackHeadline(VoiceResult.Wrong, check, fa = false))
         assertEquals("That's okay", voiceFeedbackHeadline(VoiceResult.DontKnow, check, fa = false))
         val box = voices.boxes[1]
-        val waiting = VoiceBoxProgress.fresh(box.checks.size).heardToEnd(openQuestions = false)
-        assertEquals("Box 2, ${box.titleFa}, ${box.focus.labelEn}, ${voiceSpokenDuration(box.audio.durationMs, false)}, Questions are waiting for you",
-            voiceHeaderDescription(2, box, waiting, locked = false, expanded = false, fa = false))
-        assertTrue(voiceHeaderDescription(2, box, waiting, locked = true, expanded = false, fa = false).endsWith(", Locked"))
+        val fresh = VoiceBoxProgress.fresh(box.checks.size)
+        assertEquals("Box 2, ${box.titleFa}, ${box.focus.labelEn}, Collapsed",
+            voiceHeaderDescription(2, box, fresh, locked = false, expanded = false, fa = false))
+        assertTrue(voiceHeaderDescription(2, box, fresh, locked = true, expanded = false, fa = false).endsWith(", Locked"))
     }
 }

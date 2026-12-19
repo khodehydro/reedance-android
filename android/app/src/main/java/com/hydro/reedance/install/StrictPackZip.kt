@@ -10,8 +10,8 @@ import kotlinx.coroutines.ensureActive
 /** Contract-v1 ZIP: root files only, exact central/local agreement, no ZIP64/extras/descriptors. */
 object StrictPackZip {
     private data class Entry(val name: String, val flags: Int, val method: Int, val crc: Long, val compressed: Long, val size: Long, val offset: Long)
-    /** A teacher voice box file (SONG_VOICES_FA.md §4.5): voice-v-1 … voice-v-6. */
-    private val voiceFiles = (1..6).flatMap { box -> listOf("mp3", "m4a", "wav").map { "voice-v-$box.$it" } }.toSet()
+    /** The teacher voices' one take (SONG_VOICES_FA.md §3, Studio 1.0.76): voice.mp3, voice.m4a or voice.wav. */
+    private val voiceFiles = setOf("voice.mp3", "voice.m4a", "voice.wav")
     /** A ReeView card clip (REEVIEW_ANDROID_FA.md §3.3): clip-c-1.mp4 … clip-c-35.mp4, no leading zero. */
     private val clipFile = Regex("clip-c-([1-9][0-9]?)\\.mp4")
     private fun isClip(name: String) = clipFile.matchEntire(name)?.groupValues?.get(1)?.toInt()?.let { it in 1..35 } == true
@@ -23,8 +23,8 @@ object StrictPackZip {
             input.seek(input.length() - 22)
             require(input.u32() == 0x06054b50L) { "ZIP comments/trailing bytes unsupported" }
             require(input.u16() == 0 && input.u16() == 0)
-            // Songs: lesson + audio, optional cover and story, up to six teacher voice boxes (SONG_VOICES_FA.md §3.3) and up
-            // to ten teaching-language lessons lang-XX.json (TEACHING_LANGUAGES_FA.md §7) -> 2 to 20 entries.
+            // Songs: lesson + audio, optional cover, the teacher voices' one take (SONG_VOICES_FA.md §3) and up to ten
+            // teaching-language lessons lang-XX.json (TEACHING_LANGUAGES_FA.md §7) -> 2 to 20 entries.
             // ReeView (REEVIEW_ANDROID_FA.md §3.3): reeview.json + 1..35 card clips -> 2..36 entries.
             val count = input.u16()
             require((if(reeView) count in 2..36 else count in 2..20) && input.u16() == count)
@@ -38,7 +38,7 @@ object StrictPackZip {
                 require(flags and 0xf7ff == 0 && method in listOf(0, 8))
                 input.skipBytes(4)
                 val crc = input.u32(); val compressed = input.u32(); val size = input.u32()
-                val nameLength = input.u16(); require(nameLength in 1..13) // "voice-v-6.mp3" and "clip-c-35.mp4" are the longest names
+                val nameLength = input.u16(); require(nameLength in 1..13) // "lesson.json" and "clip-c-35.mp4" are the longest names
                 require(input.u16() == 0 && input.u16() == 0 && input.u16() == 0)
                 input.skipBytes(2); val external = input.u32(); val offset = input.u32()
                 if(madeBy shr 8 == 3) require(((external ushr 16).toInt() and 0xf000) in listOf(0, 0x8000)) { "Nonregular ZIP file" }
@@ -51,7 +51,7 @@ object StrictPackZip {
                     else -> error("Unexpected ZIP path")
                 } else when(name) {
                     "lesson.json" -> 4L * 1024 * 1024
-                    "audio.mp3", "audio.m4a", "audio.wav", "story.mp3", "story.m4a", "story.wav" -> 240L * 1024 * 1024
+                    "audio.mp3", "audio.m4a", "audio.wav" -> 240L * 1024 * 1024
                     in voiceFiles -> 240L * 1024 * 1024
                     "cover.jpg", "cover.png", "cover.webp" -> 8L * 1024 * 1024
                     // lang-XX.json is a whole lesson, under the same 4 MiB bound; any other "lang…" name is refused.
@@ -122,11 +122,10 @@ object StrictPackZip {
     private fun checkSong(entries: List<Entry>) {
         require(entries.count { it.name == "lesson.json" } == 1 && entries.count { it.name.startsWith("audio.") } == 1)
         val covers = entries.count { it.name.startsWith("cover.") }
-        val stories = entries.count { it.name.startsWith("story.") }
-        require(covers <= 1 && stories <= 1)
-        // Teacher voices: each box file voice-v-N at most once (one extension).
-        val voices = entries.filter { it.name in voiceFiles }.map { it.name.substringBeforeLast('.') }
-        require(voices.toSet().size == voices.size) { "Each voice-v-N file may appear only once in a song pack" }
+        require(covers <= 1)
+        // Teacher voices: one take, voice.<ext> (the schema and V11 fix the name; a story.mp3 or voice-v-N is refused as
+        // an unexpected path).
+        require(entries.count { it.name in voiceFiles } <= 1) { "A song pack has at most one voice.<ext> file" }
         // Teaching languages: at most ten lang-XX.json; a name that starts with "lang" but is not one never got this far.
         require(entries.count { TeachingLanguages.isEntry(it.name) } <= TeachingLanguages.MAX_ENTRIES) { "Too many language files in a song pack" }
     }

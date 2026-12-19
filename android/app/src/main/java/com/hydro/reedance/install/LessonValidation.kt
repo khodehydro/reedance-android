@@ -7,11 +7,21 @@ import com.hydro.reedance.data.*
 class LessonValidation(private val root: JsonObject) {
     private val requiresAccess = root.getAsJsonArray("required")?.any { it.isJsonPrimitive && it.asString == "access" } == true
     fun validate(value: JsonElement) {
-        if(value.isJsonObject) emptyPracticeLists(value.asJsonObject)
+        if(value.isJsonObject) { dropLegacyStory(value.asJsonObject); emptyPracticeLists(value.asJsonObject) }
         // `access` first, with its own reason (PREMIUM_ACCESS_ANDROID_FA.md §3): the schema alone says only "Failed
         // requirement." for a missing or wrong one. Only for schemas that require it (the lesson's).
         if(value.isJsonObject && requiresAccess) com.hydro.reedance.domain.PackAccessReader.read(value.asJsonObject)
         check(value, root, 0)
+    }
+
+    /**
+     * Studio 1.0.76 removed the song's story: there is no `story` key, no `storyAudio` in `media` and no «story
+     * comprehension» question any more. The key of an older lesson is **ignored, not read** (the parser must not refuse an
+     * unknown key here), and no page is built from it; a `story.mp3` in the pack is still refused by StrictPackZip.
+     */
+    private fun dropLegacyStory(lesson: JsonObject) {
+        lesson.remove("story")
+        (lesson.get("media") as? JsonObject)?.remove("storyAudio")
     }
 
     /**
@@ -79,24 +89,6 @@ class LessonValidation(private val root: JsonObject) {
         }
         return evaluated
     }
-    private fun validateStoryTiming(lesson: JsonObject) {
-        val pages = lesson.obj("story").getAsJsonArray("pages") ?: return
-        val lines = pages.filter { it.isJsonObject }.flatMap { it.asJsonObject.a("lines") }
-        if(lines.none { it.has("startMs") || it.has("endMs") }) return // An untimed story: nothing to sync.
-        val media = lesson.obj("media")
-        require(media.has("storyAudio")) { "Story timing requires narration" }
-        require(pages.all { it.isJsonObject }) { "Timed story requires line pages" }
-        val duration = media.obj("storyAudio").n("durationMs").toBigDecimal()
-        var previousEnd = java.math.BigDecimal.ZERO
-        for(line in lines) {
-            require(line.has("startMs") && line.has("endMs")) { "Incomplete story timing" }
-            val start = line.get("startMs").asBigDecimal
-            val end = line.get("endMs").asBigDecimal
-            require(start >= previousEnd && start < end && end <= duration) { "Invalid story timing range or order" }
-            previousEnd = end
-        }
-    }
-
     /**
      * `release` (Studio 1.0.72): mandatory in a song pack, and its `contentVersionCode` must be the version the pack is
      * installed as (and a versioned file name). A lesson without the block is refused.
@@ -234,7 +226,6 @@ class LessonValidation(private val root: JsonObject) {
     }
 
     fun semantics(lesson: JsonObject) {
-        validateStoryTiming(lesson)
         val lang = lesson.s("targetLanguage")
         require(lesson.s("locale").startsWith("$lang-"))
         // Do not silently reinterpret learning history without a migration implementation.
@@ -322,23 +313,6 @@ class LessonValidation(private val root: JsonObject) {
             }
         }
         practice(lesson, foreignIds)
-        // Studio 1.0.30 song words in the story: a story word may link only a card that is heard in the song,
-        // i.e. a vocabulary entry linked from a token on a song-language lyric line (same rule as the studio).
-        val songWords = lesson.a("lyrics").filter { it.s("id") !in foreignIds }
-            .flatMap { line -> line.a("tokens").mapNotNull { it.s("lexemeId").ifBlank { null } } }.toSet()
-        if(lesson.has("story") && lesson.get("story").isJsonObject) {
-            lesson.obj("story").getAsJsonArray("pages")?.filter { it.isJsonObject }?.forEach { page ->
-                page.asJsonObject.a("lines").forEach { line ->
-                    line.a("words").forEach { word ->
-                        if(word.has("lexemeId")) {
-                            val id = word.s("lexemeId")
-                            require(id in knownWords) { "Unknown story word" }
-                            require(id in songWords) { "Story word not in the song" }
-                        }
-                    }
-                }
-            }
-        }
         // Studio 1.0.26 `highlights`: an ordered pick of existing cards. Optional; a lesson without it is unchanged.
         if(lesson.has("highlights")) {
             val highlights = lesson.obj("highlights")

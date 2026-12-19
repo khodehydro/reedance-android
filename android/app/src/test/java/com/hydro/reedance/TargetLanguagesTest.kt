@@ -52,7 +52,7 @@ class TargetLanguagesTest {
     @Test fun schemaIsThePinnedMergedCopyInBothPlaces() {
         val bytes = schemaFile.readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        assertEquals("2fcdda61cdd3b15baea6a008f879471cf1957d1df0727dbbf903bd678fde8cc5", sha)
+        assertEquals("97a3608d87ac55e6305873b3293009e1e22477e3083899a764205bc6bcd2d2e1", sha)
         assertArrayEquals(bytes, File("../../contracts/v1/lesson.schema.json").readBytes())
     }
 

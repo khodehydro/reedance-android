@@ -5,9 +5,10 @@ import com.hydro.reedance.data.*
 import com.hydro.reedance.domain.normalizeVoiceAnswer
 
 /**
- * Teacher voices semantic rules V1–V12 (docs/interop/SONG_VOICES_FA.md §7.2), run by [LessonValidation.semantics]
- * after the merged schema accepted the lesson. A line-by-line port of the Studio's `validateVoicesSemantics` for a
- * published lesson; the pack files (hash, mime, magic and duration) are checked by PackInstaller.
+ * Teacher voices semantic rules V1–V12 (docs/interop/SONG_VOICES_FA.md §7.2, Studio 1.0.76), run by
+ * [LessonValidation.semantics] after the merged schema accepted the lesson. A line-by-line port of the Studio's
+ * `validateVoicesSemantics` for a published lesson; the pack file (one take, `voice.<ext>`) is checked by PackInstaller
+ * for length, hash, mime, magic and duration.
  * Every message names its rule and is bilingual; one violation rejects the whole pack.
  */
 internal object VoiceValidation {
@@ -20,7 +21,8 @@ internal object VoiceValidation {
     private fun sequential(ids: List<String>, prefix: String) = ids.withIndex().all { (index, id) -> id == "$prefix-${index + 1}" }
     private fun duplicates(values: List<String>) = values.groupBy { it }.filter { it.value.size > 1 }.keys
     private val mimeByExtension = mapOf("mp3" to "audio/mpeg", "m4a" to "audio/mp4", "wav" to "audio/wav")
-    private val audioPath = Regex("^voice-(v-[1-6])\\.(mp3|m4a|wav)$")
+    /** V11: the published tab has exactly one take, `voice.mp3|m4a|wav` — no `voice-v-N` and no per-box audio. */
+    private val audioPath = Regex("^voice\\.(mp3|m4a|wav)$")
 
     fun validate(lesson: JsonObject) {
         if(!lesson.has("voices")) return
@@ -34,6 +36,7 @@ internal object VoiceValidation {
         val sentences = lesson.a("sentences").map { it.s("id") }.toSet()
         val notes = lesson.a("notes").map { it.s("id") }.toSet()
         val boxes = voices.a("boxes")
+        val audio = voices.obj("audio")
 
         // V1
         val repeated = duplicates(boxes.map { it.s("id") })
@@ -69,7 +72,6 @@ internal object VoiceValidation {
                     "meaningFa of example ${index + 1} of $id has no Persian letter")
             }
 
-            val audio = box.obj("audio")
             box.a("checks").forEachIndexed { index, check ->
                 val at = "$id سؤال ${index + 1}"
                 val atEn = "$id check ${index + 1}"
@@ -114,21 +116,24 @@ internal object VoiceValidation {
                         rule("V8", duplicates(chunks.map { norm(it.s("text")) }).isEmpty(), "$at: متن تکه‌ها تکراریه", "$atEn: chunk texts must be distinct")
                     }
                 }
-                // V10: inside the box voice.
+                // V10: inside the one take of the tab.
                 if(check.has("replayFromMs")) {
-                    rule("V10", check.n("replayFromMs") < audio.n("durationMs"), "$at: replayFromMs بیرون از صدای باکسه",
-                        "$atEn: replayFromMs ${check.n("replayFromMs")} is not inside the box voice (${audio.n("durationMs")} ms)")
+                    rule("V10", check.n("replayFromMs") < audio.n("durationMs"), "$at: replayFromMs بیرون از ویس بخشه",
+                        "$atEn: replayFromMs ${check.n("replayFromMs")} is not inside the voice take (${audio.n("durationMs")} ms)")
                 }
             }
 
-            // V11
-            rule("V11", box.has("audio"), "باکس $id صدا نداره", "published box $id needs its audio")
-            val match = audioPath.matchEntire(audio.s("path"))
-            rule("V11", match != null && match.groupValues[1] == id, "مسیر صدای باکس $id باید voice-$id.mp3|m4a|wav باشه (${audio.s("path")})",
-                "audio.path must be voice-$id.mp3|m4a|wav (is ${audio.s("path")})")
-            rule("V11", mimeByExtension[match!!.groupValues[2]] == audio.s("mimeType"), "${audio.s("path")} با ${audio.s("mimeType")} نمی‌خونه",
-                "${audio.s("path")} does not match ${audio.s("mimeType")}")
+            // V11: no box carries audio of its own (Studio 1.0.76 removed `boxes[].audio`, `durations` and `voice-v-*`).
+            rule("V11", !box.has("audio"), "باکس $id نباید صدای جدا داشته باشه؛ کل بخش یه فایل voice.mp3 داره",
+                "box $id must not bring its own audio: the whole tab is one file, voice.mp3")
         }
+
+        // V11: the published tab's single take.
+        val match = audioPath.matchEntire(audio.s("path"))
+        rule("V11", match != null, "مسیر ویس باید voice.mp3|m4a|wav باشه (${audio.s("path")})",
+            "voices.audio.path must be voice.mp3|m4a|wav (is ${audio.s("path")})")
+        if(match != null) rule("V11", mimeByExtension[match.groupValues[1]] == audio.s("mimeType"),
+            "${audio.s("path")} با ${audio.s("mimeType")} نمی‌خونه", "${audio.s("path")} does not match ${audio.s("mimeType")}")
 
         // V12
         val teacher = voices.obj("teacher")

@@ -81,14 +81,12 @@ import kotlinx.coroutines.CancellationException
 
 private fun MediaGroup.icon() = when(this) {
     MediaGroup.SONG -> UiIcons.MusicNoteFilled
-    MediaGroup.STORY -> UiIcons.BookOpenFilled
     MediaGroup.VOICES -> UiIcons.MicrophoneFilled
     MediaGroup.DIALOGUE -> UiIcons.CommentFilled
     MediaGroup.CLIPS -> UiIcons.FilmFilled
 }
 private fun MediaGroup.tint() = when(this) {
     MediaGroup.SONG -> UiTint.Pink
-    MediaGroup.STORY -> UiTint.Amber
     MediaGroup.VOICES -> UiTint.Orange
     MediaGroup.DIALOGUE -> UiTint.Teal
     MediaGroup.CLIPS -> UiTint.Indigo
