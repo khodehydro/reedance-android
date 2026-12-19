@@ -70,27 +70,13 @@ private const val EchoMinHoldMs = 350L
 /** Where one line of the game is: the song plays it, the learner's turn, holding the microphone, being scored, scored. */
 private enum class EchoPhase { Listening, Ready, Recording, Thinking, Scored }
 
-/** Song tab entry for "Listen and say" (under "Listen and fill in"). */
+/** Song tab entry for "Listen and say" (after "Listen and fill in", SongPracticeTiles.kt). */
 /** [needsAudio]: the song's audio was removed (part C) — the entry stays, and a tap downloads the audio. */
-@Composable internal fun EchoGameEntry(needsAudio: Boolean = false, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val title = tr("گوش بده و بخون", "Listen and say")
-    val note = tr("هر خط پخش می‌شه؛ میکروفون رو نگه دار و همون خط رو بگو تا گوشی تشخیصش بده",
-        "Each line plays; hold the microphone and say it back for your phone to check")
-    val shown = if(needsAudio) tr("این بازی صوت آهنگ رو لازم داره · دانلود صوت", "This game needs the song's audio · Download audio") else note
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$title، $shown" },
-        shape = InsetControlShape, color = EchoTint.copy(alpha = .12f), contentColor = colors.onSurface) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(34.dp).clip(CircleShape).background(EchoTint), contentAlignment = Alignment.Center) {
-                AppIcon(UiIcons.MicrophoneFilled, null, Modifier.size(18.dp), tint = Color.White)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(shown, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            }
-        }
-    }
+@Composable internal fun RowScope.EchoGameEntry(needsAudio: Boolean = false, onClick: () -> Unit) {
+    PracticeTile(tr("گوش بده و بخون", "Listen and say"),
+        tr("هر خط پخش می‌شه؛ میکروفون رو نگه دار و همون خط رو بگو تا گوشی تشخیصش بده",
+            "Each line plays; hold the microphone and say it back for your phone to check"),
+        UiIcons.MicrophoneFilled, EchoTint, EchoTint.copy(alpha = .12f), needsAudio, onClick = onClick)
 }
 
 /**

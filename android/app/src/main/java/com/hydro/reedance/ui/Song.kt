@@ -241,10 +241,11 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             }
                         }, enabled = !preparingShortcut) { AppIcon(UiIcons.AddToHome, shortcutLabel) }
                     }
-                    SongMediaMenu(model, songId, lesson?.takeIf { it.s("songId") == songId })
+                    // The bookmark before ⋯, so the menu sits at the far end of the bar (as on iOS).
                     BookmarkButton(bookmarks.any { it.songId == songId && it.itemType == "song" && it.itemId == songId }) {
                         model.toggleBookmark("song", songId, songId)
                     }
+                    SongMediaMenu(model, songId, lesson?.takeIf { it.s("songId") == songId })
                 }
                 if(commentsOn) LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(commentThread), { section = it }, tr("پخش و درس", "Playback"),
                     Modifier.padding(start = CompactPlayerMargin, end = CompactPlayerMargin, bottom = 8.dp))
@@ -300,25 +301,30 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                             if(updateTried && !installBusy && update == Update.UP_TO_DATE) UpToDateNote(Modifier.padding(horizontal = 4.dp))
                             LessonTabs(tab, setTab, mode, { mode = it }, singleLyric, { singleLyric = !singleLyric }, openQuiz, openStory,
                                 autoScroll = autoScroll, onAutoScroll = setAutoScroll, voices = voicesTab != null, notes = hasNotes)
-                            highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
                             // "Listen and fill in" (LyricGapGameSheet.kt) and "Listen and say" (LyricEchoSheet.kt): only when
                             // the pack has gapFill / echo lines (ANDROID_PACKS_HANDOFF_FA.md §B8, §B9); the app makes none.
                             // Both play the song's own lines: while its audio is removed the entry says so and downloads it.
                             // A locked Premium song (P10) opens neither: the lock comes before the missing audio.
                             val gamesNeedAudio = !features.songAudio && !access.locked
-                            if(data.has("gapFill")) GapGameEntry(gamesNeedAudio) {
+                            val hasGapGame = data.has("gapFill")
+                            val hasEchoGame = data.obj("echo").strings("lineIds").isNotEmpty()
+                            // The essentials and both games side by side in one short row (SongPracticeTiles.kt).
+                            SongPracticeTiles(listOf(highlights != null, hasGapGame, hasEchoGame).count { it }) {
+                            highlights?.let { SongHighlightsEntry(it) { showHighlights = true } }
+                            if(hasGapGame) GapGameEntry(gamesNeedAudio) {
                                 when {
                                     access.locked -> subscriptionInfo = true
                                     features.songAudio -> { model.pause(); showGapGame = true }
                                     else -> model.restoreSongMedia(songId)
                                 }
                             }
-                            if(data.obj("echo").strings("lineIds").isNotEmpty()) EchoGameEntry(gamesNeedAudio) {
+                            if(hasEchoGame) EchoGameEntry(gamesNeedAudio) {
                                 when {
                                     access.locked -> subscriptionInfo = true
                                     features.songAudio -> { model.pause(); showEchoGame = true }
                                     else -> model.restoreSongMedia(songId)
                                 }
+                            }
                             }
                         }
                     }

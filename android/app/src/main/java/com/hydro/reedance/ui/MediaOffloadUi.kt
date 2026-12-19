@@ -1,6 +1,9 @@
 package com.hydro.reedance.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,7 +13,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,40 +64,103 @@ import kotlinx.coroutines.CancellationException
     if(present.isEmpty() && removed.isEmpty()) return
     var menu by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
+    // iOS pull-down menu (IosMenu.kt): the removal in red with its size under it, the download plain.
+    val removeLabel = tr("حذف صوت", "Remove audio")
+    val restoreLabel = tr("دانلود صوت", "Download audio")
+    val presentSize = bytesText(present.sumOf { it.second })
+    val freeNote = tr("$presentSize فضا آزاد می‌شه", "Frees $presentSize")
     Box {
         PressIconButton({ menu = true }) { AppIcon(UiIcons.MoreDots, tr("گزینه‌های بیشتر", "More options")) }
-        DropdownMenu(menu, { menu = false }) {
-            if(present.isNotEmpty()) DropdownMenuItem({ Text(tr("حذف صوت", "Remove audio") + " (${bytesText(present.sumOf { it.second })})") },
-                { menu = false; sheet = true }, leadingIcon = { AppIcon(UiIcons.Trash, null, Modifier.size(18.dp)) })
-            if(removed.isNotEmpty()) DropdownMenuItem({ Text(tr("دانلود صوت", "Download audio")) },
-                { menu = false; model.restoreSongMedia(songId) }, leadingIcon = { AppIcon(UiIcons.CloudDownload, null, Modifier.size(18.dp)) })
-        }
+        IosMenu(menu, { menu = false }, listOfNotNull(
+            IosMenuItem(restoreLabel, UiIcons.CloudDownload) { model.restoreSongMedia(songId) }.takeIf { removed.isNotEmpty() },
+            IosMenuItem(removeLabel, UiIcons.Trash, detail = freeNote, destructive = true) { sheet = true }.takeIf { present.isNotEmpty() },
+        ))
     }
     if(sheet) RemoveMediaSheet(present, { sheet = false }) { groups -> sheet = false; model.removeSongMedia(songId, groups) }
 }
 
-/** One checkbox per group (all ticked at first), the total, and «حذف». */
+private fun MediaGroup.icon() = when(this) {
+    MediaGroup.SONG -> UiIcons.MusicNoteFilled
+    MediaGroup.STORY -> UiIcons.BookOpenFilled
+    MediaGroup.VOICES -> UiIcons.MicrophoneFilled
+    MediaGroup.DIALOGUE -> UiIcons.CommentFilled
+    MediaGroup.CLIPS -> UiIcons.FilmFilled
+}
+private fun MediaGroup.tint() = when(this) {
+    MediaGroup.SONG -> UiTint.Pink
+    MediaGroup.STORY -> UiTint.Amber
+    MediaGroup.VOICES -> UiTint.Orange
+    MediaGroup.DIALOGUE -> UiTint.Teal
+    MediaGroup.CLIPS -> UiTint.Indigo
+}
+
+/**
+ * What to remove, in the iOS look: a red trash mark, the title and what stays, then one inset group with a row per
+ * kind of audio (its icon, name and size, a round tick at the end; all ticked at first), what it frees, a red
+ * «حذف (⟨حجم⟩)» capsule and «انصراف» under it. Both buttons close the sheet with its slide.
+ */
 @Composable internal fun RemoveMediaSheet(groups: List<Pair<MediaGroup, Long>>, dismiss: () -> Unit, remove: (Set<MediaGroup>) -> Unit) {
     var chosen by remember(groups) { mutableStateOf(groups.map { it.first }.toSet()) }
     ReedanceBottomSheet(dismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("حذف صوت برای آزاد کردن فضا", "Remove audio to free space"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        val dismissSheet = LocalSheetDismiss.current
+        val colors = MaterialTheme.colorScheme
+        val red = iosRed()
+        val dark = colors.background.luminance() < .5f
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(red.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
+                AppIcon(UiIcons.Trash, null, Modifier.size(26.dp), tint = red)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(tr("حذف صوت", "Remove audio"), Modifier.semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
             Text(tr("متن، واژه‌ها، لایتنر، نشان‌ها و پیشرفتت می‌مونن. هر وقت خواستی همین صوت رو دوباره دانلود می‌کنی.",
                 "The text, words, Leitner cards, bookmarks and your progress stay. Download the same audio again any time."),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            groups.forEach { (group, bytes) ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { chosen = if(group in chosen) chosen - group else chosen + group },
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(group in chosen, { chosen = if(it) chosen + group else chosen - group })
-                    Text(groupName(group), Modifier.weight(1f))
-                    Text(bytesText(bytes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(20.dp))
+            Column(Modifier.fillMaxWidth().clip(InsetControlShape).background(if(dark) colors.surfaceContainerHighest else colors.surface)) {
+                groups.forEachIndexed { index, (group, bytes) ->
+                    val on = group in chosen
+                    if(index > 0) Box(Modifier.fillMaxWidth().padding(start = 58.dp).height(.5.dp).background(colors.onSurface.copy(alpha = .12f)))
+                    Row(Modifier.fillMaxWidth()
+                        .toggleable(on, role = Role.Checkbox) { chosen = if(it) chosen + group else chosen - group }
+                        .heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(group.tint()), contentAlignment = Alignment.Center) {
+                            AppIcon(group.icon(), null, Modifier.size(18.dp), tint = Color.White)
+                        }
+                        Text(groupName(group), Modifier.weight(1f), fontSize = 16.sp)
+                        Text(bytesText(bytes), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        SelectionMark(on)
+                    }
                 }
             }
             val total = groups.filter { it.first in chosen }.sumOf { it.second }
-            Action(tr("حذف", "Remove") + if(chosen.isEmpty()) "" else " (${bytesText(total)})", Modifier.fillMaxWidth(), enabled = chosen.isNotEmpty(),
-                icon = UiIcons.Trash) { remove(chosen) }
+            Spacer(Modifier.height(8.dp))
+            Text(if(chosen.isEmpty()) tr("چیزی انتخاب نشده.", "Nothing selected.") else tr("${bytesText(total)} فضا آزاد می‌شه", "Frees ${bytesText(total)}"),
+                Modifier.fillMaxWidth().padding(horizontal = 14.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Spacer(Modifier.height(20.dp))
+            PressButton({ val picked = chosen; dismissSheet { remove(picked) } }, Modifier.fillMaxWidth().height(52.dp),
+                enabled = chosen.isNotEmpty(), shape = InsetControlShape,
+                colors = ButtonDefaults.buttonColors(containerColor = red, contentColor = Color.White,
+                    disabledContainerColor = red.copy(alpha = .35f), disabledContentColor = Color.White.copy(alpha = .8f))) {
+                Text(tr("حذف", "Remove") + if(chosen.isEmpty()) "" else " (${bytesText(total)})", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(6.dp))
+            PressTextButton({ dismissSheet {} }, Modifier.fillMaxWidth().height(48.dp)) {
+                Text(tr("انصراف", "Cancel"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.primary)
+            }
         }
     }
+}
+
+/** iOS selection mark: a filled circle with a tick when chosen, an empty ring otherwise. */
+@Composable private fun SelectionMark(on: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    if(on) Box(Modifier.size(24.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
+        AppIcon(UiIcons.Check, null, Modifier.size(14.dp), tint = colors.onPrimary)
+    } else Box(Modifier.size(24.dp).border(1.5.dp, colors.onSurfaceVariant.copy(alpha = .45f), CircleShape))
 }
 
 /** In place of the player when the song's audio was removed: the lyrics, words and quiz stay. */

@@ -7,8 +7,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -319,9 +317,7 @@ internal fun LazyListScope.voicesItems(state: VoicesTabState) {
                 }
                 Box {
                     PressIconButton({ menu = true }, Modifier.size(44.dp)) { AppIcon(UiIcons.MoreDots, tr("گزینه‌های ویس‌ها", "Voice options"), Modifier.size(18.dp)) }
-                    DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text(restartLabel) }, { menu = false; confirmRestart = true })
-                    }
+                    IosMenu(menu, { menu = false }, listOf(IosMenuItem(restartLabel, UiIcons.Repeat) { confirmRestart = true }))
                 }
             }
             // One thin piece per box: done, open, rest (§6.1). Flat colours, no gradients.

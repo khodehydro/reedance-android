@@ -196,24 +196,17 @@ import kotlinx.coroutines.flow.collectLatest
                 Box(Modifier.weight(1f)) {
                     LibraryFilterButton(filterLabel, if(source.isEmpty()) allSongs else sourceTitle,
                         active = source.isNotEmpty(), icon = UiIcons.All) { filtersOpen = true }
-                    DropdownMenu(expanded = filtersOpen, onDismissRequest = { filtersOpen = false },
-                        modifier = Modifier.heightIn(max = 320.dp), shape = GroupedCardShape,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        (listOf("" to allSongs) + sources + (if(source.isNotEmpty() && sources.none { it.first == source }) listOf(source to sourceTitle) else emptyList())).forEach { (id, title) ->
-                            DropdownMenuItem(text = { Text(title) }, onClick = { onSource(id); filtersOpen = false },
-                                trailingIcon = if(id == source) ({ AppIcon(UiIcons.Check, null, tint = MaterialTheme.colorScheme.primary) }) else null)
-                        }
-                    }
+                    // iOS pull-down pickers (IosMenu.kt): a check before the chosen one.
+                    IosMenu(filtersOpen, { filtersOpen = false },
+                        (listOf("" to allSongs) + sources + (if(source.isNotEmpty() && sources.none { it.first == source }) listOf(source to sourceTitle) else emptyList())).map { (id, title) ->
+                            IosMenuItem(title, checked = id == source) { onSource(id) }
+                        }, maxHeight = 360.dp)
                 }
                 Box(Modifier.weight(1f)) {
                     LibraryFilterButton(sortLabel, sortLabels[order.ordinal], active = order != LibraryOrder.NEWEST) { sortingOpen = true }
-                    DropdownMenu(expanded = sortingOpen, onDismissRequest = { sortingOpen = false },
-                        shape = GroupedCardShape, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        LibraryOrder.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(sortLabels[option.ordinal]) }, onClick = { onOrder(option); sortingOpen = false },
-                                trailingIcon = if(option == order) ({ AppIcon(UiIcons.Check, null, tint = MaterialTheme.colorScheme.primary) }) else null)
-                        }
-                    }
+                    IosMenu(sortingOpen, { sortingOpen = false }, LibraryOrder.entries.map { option ->
+                        IosMenuItem(sortLabels[option.ordinal], checked = option == order) { onOrder(option) }
+                    })
                 }
             }
         }

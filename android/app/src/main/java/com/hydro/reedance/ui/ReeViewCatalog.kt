@@ -228,17 +228,16 @@ internal fun reeViewFilmProgress(progress: ReeViewProgress, film: JsonObject?, m
                         ReeViewHeaderButton(overCover) {
                             PressIconButton({ menu = true }) { AppIcon(UiIcons.MoreDots, tr("گزینه‌های بیشتر", "More options")) }
                         }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem({ Text(tr("شروع دوباره", "Start over")) }, { menu = false; confirmRestart = true },
-                                leadingIcon = { AppIcon(UiIcons.Repeat, null, Modifier.size(18.dp)) })
-                            // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §8): only the clips go; the cards' text, words and practice stay.
-                            if(active.clips.isNotEmpty()) DropdownMenuItem({
-                                Text(tr("حذف ویدئوها", "Remove videos") + (clipsBytes?.let { " (${formatBytes(it, LocalFa.current)})" } ?: ""))
-                            }, { menu = false; confirmRemoveClips = true },
-                                leadingIcon = { AppIcon(UiIcons.Film, null, Modifier.size(18.dp)) })
-                            DropdownMenuItem({ Text(tr("حذف فیلم", "Remove film")) }, { menu = false; confirmRemove = true },
-                                leadingIcon = { AppIcon(UiIcons.Trash, null, Modifier.size(18.dp)) })
-                        }
+                        // iOS pull-down menu (IosMenu.kt); the removals in red.
+                        // Media offload (MEDIA_OFFLOAD_ANDROID_FA.md §8): only the clips go; the cards' text, words and practice stay.
+                        val clipsSize = clipsBytes?.let { formatBytes(it, LocalFa.current) }
+                        IosMenu(menu, { menu = false }, listOfNotNull(
+                            IosMenuItem(tr("شروع دوباره", "Start over"), UiIcons.Repeat) { confirmRestart = true },
+                            IosMenuItem(tr("حذف ویدئوها", "Remove videos"), UiIcons.Film, detail = clipsSize, destructive = true) {
+                                confirmRemoveClips = true
+                            }.takeIf { active.clips.isNotEmpty() },
+                            IosMenuItem(tr("حذف فیلم", "Remove film"), UiIcons.Trash, destructive = true) { confirmRemove = true },
+                        ))
                     }
                 }
             }

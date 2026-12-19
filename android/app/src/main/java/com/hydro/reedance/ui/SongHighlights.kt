@@ -54,25 +54,10 @@ private const val PersianDigits = "۰۱۲۳۴۵۶۷۸۹"
 ).joinToString(" · ")
 
 /** Under the lesson tabs: "★ This song's essentials · 8 words · 2 grammar points". Opens [SongHighlightsSheet]. */
-@Composable internal fun SongHighlightsEntry(highlights: LessonHighlights, onClick: () -> Unit) {
+@Composable internal fun RowScope.SongHighlightsEntry(highlights: LessonHighlights, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val title = tr("مهم‌ترین‌های این آهنگ", "This song's essentials")
-    val summary = highlightSummary(highlights)
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$title، $summary" },
-        shape = InsetControlShape, color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(34.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
-                AppIcon(UiIcons.Star, null, Modifier.size(18.dp), tint = colors.onPrimary)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(summary, style = MaterialTheme.typography.labelMedium, color = colors.onSecondaryContainer.copy(alpha = .78f),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            AppIcon(UiIcons.Back, null, Modifier.size(18.dp).rotate(180f), tint = colors.onSecondaryContainer.copy(alpha = .7f))
-        }
-    }
+    PracticeTile(tr("مهم‌ترین‌های این آهنگ", "This song's essentials"), highlightSummary(highlights), UiIcons.Star,
+        colors.primary, colors.secondaryContainer, chevron = true, onClick = onClick)
 }
 
 /** Top of the Grammar / Words / Sentences & expressions tabs, only for a lesson that has highlights (never Notes). */

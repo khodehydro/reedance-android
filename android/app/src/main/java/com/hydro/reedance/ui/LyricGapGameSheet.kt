@@ -52,27 +52,13 @@ private val GapShape = RoundedCornerShape(20.dp)
 
 private fun GapLevel.tint(): Color = when(this) { GapLevel.Easy -> UiTint.Green; GapLevel.Medium -> UiTint.Amber; GapLevel.Hard -> UiTint.Red }
 
-/** Song tab entry for "Listen and fill in" (below the essentials entry). */
+/** Song tab entry for "Listen and fill in" (beside the essentials entry, SongPracticeTiles.kt). */
 /** [needsAudio]: the song's audio was removed (part C) — the entry stays, and a tap downloads the audio. */
-@Composable internal fun GapGameEntry(needsAudio: Boolean = false, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val title = tr("گوش بده و کامل کن", "Listen and fill in")
-    val note = tr("آهنگ پخش می‌شه و آخر هر خطی که جای خالی داره صبر می‌کنه تا کاملش کنی",
-        "The song plays and pauses at the end of each line with a gap until you complete it")
-    val shown = if(needsAudio) tr("این بازی صوت آهنگ رو لازم داره · دانلود صوت", "This game needs the song's audio · Download audio") else note
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$title، $shown" },
-        shape = InsetControlShape, color = GapTint.copy(alpha = .12f), contentColor = colors.onSurface) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(34.dp).clip(CircleShape).background(GapTint), contentAlignment = Alignment.Center) {
-                AppIcon(UiIcons.PencilFilled, null, Modifier.size(18.dp), tint = Color.White)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(shown, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            }
-        }
-    }
+@Composable internal fun RowScope.GapGameEntry(needsAudio: Boolean = false, onClick: () -> Unit) {
+    PracticeTile(tr("گوش بده و کامل کن", "Listen and fill in"),
+        tr("آهنگ پخش می‌شه و آخر هر خطی که جای خالی داره صبر می‌کنه تا کاملش کنی",
+            "The song plays and pauses at the end of each line with a gap until you complete it"),
+        UiIcons.PencilFilled, GapTint, GapTint.copy(alpha = .12f), needsAudio, onClick = onClick)
 }
 
 /**

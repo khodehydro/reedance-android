@@ -2583,6 +2583,32 @@ class AssetTests(unittest.TestCase):
                       (java / 'ui/CardSharing.kt').read_text())
         self.assertIn('internal fun artistKey(name: String)', (java / 'ui/Catalog.kt').read_text())
 
+    def test_song_page_header_menu_and_practice_row(self):
+        # Song page: the bookmark before ⋯ (the menu at the far end), every pull-down menu in the iOS look (IosMenu.kt, no
+        # Material dropdown left), the removal sheet in the iOS look, and the essentials plus both games in one short row.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        for path in java.rglob('*.kt'):
+            self.assertNotIn('DropdownMenu', path.read_text(), path.name)
+        song = (java / 'ui/Song.kt').read_text()
+        self.assertLess(song.index('BookmarkButton(bookmarks.any { it.songId == songId && it.itemType == "song"'),
+                        song.index('SongMediaMenu(model, songId, lesson?.takeIf'))
+        self.assertIn('SongPracticeTiles(listOf(highlights != null, hasGapGame, hasEchoGame).count { it }) {', song)
+        menu = (java / 'ui/IosMenu.kt').read_text()
+        for token in ['PopupProperties(focusable = true)', 'rememberTransition(state, label = "ios-menu")', 'transformOrigin = origin',
+                      'if(layoutDirection == LayoutDirection.Rtl) anchorBounds.left else anchorBounds.right - width',
+                      'IosMenuRow(item, picker, dark) { onDismiss(); item.onClick() }']:
+            self.assertIn(token, menu)
+        media = (java / 'ui/MediaOffloadUi.kt').read_text()
+        for token in ['IosMenuItem(removeLabel, UiIcons.Trash, detail = freeNote, destructive = true) { sheet = true }.takeIf { present.isNotEmpty() }',
+                      '.toggleable(on, role = Role.Checkbox)', 'dismissSheet { remove(picked) }', 'tr("انصراف", "Cancel")']:
+            self.assertIn(token, media)
+        self.assertNotIn('Checkbox(', media)
+        tiles = (java / 'ui/SongPracticeTiles.kt').read_text()
+        self.assertIn('CompositionLocalProvider(LocalPracticeTileWide provides (count == 1))', tiles)
+        for name, entry in [('LyricGapGameSheet.kt', 'RowScope.GapGameEntry('), ('LyricEchoSheet.kt', 'RowScope.EchoGameEntry('),
+                            ('SongHighlights.kt', 'RowScope.SongHighlightsEntry(')]:
+            self.assertIn(entry, (java / 'ui' / name).read_text())
+
     def test_smoothness_is_measured_and_hidden_pages_are_capped(self):
         # Lag is measured, not guessed: test builds log each page's frames ([frames], FrameMonitor.kt), and the debuggable
         # build says it is slow. Only the last few pages away from the main tabs stay composed (App.kt).
@@ -3516,7 +3542,9 @@ class AssetTests(unittest.TestCase):
         catalog = (java / 'ui/ReeViewCatalog.kt').read_text(encoding='utf-8')
         self.assertIn('model.removeReeViewClips(film.movieId).join()\n                installedRevision++', catalog)
         self.assertNotIn('model.reeView.removeClips(', catalog)
-        self.assertIn('Text(tr("حذف ویدئوها", "Remove videos") + (clipsBytes?.let { " (${formatBytes(it, LocalFa.current)})" } ?: ""))', catalog)
+        # The size sits under the label in the iOS menu (IosMenu.kt).
+        self.assertIn('val clipsSize = clipsBytes?.let { formatBytes(it, LocalFa.current) }', catalog)
+        self.assertIn('IosMenuItem(tr("حذف ویدئوها", "Remove videos"), UiIcons.Film, detail = clipsSize, destructive = true)', catalog)
         self.assertIn('model.reeViewStorage(installedFilm).removableBytes', catalog)
         model = (java / 'data/AppModel.kt').read_text(encoding='utf-8')
         self.assertIn('PackMediaPlan.packStorage(com.hydro.reedance.domain.PackKind.REEVIEW, film.film, sizes)', model)
