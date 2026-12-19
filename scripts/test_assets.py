@@ -952,7 +952,7 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Box(Modifier.fillMaxSize()) {\n                                  CompositionLocalProvider(LocalOverlayTopInset provides if(route == ReeViewRoute) 0.dp else topPadding) {', app)
         self.assertIn('if(onMainTab) {', app)
         self.assertIn('StatusBarWash {', app)
-        self.assertIn('windowInsetsTopHeight(WindowInsets.statusBars)', (ui / 'FloatingHeader.kt').read_text(encoding='utf-8'))
+        self.assertIn('windowInsetsTopHeight(WindowInsets.statusBars)', (ui / 'PageHeader.kt').read_text(encoding='utf-8'))
         for name in ['GroupedUi.kt', 'Catalog.kt', 'MusicPlayer.kt']:
             self.assertIn('LocalOverlayTopInset.current', (ui / name).read_text(encoding='utf-8'), name)
         # The tab's own big title is gone (it repeated the header's).
@@ -2921,7 +2921,7 @@ class AssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text()
         for token in ['PlayerRoute -> MusicPlayerScreen(model, targetLanguage, openSong, openPremium) { navigate("explore") }',
                       '"explore" -> exploreReturnPage', 'if(to == "explore" && page != "explore") { exploreReturnPage = page;',
-                      'if(page == "explore") Text(tr("کشف", "Explore")', 'val miniSong = activePlayback.takeIf { started }',
+                      '"explore" -> tr("کشف", "Explore")', 'val miniSong = activePlayback.takeIf { started }',
                       'model.requestPlayerFull()', 'navigateAction(PlayerRoute)']:
             self.assertIn(token, app)
         self.assertNotIn('explorePager.requestScrollToPage(segment)', app)
@@ -3022,22 +3022,26 @@ class AssetTests(unittest.TestCase):
         for name in ['MusicNote', 'Phone', 'PhoneFilled', 'ListMusic', 'Shuffle', 'RepeatOne', 'PreviousFilled', 'NextFilled']:
             self.assertTrue((ASSETS / 'main/res/drawable' / (provenance[name]['drawable'] + '.xml')).exists(), name)
 
-    def test_main_header_floats_like_the_navigation_and_pages_run_behind_it(self):
+    def test_one_plain_header_on_every_sub_page_and_pages_run_behind_it(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
-        header = (ui / 'FloatingHeader.kt').read_text()
-        for token in ['internal const val FloatingHeaderTest = true', 'val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }',
-                      '.navigationBarWidth { navigationMenuWidth(false) }', '.shadow(8.dp, FloatingHeaderShape, clip = false)',
-                      'lerp(FloatingHeaderBlue, CharcoalDarkColors.surface, night())', 'internal val FloatingHeaderBlue = UiTint.Blue',
-                      'scheme.copy(onSurface = Color.White', 'RoundedCornerShape(28.dp)',
-                      'padding(horizontal = navigationMenuHorizontalInset)']:
+        header = (ui / 'PageHeader.kt').read_text()
+        # The floating-card header experiment is gone: the header is the plain one (back at the start, name centred),
+        # the same on every sub-page (the user's request). What stays here is where the header sits over a page.
+        self.assertNotIn('FloatingHeader', header)
+        for token in ['val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }', 'internal val behindHeaderRoutes = setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute)',
+                      'windowInsetsTopHeight(WindowInsets.statusBars)']:
             self.assertIn(token, header)
+        self.assertFalse((ui / 'FloatingHeader.kt').exists())
         app = (ui / 'App.kt').read_text()
-        self.assertIn('if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {', app)
+        # One header path only: the flat bar with PlainPageHeader, then the Scaffold's page body.
+        self.assertEqual(1, app.count('PlainPageHeader(plainTitle, ::goBack)'))
+        self.assertNotIn('FloatingHeaderBar(', app)
+        self.assertNotIn('FloatingHeaderTest', app)
+        self.assertIn('if(plainTitle != null) Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {', app)
         # Sub-pages behind the header drop the outer top padding and start their scroll content at the header's height
         # instead; the main tabs have no header (their top padding is the status bar only).
+        self.assertIn('val behind = mountedPage in behindHeaderRoutes', app)
         self.assertEqual(app.count('CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp)'), 1)
-        # Settings has a plain flat header of its own (back + «تنظیمات»), so its page sits below it.
-        self.assertIn('internal val behindHeaderRoutes = setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute)', header)
         grouped = (ui / 'GroupedUi.kt').read_text()
         self.assertIn('top = top + LocalOverlayTopInset.current', grouped)
         catalog = (ui / 'Catalog.kt').read_text()
@@ -3776,13 +3780,16 @@ class AssetTests(unittest.TestCase):
                              ('FloatingLyricsRoute', 'tr("متن شناور آهنگ", "Floating lyrics")'), ('StorageRoute', 'tr("حافظه و دانلودها", "Storage and downloads")'),
                              ('CollectionRoute', 'tr("یادگیری من", "My learning")'), ('DownloadedSongsRoute', 'tr("آهنگ‌های دانلودشده", "Downloaded songs")')]:
             self.assertIn(f'{route} -> {title}', plain)
-        self.assertIn('if(plainTitle != null) PlainPageHeader(plainTitle, ::goBack)', app_source)
+        # Explore and every Learn section (Library, SpellPad, Gym, Leitner, the word books) share the same header.
+        self.assertIn('"explore" -> tr("کشف", "Explore")', plain)
+        self.assertIn('in studySectionRoutes -> studySectionTitle(page)', plain)
+        self.assertIn('PlainPageHeader(plainTitle, ::goBack)', app_source)
         self.assertIn('if(plainTitle != null) Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {', app_source)
         header = app_source.split('private fun RowScope.PlainPageHeader(')[1]
         for token in ['PressIconButton(back, Modifier.size(48.dp).align(Alignment.CenterStart))', 'Modifier.align(Alignment.Center).padding(horizontal = 52.dp).semantics { heading() }',
                       'textAlign = TextAlign.Center']:
             self.assertIn(token, header)
-        self.assertIn('else if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {', app_source)
+        self.assertNotIn('FloatingHeaderTest', app_source)
         for token in ['GroupedPage(', 'UiTint.Purple', 'UiTint.Sky', 'UiIcons.LyricsFilled', 'GroupedDivider()']:
             self.assertIn(token, profile)
         tab = (ui / 'AccountTab.kt').read_text()

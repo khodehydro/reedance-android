@@ -9,7 +9,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -305,9 +304,11 @@ import com.hydro.reedance.domain.VocabBook
       val scaffoldInsets = if(artistDetail || reeViewPage || ownStudyHeader) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
       val headerBackground = MaterialTheme.colorScheme.background
       // The main tabs (Player, ReeView, Home, Learn, Account) have no app header at all (the user's request): their pages
-      // start under the status bar. Settings and the song language live in the Account tab. Sub-pages keep back + title.
-      // Settings, its own pages (equalizer, floating lyrics, storage) and the account's lists (My learning, downloaded
-      // songs) share one plain header: back at the start and the page name centred (the user's request).
+      // start under the status bar. Settings and the song language live in the Account tab.
+      // **Every other page** (the user's request, one header everywhere): Settings and its own pages (equalizer, floating
+      // lyrics, storage), the account's lists (My learning, downloaded songs), Explore and every Learn section (Library,
+      // SpellPad, Gym, Leitner, the word books) share the one plain header: back at the start, the page name centred in
+      // the page's colour. Only the song pages, ReeView and an artist keep their own edge-to-edge look (§ below).
       val plainTitle = when(page) {
           "profile" -> tr("تنظیمات", "Settings")
           EqualizerRoute -> tr("اکولایزر", "Equalizer")
@@ -315,33 +316,20 @@ import com.hydro.reedance.domain.VocabBook
           StorageRoute -> tr("حافظه و دانلودها", "Storage and downloads")
           CollectionRoute -> tr("یادگیری من", "My learning")
           DownloadedSongsRoute -> tr("آهنگ‌های دانلودشده", "Downloaded songs")
+          "explore" -> tr("کشف", "Explore")
+          in studySectionRoutes -> studySectionTitle(page)
           else -> null
-      }
-      val headerContent: @Composable RowScope.() -> Unit = {
-            if(plainTitle != null) PlainPageHeader(plainTitle, ::goBack)
-            else {
-                PressIconButton(::goBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                if(page == "explore") Text(tr("کشف", "Explore"), style = MaterialTheme.typography.titleLarge)
-                if(studySection) Text(studySectionTitle(page), style = MaterialTheme.typography.titleLarge)
-            }
       }
       Scaffold(Modifier.fillMaxSize(), contentWindowInsets = scaffoldInsets, containerColor = Color.Transparent, topBar = {
         if(!onMainTab && !artistDetail && !songPage && !reeViewPage && !ownStudyHeader) {
-            // Settings and its kin: a plain flat header in the page colour, under the status bar; the page starts below it.
+            // One plain header on every sub-page (the user's request: the Settings header everywhere): a flat bar in
+            // the page's colour, under the status bar, back at the start and the page name centred; the page starts
+            // below it (the pages of [behindHeaderRoutes] let their scroll content run behind it instead).
             if(plainTitle != null) Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = headerContent)
-            }
-            // Test (FloatingHeader.kt): a floating card like the bottom bar; content runs behind it on some pages.
-            else if(FloatingHeaderTest) FloatingHeaderBar({ 0f }) {
-                FloatingHeaderContent(false) {
-                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, content = headerContent)
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PlainPageHeader(plainTitle, ::goBack)
                 }
-            }
-            else Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.drawBehind { drawRect(headerBackground) }) {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, content = headerContent)
             }
         }
     }, bottomBar = {
@@ -447,7 +435,7 @@ import com.hydro.reedance.domain.VocabBook
                     key(mountedPage) {
                         pageStates.SaveableStateProvider(mountedPage) {
                             CompositionLocalProvider(LocalPageActive provides active) {
-                                val behind = FloatingHeaderTest && mountedPage in behindHeaderRoutes
+                                val behind = mountedPage in behindHeaderRoutes
                                 Box(Modifier.visiblePageLayout(active).padding(top = if(behind) 0.dp else topPadding)) {
                                   CompositionLocalProvider(LocalOverlayTopInset provides if(behind) topPadding else 0.dp) {
                                     ShellPageContent(
