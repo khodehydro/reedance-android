@@ -163,6 +163,13 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     val activePlayback = MutableStateFlow<ActivePlayback?>(null)
     /** A library voice bookmark asks the song page to open its voices tab at this box (SONG_VOICES_FA.md §6.6). */
     internal val voiceTarget = MutableStateFlow<VoiceTarget?>(null)
+    /**
+     * A tap on the mini player (the tab behind the navigation bar): the Player tab opens its full player once. Every
+     * song of the queue plays from the player, so a tap never opens the song's lesson page.
+     */
+    internal val playerFullRequest = MutableStateFlow(false)
+    internal fun requestPlayerFull() { playerFullRequest.value = true }
+    internal fun clearPlayerFullRequest() { playerFullRequest.value = false }
     val position = MutableStateFlow(0L)
     val duration = MutableStateFlow(64000L)
     val started = MutableStateFlow(false)

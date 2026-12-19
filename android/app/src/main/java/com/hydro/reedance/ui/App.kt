@@ -359,9 +359,10 @@ import com.hydro.reedance.domain.VocabBook
                 // While swiping, the bar's highlight follows the page under the finger.
                 // On ReeView (always dark) the bar fades to dark as well, following the tab under the finger.
                 val barPage = if(onMainTab) mainTabRoutes[mainPager.targetPage] else page
-                // The Player tab has its own, fuller player card; a phone song opens the Player tab, not a song page.
-                // The mini player is a tab behind the bar (drawn first, the bar over it): it slides up from behind the bar.
-                val miniSong = activePlayback.takeIf { started && barPage != PlayerRoute }
+                // Every tab shows the same mini player, the Player tab too: a tab behind the bar (drawn first, the bar
+                // over it) that slides up from behind it. A tap opens the Player with its full player: the queue plays
+                // from the player, so a tap never opens the song's lesson page.
+                val miniSong = activePlayback.takeIf { started }
                 var lastMini by remember { mutableStateOf(miniSong) }
                 if(miniSong != null) lastMini = miniSong
                 // Clipped to its own bounds, so while sliding it never shows below the bar; gone (no height) when nothing plays.
@@ -370,7 +371,8 @@ import com.hydro.reedance.domain.VocabBook
                     exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut()) {
                     val active = miniSong ?: lastMini ?: return@AnimatedVisibility
                     MiniPlayer(active, playing, model::toggleActivePlayback, {
-                        if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)
+                        model.requestPlayerFull()
+                        navigateAction(PlayerRoute)
                     }, track = musicQueue.firstOrNull { it.id == active.songId })
                 }
                 FloatingNavigation(barPage, compact = false, onNavigate = navigateAction, overReeView = barPage == ReeViewRoute)

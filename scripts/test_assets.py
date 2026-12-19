@@ -44,7 +44,10 @@ class AssetTests(unittest.TestCase):
         mini = (ui / 'MiniPlayer.kt').read_text()
         model = (ASSETS / 'main/java/com/hydro/reedance/data/AppModel.kt').read_text()
         self.assertIn('model.activePlayback.collectAsStateWithLifecycle()', shell)
-        self.assertIn('if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)', shell)
+        # Every tab, the Player tab too: a tap opens the player with its full player (the queue plays from the player,
+        # never from the song's lesson page).
+        self.assertIn('model.requestPlayerFull()', shell)
+        self.assertIn('navigateAction(PlayerRoute)', shell)
         self.assertIn('model::toggleActivePlayback', shell)
         mini_toggle = model.split('fun toggleActivePlayback()')[1].split('fun preparePlayback()')[0]
         self.assertNotIn('prepareMedia()', mini_toggle)
@@ -2918,8 +2921,8 @@ class AssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text()
         for token in ['PlayerRoute -> MusicPlayerScreen(model, targetLanguage, openSong, openPremium) { navigate("explore") }',
                       '"explore" -> exploreReturnPage', 'if(to == "explore" && page != "explore") { exploreReturnPage = page;',
-                      'if(page == "explore") Text(tr("کشف", "Explore")', 'val miniSong = activePlayback.takeIf { started && barPage != PlayerRoute }',
-                      'if(isLocalTrackId(active.songId)) navigateAction(PlayerRoute) else openSongAction(active.songId)']:
+                      'if(page == "explore") Text(tr("کشف", "Explore")', 'val miniSong = activePlayback.takeIf { started }',
+                      'model.requestPlayerFull()', 'navigateAction(PlayerRoute)']:
             self.assertIn(token, app)
         self.assertNotIn('explorePager.requestScrollToPage(segment)', app)
         player = (ui / 'MusicPlayer.kt').read_text()
@@ -2953,7 +2956,8 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('produceState<ImageBitmap?>(phoneArtCache.get(id), id)', player)
         # The look (like a music app's home): a greeting, «اخیراً گوش دادی» two per row, «تازه‌های ری‌دنس» as big covers with a
         # frosted button, the songs as one card each (the playing one opens up with its progress), a search on long lists,
-        # the bar only while the playing song's card is off screen, and a cover-coloured full player with «بعدی».
+        # and a cover-coloured full player with «بعدی». The tab has no player card of its own: the app's mini player under
+        # the navigation bar opens the full player, since the queue plays from the player and not from a lesson page.
         for token in ['@Composable private fun Greeting(', '@Composable private fun RecentCard(', '@Composable private fun NewSongCard(',
                       '@Composable private fun TrackCard(', '@Composable private fun EqualizerBars(', 'HomeSectionHeader(tr("اخیراً گوش دادی"',
                       'HomeSectionHeader(tr("تازه‌های ری‌دنس"', 'internal fun coverTone(source: android.graphics.Bitmap): Int?',
@@ -2964,7 +2968,6 @@ class AssetTests(unittest.TestCase):
         # Long names scroll sideways in both mini players; the app's mini player shows a phone song's own album art.
         mini = (ui / 'MiniPlayer.kt').read_text()
         self.assertIn('modifier.basicMarquee(iterations = Int.MAX_VALUE', (ui / 'DirectionalText.kt').read_text())
-        self.assertIn('MarqueeText(song.title, style = MaterialTheme.typography.bodyMedium', player)
         for token in ['MarqueeText(song.title, Modifier.weight(1f, fill = false)', 'phoneArtwork(it.id, it.uri, it.artworkUri, SmallArt)']:
             self.assertIn(token, mini)
         self.assertIn('track = musicQueue.firstOrNull { it.id == active.songId }', (ui / 'App.kt').read_text())
@@ -2975,10 +2978,25 @@ class AssetTests(unittest.TestCase):
         shell_bar = (ui / 'App.kt').read_text().split('val miniSong = activePlayback')[1]
         self.assertIn('Modifier.padding(bottom = MiniPlayerTabLift).clipToBounds()', shell_bar)
         self.assertLess(shell_bar.index('MiniPlayer(active'), shell_bar.index('FloatingNavigation(barPage'))
-        # The player card above the bar: only while the playing song's own card is off screen (never both at once).
-        for token in ['listState.layoutInfo.visibleItemsInfo.any { it.key == currentId }', 'AnimatedVisibility(current != null && !currentOnScreen',
-                      'MusicBar(model, song, currentTrack, playing, PlayerTint) { fullPlayer = true }']:
+        # The Player tab shows the same tab (no exception for it any more).
+        self.assertIn('val miniSong = activePlayback.takeIf { started }', (ui / 'App.kt').read_text())
+        self.assertNotIn('barPage != PlayerRoute', shell_bar)
+        self.assertIn('model.requestPlayerFull()', shell_bar)
+        self.assertIn('navigateAction(PlayerRoute)', shell_bar)
+        self.assertNotIn('openSongAction(active.songId)', shell_bar)
+        # No card of its own above the bar (1.0.76 app: one mini player on every tab, the Player tab too).
+        for gone in ['MusicBar', 'MusicBarHeight', 'currentOnScreen']:
+            self.assertNotIn(gone, player)
+        self.assertIn('bottom = bottomInset + 24.dp', player)
+        # A tap on the mini player opens this screen's full player once; a song of the queue never opens its lesson page
+        # from the bar (App.kt: requestPlayerFull, then the Player tab).
+        for token in ['val fullPlayerRequest by model.playerFullRequest.collectAsStateWithLifecycle()',
+                      'if(fullPlayerRequest && current != null) { fullPlayer = true; model.clearPlayerFullRequest() }']:
             self.assertIn(token, player)
+        for token in ['internal val playerFullRequest = MutableStateFlow(false)',
+                      'internal fun requestPlayerFull() { playerFullRequest.value = true }',
+                      'internal fun clearPlayerFullRequest() { playerFullRequest.value = false }']:
+            self.assertIn(token, model)
         # The full player: a full-screen sheet edge to edge (never part-way into the status bar), the cover's colour from
         # the very top, a handle and «بستن», and the singer's other songs.
         for token in ['ReedanceBottomSheet(onDismissRequest = dismiss, fullScreen = true)', 'val wash = lerp(base, color,',
