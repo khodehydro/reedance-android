@@ -3053,10 +3053,13 @@ class AssetTests(unittest.TestCase):
         self.assertIn('HeaderSearchField(search.query, { search.query = it }', app)
         self.assertIn('PressIconButton({ search.close() }', app)
         self.assertIn('if(page == "library" && librarySearch.open) librarySearch.close()', app)
-        self.assertIn('"library" -> LibraryScreen(model, openSong, librarySearch)', app)
+        self.assertIn('"library" -> LibraryScreen(model, openSong, librarySearch.query, { librarySearch.query = "" })', app)
+        # The page itself only takes the typed text and a way to clear it: the header keeps the state (and the page,
+        # being public, never names the internal state type).
         library = (ui / 'Library.kt').read_text()
-        self.assertIn('@Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit, search: HeaderSearchState)', library)
-        self.assertIn('val query = search.query', library)
+        self.assertIn('@Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit, query: String, onClearQuery: () -> Unit)', library)
+        self.assertIn('PressTextButton({ onClearQuery(); sourceFilter = "" })', library)
+        self.assertNotIn('HeaderSearchState', library)
         # The page no longer carries a search field of its own.
         self.assertNotIn('CatalogSearchField', library)
         self.assertNotIn('OutlinedTextField', library)

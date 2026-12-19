@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /**
  * A page's search, kept by the app header and read by the page (the Library today): the header shows the page name
@@ -66,9 +66,11 @@ import androidx.compose.ui.unit.dp
     val focus = remember { FocusRequester() }
     var bounds by remember { mutableStateOf(Rect.Zero) }
     val colors = MaterialTheme.colorScheme
+    // After the header has swapped to the field (its fade-in): the same pattern the app's other fields use.
     LaunchedEffect(Unit) {
-        withFrameNanos { }
-        focus.requestFocus()
+        delay(120)
+        runCatching { focus.requestFocus() }
+        keyboard?.show()
     }
     DisposableEffect(session) {
         onDispose {

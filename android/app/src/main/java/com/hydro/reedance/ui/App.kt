@@ -597,7 +597,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Words4000Book4Route -> EssentialWordsScreen(model, VocabBook.E4000B4)
         Words4000Book5Route -> EssentialWordsScreen(model, VocabBook.E4000B5)
         Words4000Book6Route -> EssentialWordsScreen(model, VocabBook.E4000B6)
-        "library" -> LibraryScreen(model, openSong, librarySearch)
+        "library" -> LibraryScreen(model, openSong, librarySearch.query, { librarySearch.query = "" })
         "profile" -> ProfileScreen(model, openPremium, openEqualizer = { navigate(EqualizerRoute) },
             openFloatingLyrics = { navigate(FloatingLyricsRoute) }, openStorage = { navigate(StorageRoute) })
         EqualizerRoute -> EqualizerScreen()

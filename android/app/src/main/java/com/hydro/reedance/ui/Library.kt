@@ -34,8 +34,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 
+/**
+ * [query]: what is typed in the app header's search (HeaderSearch.kt) — the page itself has no search bar any more;
+ * [onClearQuery] clears it from the empty state's «پاک‌کردن جستجو و فیلتر».
+ */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit, search: HeaderSearchState) {
+@Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit, query: String, onClearQuery: () -> Unit) {
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val subscribed by com.hydro.reedance.domain.PremiumEntitlement.active.collectAsStateWithLifecycle()
@@ -47,8 +51,6 @@ import kotlinx.coroutines.flow.collectLatest
     val catalogById = remember(catalog) { catalog.associateBy { it.s("id") } }
     var compact by rememberSaveable(settings.targetLanguage) { mutableStateOf(false) }
     val selectedPage = pagerState.currentPage.coerceAtMost(types.lastIndex)
-    // Typed in the app header (HeaderSearch.kt): the page has no search bar of its own any more.
-    val query = search.query
     var sourceFilter by rememberSaveable(settings.targetLanguage) { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(LibraryOrder.NEWEST) }
     val fa = LocalFa.current
@@ -161,7 +163,7 @@ import kotlinx.coroutines.flow.collectLatest
                         Panel {
                             if(query.isNotBlank() || sourceFilter.isNotEmpty()) {
                                 Text(tr("نتیجه‌ای پیدا نشد.", "No matching saved items."))
-                                PressTextButton({ search.query = ""; sourceFilter = "" }) { Text(tr("پاک‌کردن جستجو و فیلتر", "Clear search and filters")) }
+                                PressTextButton({ onClearQuery(); sourceFilter = "" }) { Text(tr("پاک‌کردن جستجو و فیلتر", "Clear search and filters")) }
                             } else Text(tr("در این بخش هنوز موردی نشان نکردی.", "No saved items in this tab yet."))
                         }
                     }
