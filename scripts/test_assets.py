@@ -2101,7 +2101,7 @@ class AssetTests(unittest.TestCase):
         ui = (java / 'ui/EssentialWords.kt').read_text()
         self.assertIn('internal val Words4000Book2Color = Color(0xFFCA8A04)', ui)  # yellow
         self.assertIn('VocabBook.E4000B2 -> Words4000Book2Color', ui)
-        self.assertIn('VocabBook.E4000B2 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب دوم", "4000 Essential Words · Book 2")', ui)
+        # Its name is in the app header (StudyHub.kt's route title), not inside the page (asserted above).
         shelf = (java / 'ui/Words4000.kt').read_text()
         self.assertIn('val container = if(available) tone else lerp(colors.surfaceContainerLow, tone, .10f)', shelf)
         self.assertNotIn('Words4000Color.copy', shelf)
@@ -2192,7 +2192,6 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal val Words4000Book3Color = Color(0xFF11A7A0)', ui)  # turquoise
         self.assertNotIn(ui.split('Words4000Book3Color = Color(')[1][:10], {'0xFF0F766E', '0xFF0891B2'})
         self.assertIn('VocabBook.E4000B3 -> Words4000Book3Color', ui)
-        self.assertIn('VocabBook.E4000B3 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب سوم", "4000 Essential Words · Book 3")', ui)
         shelf = (java / 'ui/Words4000.kt').read_text()
         self.assertIn('Words4000Book(3, "سوم", Words4000Book3Route, Words4000Book3Color)', shelf)
         self.assertIn('Words4000Book3Route -> tr("۴۰۰۰ واژه · کتاب سوم", "4000 Words · Book 3")', (java / 'ui/StudyHub.kt').read_text())
@@ -2281,7 +2280,6 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal val Words4000Book4Color = Color(0xFF9C27B0)', ui)  # purple
         self.assertNotIn(ui.split('Words4000Book4Color = Color(')[1][:10], {'0xFF8B3DF5', '0xFF4F46E5'})  # games, SpellPad
         self.assertIn('VocabBook.E4000B4 -> Words4000Book4Color', ui)
-        self.assertIn('VocabBook.E4000B4 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب چهارم", "4000 Essential Words · Book 4")', ui)
         shelf = (java / 'ui/Words4000.kt').read_text()
         self.assertIn('Words4000Book(4, "چهارم", Words4000Book4Route, Words4000Book4Color)', shelf)
         self.assertIn('Words4000Book4Route -> tr("۴۰۰۰ واژه · کتاب چهارم", "4000 Words · Book 4")', (java / 'ui/StudyHub.kt').read_text())
@@ -2374,7 +2372,6 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal val Words4000Book5Color = Color(0xFF2E7D32)', ui)  # green
         self.assertNotIn(ui.split('Words4000Book5Color = Color(')[1][:10], {'0xFF12A150', '0xFF0F766E', '0xFF11A7A0'})  # Gym, 1100, Book 3
         self.assertIn('VocabBook.E4000B5 -> Words4000Book5Color', ui)
-        self.assertIn('VocabBook.E4000B5 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب پنجم", "4000 Essential Words · Book 5")', ui)
         shelf = (java / 'ui/Words4000.kt').read_text()
         self.assertIn('Words4000Book(5, "پنجم", Words4000Book5Route, Words4000Book5Color)', shelf)
         self.assertIn('Words4000Book5Route -> tr("۴۰۰۰ واژه · کتاب پنجم", "4000 Words · Book 5")', (java / 'ui/StudyHub.kt').read_text())
@@ -2468,7 +2465,6 @@ class AssetTests(unittest.TestCase):
         self.assertIn('internal val Words4000Book6Color = Color(0xFF1565C0)', ui)  # medium dark blue
         self.assertNotIn(ui.split('Words4000Book6Color = Color(')[1][:10], {'0xFF3557F5', '0xFF0284C7', '0xFF0891B2', '0xFF4F46E5'})  # review, Boat, ReeTalk, SpellPad
         self.assertIn('VocabBook.E4000B6 -> Words4000Book6Color', ui)
-        self.assertIn('VocabBook.E4000B6 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب ششم", "4000 Essential Words · Book 6")', ui)
         shelf = (java / 'ui/Words4000.kt').read_text()
         self.assertIn('Words4000Book(6, "ششم", Words4000Book6Route, Words4000Book6Color)', shelf)
         self.assertIn('Words4000Book6Route -> tr("۴۰۰۰ واژه · کتاب ششم", "4000 Words · Book 6")', (java / 'ui/StudyHub.kt').read_text())
@@ -3021,6 +3017,21 @@ class AssetTests(unittest.TestCase):
         provenance = json.loads((ASSETS / 'main/assets/uicons-provenance.json').read_text())['icons']
         for name in ['MusicNote', 'Phone', 'PhoneFilled', 'ListMusic', 'Shuffle', 'RepeatOne', 'PreviousFilled', 'NextFilled']:
             self.assertTrue((ASSETS / 'main/res/drawable' / (provenance[name]['drawable'] + '.xml')).exists(), name)
+
+    def test_sub_pages_never_repeat_their_name_as_a_big_title(self):
+        # The user's request: with one plain header naming every sub-page, a page opened with its name again
+        # («کتابخانهٔ تو», «بازی‌ها», «کشف موسیقی», a book's name) looked cluttered. Each opens with one hint line
+        # (PageHint) about what it holds, or straight into its content — never a second big title.
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        grouped = (ui / 'GroupedUi.kt').read_text()
+        self.assertIn('@Composable internal fun PageHint(text: String) {', grouped)
+        self.assertIn('style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)', grouped)
+        for name in ['Library.kt', 'EssentialWords.kt', 'Words4000.kt', 'Game.kt', 'Spelling.kt', 'Catalog.kt']:
+            self.assertIn('PageHint(', (ui / name).read_text(), name)
+        for name, gone in [('Library.kt', 'Heading('), ('Library.kt', 'Your little collection'), ('EssentialWords.kt', 'Heading('),
+                           ('Words4000.kt', 'Heading('), ('Game.kt', 'PageTitle('),
+                           ('Catalog.kt', 'Heading(tr("کشف موسیقی"'), ('Spelling.kt', 'Heading(studySectionTitle(')]:
+            self.assertNotIn(gone, (ui / name).read_text(), name)
 
     def test_one_plain_header_on_every_sub_page_and_pages_run_behind_it(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'

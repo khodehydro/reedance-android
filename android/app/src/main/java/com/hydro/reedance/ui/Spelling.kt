@@ -132,7 +132,7 @@ private class SpellingCard(val word: SpellingWord, val seed: Int, val level: Int
     when {
         failed || current?.isEmpty() == true -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Heading(studySectionTitle(SpellingRoute), if(failed) tr("بارگیری واژه‌ها ممکن نبود.", "Could not load the words.") else
+            PageHint(if(failed) tr("بارگیری واژه‌ها ممکن نبود.", "Could not load the words.") else
                 tr("واژه‌های مهمِ آهنگ‌ها اینجا تمرین می‌شن: معنی فارسی و واژه با چند حرف جاافتاده رو می‌بینی و حرف‌های جاافتاده رو با دست روی تخته می‌نویسی. یه آهنگ با واژه‌های مهم (ساختار جدید) به زبان فعلی دانلود کن. فعلاً زبان‌های با الفبای لاتین پشتیبانی می‌شن.",
                     "Practise the songs’ key words: see the Persian meaning and the word with some letters missing, and write the missing letters by hand on the board. Download a song with key words (new format) in your current language. Latin-alphabet languages are supported for now."))
             if(failed) Action(tr("تلاش دوباره", "Try again")) { round++ }

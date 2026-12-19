@@ -290,7 +290,8 @@ private val artistSpace = Regex("\\s+")
             exit = fadeOut(tween(120)) + shrinkVertically(tween(190))
         ) {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Heading(tr("کشف موسیقی", "Discover music"), tr("موسیقی رو بشنو، کلمه‌ها رو کشف کن.", "Good music. Words that stay with you."))
+                // The header says «کشف»: the page opens with the search, under one line of what it is for.
+                PageHint(tr("موسیقی رو بشنو، کلمه‌ها رو کشف کن.", "Good music. Words that stay with you."))
                 CatalogSearchField(query, { query = it },
                     if(pagerState.settledPage == 1) tr("جست‌وجوی آرتیست", "Search artists")
                     else tr("جست‌وجوی آهنگ یا خواننده", "Search songs or artists"), visible = !compact)

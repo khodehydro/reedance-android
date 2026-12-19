@@ -68,12 +68,9 @@ import kotlinx.coroutines.flow.collectLatest
             exit = fadeOut(tween(120)) + shrinkVertically(tween(190))
         ) {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Heading(tr("کتابخانهٔ تو", "Your little collection"), tr("آهنگ‌ها و نکته‌هایی که ذخیره کردی.", "Songs and learning items you’ve saved."))
+                // The header names the page («کتابخانه»): no second big title here, only what is in it.
                 val selectedCount = bookmarks.count { matchesLibraryTab(it, types[selectedPage]) }
-                Text(
-                    tr("$selectedCount مورد نشان‌شده", "$selectedCount saved items"),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                PageHint(tr("$selectedCount مورد نشان‌شده", "$selectedCount saved items"))
                 LibraryControls(query, { query = it }, sources, sourceFilter, { sourceFilter = it }, order, { order = it }, visible = !compact)
             }
         }

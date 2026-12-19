@@ -60,6 +60,14 @@ private const val GroupedDigits = "۰۱۲۳۴۵۶۷۸۹"
     }
 }
 
+/**
+ * The one-line hint under a sub-page's header. Every sub-page names itself in the app header (one plain header on all
+ * of them), so a page never repeats its name as a big title: only the useful line under it (what the page holds).
+ */
+@Composable internal fun PageHint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
 /** A section's title above its card, with an optional hint under it. */
 @Composable internal fun GroupedSectionTitle(title: String, subtitle: String = "") {
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

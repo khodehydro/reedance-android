@@ -98,17 +98,6 @@ internal fun completedLessonsByBook(context: Context): Map<String, Int> =
 
 private enum class LessonPart { WORDS, SENTENCES, STORY, PRACTICE, SPELLING }
 
-@Composable internal fun bookTitle(book: VocabBook): String = when(book) {
-    VocabBook.E504 -> tr("۵۰۴ واژهٔ ضروری", "504 Essential Words")
-    VocabBook.E1100 -> tr("۱۱۰۰ واژه که باید بدونی", "1100 Words You Need to Know")
-    VocabBook.E4000B1 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب اول", "4000 Essential Words · Book 1")
-    VocabBook.E4000B2 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب دوم", "4000 Essential Words · Book 2")
-    VocabBook.E4000B3 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب سوم", "4000 Essential Words · Book 3")
-    VocabBook.E4000B4 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب چهارم", "4000 Essential Words · Book 4")
-    VocabBook.E4000B5 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب پنجم", "4000 Essential Words · Book 5")
-    VocabBook.E4000B6 -> tr("۴۰۰۰ واژهٔ ضروری · کتاب ششم", "4000 Essential Words · Book 6")
-}
-
 internal fun bookColor(book: VocabBook): Color = when(book) {
     VocabBook.E504 -> EssentialWordsColor
     VocabBook.E1100 -> Words1100Color
@@ -159,12 +148,11 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
     val shown = open?.takeIf { it.songId == openId }
     when {
         settings.targetLanguage != EssentialWordsLanguage -> Column(Modifier.fillMaxSize().padding(24.dp)) {
-            Heading(bookTitle(book),
-                tr("این بخش برای انگلیسیه. زبان آموزشی رو از بالای صفحهٔ خانه روی انگلیسی بذار.",
-                    "This section is for English. Switch the learning language to English from the top of Home."))
+            PageHint(tr("این بخش برای انگلیسیه. زبان آموزشی رو از بالای صفحهٔ خانه روی انگلیسی بذار.",
+                "This section is for English. Switch the learning language to English from the top of Home."))
         }
         failed || lessonFailed -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Heading(bookTitle(book), tr("بارگیری درس‌ها ممکن نبود.", "Could not load the lessons."))
+            PageHint(tr("بارگیری درس‌ها ممکن نبود.", "Could not load the lessons."))
             Action(tr("تلاش دوباره", "Try again")) { attempt++ }
             if(lessonFailed) PressOutlinedButton({ openId = null }) { Text(tr("همهٔ درس‌ها", "All lessons")) }
         }
@@ -193,7 +181,8 @@ internal fun bookColor(book: VocabBook): Color = when(book) {
         item(key = "heading") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                 val perLesson = book.wordsPerLesson
-                Heading(bookTitle(book), when(book) {
+                // The header names the book: the page opens with what is inside it, not the name again.
+                PageHint(when(book) {
                     VocabBook.E504 -> tr("${digits("${lessons.size}", true)} درس، هر درس ${digits("$perLesson", true)} واژه با معنی، جمله، داستان، تمرین و املا.",
                         "${lessons.size} lessons of $perLesson words, each with meanings, sentences, a story, practice and spelling.")
                     VocabBook.E1100 -> tr("${digits("46", true)} هفته، هر هفته ${digits("4", true)} روز و هر روز ${digits("$perLesson", true)} واژه و یه اصطلاح، با معنی، جمله، داستان، تمرین و املا.",

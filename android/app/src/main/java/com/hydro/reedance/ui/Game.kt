@@ -124,7 +124,7 @@ private val gameTiles = listOf(
 
 @Composable internal fun GameHubScreen(open: (Int) -> Unit) {
     GroupedPage(top = 24.dp) {
-        PageTitle(tr("بازی‌ها", "Games"), tr("یه بازی انتخاب کن؛ هر بازی تمام‌صفحه باز می‌شه.", "Pick a game; each one opens full screen."))
+        PageHint(tr("یه بازی انتخاب کن؛ هر بازی تمام‌صفحه باز می‌شه.", "Pick a game; each one opens full screen."))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             gameTiles.chunked(2).forEach { tiles ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

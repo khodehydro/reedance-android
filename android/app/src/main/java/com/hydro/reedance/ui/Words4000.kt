@@ -51,8 +51,7 @@ private fun faDigits(value: String): String = value.map { if(it in '0'..'9') Per
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Heading(tr("۴۰۰۰ واژهٔ ضروری انگلیسی", "4000 Essential English Words"),
-            if(settings.targetLanguage != EssentialWordsLanguage)
+        PageHint(if(settings.targetLanguage != EssentialWordsLanguage)
                 tr("این بخش برای انگلیسیه. زبان آموزشی رو از بالای صفحهٔ خانه روی انگلیسی بذار.",
                     "This section is for English. Switch the learning language to English from the top of Home.")
             else tr("شش کتاب، هر کتاب ${faDigits("30")} واحد و ${faDigits("600")} واژه؛ از کتاب اول شروع کن.",
