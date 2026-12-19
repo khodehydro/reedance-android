@@ -3029,7 +3029,7 @@ class AssetTests(unittest.TestCase):
         # the same on every sub-page (the user's request). What stays here is where the header sits over a page.
         self.assertNotIn('FloatingHeader', header)
         for token in ['val LocalOverlayTopInset = staticCompositionLocalOf { 0.dp }', 'internal val behindHeaderRoutes = setOf(EqualizerRoute, FloatingLyricsRoute, StorageRoute)',
-                      'windowInsetsTopHeight(WindowInsets.statusBars)']:
+                      'windowInsetsTopHeight(WindowInsets.statusBars)', 'import androidx.compose.foundation.layout.statusBars']:
             self.assertIn(token, header)
         self.assertFalse((ui / 'FloatingHeader.kt').exists())
         app = (ui / 'App.kt').read_text()
