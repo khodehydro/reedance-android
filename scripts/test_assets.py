@@ -3033,6 +3033,34 @@ class AssetTests(unittest.TestCase):
                            ('Catalog.kt', 'Heading(tr("کشف موسیقی"'), ('Spelling.kt', 'Heading(studySectionTitle(')]:
             self.assertNotIn(gone, (ui / name).read_text(), name)
 
+    def test_library_search_is_a_header_magnifier_not_an_always_on_bar(self):
+        # The user's request: the Library's search moved into the app header — a magnifier at the end of the page name
+        # that opens the field inside the header itself, so no search bar is on screen until it is tapped. The page and
+        # the header share one state (HeaderSearch.kt), and back with the field open closes the search, not the page.
+        ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
+        header = (ui / 'HeaderSearch.kt').read_text()
+        for token in ['@Stable internal class HeaderSearchState', 'var open by mutableStateOf(false)', 'fun show() { open = true }',
+                      'fun close() { open = false; query = "" }', '@Composable internal fun HeaderSearchField(',
+                      'focus.requestFocus()', 'onFocusChanged', 'KeyboardActions(onSearch = { keyboard?.hide() })']:
+            self.assertIn(token, header)
+        app = (ui / 'App.kt').read_text()
+        self.assertIn('val librarySearch = remember(settings.targetLanguage) { HeaderSearchState() }', app)
+        self.assertIn('if(page == "library") LibraryPageHeader(plainTitle, ::goBack, librarySearch)', app)
+        self.assertIn('@Composable private fun LibraryPageHeader(title: String, back: () -> Unit, search: HeaderSearchState)', app)
+        # Closed: the page name and the magnifier only. Open: the field takes the header's own row.
+        self.assertIn('PressIconButton({ search.show() }', app)
+        self.assertIn('AppIcon(UiIcons.Search, tr("جست‌وجو در کتابخانه", "Search the library"))', app)
+        self.assertIn('HeaderSearchField(search.query, { search.query = it }', app)
+        self.assertIn('PressIconButton({ search.close() }', app)
+        self.assertIn('if(page == "library" && librarySearch.open) librarySearch.close()', app)
+        self.assertIn('"library" -> LibraryScreen(model, openSong, librarySearch)', app)
+        library = (ui / 'Library.kt').read_text()
+        self.assertIn('@Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit, search: HeaderSearchState)', library)
+        self.assertIn('val query = search.query', library)
+        # The page no longer carries a search field of its own.
+        self.assertNotIn('CatalogSearchField', library)
+        self.assertNotIn('OutlinedTextField', library)
+
     def test_one_plain_header_on_every_sub_page_and_pages_run_behind_it(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         header = (ui / 'PageHeader.kt').read_text()
@@ -4280,8 +4308,10 @@ class AssetTests(unittest.TestCase):
         for token in ['BackHandler(session.focused)', 'PointerEventPass.Initial', '!session.bounds.contains', 'focus.clearFocus(force = true)', 'keyboard?.hide()']:
             self.assertIn(token, search)
         self.assertNotIn('.consume()', search)
-        # The search field itself (CatalogSearchField, used by Catalog and Library) lives with the dismissal.
+        # The search fields live with the dismissal: the Explore catalog's (CatalogSearchField) and the Library's in
+        # the app header (HeaderSearchField, HeaderSearch.kt), which reports its focus the same way.
         self.assertIn('CatalogSearchField(', (source / 'ui/Catalog.kt').read_text())
+        self.assertIn('session.focused = it.isFocused', (source / 'ui/HeaderSearch.kt').read_text())
         self.assertIn('shape = InsetControlShape', search)
         self.assertIn('onFocusChanged', search)
         self.assertIn('KeyboardActions(onSearch = { session?.dismiss?.invoke() })', search)

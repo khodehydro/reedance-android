@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit) {
+@Composable fun LibraryScreen(model: AppModel, song: (String) -> Unit, search: HeaderSearchState) {
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
     val subscribed by com.hydro.reedance.domain.PremiumEntitlement.active.collectAsStateWithLifecycle()
@@ -47,7 +47,8 @@ import kotlinx.coroutines.flow.collectLatest
     val catalogById = remember(catalog) { catalog.associateBy { it.s("id") } }
     var compact by rememberSaveable(settings.targetLanguage) { mutableStateOf(false) }
     val selectedPage = pagerState.currentPage.coerceAtMost(types.lastIndex)
-    var query by rememberSaveable(settings.targetLanguage) { mutableStateOf("") }
+    // Typed in the app header (HeaderSearch.kt): the page has no search bar of its own any more.
+    val query = search.query
     var sourceFilter by rememberSaveable(settings.targetLanguage) { mutableStateOf("") }
     var order by rememberSaveable { mutableStateOf(LibraryOrder.NEWEST) }
     val fa = LocalFa.current
@@ -71,7 +72,7 @@ import kotlinx.coroutines.flow.collectLatest
                 // The header names the page («کتابخانه»): no second big title here, only what is in it.
                 val selectedCount = bookmarks.count { matchesLibraryTab(it, types[selectedPage]) }
                 PageHint(tr("$selectedCount مورد نشان‌شده", "$selectedCount saved items"))
-                LibraryControls(query, { query = it }, sources, sourceFilter, { sourceFilter = it }, order, { order = it }, visible = !compact)
+                LibraryControls(sources, sourceFilter, { sourceFilter = it }, order, { order = it })
             }
         }
         Surface(color = MaterialTheme.colorScheme.background) {
@@ -160,7 +161,7 @@ import kotlinx.coroutines.flow.collectLatest
                         Panel {
                             if(query.isNotBlank() || sourceFilter.isNotEmpty()) {
                                 Text(tr("نتیجه‌ای پیدا نشد.", "No matching saved items."))
-                                PressTextButton({ query = ""; sourceFilter = "" }) { Text(tr("پاک‌کردن جستجو و فیلتر", "Clear search and filters")) }
+                                PressTextButton({ search.query = ""; sourceFilter = "" }) { Text(tr("پاک‌کردن جستجو و فیلتر", "Clear search and filters")) }
                             } else Text(tr("در این بخش هنوز موردی نشان نکردی.", "No saved items in this tab yet."))
                         }
                     }
@@ -176,8 +177,12 @@ import kotlinx.coroutines.flow.collectLatest
     }
 }
 
-@Composable private fun LibraryControls(query: String, onQuery: (String) -> Unit, sources: List<Pair<String, String>>,
-    source: String, onSource: (String) -> Unit, order: LibraryOrder, onOrder: (LibraryOrder) -> Unit, visible: Boolean) {
+/**
+ * The library's two pull-down pickers (the song a mark came from, and the order). The search is not here: it lives in
+ * the app header's magnifier (App.kt, HeaderSearch.kt) and is never a bar that is always on screen.
+ */
+@Composable private fun LibraryControls(sources: List<Pair<String, String>>,
+    source: String, onSource: (String) -> Unit, order: LibraryOrder, onOrder: (LibraryOrder) -> Unit) {
     var filtersOpen by remember { mutableStateOf(false) }
     var sortingOpen by remember { mutableStateOf(false) }
     val allSongs = tr("همهٔ آهنگ‌ها", "All songs")
@@ -185,26 +190,23 @@ import kotlinx.coroutines.flow.collectLatest
     val sortLabels = listOf(tr("جدیدترین", "Newest first"), tr("قدیمی‌ترین", "Oldest first"), tr("نام آهنگ", "Song title"))
     val filterLabel = tr("فیلتر آهنگ", "Filter by song")
     val sortLabel = tr("مرتب‌سازی", "Sort")
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        CatalogSearchField(query, onQuery, tr("جست‌وجو در این تب", "Search this tab"), visible = visible)
-        Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
-            Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    LibraryFilterButton(filterLabel, if(source.isEmpty()) allSongs else sourceTitle,
-                        active = source.isNotEmpty(), icon = UiIcons.All) { filtersOpen = true }
-                    // iOS pull-down pickers (IosMenu.kt): a check before the chosen one.
-                    IosMenu(filtersOpen, { filtersOpen = false },
-                        (listOf("" to allSongs) + sources + (if(source.isNotEmpty() && sources.none { it.first == source }) listOf(source to sourceTitle) else emptyList())).map { (id, title) ->
-                            IosMenuItem(title, checked = id == source) { onSource(id) }
-                        }, maxHeight = 360.dp)
-                }
-                Box(Modifier.weight(1f)) {
-                    LibraryFilterButton(sortLabel, sortLabels[order.ordinal], active = order != LibraryOrder.NEWEST) { sortingOpen = true }
-                    IosMenu(sortingOpen, { sortingOpen = false }, LibraryOrder.entries.map { option ->
-                        IosMenuItem(sortLabels[option.ordinal], checked = option == order) { onOrder(option) }
-                    })
-                }
+    Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                LibraryFilterButton(filterLabel, if(source.isEmpty()) allSongs else sourceTitle,
+                    active = source.isNotEmpty(), icon = UiIcons.All) { filtersOpen = true }
+                // iOS pull-down pickers (IosMenu.kt): a check before the chosen one.
+                IosMenu(filtersOpen, { filtersOpen = false },
+                    (listOf("" to allSongs) + sources + (if(source.isNotEmpty() && sources.none { it.first == source }) listOf(source to sourceTitle) else emptyList())).map { (id, title) ->
+                        IosMenuItem(title, checked = id == source) { onSource(id) }
+                    }, maxHeight = 360.dp)
+            }
+            Box(Modifier.weight(1f)) {
+                LibraryFilterButton(sortLabel, sortLabels[order.ordinal], active = order != LibraryOrder.NEWEST) { sortingOpen = true }
+                IosMenu(sortingOpen, { sortingOpen = false }, LibraryOrder.entries.map { option ->
+                    IosMenuItem(sortLabels[option.ordinal], checked = option == order) { onOrder(option) }
+                })
             }
         }
     }

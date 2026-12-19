@@ -2,6 +2,10 @@ package com.hydro.reedance.ui
 
 import android.util.DisplayMetrics
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -237,6 +241,11 @@ import com.hydro.reedance.domain.VocabBook
     val songPage = page in songPageTypes
     val artistDetail = page == "explore" && exploreArtistKey != null
     val studySection = page in studySectionRoutes
+    // The Library's search (the user's request): its magnifier sits in the app header and opens a field there, so the
+    // page never carries a search bar of its own. Header and page share this one state (HeaderSearch.kt).
+    val librarySearch = remember(settings.targetLanguage) { HeaderSearchState() }
+    // Leaving the Library closes its search, so the next visit opens on the plain header.
+    LaunchedEffect(page) { if(page != "library") librarySearch.close() }
     // ReeView is a main tab: its film list sits under the app header and above the bar; a film page, a scene or the
     // full film list is a page of its own (own header and back, no bar, no tab swiping).
     var reeViewDeep by rememberSaveable { mutableStateOf(false) }
@@ -247,7 +256,9 @@ import com.hydro.reedance.domain.VocabBook
     val reeViewPage = page == ReeViewRoute && reeViewDeep
     val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)
     fun goBack() {
-        if(artistDetail && !exploreArtistDirect) exploreArtistKey = null
+        // Back from the Library with its search open closes the search first, never the page.
+        if(page == "library" && librarySearch.open) librarySearch.close()
+        else if(artistDetail && !exploreArtistDirect) exploreArtistKey = null
         else if(artistDetail) { exploreArtistKey = null; exploreArtistDirect = false; navigate(exploreReturnPage) }
         else navigate(when(page) {
             "explore" -> exploreReturnPage
@@ -326,7 +337,10 @@ import com.hydro.reedance.domain.VocabBook
             // the page's colour, under the status bar, back at the start and the page name centred; the page starts
             // below it (the pages of [behindHeaderRoutes] let their scroll content run behind it instead).
             if(plainTitle != null) Surface(color = headerBackground, contentColor = MaterialTheme.colorScheme.onSurface) {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
+                // The Library swaps the page name for its search field in this row (the magnifier at the end of the
+                // name opens it); every other page keeps the plain bar as it is.
+                if(page == "library") LibraryPageHeader(plainTitle, ::goBack, librarySearch)
+                else Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     PlainPageHeader(plainTitle, ::goBack)
                 }
@@ -409,6 +423,7 @@ import com.hydro.reedance.domain.VocabBook
                                         exploreArtistKey = exploreArtistKey,
                                         setExploreArtist = { exploreArtistKey = it },
                                         targetLanguage = settings.targetLanguage,
+                                        librarySearch = librarySearch,
                                         closeStudySection = { navigateAction(studyReturnPage) },
                                         openCollection = openCollectionAction,
                                         reeViewTopInset = topPadding,
@@ -452,6 +467,7 @@ import com.hydro.reedance.domain.VocabBook
                                         exploreArtistKey = exploreArtistKey,
                                         setExploreArtist = { exploreArtistKey = it },
                                         targetLanguage = settings.targetLanguage,
+                                        librarySearch = librarySearch,
                                         closeStudySection = { navigateAction(studyReturnPage) },
                                         collectionKind = collectionKind,
                                         collectionVisit = collectionVisit
@@ -482,6 +498,7 @@ import com.hydro.reedance.domain.VocabBook
                                         exploreArtistKey = exploreArtistKey,
                                         setExploreArtist = { exploreArtistKey = it },
                                         targetLanguage = settings.targetLanguage,
+                                        librarySearch = librarySearch,
                                         closeStudySection = { navigateAction(studyReturnPage) },
                                         collectionKind = collectionKind,
                                         collectionVisit = collectionVisit
@@ -532,6 +549,8 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
     exploreArtistKey: String?,
     setExploreArtist: (String?) -> Unit,
     targetLanguage: String,
+    // The Library's search, shared with the header above the pages (HeaderSearch.kt).
+    librarySearch: HeaderSearchState,
     // Back from a Learn section (Leitner, Gym) to where it was opened from.
     closeStudySection: () -> Unit,
     reeViewTopInset: androidx.compose.ui.unit.Dp = 0.dp,
@@ -578,7 +597,7 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Words4000Book4Route -> EssentialWordsScreen(model, VocabBook.E4000B4)
         Words4000Book5Route -> EssentialWordsScreen(model, VocabBook.E4000B5)
         Words4000Book6Route -> EssentialWordsScreen(model, VocabBook.E4000B6)
-        "library" -> LibraryScreen(model, openSong)
+        "library" -> LibraryScreen(model, openSong, librarySearch)
         "profile" -> ProfileScreen(model, openPremium, openEqualizer = { navigate(EqualizerRoute) },
             openFloatingLyrics = { navigate(FloatingLyricsRoute) }, openStorage = { navigate(StorageRoute) })
         EqualizerRoute -> EqualizerScreen()
@@ -604,5 +623,37 @@ internal fun Modifier.visiblePageLayout(active: Boolean): Modifier = if(active) 
         Text(title, Modifier.align(Alignment.Center).padding(horizontal = 52.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The Library's header (the user's request): the same plain bar as [PlainPageHeader], with a magnifier at the end —
+ * no search bar that is always there. Tapping the magnifier swaps the page name for [HeaderSearchField] inside the
+ * header itself; the ✕ beside it closes the search (and drops the query) instead of leaving the page, and the system
+ * back does the same ([goBack]). The bar keeps its 48 dp height in both states, so the page below never jumps.
+ */
+@Composable private fun LibraryPageHeader(title: String, back: () -> Unit, search: HeaderSearchState) {
+    val open = search.open
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp).heightIn(min = 48.dp)) {
+        AnimatedVisibility(!open, Modifier.align(Alignment.CenterStart), enter = fadeIn(tween(140)), exit = fadeOut(tween(90))) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                PressIconButton(back, Modifier.size(48.dp).align(Alignment.CenterStart)) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+                Text(title, Modifier.align(Alignment.Center).padding(horizontal = 52.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                PressIconButton({ search.show() }, Modifier.size(48.dp).align(Alignment.CenterEnd)) {
+                    AppIcon(UiIcons.Search, tr("جست‌وجو در کتابخانه", "Search the library"))
+                }
+            }
+        }
+        AnimatedVisibility(open, Modifier.align(Alignment.CenterStart), enter = fadeIn(tween(160)), exit = fadeOut(tween(90))) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                PressIconButton({ search.close() }, Modifier.size(48.dp)) {
+                    AppIcon(UiIcons.Cross, tr("بستن جست‌وجو", "Close search"))
+                }
+                HeaderSearchField(search.query, { search.query = it }, tr("جست‌وجو در این تب", "Search this tab"),
+                    Modifier.weight(1f).padding(end = 8.dp))
+            }
+        }
     }
 }
