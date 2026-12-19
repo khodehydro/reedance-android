@@ -496,7 +496,6 @@ import com.hydro.reedance.domain.VocabBook
                                         collectionKind = collectionKind,
                                         collectionVisit = collectionVisit
                                     )
-                                    }
                                 }
                             }
                         }

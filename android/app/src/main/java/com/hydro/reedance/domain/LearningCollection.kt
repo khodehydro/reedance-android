@@ -60,6 +60,7 @@ fun lessonCollectionItems(songId: String, songTitle: String, lesson: JsonObject)
     lesson.a("sentences").filterNot { it.s("lineId") in foreign }.forEach { line ->
         item(CollectionKind.Sentences, line, line.s("id"), line.s("text"), line.s("translationFa").ifBlank { line.s("translationEn") })
     }
+}
 
 /**
  * The collection of [songs] downloaded songs from their items: a word taught by several songs counts once (the first
