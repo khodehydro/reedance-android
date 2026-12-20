@@ -224,8 +224,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
             } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(palette, when {
                 candidates.isEmpty() && lockedWords > 0 -> tr("کارت‌های امروزت همه از محتوای پریمیومن. با تمدید اشتراک برمی‌گردن؛ پیشرفتت حفظ شده.",
                     "Today's cards are all from Premium content. They come back when you renew; your progress is kept.")
-                reviews.isEmpty() -> tr("با دکمهٔ + بالا واژهٔ خودت رو اضافه کن، یا در تب لغت‌های آهنگ و بخش «۵۰۴ واژه» واژه‌ای رو به جعبه بفرست.",
-                    "Add a word of your own with the + button above, or send a word from a song lesson or 504 Words to the box.")
+                reviews.isEmpty() -> tr("با دکمهٔ «افزودن واژه» بالا واژهٔ خودت رو اضافه کن، یا در تب لغت‌های آهنگ و بخش «۵۰۴ واژه» واژه‌ای رو به جعبه بفرست.",
+                    "Add a word of your own with «Add a word» above, or send a word from a song lesson or 504 Words to the box.")
                 due.any { isReeViewSongId(it.songId) } && due.all { isReeViewSongId(it.songId) || it.songId !in installed && !isEssentialSongId(it.songId) } ->
                     tr("برای دیدن این کارت‌ها، فیلم رو دوباره دانلود کن. پیشرفتت حفظ شده.", "Download the film again to see these cards. Your progress is kept.")
                 due.any { it.songId !in installed && !isEssentialSongId(it.songId) && !isReeViewSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ رو دوباره نصب کن. پیشرفتت حفظ شده.", "Reinstall the song to view these cards. Your progress is preserved.")
@@ -268,9 +268,13 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }, if(total == 0) 0f else reviewed.toFloat() / total,
         if(fa) "${JalaliText.digits(reviewed, true)} از ${JalaliText.digits(total, true)} مرور شده" else "$reviewed of $total reviewed",
         UiIcons.ReviewFilled, null, action = {
-            // A word that is in no song, film or book: the learner types it in (data/ManualWordsStore).
-            PressIconButton(onAdd) { AppIcon(UiIcons.Plus, tr("افزودن واژهٔ دستی", "Add a word yourself"), Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.primary) }
+            // A word that is in no song, film or book: the learner types it in (data/ManualWordsStore). A named pill,
+            // not a bare +, so it is found on the first look.
+            PressOutlinedButton(onAdd, Modifier.heightIn(min = 40.dp)) {
+                AppIcon(UiIcons.Plus, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tr("افزودن واژه", "Add a word"), style = MaterialTheme.typography.labelLarge)
+            }
         })
 }
 

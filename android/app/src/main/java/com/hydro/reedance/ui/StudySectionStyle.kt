@@ -87,6 +87,9 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
             // The page's own action (Leitner: adding a word of one's own); most pages have none.
             action?.invoke()
         }
+        // A page whose back and title the app header already draws (Leitner) still gets its action, in a row of its
+        // own above the card — otherwise the + would sit in a row that is never composed.
+        else if(action != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { action() }
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = palette.card, contentColor = colors.onSurface) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {

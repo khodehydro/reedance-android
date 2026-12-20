@@ -3088,9 +3088,11 @@ class AssetTests(unittest.TestCase):
                       '    }\n        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())', model)
         # The plus sits in the Leitner header (a slot the section header keeps free for other pages); the sheet holds
         # the form, the count left and the learner's own list with its removals.
-        self.assertIn(', action: (@Composable () -> Unit)? = null) {', (java / 'ui/StudySectionStyle.kt').read_text())
+        style = (java / 'ui/StudySectionStyle.kt').read_text()
+        self.assertIn(', action: (@Composable () -> Unit)? = null) {', style)
+        self.assertIn('else if(action != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { action() }', style)
         screen = (java / 'ui/ReviewScreen.kt').read_text()
-        for token in ['PressIconButton(onAdd) { AppIcon(UiIcons.Plus,',
+        for token in ['PressOutlinedButton(onAdd, Modifier.heightIn(min = 40.dp)) {', 'AppIcon(UiIcons.Plus, null, Modifier.size(18.dp))',
                       'if(pageActive && addSheet) ManualWordsSheet(model) { addSheet = false }',
                       'due.filter { it.songId in installed || isManualSongId(it.songId)']:
             self.assertIn(token, screen)
