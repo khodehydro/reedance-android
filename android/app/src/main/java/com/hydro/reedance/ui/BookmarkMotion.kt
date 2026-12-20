@@ -36,6 +36,33 @@ import androidx.compose.ui.semantics.semantics
     }
 }
 
+/**
+ * The Leitner box of a word card (a package): its own mark, next to — and separate from — the library bookmark. A
+ * word can sit in the library, in the box, in both, or in neither (data/AppModel.toggleLeitner).
+ */
+@Composable internal fun LeitnerButton(saved: Boolean, onClick: () -> Unit) {
+    val state = if(saved) tr("در لایتنر", "In Leitner") else tr("در لایتنر نیست", "Not in Leitner")
+    RoundCardButton(onClick, Modifier.semantics {
+        selected = saved
+        stateDescription = state
+    }) {
+        AnimatedLeitnerIcon(saved, if(saved) tr("برداشتن از لایتنر", "Remove from Leitner") else tr("افزودن به لایتنر", "Add to Leitner"),
+            tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** The box outline, becoming solid once the word is in the review box. */
+@Composable internal fun AnimatedLeitnerIcon(saved: Boolean, description: String?, modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    val duration = if(LocalReducedMotion.current) 0 else 180
+    AnimatedContent(saved, transitionSpec = {
+        (fadeIn(tween(duration)) + scaleIn(tween(duration), initialScale = .65f)) togetherWith
+            (fadeOut(tween(duration)) + scaleOut(tween(duration), targetScale = .8f))
+    }, label = "leitner-box") { inBox ->
+        AppIcon(if(inBox) UiIcons.BoxFilled else UiIcons.Box, description, modifier, tint = tint)
+    }
+}
+
 /** Learning-card bookmark: the same round tonal button as the card's play control; labels remain for TalkBack. */
 @Composable internal fun ItemBookmarkButton(saved: Boolean, onClick: () -> Unit) {
     val state = if(saved) tr("نشان‌شده", "Saved") else tr("نشان نشده", "Not saved")

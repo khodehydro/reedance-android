@@ -79,6 +79,9 @@ object UiIcons {
     val LockOpen = R.drawable.uicon_lock_open
     val BookmarkFilled = R.drawable.uicon_bookmark_filled
     val Bookmark = R.drawable.uicon_bookmark
+    /** The Leitner box on a word card: a package, outline when the word is out of the box, solid when it is in. */
+    val Box = R.drawable.uicon_box
+    val BoxFilled = R.drawable.uicon_box_filled
     val Quiz = R.drawable.uicon_quiz
     val QuizFilled = R.drawable.uicon_quiz_filled
     val Repeat = R.drawable.uicon_repeat

@@ -50,6 +50,8 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
         data?.detailFa.orEmpty().ifBlank { data?.detailEn.orEmpty() }.ifBlank { null }).joinToString(" · ") { BidiText.isolate(it) }.ifBlank { tr("ری‌ویو", "ReeView") }
         else catalogSong?.s("title") ?: data?.title ?: mark.songId
     val subscribed by PremiumEntitlement.active.collectAsState()
+    // The box's state on a word card (a separate mark from this bookmark).
+    val reviews by model.reviews.collectAsState()
     val access = LessonAccess(model.contentPremium(mark.songId, data?.lesson?.takeIf { it.s("songId") == mark.songId }), subscribed)
     var subscriptionInfo by remember(mark) { mutableStateOf(false) }
     if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
@@ -67,10 +69,14 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
         }
     }
     val remove: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Voice cards show the song (title and artist) in their body instead.
             if(mark.itemType != "song" && mark.itemType != "voice") Text(source, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else Spacer(Modifier.weight(1f))
+            // A saved word can still be chosen for the Leitner box (the two marks are separate, data/AppModel).
+            if(mark.itemType == "vocabulary") LeitnerButton(reviews.any { it.songId == mark.songId && it.lexemeId == mark.itemId }) {
+                model.toggleLeitner(mark.songId, mark.itemId)
+            }
             ItemBookmarkButton(true) { model.removeBookmark(mark) }
         }
     }

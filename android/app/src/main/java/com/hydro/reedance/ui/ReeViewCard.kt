@@ -1010,7 +1010,12 @@ private class ReeViewLineLearning(val grammar: List<JsonObject>, val notes: List
 /** Bookmark of a ReeView item under the film's id (§9.3); the library shows it with the film and scene titles. */
 @Composable private fun ReeViewSave(model: AppModel, bookmarks: List<Bookmark>, filmId: String, type: String, id: String) {
     val saved = bookmarks.any { it.songId == filmId && it.itemType == type && it.itemId == id }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+    val reviews by model.reviews.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        // A word of the film has two marks, apart: the library bookmark and the Leitner box.
+        if(type == "vocabulary") LeitnerButton(reviews.any { it.songId == filmId && it.lexemeId == id }) {
+            model.toggleLeitner(filmId, id)
+        }
         ItemBookmarkButton(saved) { model.toggleBookmark(type, id, filmId) }
     }
 }

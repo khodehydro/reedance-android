@@ -884,29 +884,40 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     }
     fun toggleBookmark(type: String, id: String, songId: String? = lesson.value?.s("songId")) {
         val song = songId ?: return
-        val current = lesson.value
         operation("ذخیره پیشرفت ناموفق / Progress save failed") {
-            // The word's key is read before the transaction (it may open the lesson file).
-            val key = if(type == "vocabulary") reviewWordKeyFor(song, id, current) else ""
-            mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction { toggleBookmarkNow(type, id, song, key) } } }
+            val saved = mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction { toggleBookmarkNow(type, id, song) } } }
+            // «هر چیزی که مارک می‌شود»: one line at the top, in the app's language (the banner shows one side of a
+            // bilingual notice). A refused mark (premium content, the free limit) has its own message already.
+            when(saved) {
+                true -> Notices.show("به کتابخانه اضافه شد / Saved to your library", NoticeKind.SUCCESS,
+                    com.hydro.reedance.R.drawable.uicon_bookmark_filled)
+                false -> Notices.show("از کتابخانه برداشته شد / Removed from your library", NoticeKind.INFO,
+                    com.hydro.reedance.R.drawable.uicon_bookmark)
+                null -> Unit
+            }
         }
     }
-    private suspend fun toggleBookmarkNow(type: String, id: String, song: String, key: String) {
+    /**
+     * The library mark of a card: the bookmark, and nothing else. The Leitner box is its own mark ([toggleLeitner]) —
+     * a saved word is not put into the box, and a word in the box need not be saved (Studio: the two lists are apart).
+     * Null when the mark was refused (premium content or the free limit).
+     */
+    private suspend fun toggleBookmarkNow(type: String, id: String, song: String): Boolean? {
         val old = dao.bookmark(song, type, id)
         if(old != null) {
             dao.deleteBookmark(old)
-        } else {
-            val subscribed = PremiumEntitlement.active.value
-            // A ReeView film's access comes from the ReeView catalog, not the song catalog (§9.3).
-            val isPremiumSong = contentPremium(song)
-            val access = LessonAccess(premium = isPremiumSong, subscribed = subscribed)
-            if(!access.canBookmarkContent() || !access.canAddBookmark(dao.bookmarkCount(type))) {
-                premiumRequired.tryEmit(Unit)
-                return
-            }
-            dao.saveBookmark(Bookmark(song, type, id))
-            if(type == "vocabulary") dao.addReviewWord(id, song, key)
+            return false
         }
+        val subscribed = PremiumEntitlement.active.value
+        // A ReeView film's access comes from the ReeView catalog, not the song catalog (§9.3).
+        val isPremiumSong = contentPremium(song)
+        val access = LessonAccess(premium = isPremiumSong, subscribed = subscribed)
+        if(!access.canBookmarkContent() || !access.canAddBookmark(dao.bookmarkCount(type))) {
+            premiumRequired.tryEmit(Unit)
+            return null
+        }
+        dao.saveBookmark(Bookmark(song, type, id))
+        return true
     }
     /**
      * The shared-word key of a lexeme ("en:hello", reviewWordKey): the language and lemma from its lesson ([source] when
@@ -981,7 +992,11 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     }
     /** Removal is idempotent: rapid taps cannot toggle an item back on before Room emits. */
     fun removeBookmark(mark: Bookmark) { mutation {
-        dao.bookmark(mark.songId, mark.itemType, mark.itemId)?.let { dao.deleteBookmark(it) }
+        dao.bookmark(mark.songId, mark.itemType, mark.itemId)?.let {
+            dao.deleteBookmark(it)
+            Notices.show("از کتابخانه برداشته شد / Removed from your library", NoticeKind.INFO,
+                com.hydro.reedance.R.drawable.uicon_bookmark)
+        }
     } }
     private fun learningMutation(block: suspend () -> Boolean) = operation("ذخیره پیشرفت ناموفق / Progress save failed") {
         val completed = mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction { block() } } }
@@ -1137,20 +1152,37 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 for(id in lexemeIds.filter(String::isNotBlank)) if(dao.addReviewWord(id, songId, keys[id].orEmpty())) added = true
                 added
             } } }
-            if(completed) activity.complete()
+            if(completed) {
+                Notices.show("به لایتنر اضافه شدند / Added to Leitner", NoticeKind.SUCCESS,
+                    com.hydro.reedance.R.drawable.uicon_box_filled)
+                activity.complete()
+            }
         }
     }
 
     /** Adds a 504 word to the Leitner box (stage 1, due now) or takes it out again. */
     fun toggleEssentialLeitner(songId: String, lexemeId: String) {
-        if(!isEssentialSongId(songId) || lexemeId.isBlank()) return
+        if(!isEssentialSongId(songId)) return
+        toggleLeitner(songId, lexemeId)
+    }
+
+    /**
+     * The box on a word card — a song's word, a film's word or a word book's word — separate from the library mark
+     * ([toggleBookmark]): a word with no bookmark can enter the box, and taking it out keeps its bookmark. Adding puts
+     * the card at stage one, due now; removing deletes the card and its schedule on purpose (it starts over).
+     */
+    fun toggleLeitner(songId: String, lexemeId: String) {
+        if(songId.isBlank() || lexemeId.isBlank()) return
         operation("ذخیره پیشرفت ناموفق / Progress save failed") {
             val key = reviewWordKeyFor(songId, lexemeId)
-            val completed = mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+            val added = mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
                 if(dao.review(lexemeId, songId) != null) { dao.deleteReview(lexemeId, songId); false }
                 else dao.addReviewWord(lexemeId, songId, key)
             } } }
-            if(completed) activity.complete()
+            Notices.show(if(added) "به لایتنر اضافه شد / Added to Leitner" else "از لایتنر برداشته شد / Leitner card removed",
+                if(added) NoticeKind.SUCCESS else NoticeKind.INFO,
+                if(added) com.hydro.reedance.R.drawable.uicon_box_filled else com.hydro.reedance.R.drawable.uicon_box)
+            if(added) activity.complete()
         }
     }
 

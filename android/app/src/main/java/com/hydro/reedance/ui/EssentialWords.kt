@@ -477,7 +477,7 @@ private fun speakWord(model: AppModel, lesson: EssentialLesson, word: JsonObject
                 // The lesson's 504 words can be marked for the Leitner box from their card too.
                 if(core) PressOutlinedButton({ model.toggleEssentialLeitner(lesson.songId, id) },
                     Modifier.semantics { selected = saved }) {
-                    AnimatedBookmarkIcon(saved, null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    AnimatedLeitnerIcon(saved, null, Modifier.size(18.dp), colors.primary)
                     Spacer(Modifier.width(6.dp))
                     Text(if(saved) tr("در لایتنره (برداشتن)", "In Leitner (remove)") else tr("افزودن به لایتنر", "Add to Leitner"))
                 }
@@ -595,8 +595,8 @@ private val TokenShape = RoundedCornerShape(6.dp)
     }
 }
 
-/** The Leitner mark on a word card: the same round bookmark button as song learning cards. */
-@Composable private fun LeitnerMark(saved: Boolean, toggle: () -> Unit) = ItemBookmarkButton(saved, toggle)
+/** The Leitner mark on a word card: the box, the same round button as song learning cards. */
+@Composable private fun LeitnerMark(saved: Boolean, toggle: () -> Unit) = LeitnerButton(saved, toggle)
 
 /** "Add all 12 words to Leitner" (or how many are already in the box). */
 @Composable private fun LessonLeitnerAction(model: AppModel, lesson: EssentialLesson, leitner: Set<String>) {
@@ -604,13 +604,13 @@ private val TokenShape = RoundedCornerShape(6.dp)
     val inBox = ids.count { essentialWordKey(lesson.songId, it) in leitner }
     val fa = LocalFa.current
     if(inBox < ids.size) PressTextButton({ model.addEssentialLessonToLeitner(lesson.songId, ids) }) {
-        AppIcon(UiIcons.Bookmark, null, Modifier.size(18.dp))
+        AppIcon(UiIcons.Box, null, Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(if(inBox == 0) tr("افزودن هر ${digits("${ids.size}", true)} واژه به لایتنر", "Add all ${ids.size} words to Leitner")
             else tr("افزودن بقیهٔ واژه‌ها به لایتنر (${digits("$inBox", fa)} از ${digits("${ids.size}", fa)} در جعبه)",
                 "Add the rest to Leitner ($inBox of ${ids.size} in the box)"))
     } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-        AppIcon(UiIcons.BookmarkFilled, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        AppIcon(UiIcons.BoxFilled, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
         Text(tr("همهٔ واژه‌های این درس در لایتنر هستن.", "All of this lesson’s words are in Leitner."),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)

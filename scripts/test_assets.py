@@ -3064,6 +3064,34 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('CatalogSearchField', library)
         self.assertNotIn('OutlinedTextField', library)
 
+    def test_the_library_mark_and_the_leitner_box_are_two_marks(self):
+        # A bookmark saves a card to the library; the box — its own button, a package icon — puts a word into the Leitner
+        # boxes. Marking no longer fills the box by itself, every mark says so at the top of the screen, and that notice
+        # is one language (the banner shows one side of a bilingual «فارسی / English» text).
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        model = (java / 'data/AppModel.kt').read_text()
+        library = model.split('private suspend fun toggleBookmarkNow')[1].split('\n    private ')[0]
+        self.assertNotIn('addReviewWord', library, 'a library bookmark must not fill the Leitner boxes')
+        self.assertIn('fun toggleLeitner(songId: String, lexemeId: String) {', model)
+        self.assertIn('if(dao.review(lexemeId, songId) != null) { dao.deleteReview(lexemeId, songId); false }', model)
+        for token in ['به کتابخانه اضافه شد / Saved to your library', 'از کتابخانه برداشته شد / Removed from your library',
+                      'به لایتنر اضافه شد / Added to Leitner', 'از لایتنر برداشته شد / Leitner card removed']:
+            self.assertIn(token, model)
+        icons = (java / 'ui/Icons.kt').read_text()
+        for token in ['val Box = R.drawable.uicon_box', 'val BoxFilled = R.drawable.uicon_box_filled']:
+            self.assertIn(token, icons)
+        for name in ['uicon_box', 'uicon_box_filled']:
+            self.assertTrue((ASSETS / ('main/res/drawable/' + name + '.xml')).exists(), name)
+        motion = (java / 'ui/BookmarkMotion.kt').read_text()
+        self.assertIn('fun LeitnerButton(saved: Boolean, onClick: () -> Unit) {', motion)
+        self.assertIn('AppIcon(if(inBox) UiIcons.BoxFilled else UiIcons.Box', motion)
+        # The box sits on word cards only: the song page's word cards, the library's saved words and a film's words.
+        self.assertIn('if(type == "vocabulary" && songId.isNotEmpty()) LeitnerButton(', (java / 'ui/Song.kt').read_text())
+        self.assertIn('if(mark.itemType == "vocabulary") LeitnerButton(', (java / 'ui/LibraryBookmarkCard.kt').read_text())
+        self.assertIn('if(type == "vocabulary") LeitnerButton(', (java / 'ui/ReeViewCard.kt').read_text())
+        # One language in the banner: a bilingual notice is split at « / » (ui/NoticeBanner.kt).
+        self.assertIn('val split = text.indexOf(" / ")', (java / 'ui/NoticeBanner.kt').read_text())
+
     def test_voices_are_optional_and_their_tab_only_appears_with_the_take(self):
         # Studio 1.0.78 (docs/interop/ANDROID_VOICES_FA.md): voices are an optional part of a pack. One flag decides the
         # tab — the `voices` block *with* its take — installation refuses each half-written side by name, and a pack

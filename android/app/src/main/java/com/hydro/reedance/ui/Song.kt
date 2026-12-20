@@ -541,11 +541,17 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
 @Composable fun SaveAction(model: AppModel, type: String, id: String, share: (() -> Unit)? = null) {
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val lesson by model.lesson.collectAsStateWithLifecycle()
+    val reviews by model.reviews.collectAsStateWithLifecycle()
+    val songId = lesson?.s("songId").orEmpty()
     val saved = bookmarks.any { it.songId == lesson?.s("songId") && it.itemType == type && it.itemId == id }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically) {
         if(share != null) RoundCardButton(share) {
             AppIcon(UiIcons.Share, tr("اشتراک‌گذاری کارت", "Share card"), Modifier.size(20.dp))
+        }
+        // A word card has two marks, apart: the bookmark saves it to the library, the box puts it into Leitner.
+        if(type == "vocabulary" && songId.isNotEmpty()) LeitnerButton(reviews.any { it.songId == songId && it.lexemeId == id }) {
+            model.toggleLeitner(songId, id)
         }
         ItemBookmarkButton(saved, { model.toggleBookmark(type, id) })
     }
