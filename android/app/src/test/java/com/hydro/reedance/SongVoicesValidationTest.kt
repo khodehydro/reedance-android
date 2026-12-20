@@ -158,6 +158,18 @@ class SongVoicesValidationTest {
         schemaRejects { box(0).add("audio", JsonObject().apply { addProperty("path", "voice-v-1.mp3") }) }
     }
 
+    @Test fun v11ABlockWithoutItsTakeSaysWhichSideIsWrong() {
+        // ANDROID_VOICES_FA.md §4 (Studio 1.0.78): voices are optional, but a block without `audio` is a broken pack.
+        // The schema refuses it first, so the rule's own message (which names the wrong side, in both languages) is
+        // checked directly.
+        val lesson = fixture.apply { voices().remove("audio") }
+        val error = assertThrows(IllegalArgumentException::class.java) { VoiceValidation.validate(lesson) }
+        val message = error.message.orEmpty()
+        assertTrue(message, message.startsWith("[V11] "))
+        assertTrue(message, message.contains("بلوک ویس بدون صوت"))
+        assertTrue(message, message.contains("a voices block without its take"))
+    }
+
     @Test fun v12TheTeacherIsNamed() {
         // The schema already needs both fields; the rule still guards a lesson that reaches it without them.
         val lesson = fixture.apply { voices().getAsJsonObject("teacher").remove("gender") }

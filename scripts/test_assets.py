@@ -3064,6 +3064,34 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('CatalogSearchField', library)
         self.assertNotIn('OutlinedTextField', library)
 
+    def test_voices_are_optional_and_their_tab_only_appears_with_the_take(self):
+        # Studio 1.0.78 (docs/interop/ANDROID_VOICES_FA.md): voices are an optional part of a pack. One flag decides the
+        # tab — the `voices` block *with* its take — installation refuses each half-written side by name, and a pack
+        # without voices shows no empty tab, no placeholder player and no «ویسی موجود نیست» line anywhere.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        self.assertTrue((ROOT / 'docs/interop/ANDROID_VOICES_FA.md').exists())
+        voices = (java / 'domain/SongVoices.kt').read_text()
+        for token in ['fun hasVoice(lesson: JsonObject): Boolean = lesson.obj("voices").obj("audio").s("path").isNotBlank()',
+                      'if(!hasVoice(lesson)) return null']:
+            self.assertIn(token, voices)
+        song = (java / 'ui/Song.kt').read_text()
+        for token in ['val voicesTab = if(voices != null && lesson != null) key(songId) {',
+                      'if(tab == VOICES_TAB && lesson?.s("songId") == songId && voices == null) setTab(0)']:
+            self.assertIn(token, song)
+        self.assertIn('if(voices) VOICES_TAB else null', (java / 'ui/LessonTabs.kt').read_text())
+        # Installation: a block without its take, and a take without its block, are refused with the contract's words.
+        self.assertIn('بلوک ویس بدون صوت', (java / 'install/VoiceValidation.kt').read_text())
+        media = (java / 'install/PackMedia.kt').read_text()
+        for token in ['val voiceFiles = setOf("voice.mp3", "voice.m4a", "voice.wav")',
+                      'fun voiceWithoutBlock(files: Collection<String>, voices: Boolean): Boolean']:
+            self.assertIn(token, media)
+        installer = (java / 'install/PackInstaller.kt').read_text()
+        self.assertIn('PackMedia.voiceWithoutBlock(', installer)
+        self.assertIn('فایل صوت بدون بلوک ویس / A voice file without a voices block', installer)
+        # Nothing in the UI ever says a song «has no voices»: the screen is built only with the data.
+        for path in (java / 'ui').glob('*.kt'):
+            self.assertNotIn('ویسی موجود نیست', path.read_text(), path.name)
+
     def test_one_plain_header_on_every_sub_page_and_pages_run_behind_it(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         header = (ui / 'PageHeader.kt').read_text()

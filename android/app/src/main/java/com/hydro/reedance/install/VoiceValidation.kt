@@ -128,6 +128,11 @@ internal object VoiceValidation {
                 "box $id must not bring its own audio: the whole tab is one file, voice.mp3")
         }
 
+        // V11 + ANDROID_VOICES_FA.md §4 (Studio 1.0.78): voices are optional, but a block without its take is a broken
+        // pack — and the message says which side is wrong, so the pack's maker finds it.
+        rule("V11", audio.s("path").isNotBlank(), "بلوک ویس بدون صوت: بستهٔ دارای ویس باید فایل voice.mp3|m4a|wav هم داشته باشه",
+            "a voices block without its take: a pack with voices must also carry voice.mp3|m4a|wav")
+
         // V11: the published tab's single take.
         val match = audioPath.matchEntire(audio.s("path"))
         rule("V11", match != null, "مسیر ویس باید voice.mp3|m4a|wav باشه (${audio.s("path")})",

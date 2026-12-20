@@ -38,6 +38,19 @@ class SongVoicesTest {
         assertNull(SongVoices.parse(JsonParser.parseString("{\"songId\":\"x\"}").asJsonObject))
     }
 
+    @Test fun aLessonWithoutItsTakeHasNoVoiceTab() {
+        // ANDROID_VOICES_FA.md §3.1 (Studio 1.0.78): the one render flag is the `voices` block *with* its take. Anything
+        // less is «no voices»: the app builds no voices tab, no empty player and no «ویسی موجود نیست» line anywhere.
+        assertTrue(SongVoices.hasVoice(lesson))
+        val withoutBlock = lesson.deepCopy().apply { remove("voices") }
+        assertFalse(SongVoices.hasVoice(withoutBlock))
+        assertNull(SongVoices.parse(withoutBlock))
+        // A half-written block never reaches the app (installation refuses it, V11) and would still count as none.
+        val withoutTake = lesson.deepCopy().apply { getAsJsonObject("voices").remove("audio") }
+        assertFalse(SongVoices.hasVoice(withoutTake))
+        assertNull(SongVoices.parse(withoutTake))
+    }
+
     @Test fun everyTypeOfTheFixtureIsGraded() {
         val (v1, v2, v3) = voices.boxes
         val choice = v1.checks[0].check

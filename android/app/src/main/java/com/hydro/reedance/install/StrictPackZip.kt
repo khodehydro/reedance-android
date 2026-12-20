@@ -11,7 +11,7 @@ import kotlinx.coroutines.ensureActive
 object StrictPackZip {
     private data class Entry(val name: String, val flags: Int, val method: Int, val crc: Long, val compressed: Long, val size: Long, val offset: Long)
     /** The teacher voices' one take (SONG_VOICES_FA.md §3, Studio 1.0.76): voice.mp3, voice.m4a or voice.wav. */
-    private val voiceFiles = setOf("voice.mp3", "voice.m4a", "voice.wav")
+    private val voiceFiles = PackMedia.voiceFiles
     /** A ReeView card clip (REEVIEW_ANDROID_FA.md §3.3): clip-c-1.mp4 … clip-c-35.mp4, no leading zero. */
     private val clipFile = Regex("clip-c-([1-9][0-9]?)\\.mp4")
     private fun isClip(name: String) = clipFile.matchEntire(name)?.groupValues?.get(1)?.toInt()?.let { it in 1..35 } == true

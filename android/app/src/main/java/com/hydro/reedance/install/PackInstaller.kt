@@ -450,6 +450,11 @@ class PackInstaller(private val context: Context) {
             // Teaching languages (TEACHING_LANGUAGES_FA.md §6): lang-XX.json files are part of the pack but never decide
             // whether it installs; each one is checked when it is opened, and a broken one falls back to lesson.json.
             expected += output.listFiles()!!.map { it.name }.filter(TeachingLanguages::isEntry)
+            // ANDROID_VOICES_FA.md §4 (Studio 1.0.78): a take without its `voices` block is a broken pack, and says so
+            // by name — the file compare below would only report a mismatch.
+            require(!PackMedia.voiceWithoutBlock(output.listFiles()!!.map { it.name },
+                com.hydro.reedance.domain.SongVoices.hasVoice(lesson))) {
+                "فایل صوت بدون بلوک ویس / A voice file without a voices block" }
             require(output.listFiles()!!.map { it.name }.toSet() == expected) { "فایل‌های بسته با درس نمی‌خوانند / Pack files do not match lesson media" }
             val parent = File(root, song).apply { mkdirs() }; syncDirectory(root)
             // Unique immutable generation: a crash can only leave an unreferenced directory.

@@ -9,6 +9,16 @@ internal object PackMedia {
      * `voice.*`, SONG_VOICES_FA.md §4).
      */
     val audioTracks = setOf("voice")
+    /** The teacher voices' one take (V11 fixes the name): voice.mp3, voice.m4a or voice.wav. */
+    val voiceFiles = setOf("voice.mp3", "voice.m4a", "voice.wav")
+
+    /**
+     * The contract's other side (ANDROID_VOICES_FA.md §4, Studio 1.0.78): a take in the pack whose lesson has no
+     * `voices` block. Installation refuses it with a message that names it, instead of the generic file mismatch.
+     * [voices] is [com.hydro.reedance.domain.SongVoices.hasVoice].
+     */
+    fun voiceWithoutBlock(files: Collection<String>, voices: Boolean): Boolean =
+        !voices && files.any { it in voiceFiles }
     private val mime = mapOf("audio.mp3" to "audio/mpeg", "audio.m4a" to "audio/mp4", "audio.wav" to "audio/wav",
         "cover.jpg" to "image/jpeg", "cover.png" to "image/png", "cover.webp" to "image/webp",
         // A ReeView card clip clip-c-N.mp4 (REEVIEW_ANDROID_FA.md §6.2).

@@ -56,9 +56,19 @@ data class SongVoices(val teacher: VoiceTeacher, val audio: VoiceAudio, val boxe
     fun indexOf(id: String): Int = boxes.indexOfFirst { it.id == id }
 
     companion object {
-        /** Null for a lesson without `voices`. Call only on a lesson that passed LessonValidation. */
+        /**
+         * The one render flag (docs/interop/ANDROID_VOICES_FA.md §3.1, Studio 1.0.78): the lesson carries `voices`
+         * **and** its single take, `voices.audio.path`. Voices are an optional part of a pack, so a lesson without
+         * them has no voices tab at all — never an empty tab, a disabled player or a «ویسی موجود نیست» line.
+         * Installation refuses a block without its take and a take without its block (V11, §4), so before and after
+         * a download the same answer comes out.
+         */
+        fun hasVoice(lesson: JsonObject): Boolean = lesson.obj("voices").obj("audio").s("path").isNotBlank()
+
+        /** Null for a lesson without voices (or with a half-written block: [hasVoice]). Call only on a lesson that
+         *  passed LessonValidation. */
         fun parse(lesson: JsonObject): SongVoices? {
-            if(!lesson.has("voices") || !lesson.get("voices").isJsonObject) return null
+            if(!hasVoice(lesson)) return null
             val root = lesson.obj("voices")
             val teacher = root.obj("teacher")
             val audio = root.obj("audio")

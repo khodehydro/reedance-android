@@ -19,6 +19,16 @@ class SongVoicesPackTest {
 
     private fun reject(block: suspend () -> Unit) { try { runBlocking { block() } } catch(_: Exception) { return }; fail("Expected rejection") }
 
+    @Test fun aTakeWithoutItsVoicesBlockIsRefusedByName() {
+        // ANDROID_VOICES_FA.md §4: the other side of the contract — a `voice.<ext>` file whose lesson has no `voices`
+        // block. PackInstaller refuses it with this rule, before the generic file compare.
+        val withTake = listOf("lesson.json", "audio.mp3", "cover.jpg", "voice.mp3")
+        assertTrue(PackMedia.voiceWithoutBlock(withTake, voices = false))
+        assertFalse(PackMedia.voiceWithoutBlock(withTake, voices = true))
+        assertFalse(PackMedia.voiceWithoutBlock(listOf("lesson.json", "audio.mp3", "cover.jpg"), voices = false))
+        assertTrue(PackMedia.voiceWithoutBlock(listOf("voice.m4a"), voices = false))
+    }
+
     private fun zip(root: File, entries: Map<String, ByteArray>): File = File(root, "pack-${entries.size}-${entries.keys.hashCode()}.zip").apply {
         java.util.zip.ZipOutputStream(outputStream()).use { output ->
             entries.forEach { (name, data) ->
