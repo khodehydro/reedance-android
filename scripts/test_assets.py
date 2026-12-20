@@ -3169,6 +3169,14 @@ class AssetTests(unittest.TestCase):
         # One language in the banner: a bilingual notice is split at « / » (ui/NoticeBanner.kt).
         self.assertIn('val split = text.indexOf(" / ")', (java / 'ui/NoticeBanner.kt').read_text())
 
+    def test_a_library_card_has_one_footer_row(self):
+        # The mark and Leitner buttons showed up in two rows: CardFooter already draws the card's action row, so
+        # the extra remove() right below it doubled the footer of every library card.
+        card = (ASSETS / 'main/java/com/hydro/reedance/ui/LibraryBookmarkCard.kt').read_text()
+        self.assertIn('CardFooter(audio, remove)\n    }\n}', card)
+        self.assertNotIn('CardFooter(audio, remove)\n        remove()', card)
+        self.assertEqual(1, card.count('CardFooter(audio, remove)'))
+
     def test_voices_are_optional_and_their_tab_only_appears_with_the_take(self):
         # Studio 1.0.78 (docs/interop/ANDROID_VOICES_FA.md): voices are an optional part of a pack. One flag decides the
         # tab — the `voices` block *with* its take — installation refuses each half-written side by name, and a pack

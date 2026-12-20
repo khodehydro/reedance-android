@@ -168,7 +168,7 @@ internal fun libraryBookmarks(rows: List<Bookmark>, type: String): List<Bookmark
                 })
             mark.itemType == "sentences" -> PhraseLearningContent(item)
         }
+        // One footer row: the round speaker (when the card has audio) and the mark/Leitner buttons side by side.
         CardFooter(audio, remove)
-        remove()
     }
 }
