@@ -3092,7 +3092,7 @@ class AssetTests(unittest.TestCase):
         screen = (java / 'ui/ReviewScreen.kt').read_text()
         for token in ['FloatingActionButton({ addSheet = true },',
                       'Modifier.align(if(rtl) Alignment.BottomStart else Alignment.BottomEnd)',
-                      '.padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp)',
+                      '.padding(horizontal = 24.dp)', '.padding(bottom = LocalOverlayBottomInset.current + 24.dp)',
                       '.size(64.dp),',
                       'shape = CircleShape, containerColor = ReviewBlue, contentColor = Color.White',
                       'AppIcon(UiIcons.Plus, tr("افزودن واژه", "Add a word"), Modifier.size(30.dp))',

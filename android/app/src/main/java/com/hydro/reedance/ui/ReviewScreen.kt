@@ -249,11 +249,13 @@ internal val ReviewBlue = Color(0xFF3557F5)
             }
         }
         // «افزودن واژه»: a floating blue circle with a white +, in the bottom **right** corner in both languages (the
-        // Box aligns by the app's direction, so that corner is its Start while the layout is RTL), 20dp off the edges.
+        // Box aligns by the app's direction, so that corner is its Start while the layout is RTL). The margin is on
+        // both sides on purpose: `end` flips to the left in Persian and the circle would sit on the screen's edge.
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         FloatingActionButton({ addSheet = true },
             Modifier.align(if(rtl) Alignment.BottomStart else Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp)
+                .padding(horizontal = 24.dp)
+                .padding(bottom = LocalOverlayBottomInset.current + 24.dp)
                 .size(64.dp),
             shape = CircleShape, containerColor = ReviewBlue, contentColor = Color.White,
             elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp, pressedElevation = 2.dp)) {
