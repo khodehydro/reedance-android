@@ -184,10 +184,13 @@ internal object ReviewWidgets {
             for(songId in cards.map { it.songId }.distinct()) {
                 // Premium content without the subscription: its cards wait (PREMIUM_ACCESS_ANDROID_FA.md §9.2); a word
                 // that is also in an open song still shows through that song.
+                // A word the learner typed in belongs to no pack: it is never paid content (data/ManualWordsStore).
+                val manual = isManualSongId(songId)
                 val accessKey = if(isReeViewSongId(songId)) com.hydro.reedance.domain.reeViewAccessKey(reeViewMovieId(songId)) else songId
-                if(!com.hydro.reedance.domain.isContentOpen(access.tierOf(accessKey), subscribed)) continue
+                if(!manual && !com.hydro.reedance.domain.isContentOpen(access.tierOf(accessKey), subscribed)) continue
                 // 504 Essential Words cards come from the bundled lessons, not from an installed pack.
                 val lesson = try { when {
+                    manual -> manualWordsLesson(ManualWordsStore.get(app).words.value, settings.targetLanguage)
                     isEssentialSongId(songId) -> VocabStore.lesson(app, songId)?.source
                     // A ReeView film's words come from its installed pack (REEVIEW_ANDROID_FA.md §9.3).
                     isReeViewSongId(songId) -> com.hydro.reedance.install.ReeViewInstaller(app).installed(reeViewMovieId(songId))?.film?.let(::reeViewReviewLesson)

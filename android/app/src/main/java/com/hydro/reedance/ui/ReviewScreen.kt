@@ -123,7 +123,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     // Premium cards wait while there is no subscription (their progress stays): a word is shown by any open card of it.
     val accessVersion by model.contentAccess.changes.collectAsStateWithLifecycle()
     val opened = remember(due, installed, subscribed, accessVersion) {
-        due.filter { it.songId in installed || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }
+        due.filter { it.songId in installed || isManualSongId(it.songId) || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }
             .openWords { songId -> subscribed || !model.contentPremium(songId) }
     }
     val candidates = opened.first
@@ -166,7 +166,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
     val word = selection?.third
     var subscriptionInfo by remember { mutableStateOf(false) }
     if(subscriptionInfo) ClipSubscriptionInfo(model) { subscriptionInfo = false }
-    val paid = card?.songId?.let { model.contentPremium(it, reviewLesson?.takeIf { lesson -> lesson.s("songId") == it }) } ?: false
+    val paid = card?.songId?.let { if(isManualSongId(it)) false else model.contentPremium(it, reviewLesson?.takeIf { lesson -> lesson.s("songId") == it }) } ?: false
     val access = LessonAccess(paid, subscribed)
     var relatedWord by remember(card) { mutableStateOf<JsonObject?>(null) }
     val unlockRelated = { relatedWord = null; subscriptionInfo = true }
@@ -174,6 +174,9 @@ internal val ReviewBlue = Color(0xFF3557F5)
         SongWordLearningSheet(model, reviewLesson, target, access, unlockRelated,
             onOpen = { relatedWord = it }, onDismiss = { relatedWord = null })
     }
+    // «افزودن واژهٔ خودت»: the sheet's form and the list of words already added by hand.
+    var addSheet by remember { mutableStateOf(false) }
+    if(pageActive && addSheet) ManualWordsSheet(model) { addSheet = false }
     var reveal by remember(card?.songId, card?.lexemeId) { mutableStateOf(false) }
     var chosen by remember(card) { mutableStateOf<ReviewGrade?>(null) }
     var details by remember(card) { mutableStateOf(false) }
@@ -189,11 +192,11 @@ internal val ReviewBlue = Color(0xFF3557F5)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            LeitnerHeader(palette, card?.stage, reviewedThisSession, dueWords, onBack)
+            LeitnerHeader(palette, card?.stage, reviewedThisSession, dueWords, onBack) { addSheet = true }
             if(card != null && word != null) {
                 ReviewDeck("${card.songId}:${card.lexemeId}") {
                     LeitnerCardStack(palette, word, reveal, { reveal = !reveal }) {
-                        if(reviewLesson != null && isEssentialSongId(card.songId)) EssentialReviewAudio(model, reviewLesson, word)
+                        if(reviewLesson != null && (isEssentialSongId(card.songId) || isManualSongId(card.songId))) EssentialReviewAudio(model, reviewLesson, word)
                         else if(reviewLesson != null) {
                             SongCardAudio(model, reviewLesson, word, "vocabulary", access, { subscriptionInfo = true }, tonal = true)
                         }
@@ -221,7 +224,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
             } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(palette, when {
                 candidates.isEmpty() && lockedWords > 0 -> tr("کارت‌های امروزت همه از محتوای پریمیومن. با تمدید اشتراک برمی‌گردن؛ پیشرفتت حفظ شده.",
                     "Today's cards are all from Premium content. They come back when you renew; your progress is kept.")
-                reviews.isEmpty() -> tr("در تب لغت‌های آهنگ یا در بخش «۵۰۴ واژه»، واژه‌ای رو نشان کن تا به جعبه‌ات بیاد.", "Save a word in a song lesson or in 504 Words to start your collection.")
+                reviews.isEmpty() -> tr("با دکمهٔ + بالا واژهٔ خودت رو اضافه کن، یا در تب لغت‌های آهنگ و بخش «۵۰۴ واژه» واژه‌ای رو به جعبه بفرست.",
+                    "Add a word of your own with the + button above, or send a word from a song lesson or 504 Words to the box.")
                 due.any { isReeViewSongId(it.songId) } && due.all { isReeViewSongId(it.songId) || it.songId !in installed && !isEssentialSongId(it.songId) } ->
                     tr("برای دیدن این کارت‌ها، فیلم رو دوباره دانلود کن. پیشرفتت حفظ شده.", "Download the film again to see these cards. Your progress is kept.")
                 due.any { it.songId !in installed && !isEssentialSongId(it.songId) && !isReeViewSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ رو دوباره نصب کن. پیشرفتت حفظ شده.", "Reinstall the song to view these cards. Your progress is preserved.")
@@ -252,7 +256,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
 @Composable internal fun leitnerChip(): Color = leitnerColors().chip
 
 /** The status card: the stage, the words ready and the session's progress ring (the app header has back and title). */
-@Composable private fun LeitnerHeader(palette: StudyPalette, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit) {
+@Composable private fun LeitnerHeader(palette: StudyPalette, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit,
+    onAdd: () -> Unit) {
     val fa = LocalFa.current
     val total = reviewed + remaining
     StudySectionHeader(palette, tr("لایتنر", "Leitner"), when {
@@ -262,7 +267,11 @@ internal val ReviewBlue = Color(0xFF3557F5)
         else -> tr("جعبه‌های مرور هوشمند", "Your spaced-repetition boxes")
     }, if(total == 0) 0f else reviewed.toFloat() / total,
         if(fa) "${JalaliText.digits(reviewed, true)} از ${JalaliText.digits(total, true)} مرور شده" else "$reviewed of $total reviewed",
-        UiIcons.ReviewFilled, null)
+        UiIcons.ReviewFilled, null, action = {
+            // A word that is in no song, film or book: the learner types it in (data/ManualWordsStore).
+            PressIconButton(onAdd) { AppIcon(UiIcons.Plus, tr("افزودن واژهٔ دستی", "Add a word yourself"), Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary) }
+        })
 }
 
 /**

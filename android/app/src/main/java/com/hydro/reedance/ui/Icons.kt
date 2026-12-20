@@ -82,6 +82,8 @@ object UiIcons {
     /** The Leitner box on a word card: a package, outline when the word is out of the box, solid when it is in. */
     val Box = R.drawable.uicon_box
     val BoxFilled = R.drawable.uicon_box_filled
+    /** A plain plus: adding a word of one's own to the Leitner box. */
+    val Plus = R.drawable.uicon_plus
     val Quiz = R.drawable.uicon_quiz
     val QuizFilled = R.drawable.uicon_quiz_filled
     val Repeat = R.drawable.uicon_repeat

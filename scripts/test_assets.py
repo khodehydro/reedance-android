@@ -2512,7 +2512,7 @@ class AssetTests(unittest.TestCase):
             self.assertIn(token, model)
         self.assertIn('suspend fun deleteReview(id: String, song: String)', (java / 'data/Database.kt').read_text())
         review = (java / 'ui/ReviewScreen.kt').read_text()
-        self.assertIn('due.filter { it.songId in installed || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }', review)
+        self.assertIn('due.filter { it.songId in installed || isManualSongId(it.songId) || isEssentialSongId(it.songId) || isReeViewSongId(it.songId) }', review)
         self.assertIn('EssentialReviewAudio(model, reviewLesson, word)', review)
         self.assertIn('VocabStore.lesson(app, songId)?.source', (java / 'widget/ReviewWidget.kt').read_text())
         for token in ['LeitnerMark(essentialWordKey(lesson.songId, word.s("lexemeId")) in leitner)', 'LessonLeitnerAction(model, lesson, leitner)',
@@ -3064,6 +3064,43 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('CatalogSearchField', library)
         self.assertNotIn('OutlinedTextField', library)
 
+    def test_a_word_can_be_typed_into_the_leitner_box_ten_times_for_free(self):
+        # Manual words (no song, no film, no book): a Premium feature with ten free words. The text lives in a small JSON
+        # store; each word is an ordinary ReviewCard (`songId = "manual"`), so boxes, deck, schedule and widget are
+        # unchanged, and the tenth word after the allowance asks for the subscription instead of adding.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        store = (java / 'data/ManualWords.kt').read_text()
+        for token in ['const val ManualSongId = "manual"', 'const val FreeManualWords = 10',
+                      'fun manualWordsLesson(words: List<ManualWord>, language: String): JsonObject = JsonObject().apply {',
+                      'check(temp.renameTo(file)) { "Could not save the manual words" }',
+                      'val lexemeId: String get() = "manual:$id"']:
+            self.assertIn(token, store)
+        model = (java / 'data/AppModel.kt').read_text()
+        for token in ['fun addManualWord(word: String, meaning: String, example: String = "") {',
+                      'if(!PremiumEntitlement.active.value && manualWords.words.value.size >= FreeManualWords) {',
+                      'premiumRequired.tryEmit(Unit)',
+                      'isManualSongId(songId) -> manualWordsLesson(manualWords.words.value, settings.value.targetLanguage)',
+                      'rows.filter { it.songId in ids || isManualSongId(it.songId) ||']:
+            self.assertIn(token, model)
+        # The plus sits in the Leitner header (a slot the section header keeps free for other pages); the sheet holds
+        # the form, the count left and the learner's own list with its removals.
+        self.assertIn(', action: (@Composable () -> Unit)? = null) {', (java / 'ui/StudySectionStyle.kt').read_text())
+        screen = (java / 'ui/ReviewScreen.kt').read_text()
+        for token in ['PressIconButton(onAdd) { AppIcon(UiIcons.Plus,',
+                      'if(pageActive && addSheet) ManualWordsSheet(model) { addSheet = false }',
+                      'due.filter { it.songId in installed || isManualSongId(it.songId)']:
+            self.assertIn(token, screen)
+        sheet = (java / 'ui/ManualWords.kt').read_text()
+        for token in ['fun ManualWordsSheet(model: AppModel, onDismiss: () -> Unit)',
+                      'if(left > 0) tr(', 'model.addManualWord(word, meaning, example)',
+                      'model.removeManualWord(entry.id)']:
+            self.assertIn(token, sheet)
+        self.assertIn('val Plus = R.drawable.uicon_plus', (java / 'ui/Icons.kt').read_text())
+        self.assertTrue((ASSETS / 'main/res/drawable/uicon_plus.xml').exists())
+        # The home-screen widget reviews a typed word too (same deck, one synthetic lesson).
+        widget = (java / 'widget/ReviewWidget.kt').read_text()
+        self.assertIn('manual -> manualWordsLesson(ManualWordsStore.get(app).words.value, settings.targetLanguage)', widget)
+
     def test_the_library_mark_and_the_leitner_box_are_two_marks(self):
         # A bookmark saves a card to the library; the box — its own button, a package icon — puts a word into the Leitner
         # boxes. Marking no longer fills the box by itself, every mark says so at the top of the screen, and that notice
@@ -3154,7 +3191,7 @@ class AssetTests(unittest.TestCase):
         for token in ['internal class StudyPalette(val dark: Boolean, val tile: Color)', 'MaterialTheme.colorScheme.background.luminance() < .5f',
                       'val card = if(dark) Color(0xFF1C1C1C) else Color.White', 'val bar = card', 'val ask = if(dark) lerp(tile, Color.White, .15f) else tile',
                       'Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), content = content)',
-                      'progressDescription: String, icon: Int, onBack: (() -> Unit)?)', 'if(onBack != null) Row(', 'IconBadge(icon, palette.tile, size = 40.dp)',
+                      'progressDescription: String, icon: Int, onBack: (() -> Unit)?, action: (@Composable () -> Unit)? = null)', 'if(onBack != null) Row(', 'IconBadge(icon, palette.tile, size = 40.dp)',
                       'Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = palette.card', '@Composable internal fun StudyCounterBar(',
                       'internal val GymGreen = UiTint.Green', 'internal fun Modifier.tuckedUnder(tuck: Dp): Modifier', '@Composable internal fun StudyTuckedSheet(']:
             self.assertIn(token, style)
@@ -3165,7 +3202,7 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('shadowElevation = if(palette.dark)', text, name)
         self.assertNotIn('.shadow(', sources['ReviewAnswerButtons.kt'])
         review = sources['ReviewScreen.kt']
-        for token in ['studyPalette(UiTint.Blue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")', 'UiIcons.ReviewFilled, null)',
+        for token in ['studyPalette(UiTint.Blue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")', 'UiIcons.ReviewFilled, null, action = {',
                       'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())\n            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),',
                       'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', 'tr("کاربرد واژه", "Word in use")', 'val highlight = palette.accent',
                       'LeitnerDeckBar(palette, card.stage, reviewedThisSession, dueWords)', 'LeitnerAskBar(palette) { reveal = true; details = true }',
@@ -3693,7 +3730,7 @@ class AssetTests(unittest.TestCase):
         review = (java / 'ui/ReviewScreen.kt').read_text(encoding='utf-8')
         self.assertIn('.openWords { songId -> subscribed || !model.contentPremium(songId) }', review)
         self.assertIn('کارت از محتوای پریمیوم قفله — تمدید اشتراک', review)
-        self.assertIn('if(!com.hydro.reedance.domain.isContentOpen(access.tierOf(accessKey), subscribed)) continue',
+        self.assertIn('if(!manual && !com.hydro.reedance.domain.isContentOpen(access.tierOf(accessKey), subscribed)) continue',
                       (java / 'widget/ReviewWidget.kt').read_text(encoding='utf-8'))
         self.assertIn('if(access.locked) {', (java / 'ui/LibraryBookmarkCard.kt').read_text(encoding='utf-8'))
         # Tiles: the recorded tier (installed) or the catalog, where anything but free is Premium; never `== "paid"`.

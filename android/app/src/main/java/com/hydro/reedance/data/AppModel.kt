@@ -39,6 +39,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
     internal val contentAccess = com.hydro.reedance.install.ContentAccessStore.get(app)
     /** Media the learner removed to free space (MEDIA_OFFLOAD_ANDROID_FA.md §4); screens follow [MediaOffloadStore.changes]. */
     internal val mediaOffload = com.hydro.reedance.install.MediaOffloadStore.get(app)
+    /** The words the learner typed in themselves (no song): their text, in a small JSON file next to the other stores. */
+    internal val manualWords = ManualWordsStore.get(app)
     /** ReeView films (REEVIEW_ANDROID_FA.md §7): installed packs under filesDir/reeview, never in Room (D1). */
     internal val reeView = com.hydro.reedance.install.ReeViewInstaller(app)
     private val appContext: android.content.Context = app
@@ -127,9 +129,12 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     // Song cards of the current language, plus the 504 Essential Words cards while English is selected.
     val reviews = combine(dao.reviews(), languageSongIds, settings) { rows, ids, prefs ->
-        rows.filter { it.songId in ids || prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId) ||
+        rows.filter { it.songId in ids || isManualSongId(it.songId) ||
+            prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId) ||
             isReeViewSongId(it.songId) && reeViewLanguage(it.songId) == prefs.targetLanguage }
     }
+    /** The learner's own words, oldest first (the sheet that adds and lists them). */
+    val manualWordList: StateFlow<List<ManualWord>> = manualWords.words
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val resultCount = combine(dao.results(), languageSongIds) { rows, ids -> rows.count { it.songId in ids } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
@@ -1015,6 +1020,8 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
         return dao.dueReviews(System.currentTimeMillis()).filter { it.songId in ids && it.songId == lesson.value?.s("songId") }
     }
     suspend fun lessonForReview(songId: String): JsonObject? = when {
+        // The learner's own words: one lesson built from the store (the deck, the card and the widget need no change).
+        isManualSongId(songId) -> manualWordsLesson(manualWords.words.value, settings.value.targetLanguage)
         isEssentialSongId(songId) -> vocabLesson(songId)?.source
         // Not installed (removed film): null, the card waits and keeps its progress.
         isReeViewSongId(songId) -> reeView.installed(reeViewMovieId(songId))?.film?.let(::reeViewReviewLesson)
@@ -1183,6 +1190,48 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
                 if(added) NoticeKind.SUCCESS else NoticeKind.INFO,
                 if(added) com.hydro.reedance.R.drawable.uicon_box_filled else com.hydro.reedance.R.drawable.uicon_box)
             if(added) activity.complete()
+        }
+    }
+
+    /**
+     * A word the learner types in (no song) enters the Leitner box like a marked one, with the same schedule, deck and
+     * widget — but its text lives in [ManualWordsStore], because no pack holds it. The first [FreeManualWords] words are
+     * free; after that the sheet asks for a subscription ([premiumRequired]), and nothing is added.
+     */
+    fun addManualWord(word: String, meaning: String, example: String = "") {
+        val text = word.trim()
+        val gloss = meaning.trim()
+        if(text.isEmpty() || gloss.isEmpty()) return
+        if(manualWords.words.value.any { it.word.equals(text, ignoreCase = true) }) {
+            Notices.show("این واژه از قبل در لایتنر توست / Already in your Leitner box", NoticeKind.INFO,
+                com.hydro.reedance.R.drawable.uicon_box_filled)
+            return
+        }
+        if(!PremiumEntitlement.active.value && manualWords.words.value.size >= FreeManualWords) {
+            premiumRequired.tryEmit(Unit)
+            return
+        }
+        operation("ذخیره پیشرفت ناموفق / Progress save failed") {
+            val entry = manualWords.add(text, gloss, example)
+            val key = reviewWordKey(settings.value.targetLanguage, text)
+            mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+                dao.addReviewWord(entry.lexemeId, ManualSongId, key)
+            } } }
+            Notices.show("به لایتنر اضافه شد / Added to Leitner", NoticeKind.SUCCESS,
+                com.hydro.reedance.R.drawable.uicon_box_filled)
+        }
+    }
+
+    /** Takes a typed word (and its card) out of the Leitner box; the learner's own list is the only place it lives. */
+    fun removeManualWord(id: String) {
+        operation("ذخیره پیشرفت ناموفق / Progress save failed") {
+            val entry = manualWords.find(id) ?: return@operation
+            mutationMutex.withLock { withContext(Dispatchers.IO) { database.withTransaction {
+                dao.deleteReview(entry.lexemeId, ManualSongId)
+            } } }
+            manualWords.remove(id)
+            Notices.show("واژه از لایتنر برداشته شد / Word removed from Leitner", NoticeKind.INFO,
+                com.hydro.reedance.R.drawable.uicon_box)
         }
     }
 

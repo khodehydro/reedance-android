@@ -74,15 +74,18 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
  * title row in the header's style above it.
  */
 @Composable internal fun StudySectionHeader(palette: StudyPalette, title: String, subtitle: String, progress: Float,
-    progressDescription: String, icon: Int, onBack: (() -> Unit)?) {
+    progressDescription: String, icon: Int, onBack: (() -> Unit)?, action: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
     val fa = LocalFa.current
     val shown by animateFloatAsState(progress.coerceIn(0f, 1f), tween(if(reduced) 0 else 420), label = "Section progress")
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if(onBack != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if(onBack != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             PressIconButton(onBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+            // The page's own action (Leitner: adding a word of one's own); most pages have none.
+            action?.invoke()
         }
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = palette.card, contentColor = colors.onSurface) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
