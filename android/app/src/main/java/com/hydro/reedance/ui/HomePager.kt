@@ -99,9 +99,11 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
                         Image(artwork, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
                     // A soft shade rising from the footer: the title, the line and the button stay readable on any art.
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.30f to Color.Transparent,
-                        0.52f to Color.Black.copy(alpha = .20f), 0.72f to Color.Black.copy(alpha = .44f),
-                        0.88f to Color.Black.copy(alpha = .60f), 1f to Color.Black.copy(alpha = .72f))))
+                    // Only the footer is shaded: it starts past the middle and deepens over the last quarter, so the art
+                    // keeps its colour above and the words below stay readable.
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.54f to Color.Transparent,
+                        0.70f to Color.Black.copy(alpha = .16f), 0.84f to Color.Black.copy(alpha = .42f),
+                        0.93f to Color.Black.copy(alpha = .62f), 1f to Color.Black.copy(alpha = .74f))))
                     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .padding(start = 28.dp, end = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)

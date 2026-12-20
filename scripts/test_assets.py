@@ -544,9 +544,9 @@ class AssetTests(unittest.TestCase):
         pager = (ASSETS / 'main/java/com/hydro/reedance/ui/HomePager.kt').read_text()
         for token in ['val titleFa: String, val titleEn: String, val subtitleFa: String, val subtitleEn: String,',
                       'val actionFa: String, val actionEn: String,',
-                      'Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.30f to Color.Transparent,',
-                      '0.52f to Color.Black.copy(alpha = .20f), 0.72f to Color.Black.copy(alpha = .44f),',
-                      '0.88f to Color.Black.copy(alpha = .60f), 1f to Color.Black.copy(alpha = .72f)',
+                      'Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.54f to Color.Transparent,',
+                      '0.70f to Color.Black.copy(alpha = .16f), 0.84f to Color.Black.copy(alpha = .42f),',
+                      '0.93f to Color.Black.copy(alpha = .62f), 1f to Color.Black.copy(alpha = .74f)',
                       'Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()',
                       '.padding(start = 28.dp, end = 28.dp, bottom = 30.dp)',
                       'Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)',
