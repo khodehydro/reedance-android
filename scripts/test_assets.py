@@ -3088,11 +3088,12 @@ class AssetTests(unittest.TestCase):
                       '    }\n        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())', model)
         # The plus sits in the Leitner header (a slot the section header keeps free for other pages); the sheet holds
         # the form, the count left and the learner's own list with its removals.
-        style = (java / 'ui/StudySectionStyle.kt').read_text()
-        self.assertIn(', action: (@Composable () -> Unit)? = null) {', style)
-        self.assertIn('else if(action != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { action() }', style)
+        self.assertNotIn('action = {', (java / 'ui/StudySectionStyle.kt').read_text())
         screen = (java / 'ui/ReviewScreen.kt').read_text()
-        for token in ['PressOutlinedButton(onAdd, Modifier.heightIn(min = 40.dp)) {', 'AppIcon(UiIcons.Plus, null, Modifier.size(18.dp))',
+        for token in ['FloatingActionButton({ addSheet = true },',
+                      'Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp)',
+                      'shape = CircleShape, containerColor = ReviewBlue, contentColor = Color.White',
+                      'AppIcon(UiIcons.Plus, tr("افزودن واژه", "Add a word"), Modifier.size(26.dp))',
                       'if(pageActive && addSheet) ManualWordsSheet(model) { addSheet = false }',
                       'due.filter { it.songId in installed || isManualSongId(it.songId)']:
             self.assertIn(token, screen)
@@ -3197,7 +3198,7 @@ class AssetTests(unittest.TestCase):
         for token in ['internal class StudyPalette(val dark: Boolean, val tile: Color)', 'MaterialTheme.colorScheme.background.luminance() < .5f',
                       'val card = if(dark) Color(0xFF1C1C1C) else Color.White', 'val bar = card', 'val ask = if(dark) lerp(tile, Color.White, .15f) else tile',
                       'Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), content = content)',
-                      'progressDescription: String, icon: Int, onBack: (() -> Unit)?, action: (@Composable () -> Unit)? = null)', 'if(onBack != null) Row(', 'IconBadge(icon, palette.tile, size = 40.dp)',
+                      'progressDescription: String, icon: Int, onBack: (() -> Unit)?)', 'if(onBack != null) Row(', 'IconBadge(icon, palette.tile, size = 40.dp)',
                       'Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = palette.card', '@Composable internal fun StudyCounterBar(',
                       'internal val GymGreen = UiTint.Green', 'internal fun Modifier.tuckedUnder(tuck: Dp): Modifier', '@Composable internal fun StudyTuckedSheet(']:
             self.assertIn(token, style)
@@ -3208,8 +3209,8 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('shadowElevation = if(palette.dark)', text, name)
         self.assertNotIn('.shadow(', sources['ReviewAnswerButtons.kt'])
         review = sources['ReviewScreen.kt']
-        for token in ['studyPalette(UiTint.Blue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")', 'UiIcons.ReviewFilled, null, action = {',
-                      'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())\n            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),',
+        for token in ['studyPalette(UiTint.Blue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")', 'UiIcons.ReviewFilled, null)',
+                      'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())', '.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 92.dp + LocalOverlayBottomInset.current),',
                       'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', 'tr("کاربرد واژه", "Word in use")', 'val highlight = palette.accent',
                       'LeitnerDeckBar(palette, card.stage, reviewedThisSession, dueWords)', 'LeitnerAskBar(palette) { reveal = true; details = true }',
                       'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)']:

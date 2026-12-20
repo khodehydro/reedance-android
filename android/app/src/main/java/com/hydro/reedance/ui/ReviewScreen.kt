@@ -189,10 +189,12 @@ internal val ReviewBlue = Color(0xFF3557F5)
     }
     // Under the app header (back + «لایتنر»), like the other Learn sections.
     StudyPage(palette) {
+      Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + LocalOverlayBottomInset.current),
+            // The last lines keep clear of the floating button.
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 92.dp + LocalOverlayBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            LeitnerHeader(palette, card?.stage, reviewedThisSession, dueWords, onBack) { addSheet = true }
+            LeitnerHeader(palette, card?.stage, reviewedThisSession, dueWords, onBack)
             if(card != null && word != null) {
                 ReviewDeck("${card.songId}:${card.lexemeId}") {
                     LeitnerCardStack(palette, word, reveal, { reveal = !reveal }) {
@@ -224,8 +226,8 @@ internal val ReviewBlue = Color(0xFF3557F5)
             } else if(candidates.isEmpty() || loadedFor == candidates) ReviewEmptyState(palette, when {
                 candidates.isEmpty() && lockedWords > 0 -> tr("کارت‌های امروزت همه از محتوای پریمیومن. با تمدید اشتراک برمی‌گردن؛ پیشرفتت حفظ شده.",
                     "Today's cards are all from Premium content. They come back when you renew; your progress is kept.")
-                reviews.isEmpty() -> tr("با دکمهٔ «افزودن واژه» بالا واژهٔ خودت رو اضافه کن، یا در تب لغت‌های آهنگ و بخش «۵۰۴ واژه» واژه‌ای رو به جعبه بفرست.",
-                    "Add a word of your own with «Add a word» above, or send a word from a song lesson or 504 Words to the box.")
+                reviews.isEmpty() -> tr("با دکمهٔ + پایین صفحه واژهٔ خودت رو اضافه کن، یا در تب لغت‌های آهنگ و بخش «۵۰۴ واژه» واژه‌ای رو به جعبه بفرست.",
+                    "Add a word of your own with the + button below, or send a word from a song lesson or 504 Words to the box.")
                 due.any { isReeViewSongId(it.songId) } && due.all { isReeViewSongId(it.songId) || it.songId !in installed && !isEssentialSongId(it.songId) } ->
                     tr("برای دیدن این کارت‌ها، فیلم رو دوباره دانلود کن. پیشرفتت حفظ شده.", "Download the film again to see these cards. Your progress is kept.")
                 due.any { it.songId !in installed && !isEssentialSongId(it.songId) && !isReeViewSongId(it.songId) } -> tr("برای نمایش کارت‌ها، بستهٔ آهنگ رو دوباره نصب کن. پیشرفتت حفظ شده.", "Reinstall the song to view these cards. Your progress is preserved.")
@@ -246,6 +248,17 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 }
             }
         }
+        // «افزودن واژه»: a floating blue circle with a white + at the bottom right (the same corner in Persian and
+        // English: the learner's own words, typed in — data/ManualWordsStore).
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            FloatingActionButton({ addSheet = true },
+                Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp),
+                shape = CircleShape, containerColor = ReviewBlue, contentColor = Color.White,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp, pressedElevation = 2.dp)) {
+                AppIcon(UiIcons.Plus, tr("افزودن واژه", "Add a word"), Modifier.size(26.dp))
+            }
+        }
+      }
     }
 }
 
@@ -256,8 +269,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
 @Composable internal fun leitnerChip(): Color = leitnerColors().chip
 
 /** The status card: the stage, the words ready and the session's progress ring (the app header has back and title). */
-@Composable private fun LeitnerHeader(palette: StudyPalette, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit,
-    onAdd: () -> Unit) {
+@Composable private fun LeitnerHeader(palette: StudyPalette, stage: Int?, reviewed: Int, remaining: Int, onBack: () -> Unit) {
     val fa = LocalFa.current
     val total = reviewed + remaining
     StudySectionHeader(palette, tr("لایتنر", "Leitner"), when {
@@ -267,15 +279,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
         else -> tr("جعبه‌های مرور هوشمند", "Your spaced-repetition boxes")
     }, if(total == 0) 0f else reviewed.toFloat() / total,
         if(fa) "${JalaliText.digits(reviewed, true)} از ${JalaliText.digits(total, true)} مرور شده" else "$reviewed of $total reviewed",
-        UiIcons.ReviewFilled, null, action = {
-            // A word that is in no song, film or book: the learner types it in (data/ManualWordsStore). A named pill,
-            // not a bare +, so it is found on the first look.
-            PressOutlinedButton(onAdd, Modifier.heightIn(min = 40.dp)) {
-                AppIcon(UiIcons.Plus, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(tr("افزودن واژه", "Add a word"), style = MaterialTheme.typography.labelLarge)
-            }
-        })
+        UiIcons.ReviewFilled, null)
 }
 
 /**

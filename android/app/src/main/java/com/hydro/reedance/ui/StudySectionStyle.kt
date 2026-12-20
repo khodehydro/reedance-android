@@ -74,7 +74,7 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
  * title row in the header's style above it.
  */
 @Composable internal fun StudySectionHeader(palette: StudyPalette, title: String, subtitle: String, progress: Float,
-    progressDescription: String, icon: Int, onBack: (() -> Unit)?, action: (@Composable () -> Unit)? = null) {
+    progressDescription: String, icon: Int, onBack: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val reduced = LocalReducedMotion.current
     val fa = LocalFa.current
@@ -84,12 +84,7 @@ internal class StudyPalette(val dark: Boolean, val tile: Color) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             PressIconButton(onBack) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1)
-            // The page's own action (Leitner: adding a word of one's own); most pages have none.
-            action?.invoke()
         }
-        // A page whose back and title the app header already draws (Leitner) still gets its action, in a row of its
-        // own above the card — otherwise the + would sit in a row that is never composed.
-        else if(action != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { action() }
         Surface(Modifier.fillMaxWidth(), shape = GroupedCardShape, color = palette.card, contentColor = colors.onSurface) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
