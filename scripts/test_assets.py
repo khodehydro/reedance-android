@@ -3082,6 +3082,10 @@ class AssetTests(unittest.TestCase):
                       'isManualSongId(songId) -> manualWordsLesson(manualWords.words.value, settings.value.targetLanguage)',
                       'rows.filter { it.songId in ids || isManualSongId(it.songId) ||']:
             self.assertIn(token, model)
+        # The deck's flow stays one chain: a typed-off word must not cut `combine { … }` from its `stateIn`
+        # (that leaves `reviews` a cold Flow, and `collectAsStateWithLifecycle` then asks for an initialValue).
+        self.assertIn('            isReeViewSongId(it.songId) && reeViewLanguage(it.songId) == prefs.targetLanguage }\n'
+                      '    }\n        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())', model)
         # The plus sits in the Leitner header (a slot the section header keeps free for other pages); the sheet holds
         # the form, the count left and the learner's own list with its removals.
         self.assertIn(', action: (@Composable () -> Unit)? = null) {', (java / 'ui/StudySectionStyle.kt').read_text())

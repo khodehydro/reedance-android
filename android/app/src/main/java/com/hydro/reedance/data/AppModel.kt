@@ -133,9 +133,9 @@ class AppModel @JvmOverloads constructor(app: Application, private val gamesOnly
             prefs.targetLanguage == EssentialWordsLanguage && isEssentialSongId(it.songId) ||
             isReeViewSongId(it.songId) && reeViewLanguage(it.songId) == prefs.targetLanguage }
     }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     /** The learner's own words, oldest first (the sheet that adds and lists them). */
     val manualWordList: StateFlow<List<ManualWord>> = manualWords.words
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val resultCount = combine(dao.results(), languageSongIds) { rows, ids -> rows.count { it.songId in ids } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
