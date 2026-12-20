@@ -192,7 +192,7 @@ internal val ReviewBlue = Color(0xFF3557F5)
       Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             // The last lines keep clear of the floating button.
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 92.dp + LocalOverlayBottomInset.current),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 108.dp + LocalOverlayBottomInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LeitnerHeader(palette, card?.stage, reviewedThisSession, dueWords, onBack)
             if(card != null && word != null) {
@@ -248,15 +248,16 @@ internal val ReviewBlue = Color(0xFF3557F5)
                 }
             }
         }
-        // «افزودن واژه»: a floating blue circle with a white + at the bottom right (the same corner in Persian and
-        // English: the learner's own words, typed in — data/ManualWordsStore).
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            FloatingActionButton({ addSheet = true },
-                Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp),
-                shape = CircleShape, containerColor = ReviewBlue, contentColor = Color.White,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp, pressedElevation = 2.dp)) {
-                AppIcon(UiIcons.Plus, tr("افزودن واژه", "Add a word"), Modifier.size(26.dp))
-            }
+        // «افزودن واژه»: a floating blue circle with a white +, in the bottom **right** corner in both languages (the
+        // Box aligns by the app's direction, so that corner is its Start while the layout is RTL), 20dp off the edges.
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        FloatingActionButton({ addSheet = true },
+            Modifier.align(if(rtl) Alignment.BottomStart else Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp)
+                .size(64.dp),
+            shape = CircleShape, containerColor = ReviewBlue, contentColor = Color.White,
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp, pressedElevation = 2.dp)) {
+            AppIcon(UiIcons.Plus, tr("افزودن واژه", "Add a word"), Modifier.size(30.dp))
         }
       }
     }

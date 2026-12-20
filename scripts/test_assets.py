@@ -3091,9 +3091,11 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('action = {', (java / 'ui/StudySectionStyle.kt').read_text())
         screen = (java / 'ui/ReviewScreen.kt').read_text()
         for token in ['FloatingActionButton({ addSheet = true },',
-                      'Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp)',
+                      'Modifier.align(if(rtl) Alignment.BottomStart else Alignment.BottomEnd)',
+                      '.padding(end = 20.dp, bottom = LocalOverlayBottomInset.current + 20.dp)',
+                      '.size(64.dp),',
                       'shape = CircleShape, containerColor = ReviewBlue, contentColor = Color.White',
-                      'AppIcon(UiIcons.Plus, tr("افزودن واژه", "Add a word"), Modifier.size(26.dp))',
+                      'AppIcon(UiIcons.Plus, tr("افزودن واژه", "Add a word"), Modifier.size(30.dp))',
                       'if(pageActive && addSheet) ManualWordsSheet(model) { addSheet = false }',
                       'due.filter { it.songId in installed || isManualSongId(it.songId)']:
             self.assertIn(token, screen)
@@ -3210,7 +3212,7 @@ class AssetTests(unittest.TestCase):
         self.assertNotIn('.shadow(', sources['ReviewAnswerButtons.kt'])
         review = sources['ReviewScreen.kt']
         for token in ['studyPalette(UiTint.Blue)', 'StudyPage(palette) {', 'StudySectionHeader(palette, tr("لایتنر", "Leitner")', 'UiIcons.ReviewFilled, null)',
-                      'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())', '.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 92.dp + LocalOverlayBottomInset.current),',
+                      'Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())', '.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 108.dp + LocalOverlayBottomInset.current),',
                       'LeitnerCardStack(palette, word, reveal, { reveal = !reveal })', 'tr("کاربرد واژه", "Word in use")', 'val highlight = palette.accent',
                       'LeitnerDeckBar(palette, card.stage, reviewedThisSession, dueWords)', 'LeitnerAskBar(palette) { reveal = true; details = true }',
                       'tr("ببین", "Ask")', 'RelatedWordSections(word, openRelated)']:
