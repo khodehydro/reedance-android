@@ -509,10 +509,10 @@ class AssetTests(unittest.TestCase):
         self.assertIn('PhraseLearningContent(item)', song)
         self.assertIn('ShareableSaveAction(model, data, word, "vocabulary", word.s("lexemeId"), !access.locked)', song)
 
-    def test_home_banner_opens_the_songs(self):
+    def test_home_banner_is_the_community_banner(self):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         res = ASSETS / 'main/res/drawable-nodpi'
-        data = (res / 'home_banner_songs.webp').read_bytes()[:30]
+        data = (res / 'home_banner_community.webp').read_bytes()[:30]
         # Lossy WebP (VP8): 14-bit width and height follow the frame tag and start code.
         self.assertEqual(b'VP8 ', data[12:16])
         width = int.from_bytes(data[26:28], 'little') & 0x3FFF
@@ -520,13 +520,22 @@ class AssetTests(unittest.TestCase):
         self.assertAlmostEqual(width / height, 0.8, places=2)
         self.assertFalse((res / 'home_banner_reetalk.webp').exists())  # ReeTalk is out until a later update
         pager = (ui / 'HomePager.kt').read_text()
-        for token in ['fun HomePager(openSongs: () -> Unit)',
-                      'HomeBanner("songs", R.drawable.home_banner_songs',
+        for token in ['fun HomePager(openCommunity: () -> Unit)',
+                      'HomeBanner("community", R.drawable.home_banner_community',
                       'kotlin.math.ceil(width * bannerHeightPerWidth)', 'Surface(onClick = banner.open']:
             self.assertIn(token, pager)
+        # The old artwork is gone from the project, not just unused.
+        self.assertFalse((res / 'home_banner_songs.webp').exists())
+        self.assertFalse('home_banner_songs' in pager)
+        # 1122×1402: the banner follows its own ratio, so nothing of the picture is cut off.
+        self.assertIn('private const val bannerHeightPerWidth = 1402f / 1122f', pager)
         catalog = (ui / 'Catalog.kt').read_text()
         self.assertIn('val openSongs = { onArtist(null); explorePager.requestScrollToPage(0); explore() }', catalog)
-        self.assertIn('Box(Modifier.padding(top = 6.dp)) { HomePager(openSongs) }', catalog)
+        # The banner opens the channel (one helper, shared with the song page's Telegram card).
+        self.assertIn('Box(Modifier.padding(top = 6.dp)) { HomePager { openTelegramChannel(context, telegramFailed) } }', catalog)
+        card = (ui / 'SongTelegramCard.kt').read_text()
+        self.assertIn('internal fun openTelegramChannel(context: android.content.Context, unavailable: String) {', card)
+        self.assertIn('Surface(onClick = { openTelegramChannel(context, unavailable) }', card)
 
 
     def test_the_home_banner_carries_a_title_a_line_and_a_button(self):
@@ -535,9 +544,9 @@ class AssetTests(unittest.TestCase):
         pager = (ASSETS / 'main/java/com/hydro/reedance/ui/HomePager.kt').read_text()
         for token in ['val titleFa: String, val titleEn: String, val subtitleFa: String, val subtitleEn: String,',
                       'val actionFa: String, val actionEn: String,',
-                      'Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.44f to Color.Transparent,',
-                      '0.64f to Color.Black.copy(alpha = .20f), 0.84f to Color.Black.copy(alpha = .40f),',
-                      '1f to Color.Black.copy(alpha = .56f)',
+                      'Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.30f to Color.Transparent,',
+                      '0.52f to Color.Black.copy(alpha = .20f), 0.72f to Color.Black.copy(alpha = .44f),',
+                      '0.88f to Color.Black.copy(alpha = .60f), 1f to Color.Black.copy(alpha = .72f)',
                       'Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()',
                       '.padding(start = 28.dp, end = 28.dp, bottom = 30.dp)',
                       'Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)',
@@ -2798,7 +2807,7 @@ class AssetTests(unittest.TestCase):
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         # 1089x1361 banners, the Premium mascot and hero are decoded once on IO and cached, never by painterResource
         # (which decodes on the main thread each time the pager page or grid item is composed again).
-        for name in ['home_banner_songs', 'premium_placeholder']:
+        for name in ['home_banner_community', 'premium_placeholder']:
             for path in ui.glob('*.kt'):
                 self.assertNotIn(f'painterResource(R.drawable.{name})', path.read_text(), path)
         self.assertNotIn('painterResource(banner.artwork)', (ui / 'HomePager.kt').read_text())

@@ -136,7 +136,7 @@ import com.hydro.reedance.domain.VocabBook
     LaunchedEffect(Unit) {
         val app = context.applicationContext
         val width = app.resources.displayMetrics.widthPixels
-        loadResourceBitmap(app, com.hydro.reedance.R.drawable.home_banner_songs, width)
+        loadResourceBitmap(app, com.hydro.reedance.R.drawable.home_banner_community, width)
         loadResourceBitmap(app, com.hydro.reedance.R.drawable.reedance_setup_mascot, PremiumMascotDecodeWidth)
     }
     var exploreArtistKey by rememberSaveable(settings.targetLanguage) { mutableStateOf<String?>(null) }

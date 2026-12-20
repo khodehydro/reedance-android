@@ -17,13 +17,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.hydro.reedance.R
 
+/** The Reedance Telegram channel; no app to open it says so once ([unavailable] is the app's own line). */
+internal fun openTelegramChannel(context: android.content.Context, unavailable: String) {
+    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/reedance"))) }
+    catch(_: ActivityNotFoundException) { com.hydro.reedance.data.Notices.show(unavailable, com.hydro.reedance.data.NoticeKind.ERROR) }
+}
+
 @Composable internal fun SongTelegramCard() {
     val context = LocalContext.current
     val unavailable = tr("لینک تلگرام باز نشد.", "Could not open Telegram.")
-    Surface(onClick = {
-        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/reedance"))) }
-        catch(_: ActivityNotFoundException) { com.hydro.reedance.data.Notices.show(unavailable, com.hydro.reedance.data.NoticeKind.ERROR) }
-    }, modifier = Modifier.fillMaxWidth(), shape = GroupedCardShape, color = Color(0xFF075582), contentColor = Color.White) {
+    Surface(onClick = { openTelegramChannel(context, unavailable) }, modifier = Modifier.fillMaxWidth(), shape = GroupedCardShape, color = Color(0xFF075582), contentColor = Color.White) {
         Box {
             Image(painterResource(R.drawable.telegram_card_art), contentDescription = null,
                 modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)

@@ -25,6 +25,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
@@ -169,8 +170,10 @@ private const val HomeSongsBeforePremium = 4
                 }
             }
             if(home) item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
-                // The song banner → song list.
-                Box(Modifier.padding(top = 6.dp)) { HomePager(openSongs) }
+                // The community banner opens the Telegram channel (the song list keeps its own row below).
+                val context = LocalContext.current
+                val telegramFailed = tr("لینک تلگرام باز نشد.", "Could not open Telegram.")
+                Box(Modifier.padding(top = 6.dp)) { HomePager { openTelegramChannel(context, telegramFailed) } }
             }
             if(home && homeFilms.isNotEmpty()) item(key = "home-films", span = { GridItemSpan(maxLineSpan) }) {
                 HomeFilmsSection(homeFilms, openFilm = { openReeView(it) }, openReeView = { openReeView(null) },

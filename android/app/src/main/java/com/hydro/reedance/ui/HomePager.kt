@@ -36,14 +36,17 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
     val titleFa: String, val titleEn: String, val subtitleFa: String, val subtitleEn: String,
     val actionFa: String, val actionEn: String, val open: () -> Unit)
 
-/** Home's banners: the song banner opens the song list. More banners slide (with dots) once there are several. */
-@Composable internal fun HomePager(openSongs: () -> Unit) {
-    val songs by rememberUpdatedState(openSongs)
+/**
+ * Home's banners: the community banner opens the Telegram channel ([openCommunity]). More banners slide (with dots) once
+ * there are several.
+ */
+@Composable internal fun HomePager(openCommunity: () -> Unit) {
+    val community by rememberUpdatedState(openCommunity)
     val pages = remember {
-        listOf(HomeBanner("songs", R.drawable.home_banner_songs,
-            "یادگیری با آهنگ", "Learn with songs",
-            "هر آهنگ، یه درس کامل: لغت، گرامر، جمله و ویس معلم", "Every song is a full lesson: words, grammar, lines and the teacher's voice",
-            "دیدن آهنگ‌ها", "Browse songs") { songs() })
+        listOf(HomeBanner("community", R.drawable.home_banner_community,
+            "کامیونیتی ری‌دنس", "The Reedance community",
+            "هر روز یه جمله و ویس تازه از بچه‌ها؛ بیا تو گپ", "A new line and a new voice every day — come join the chat",
+            "پیوستن به گپ", "Join the chat") { community() })
     }
     if(pages.isEmpty()) return
     val pager = rememberPagerState { pages.size }
@@ -96,9 +99,9 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
                         Image(artwork, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
                     // A soft shade rising from the footer: the title, the line and the button stay readable on any art.
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.44f to Color.Transparent,
-                        0.64f to Color.Black.copy(alpha = .20f), 0.84f to Color.Black.copy(alpha = .40f),
-                        1f to Color.Black.copy(alpha = .56f))))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.30f to Color.Transparent,
+                        0.52f to Color.Black.copy(alpha = .20f), 0.72f to Color.Black.copy(alpha = .44f),
+                        0.88f to Color.Black.copy(alpha = .60f), 1f to Color.Black.copy(alpha = .72f))))
                     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .padding(start = 28.dp, end = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
@@ -124,8 +127,8 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
     }
 }
 
-/** The banner artwork is 1089×1361 px; the banner uses that exact ratio so nothing is cut off. */
-private const val bannerHeightPerWidth = 1361f / 1089f
+/** The banner artwork is 1122×1402 px; the banner uses that exact ratio so nothing is cut off. */
+private const val bannerHeightPerWidth = 1402f / 1122f
 
 /** Width from the parent; height follows the artwork ratio (rounded up), with only a generous 720dp ceiling. */
 private fun Modifier.bannerSize(): Modifier = layout { measurable, constraints ->
