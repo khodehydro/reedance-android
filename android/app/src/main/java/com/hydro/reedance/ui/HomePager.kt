@@ -11,9 +11,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -26,15 +28,22 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 
-/** One Home banner: artwork (4:5), its accessible label, and where a tap leads. */
+/**
+ * One Home banner: artwork (4:5) with a title, a line about it and a call to action in its footer, over a soft shade
+ * so the words read on any picture — and where a tap leads.
+ */
 internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes val artwork: Int,
-    val fa: String, val en: String, val open: () -> Unit)
+    val titleFa: String, val titleEn: String, val subtitleFa: String, val subtitleEn: String,
+    val actionFa: String, val actionEn: String, val open: () -> Unit)
 
 /** Home's banners: the song banner opens the song list. More banners slide (with dots) once there are several. */
 @Composable internal fun HomePager(openSongs: () -> Unit) {
     val songs by rememberUpdatedState(openSongs)
     val pages = remember {
-        listOf(HomeBanner("songs", R.drawable.home_banner_songs, "آهنگ‌ها", "Songs") { songs() })
+        listOf(HomeBanner("songs", R.drawable.home_banner_songs,
+            "یادگیری با آهنگ", "Learn with songs",
+            "هر آهنگ، یه درس کامل: لغت، گرامر، جمله و ویس معلم", "Every song is a full lesson: words, grammar, lines and the teacher's voice",
+            "دیدن آهنگ‌ها", "Browse songs") { songs() })
     }
     if(pages.isEmpty()) return
     val pager = rememberPagerState { pages.size }
@@ -74,13 +83,34 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
             pageSpacing = 12.dp, key = { pages.getOrNull(it)?.id ?: "page-$it" }) { page ->
             // The page count can briefly lag behind the list when a banner appears or disappears.
             val banner = pages.getOrNull(page) ?: return@HorizontalPager
-            val label = tr(banner.fa, banner.en) // tr() is composable: resolve it outside the semantics block.
-            Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = label },
+            // tr() is composable: resolve the banner's lines outside the semantics and Image blocks.
+            val title = tr(banner.titleFa, banner.titleEn)
+            val subtitle = tr(banner.subtitleFa, banner.subtitleEn)
+            val action = tr(banner.actionFa, banner.actionEn)
+            Surface(onClick = banner.open, modifier = Modifier.fillMaxSize().semantics { contentDescription = "$title، $subtitle" },
                 shape = RoundedCornerShape(42.dp), color = colors.surfaceContainer) {
-                // The banner already has the artwork's ratio; FillBounds draws the whole picture (no cropping).
-                // Decoded once off the UI thread and cached: no main-thread decode when the pager or grid recomposes it.
-                rememberResourceBitmap(banner.artwork)?.let { artwork ->
-                    Image(artwork, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                Box(Modifier.fillMaxSize()) {
+                    // The banner already has the artwork's ratio; FillBounds draws the whole picture (no cropping).
+                    // Decoded once off the UI thread and cached: no main-thread decode when the pager or grid recomposes it.
+                    rememberResourceBitmap(banner.artwork)?.let { artwork ->
+                        Image(artwork, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                    }
+                    // A soft shade rising from the footer: the title, the line and the button stay readable on any art.
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.44f to Color.Transparent,
+                        0.64f to Color.Black.copy(alpha = .20f), 0.84f to Color.Black.copy(alpha = .40f),
+                        1f to Color.Black.copy(alpha = .56f))))
+                    Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                        .padding(start = 28.dp, end = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .88f))
+                        Spacer(Modifier.height(10.dp))
+                        PressButton(banner.open, shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF171719))) {
+                            Text(action, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                            Spacer(Modifier.width(6.dp))
+                            AppIcon(UiIcons.ChevronForward, null, Modifier.size(16.dp))
+                        }
+                    }
                 }
             }
         }

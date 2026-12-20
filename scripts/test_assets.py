@@ -529,6 +529,28 @@ class AssetTests(unittest.TestCase):
         self.assertIn('Box(Modifier.padding(top = 6.dp)) { HomePager(openSongs) }', catalog)
 
 
+    def test_the_home_banner_carries_a_title_a_line_and_a_button(self):
+        # The main Home banner is more than artwork: a title, a line about it and a call to action sit in its footer,
+        # over a soft gradient shade rising from the bottom, so the words stay readable whatever the picture is.
+        pager = (ASSETS / 'main/java/com/hydro/reedance/ui/HomePager.kt').read_text()
+        for token in ['val titleFa: String, val titleEn: String, val subtitleFa: String, val subtitleEn: String,',
+                      'val actionFa: String, val actionEn: String,',
+                      'Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.44f to Color.Transparent,',
+                      '0.64f to Color.Black.copy(alpha = .20f), 0.84f to Color.Black.copy(alpha = .40f),',
+                      '1f to Color.Black.copy(alpha = .56f)',
+                      'Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()',
+                      '.padding(start = 28.dp, end = 28.dp, bottom = 30.dp)',
+                      'Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)',
+                      'Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .88f))',
+                      'PressButton(banner.open, shape = CircleShape,',
+                      'colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF171719))',
+                      'Text(action, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))',
+                      'AppIcon(UiIcons.ChevronForward, null, Modifier.size(16.dp))']:
+            self.assertIn(token, pager)
+        # The words are the banner's own (app language), not the song list's: title, line and button come from the data.
+        self.assertIn('val title = tr(banner.titleFa, banner.titleEn)', pager)
+        self.assertIn('val action = tr(banner.actionFa, banner.actionEn)', pager)
+
     def test_the_song_story_is_gone_from_the_app(self):
         """Studio 1.0.76 deleted the song story (STORY_AUDIO_SYNC_FA.md is void): no reader, no page, no shelf."""
         source = ASSETS / 'main/java/com/hydro/reedance'
