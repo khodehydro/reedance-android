@@ -31,7 +31,11 @@ internal data class CommentsConfig(
     /** Demo builds only: start each thread with a sample discussion so the page can be tried. */
     val demoSamples: Boolean = true,
 ) {
-    fun enabledFor(kind: CommentThreadKind) = enabled && when(kind) {
+    /**
+     * Comments need the backend that is not paid for yet (domain/ServerFeatures.kt): off with [ServerFeatures.Comments]
+     * whatever this file says, so the discussions stay built but hidden.
+     */
+    fun enabledFor(kind: CommentThreadKind) = com.hydro.reedance.domain.ServerFeatures.Comments && enabled && when(kind) {
         CommentThreadKind.SONG -> songs
         CommentThreadKind.REEVIEW -> reeView
     }

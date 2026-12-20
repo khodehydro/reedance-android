@@ -1,7 +1,10 @@
 {
-  "$comment": "Comment UI switches (read by comments/CommentsConfig.kt). The server will send the same JSON later. dateStyle: relative | date | datetime.",
-  "enabled": true,
-  "sections": { "songs": true, "reeview": true },
+  "$comment": "Comment UI switches (read by comments/CommentsConfig.kt). The server will send the same JSON later. dateStyle: relative | date | datetime. enabled=false while the app has no server (domain/ServerFeatures.kt): the discussions stay built but hidden.",
+  "enabled": false,
+  "sections": {
+    "songs": true,
+    "reeview": true
+  },
   "showDates": true,
   "dateStyle": "relative",
   "allowLikes": true,

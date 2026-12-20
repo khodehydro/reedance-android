@@ -134,9 +134,11 @@ internal val CollectionKind.icon: Int get() = when(this) {
     GroupedPage {
         LearningChartCard(collection, openSongs, openCollection)
         SettingsCard(targetLanguage, model::targetLanguage, openSettings)
-        AccountCard(session, repository)
+        // Hidden while the app has no server (domain/ServerFeatures.kt): the account row with the number and sign-out,
+        // and the invitation code. The chart, Settings and Premium stay.
+        if(com.hydro.reedance.domain.ServerFeatures.Account) AccountCard(session, repository)
         PremiumCard(openPremium)
-        InviteCard(session, repository)
+        if(com.hydro.reedance.domain.ServerFeatures.Invites) InviteCard(session, repository)
     }
 }
 

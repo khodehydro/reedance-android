@@ -53,7 +53,10 @@ import com.hydro.reedance.domain.VocabBook
             // signing out comes back here. Kept open after signing in until the account's short welcome has played.
             val accounts = remember(context) { AccountServices.repository(context) }
             val session by accounts.session.collectAsStateWithLifecycle()
-            val needsSetup = !settings.onboardingComplete || session == null
+            // Without a server (domain/ServerFeatures.kt) there is no account and no session to wait for: only the
+            // first-launch welcome stands before the app.
+            val needsSetup = !settings.onboardingComplete ||
+                (com.hydro.reedance.domain.ServerFeatures.Account && session == null)
             var setupOpen by rememberSaveable { mutableStateOf(false) }
             // Held open only for someone signing in here (not when late-loading settings merely said "not set up yet").
             val signedOut = session == null
@@ -63,7 +66,9 @@ import com.hydro.reedance.domain.VocabBook
             // the system splash's plain blue); a first launch goes straight to Setup, whose mascot is the first picture.
             // The session is read synchronously, so this is known on the first frame.
             // Only the main screen's launch: game activities reuse ReedanceApp with a [destination] and get no splash.
-            var brandSplash by rememberSaveable { mutableStateOf(destination == null && session != null) }
+            var brandSplash by rememberSaveable {
+                mutableStateOf(destination == null && (session != null || !com.hydro.reedance.domain.ServerFeatures.Account))
+            }
             val showBrandSplash = brandSplash && (!ready || !inSetup)
             // The heavy app is composed only once the splash's entrance has played, so the motion stays smooth.
             var brandSplashEntered by remember { mutableStateOf(false) }

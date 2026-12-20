@@ -3946,13 +3946,18 @@ class AssetTests(unittest.TestCase):
         for gone in ['requireSignIn', 'requestSignIn', 'AccountPrompt', 'fun finish(']:
             self.assertNotIn(gone, test)
         app = (java / 'ui/App.kt').read_text()
-        for token in ['val needsSetup = !settings.onboardingComplete || session == null', 'LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }',
+        # Without a server the session is never waited for (ServerFeatures.Account is false): the welcome is the only
+        # thing before the app.
+        for token in ['val needsSetup = !settings.onboardingComplete ||',
+                      '(com.hydro.reedance.domain.ServerFeatures.Account && session == null)',
+                      'LaunchedEffect(ready, needsSetup, signedOut) { if(ready && needsSetup && signedOut) setupOpen = true }',
                       'inSetup -> Setup(showWelcome = !settings.onboardingComplete) {', 'if(!settings.onboardingComplete) model.completeOnboarding()', 'AccountSync()']:
             self.assertIn(token, app)
         self.assertLess(app.index('inSetup -> Setup('), app.index('else -> MainShell('))
         setup = (java / 'ui/Setup.kt').read_text()
         for token in ['@Composable internal fun Setup(showWelcome: Boolean, onFinished: () -> Unit)',
-                      'AccountSignIn(onSignedIn = onFinished, intro = showWelcome)']:
+                      'if(ServerFeatures.Account) AccountSignIn(onSignedIn = onFinished, intro = showWelcome)',
+                      'else GuestWelcome(onFinished)']:
             self.assertIn(token, setup)
         ui = (java / 'ui/Account.kt').read_text()
         for token in ['@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, intro: Boolean)', '@Composable internal fun AccountSync()',
@@ -3974,6 +3979,43 @@ class AssetTests(unittest.TestCase):
         # Getting a song just starts (no sign-in step); a Premium song without a subscription opens the Premium sheet.
         self.assertIn('premium && !subscribed -> openPremium()\n            bundled -> model.installBundledPackage(songId)\n            else -> model.installPackage(songId)',
                       (java / 'ui/SongDownloadScreen.kt').read_text())
+
+    def test_app_runs_without_a_server_and_hides_what_needs_one(self):
+        # The project's decision (2026-12): no backend for the first releases — content, covers and pack links ship in
+        # the APK, and every release adds the new songs. Nothing is deleted: signing in, invitations, comments/likes
+        # and buying Premium are built, and hidden behind one switch (domain/ServerFeatures.kt).
+        main = ASSETS / 'main'
+        java = main / 'java/com/hydro/reedance'
+        flags = (java / 'domain/ServerFeatures.kt').read_text()
+        for token in ['internal object ServerFeatures', 'const val Online = false',
+                      'val Account: Boolean get() = Online', 'val Comments: Boolean get() = Online',
+                      'val Invites: Boolean get() = Online', 'val PremiumPurchase: Boolean get() = Online']:
+            self.assertIn(token, flags)
+        # Comments: the asset switch is off, and the code refuses them whatever the asset says (a server-sent config
+        # cannot switch them back on by itself).
+        config = json.loads((main / 'assets/comments_config.json').read_text())
+        self.assertFalse(config['enabled'])
+        self.assertIn('com.hydro.reedance.domain.ServerFeatures.Comments && enabled',
+                      (java / 'comments/CommentsConfig.kt').read_text())
+        # The account is never asked for.
+        app = (java / 'ui/App.kt').read_text()
+        self.assertIn('(com.hydro.reedance.domain.ServerFeatures.Account && session == null)', app)
+        setup = (java / 'ui/Setup.kt').read_text()
+        self.assertIn('if(ServerFeatures.Account) AccountSignIn(onSignedIn = onFinished, intro = showWelcome)', setup)
+        self.assertIn('else GuestWelcome(onFinished)', setup)
+        self.assertIn('@Composable private fun GuestWelcome(onFinished: () -> Unit)', setup)
+        # The account row (number, sign-out) and the invite code are hidden in the account tab; the invitation
+        # section is hidden in the Premium sheet too.
+        account_tab = (java / 'ui/AccountTab.kt').read_text()
+        self.assertIn('if(com.hydro.reedance.domain.ServerFeatures.Account) AccountCard(session, repository)', account_tab)
+        self.assertIn('if(com.hydro.reedance.domain.ServerFeatures.Invites) InviteCard(session, repository)', account_tab)
+        self.assertIn('if(com.hydro.reedance.domain.ServerFeatures.Invites) InviteRewardSection()',
+                      (java / 'ui/Premium.kt').read_text())
+        # Hidden, not deleted: both are still here, and the screens that held them still compile against them.
+        self.assertIn('@Composable internal fun AccountSignIn(onSignedIn: () -> Unit, intro: Boolean)',
+                      (java / 'ui/Account.kt').read_text())
+        self.assertIn('@Composable private fun InviteCard(', account_tab)
+        self.assertIn('@Composable private fun AccountCard(', account_tab)
 
     def test_playback_pages_can_like_downloaded_content_with_its_count(self):
         # After downloading: like a song on its playback card, with the

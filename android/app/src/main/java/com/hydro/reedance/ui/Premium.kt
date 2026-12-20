@@ -111,7 +111,10 @@ private const val PremiumMascotAspect = 480f / 465f
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PressButton({ confirm = true }, Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = InsetControlShape,
                     colors = ButtonDefaults.buttonColors(containerColor = brand, contentColor = Color.White)) {
-                    Text("خرید اشتراک $period · $price تومان", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    // No server yet: the price stays in the plan rows above, the button says the truth.
+                    Text(if(com.hydro.reedance.domain.ServerFeatures.PremiumPurchase) "خرید اشتراک $period · $price تومان"
+                        else "خرید اشتراک $period · به‌زودی",
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 // Payment isn't live; SnappPay installments are only mentioned, and only the three-month plan has them.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -125,7 +128,8 @@ private const val PremiumMascotAspect = 480f / 465f
                 }
             }
         }
-        InviteRewardSection()
+        // Invitations need the account server (domain/ServerFeatures.kt): hidden, not removed.
+        if(com.hydro.reedance.domain.ServerFeatures.Invites) InviteRewardSection()
     }
     if(confirm) AlertDialog(
         onDismissRequest = { confirm = false },
