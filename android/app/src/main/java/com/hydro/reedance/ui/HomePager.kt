@@ -99,11 +99,11 @@ internal data class HomeBanner(val id: String, @androidx.annotation.DrawableRes 
                         Image(artwork, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
                     // A soft shade rising from the footer: the title, the line and the button stay readable on any art.
-                    // Only the footer is shaded: it starts past the middle and deepens over the last quarter, so the art
-                    // keeps its colour above and the words below stay readable.
+                    // The footer shade is the app's own blue (ReviewBlue), not black: it belongs to the brand and keeps
+                    // the white words crisp. Only the bottom quarter is covered, and it is nearly solid at the edge.
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.54f to Color.Transparent,
-                        0.70f to Color.Black.copy(alpha = .16f), 0.84f to Color.Black.copy(alpha = .42f),
-                        0.93f to Color.Black.copy(alpha = .62f), 1f to Color.Black.copy(alpha = .74f))))
+                        0.70f to ReviewBlue.copy(alpha = .22f), 0.84f to ReviewBlue.copy(alpha = .50f),
+                        0.92f to ReviewBlue.copy(alpha = .72f), 1f to ReviewBlue.copy(alpha = .86f))))
                     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .padding(start = 28.dp, end = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)

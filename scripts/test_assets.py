@@ -520,6 +520,8 @@ class AssetTests(unittest.TestCase):
         self.assertAlmostEqual(width / height, 0.8, places=2)
         self.assertFalse((res / 'home_banner_reetalk.webp').exists())  # ReeTalk is out until a later update
         pager = (ui / 'HomePager.kt').read_text()
+        self.assertNotIn('Color.Black.copy(alpha', pager.split('Box(Modifier.fillMaxSize().background(Brush.verticalGradient')[1].split('Column(')[0])
+        self.assertIn('internal val ReviewBlue = Color(0xFF3557F5)', (ui / 'ReviewScreen.kt').read_text())
         for token in ['fun HomePager(openCommunity: () -> Unit)',
                       'HomeBanner("community", R.drawable.home_banner_community',
                       'kotlin.math.ceil(width * bannerHeightPerWidth)', 'Surface(onClick = banner.open']:
@@ -544,9 +546,10 @@ class AssetTests(unittest.TestCase):
         pager = (ASSETS / 'main/java/com/hydro/reedance/ui/HomePager.kt').read_text()
         for token in ['val titleFa: String, val titleEn: String, val subtitleFa: String, val subtitleEn: String,',
                       'val actionFa: String, val actionEn: String,',
+                      # The shade is the app's blue (brand), not black, and it is nearly solid at the bottom edge.
                       'Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.54f to Color.Transparent,',
-                      '0.70f to Color.Black.copy(alpha = .16f), 0.84f to Color.Black.copy(alpha = .42f),',
-                      '0.93f to Color.Black.copy(alpha = .62f), 1f to Color.Black.copy(alpha = .74f)',
+                      '0.70f to ReviewBlue.copy(alpha = .22f), 0.84f to ReviewBlue.copy(alpha = .50f),',
+                      '0.92f to ReviewBlue.copy(alpha = .72f), 1f to ReviewBlue.copy(alpha = .86f)',
                       'Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()',
                       '.padding(start = 28.dp, end = 28.dp, bottom = 30.dp)',
                       'Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)',
