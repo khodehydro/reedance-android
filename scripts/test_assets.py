@@ -250,6 +250,31 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_the_artist_badge_takes_its_colour_from_the_cover(self):
+        # Colour detection: an artist card's colour is read from the artist's own cover (the player's own saturated
+        # tone) once the picture has loaded, so the count badge, the ring and the card's wash match the photo.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        tone = (ui / 'ArtistTone.kt').read_text()
+        for token in ['internal fun artistPhotoUrl(artist: ExploreArtist): String = artist.imageUrl.ifBlank {',
+                      'internal fun rememberArtistTone(url: String, fallback: Color): Color',
+                      'cachedRemoteCover(url) ?: remoteCover(context, url)',
+                      'withContext(Dispatchers.Default) { coverTone(it) }',
+                      'private val artistTones = java.util.concurrent.ConcurrentHashMap<String, Int>()',
+                      'if(tone == null) noArtistTone += url else {',
+                      'animateColorAsState(found ?: fallback, tween(500), label = "artist-tone")']:
+            self.assertIn(token, tone)
+        catalog = (ui / 'Catalog.kt').read_text()
+        # The fixed palette is only the fallback until the photo is read; the badge, ring and wash all use the tone.
+        self.assertIn('val tint = rememberArtistTone(artistPhotoUrl(artist), fallback)', catalog)
+        self.assertNotIn('val tint = homeArtistColors[Math.floorMod', catalog)
+        self.assertIn('val fallback = homeArtistColors[Math.floorMod(artist.key.hashCode(), homeArtistColors.size)]', catalog)
+        for token in ['background(tint.copy(alpha = if(dark) .2f else .16f))',
+                      'Box(Modifier.fillMaxSize().clip(CircleShape).background(tint).padding(3.dp))',
+                      '.clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {']:
+            self.assertIn(token, catalog)
+        # The photo the colour comes from is the photo the card draws.
+        self.assertIn('val url = artistPhotoUrl(artist)', catalog)
+
     def test_ed_sheeran_is_artist_02_with_numbered_songs(self):
         # Artist 02 (Ed Sheeran): 43 lessons from the content repo's en/02 folder. The numbers follow that folder's
         # list order (alphabetical), and the link, the folder and the image of a song carry the same number:

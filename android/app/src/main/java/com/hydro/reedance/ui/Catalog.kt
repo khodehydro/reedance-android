@@ -373,7 +373,10 @@ internal fun homeArtistCountBadge(count: Int, persian: Boolean): String {
         items(artists, key = { it.key }) { artist ->
             val count = artist.songs.size
             val countLabel = artistSongCount(count)
-            val tint = homeArtistColors[Math.floorMod(artist.key.hashCode(), homeArtistColors.size)]
+            // The palette only covers the moment before the photo is read: the card, its ring and the count badge
+            // then take the artist's own cover colour (ui/ArtistTone.kt).
+            val fallback = homeArtistColors[Math.floorMod(artist.key.hashCode(), homeArtistColors.size)]
+            val tint = rememberArtistTone(artistPhotoUrl(artist), fallback)
             val name = artist.name
             Column(Modifier.width(HomeArtistCardWidth).clip(GroupedCardShape)
                 .background(tint.copy(alpha = if(dark) .2f else .16f))
@@ -418,10 +421,11 @@ private val HomeArtistPhotoSize = 74.dp
 }
 
 @Composable private fun ArtistCover(artist: ExploreArtist, modifier: Modifier) {
-    val song = artist.songs.firstOrNull { it.s("coverUrl").isNotBlank() || cover(songCoverId(it)) != null }
-    // A registered profile image wins over the first song's cover.
-    if(artist.imageUrl.isNotBlank()) CoverImage("", artist.name, modifier, shapeProgress = 1f, coverUrl = artist.imageUrl)
-    else if(song != null) CoverImage(songCoverId(song), "", modifier, shapeProgress = 1f, coverUrl = song.s("coverUrl"))
+    val url = artistPhotoUrl(artist)
+    val song = artist.songs.firstOrNull { s -> url.isNotBlank() && s.s("coverUrl") == url }
+    // A registered profile image wins over the first song's cover; both are the URL the card's colour comes from.
+    if(url.isNotBlank()) CoverImage(song?.let { songCoverId(it) } ?: "", if(song == null) artist.name else "", modifier,
+        shapeProgress = 1f, coverUrl = url)
     else Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
         Text(artist.name.split(artistSpace).take(2).joinToString("") { it.take(1).uppercase(Locale.ROOT) },
             color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.headlineMedium)
