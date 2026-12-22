@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.asStateFlow
  *   the device and judged offline with a clock that never goes back ([refreshLocal]);
  * - the account server's invite reward ([updateFromVerifiedInviteReward]: three days of Premium per successful invite).
  * [active] is true while either one is. Until [attach] (Application.onCreate) nothing is active.
+ *
+ * One exception, for the test builds only: [DemoOpensPremium] makes `debug` and `fastDemo` open every Premium lesson
+ * without a subscription (there is no server to buy one from yet), while the `release` build never does.
  */
 object PremiumEntitlement {
     /** Where the envelope lives and how this phone tells time; the Android side is `EntitlementRuntime`. */
@@ -92,7 +95,7 @@ object PremiumEntitlement {
     private fun publish(nowMs: Long) {
         val reward = rewardEnd?.takeIf { it > nowMs }
         mutableRewardUntil.value = reward
-        mutableActive.value = mutableState.value?.active == true || reward != null
+        mutableActive.value = DemoOpensPremium || mutableState.value?.active == true || reward != null
     }
 }
 
@@ -117,6 +120,17 @@ internal fun extendInviteReward(currentUntilMs: Long?, nowMs: Long, newInvites: 
 /** Whole days left until [untilMs] (a part of a day counts as one); 0 when none or over. */
 internal fun inviteRewardDaysLeft(untilMs: Long?, nowMs: Long): Int =
     if(untilMs == null || untilMs <= nowMs) 0 else ((untilMs - nowMs + DayMs - 1) / DayMs).toInt()
+
+/**
+ * Test builds (`debug` and `fastDemo`) open every Premium lesson without a subscription: their `DEMO_BUILD` field is
+ * true in `android/app/build.gradle.kts`, the release build's is false, so a shipped APK is never unlocked. It is a
+ * build-type fact, not a setting — nothing in the UI can turn Premium on — and [PremiumEntitlement.active] stays the
+ * one gate the whole app reads (locks, downloads, background playback, the free manual-word cap).
+ *
+ * `BuildConfig.DEBUG` would be the wrong flag here: `fastDemo` is the build that gets installed for judging the app
+ * and it is not debuggable, so its `DEBUG` is false while it is still a demo build.
+ */
+internal val DemoOpensPremium: Boolean = BuildConfig.DEMO_BUILD
 
 /** Temporary device testing gate: does not grant Premium or unlock paid content. */
 internal fun backgroundPlaybackAllowed(verifiedPremium: Boolean): Boolean = BuildConfig.DEMO_BUILD || verifiedPremium

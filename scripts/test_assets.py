@@ -250,6 +250,26 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_demo_builds_open_premium_and_release_never_does(self):
+        # The user tests on a demo install with no server to buy a subscription from: `debug` and `fastDemo` open every
+        # Premium lesson, `release` never does. One choke point: PremiumEntitlement.active, which the whole app reads.
+        subscription = (ASSETS / 'main/java/com/hydro/reedance/domain/Subscription.kt').read_text()
+        self.assertIn('internal val DemoOpensPremium: Boolean = BuildConfig.DEMO_BUILD', subscription)
+        self.assertIn('mutableActive.value = DemoOpensPremium || mutableState.value?.active == true || reward != null',
+                      subscription)
+        # BuildConfig.DEBUG would be wrong: fastDemo is the build that gets installed and it is not debuggable.
+        self.assertNotIn('= BuildConfig.DEBUG', subscription)
+        gradle = (ROOT / 'android/app/build.gradle.kts').read_text()
+        debug = gradle.split('debug {')[1].split('}')[0]
+        fast = gradle.split('create("fastDemo") {')[1].split('buildConfigField("boolean", "DEMO_BUILD", "true")')[0]
+        release = gradle.split('release {')[1].split('}')[0]
+        self.assertIn('buildConfigField("boolean", "DEMO_BUILD", "true")', debug)
+        self.assertIn('isDebuggable = false', fast)
+        self.assertIn('buildConfigField("boolean", "DEMO_BUILD", "false")', release)
+        # Nothing else grants Premium: the flag is the only addition to the judgement, and the envelope still wins.
+        self.assertIn('val active: StateFlow<Boolean> = mutableActive.asStateFlow()', subscription)
+        self.assertIn('fun publish(nowMs: Long) {', subscription)
+
     def test_likes_and_comments_are_hidden_without_the_server(self):
         # Likes, comments and their count need the backend the app does not ship yet (domain/ServerFeatures.kt):
         # both store pages keep the section in the code but never compose it while Comments is off.
@@ -3840,7 +3860,7 @@ class AssetTests(unittest.TestCase):
         java = ASSETS / 'main/java/com/hydro/reedance'
         sub = (java / 'domain/Subscription.kt').read_text()
         for token in ['internal const val InviteRewardDays = 3', 'fun updateFromVerifiedInviteReward(untilMs: Long?',
-                      'mutableActive.value = mutableState.value?.active == true || reward != null', 'val start = maxOf(currentUntilMs ?: nowMs, nowMs)',
+                      'mutableActive.value = DemoOpensPremium || mutableState.value?.active == true || reward != null', 'val start = maxOf(currentUntilMs ?: nowMs, nowMs)',
                       'internal fun inviteRewardDaysLeft(untilMs: Long?, nowMs: Long): Int']:
             self.assertIn(token, sub)
         account = (java / 'account/Account.kt').read_text()
