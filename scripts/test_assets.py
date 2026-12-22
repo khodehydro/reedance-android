@@ -327,6 +327,11 @@ class AssetTests(unittest.TestCase):
             # Studio 1.0.76 dropped the story, and these packs have no voice yet: nothing may claim either.
             self.assertIs(False, song['hasStory'])
             self.assertNotIn('has', song)
+            # Three famous lessons are free; the catalog's word for Premium is `paid` (domain/PackAccess.kt).
+            self.assertIn(song['access'], ('free', 'paid'))
+            free = {s['title'] for s in songs if s['access'] == 'free'}
+            self.assertEqual({'Perfect', 'Shape of You', 'Thinking out Loud'}, free)
+            self.assertEqual(40, sum(1 for s in songs if s['access'] == 'paid'))
             self.assertNotIn('voiceBoxes', song)
             self.assertEqual(song['id'], song['distributionRef'])
             self.assertFalse(song['demo'])

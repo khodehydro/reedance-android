@@ -73,6 +73,9 @@ the folder and the image of a song all carry that number. The catalog's `vocabul
 `counts.sentences.total`, `counts.notes.total` and `questionCount` — what the song page's *What's Included* block
 shows — are counted from each song's own draft. Studio 1.0.76 dropped the story (`hasStory: false`) and the packs
 have **no voice yet**: nothing declares `voices`, and the app hides the voice tab on its own (`SongVoices.hasVoice`).
+Three lessons are free — **Perfect (29)**, **Shape of You (33)** and **Thinking out Loud (41)**; the other 40 are
+Premium (`access: "paid"`, which is the catalog's word for `premium`: `domain/PackAccess.kt`). A pack's own
+`access.tier` is what the installer records, so the Studio export of a Premium song has to say `premium` in its pack.
 
 | Song | songId | Level | Cover | Package |
 |---|---|---|---|---|
