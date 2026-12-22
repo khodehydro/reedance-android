@@ -229,7 +229,9 @@ class AssetTests(unittest.TestCase):
     def test_no_demo_or_mock_catalog_ships_in_any_app_variant(self):
         catalog = load(ASSETS / 'main/assets/catalog_preview.json')
         distribution = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs']
-        self.assertEqual({'selena-gomez-a-year-without-rain', 'selena-gomez-come-get-it', 'selena-gomez-it-ain-t-me-with-selena-gomez', 'selena-gomez-kill-em-with-kindness', 'selena-gomez-let-me-get-me', 'selena-gomez-look-at-her-now'}, {song['id'] for song in catalog})
+        self.assertTrue({'selena-gomez-a-year-without-rain', 'selena-gomez-come-get-it', 'selena-gomez-it-ain-t-me-with-selena-gomez', 'selena-gomez-kill-em-with-kindness', 'selena-gomez-let-me-get-me', 'selena-gomez-look-at-her-now'} <= {song['id'] for song in catalog})
+        # Nothing ships that has no pack link, and every link belongs to a catalog entry.
+        self.assertEqual(set(distribution), {song['id'] for song in catalog})
         self.assertTrue(all(not song.get('demo') and not song.get('bundledPack') for song in catalog))
         for song in catalog:
             source = distribution[song['id']]
@@ -247,6 +249,48 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('installDemo', text)
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
+
+    def test_ed_sheeran_is_artist_02_with_numbered_songs(self):
+        # Artist 02 (Ed Sheeran): 43 lessons from the content repo's en/02 folder. The numbers follow that folder's
+        # list order (alphabetical), and the link, the folder and the image of a song carry the same number:
+        # https://dl.reedance.ir/songs/en/02/NN/NN.rdpack and .../NN/NN.png.
+        artists = load(ASSETS / 'main/assets/artists.json')['artists']
+        ed = next(a for a in artists if a['id'] == 'ed-sheeran')
+        self.assertEqual(('Ed Sheeran', 'اد شیران', 'en'), (ed['name'], ed['nameFa'], ed['language']))
+        # The artist photo follows the same layout: /songs/<lang>/<artist NN>/<artist NN>.<image>.
+        self.assertEqual('https://dl.reedance.ir/songs/en/02/02.jpg', ed['imageUrl'])
+        catalog = load(ASSETS / 'main/assets/catalog_preview.json')
+        distribution = load(ASSETS / 'main/assets/pack_distribution_default.json')['songs']
+        songs = [song for song in catalog if song['artist'] == 'Ed Sheeran']
+        self.assertEqual(43, len(songs))
+        # The list order of the content folder, pinned at both ends and in the middle.
+        expected = {1: 'A Little More', 29: 'Perfect', 41: 'Thinking out Loud', 43: "You Need Me, I Don't Need You"}
+        numbers = {}
+        for song in songs:
+            match = re.fullmatch(r'https://dl[.]reedance[.]ir/songs/en/02/(\d{2})/(\d{2})[.](?i:png|jpe?g|webp)', song['coverUrl'])
+            self.assertIsNotNone(match, song['coverUrl'])
+            self.assertEqual(match.group(1), match.group(2))
+            numbers[int(match.group(1))] = song['title']
+            # The same number on the pack link.
+            base = 'https://dl.reedance.ir/songs/en/02/%s/%s' % (match.group(1), match.group(2))
+            self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack'}, distribution[song['id']])
+            # The song page's info block reads these from the catalog: all of it comes from the song's own draft.
+            self.assertEqual('en', song['language'])
+            self.assertIn(song['level'], ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+            for key in ['vocabularyCount', 'grammarCount', 'questionCount']:
+                self.assertGreater(song[key], 0, key)
+            self.assertGreater(song['counts']['sentences']['total'], 0)
+            self.assertGreater(song['counts']['notes']['total'], 0)
+            # Studio 1.0.76 dropped the story, and these packs have no voice yet: nothing may claim either.
+            self.assertIs(False, song['hasStory'])
+            self.assertNotIn('has', song)
+            self.assertNotIn('voiceBoxes', song)
+            self.assertEqual(song['id'], song['distributionRef'])
+            self.assertFalse(song['demo'])
+        self.assertEqual(sorted(numbers), list(range(1, 44)))
+        self.assertEqual(len(set(numbers.values())), 43)
+        for number, title in expected.items():
+            self.assertEqual(title, numbers[number], number)
 
     def test_selena_gomez_songs_install_straight_from_their_pack_without_manifests(self):
         # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.<image ext> and NN.rdpack. Since Studio

@@ -54,7 +54,8 @@ seen is refused; the installed version again is "already installed". Remote sign
 work for older songs, and win when an entry has both.
 
 Links follow `https://dl.reedance.ir/songs/<lang>/<artist NN>/<song NN>/<song NN>.(png|rdpack)`.
-Selena Gomez is artist `01` (photo `…/songs/en/01/01.jpg`). Current entries:
+Selena Gomez is artist `01` (photo `…/songs/en/01/01.jpg`), Ed Sheeran `02` (photo `…/songs/en/02/02.jpg`).
+Current entries:
 
 | Song | songId | Version | Cover | Package |
 |---|---|---|---|---|
@@ -64,3 +65,57 @@ Selena Gomez is artist `01` (photo `…/songs/en/01/01.jpg`). Current entries:
 | 04 Kill Em With Kindness | `selena-gomez-kill-em-with-kindness` | from pack | `…/songs/en/01/04/04.png` | `…/songs/en/01/04/04.rdpack` |
 | 05 Let Me Get Me | `selena-gomez-let-me-get-me` | from pack | `…/songs/en/01/05/05.png` | `…/songs/en/01/05/05.rdpack` |
 | 06 Look At Her Now | `selena-gomez-look-at-her-now` | from pack | `…/songs/en/01/06/06.png` | `…/songs/en/01/06/06.rdpack` |
+
+### 02 · Ed Sheeran (`ed-sheeran`)
+
+43 lessons, numbered by the list order of the content folder `reedance-doc/reedance/en/02` (alphabetical). The link,
+the folder and the image of a song all carry that number. The catalog's `vocabularyCount`, `grammarCount`,
+`counts.sentences.total`, `counts.notes.total` and `questionCount` — what the song page's *What's Included* block
+shows — are counted from each song's own draft. Studio 1.0.76 dropped the story (`hasStory: false`) and the packs
+have **no voice yet**: nothing declares `voices`, and the app hides the voice tab on its own (`SongVoices.hasVoice`).
+
+| Song | songId | Level | Cover | Package |
+|---|---|---|---|---|
+| 01 A Little More | `a-little-more` | B1 | `…/02/01/01.png` | `…/02/01/01.rdpack` |
+| 02 American Town | `american-town` | B1 | `…/02/02/02.png` | `…/02/02/02.rdpack` |
+| 03 Azizam | `azizam` | A2 | `…/02/03/03.png` | `…/02/03/03.rdpack` |
+| 04 Bad Habits | `bad-habits` | B1 | `…/02/04/04.png` | `…/02/04/04.rdpack` |
+| 05 Bloodstream | `bloodstream` | B1 | `…/02/05/05.png` | `…/02/05/05.rdpack` |
+| 06 Blue | `blue` | B1 | `…/02/06/06.png` | `…/02/06/06.rdpack` |
+| 07 Boat | `boat` | B1 | `…/02/07/07.png` | `…/02/07/07.rdpack` |
+| 08 Camera | `camera` | B1 | `…/02/08/08.png` | `…/02/08/08.rdpack` |
+| 09 Castle on the Hill | `castle-on-the-hill` | B1 | `…/02/09/09.png` | `…/02/09/09.rdpack` |
+| 10 Celestial | `celestial` | B1 | `…/02/10/10.png` | `…/02/10/10.rdpack` |
+| 11 Curtains | `curtains` | B1 | `…/02/11/11.png` | `…/02/11/11.rdpack` |
+| 12 Don't | `don-t` | B1 | `…/02/12/12.png` | `…/02/12/12.rdpack` |
+| 13 Don’t Look Down | `don-t-look-down` | B1 | `…/02/13/13.png` | `…/02/13/13.rdpack` |
+| 14 End Of Youth | `end-of-youth` | B1 | `…/02/14/14.png` | `…/02/14/14.rdpack` |
+| 15 Eyes Closed | `eyes-closed` | B1 | `…/02/15/15.png` | `…/02/15/15.rdpack` |
+| 16 F64 | `f64` | B1 | `…/02/16/16.png` | `…/02/16/16.rdpack` |
+| 17 Freedom | `freedom` | B1 | `…/02/17/17.png` | `…/02/17/17.rdpack` |
+| 18 Galway Girl | `galway-girl` | B1 | `…/02/18/18.png` | `…/02/18/18.rdpack` |
+| 19 Give Me Love | `give-me-love` | B1 | `…/02/19/19.png` | `…/02/19/19.rdpack` |
+| 20 Happier | `happier` | B1 | `…/02/20/20.png` | `…/02/20/20.rdpack` |
+| 21 Heaven | `heaven` | B1 | `…/02/21/21.png` | `…/02/21/21.rdpack` |
+| 22 I Don't Care (with Justin Bieber) | `i-don-t-care-with-justin-bieber` | B1 | `…/02/22/22.png` | `…/02/22/22.rdpack` |
+| 23 I See Fire | `i-see-fire` | B1 | `…/02/23/23.png` | `…/02/23/23.rdpack` |
+| 24 In Other Words | `in-other-words` | B1 | `…/02/24/24.png` | `…/02/24/24.rdpack` |
+| 25 Lego House | `lego-house` | B1 | `…/02/25/25.png` | `…/02/25/25.rdpack` |
+| 26 Magical | `magical` | B1 | `…/02/26/26.png` | `…/02/26/26.rdpack` |
+| 27 Merry Christmas | `merry-christmas` | B1 | `…/02/27/27.png` | `…/02/27/27.rdpack` |
+| 28 Old Phone | `old-phone` | B1 | `…/02/28/28.png` | `…/02/28/28.rdpack` |
+| 29 Perfect | `ed-sheeran-perfect` | B1 | `…/02/29/29.png` | `…/02/29/29.rdpack` |
+| 30 Photograph | `photograph` | B1 | `…/02/30/30.png` | `…/02/30/30.rdpack` |
+| 31 Sapphire | `sapphire` | B1 | `…/02/31/31.png` | `…/02/31/31.rdpack` |
+| 32 Satellite | `satellite` | B1 | `…/02/32/32.png` | `…/02/32/32.rdpack` |
+| 33 Shape of You | `shape-of-you` | B1 | `…/02/33/33.png` | `…/02/33/33.rdpack` |
+| 34 Shivers | `shivers` | B1 | `…/02/34/34.png` | `…/02/34/34.rdpack` |
+| 35 Sing | `sing` | B1 | `…/02/35/35.png` | `…/02/35/35.rdpack` |
+| 36 Skeletons | `skeletons` | B1 | `…/02/36/36.png` | `…/02/36/36.rdpack` |
+| 37 Supermarket Flowers | `supermarket-flowers` | B1 | `…/02/37/37.png` | `…/02/37/37.rdpack` |
+| 38 Symmetry | `symmetry` | B1 | `…/02/38/38.png` | `…/02/38/38.rdpack` |
+| 39 Tenerife Sea | `tenerife-sea` | B1 | `…/02/39/39.png` | `…/02/39/39.rdpack` |
+| 40 The A Team | `the-a-team` | B1 | `…/02/40/40.png` | `…/02/40/40.rdpack` |
+| 41 Thinking out Loud | `ed-sheeran-thinking-out-loud` | B1 | `…/02/41/41.png` | `…/02/41/41.rdpack` |
+| 42 Visiting Hours | `visiting-hours` | B1 | `…/02/42/42.png` | `…/02/42/42.rdpack` |
+| 43 You Need Me, I Don't Need You | `you-need-me-i-don-t-need-you` | B1 | `…/02/43/43.png` | `…/02/43/43.rdpack` |
