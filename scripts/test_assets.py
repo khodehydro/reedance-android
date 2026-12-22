@@ -250,6 +250,24 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_likes_and_comments_are_hidden_without_the_server(self):
+        # Likes, comments and their count need the backend the app does not ship yet (domain/ServerFeatures.kt):
+        # both store pages keep the section in the code but never compose it while Comments is off.
+        page = (ASSETS / 'main/java/com/hydro/reedance/ui/SongDownloadScreen.kt').read_text()
+        film = (ASSETS / 'main/java/com/hydro/reedance/ui/ReeViewCatalog.kt').read_text()
+        flag = 'com.hydro.reedance.domain.ServerFeatures.Comments'
+        self.assertIn('if(%s) item(key = "store-likes") {' % flag, page)
+        self.assertIn('if(%s) item(key = "likes") {' % flag, film)
+        # The facts strip drops likes and comments too (no dead "—" cell with no number behind it).
+        self.assertIn('val social = %s' % flag, page)
+        self.assertIn('StoreFacts(song, premium, subscribed, if(social) likes else null, comments?.size.takeIf { commentsOn && social })', page)
+        features = (ASSETS / 'main/java/com/hydro/reedance/domain/ServerFeatures.kt').read_text()
+        self.assertIn('val Comments: Boolean get() = Online', features)
+        self.assertIn('const val Online = false', features)
+        # Nothing was deleted: the section, its likes and the discussion pane are all still in the file.
+        for token in ['@Composable internal fun LikesAndComments(', 'store.toggleLike', 'CommentsPane(']:
+            self.assertIn(token, page)
+
     def test_the_artist_badge_takes_its_colour_from_the_cover(self):
         # Colour detection: an artist card's colour is read from the artist's own cover (the player's own saturated
         # tone) once the picture has loaded, so the count badge, the ring and the card's wash match the photo.

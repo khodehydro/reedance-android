@@ -613,7 +613,8 @@ internal val FilmPosterSize = DpSize(100.dp, 150.dp)
             }
         }
         // Likes and comments, like a song's page; «مشاهدهٔ همه» and «نوشتن نظر» open the discussion.
-        item(key = "likes") {
+        // Hidden while the app has no server (domain/ServerFeatures.kt), the same flag the song page follows.
+        if(com.hydro.reedance.domain.ServerFeatures.Comments) item(key = "likes") {
             if(summary.isNotBlank()) StoreSectionDivider()
             LikesAndComments(social.likes, social.comments, commentsOn && thread != null, commentsConfig, social.toggleLike,
                 seeAll = seeAll, write = write, subjectFa = "این فیلم", subjectEn = "this film")

@@ -154,7 +154,10 @@ internal val LikeRed = Color(0xFFE5484D)
             }
             item(key = "store-facts") {
                 StoreSectionDivider()
-                StoreFacts(song, premium, subscribed, likes, comments?.size.takeIf { commentsOn })
+                // Likes and comments need the backend that comes with the later releases (domain/ServerFeatures.kt);
+                // without it the strip keeps access, level, language, duration and words and drops those two.
+                val social = com.hydro.reedance.domain.ServerFeatures.Comments
+                StoreFacts(song, premium, subscribed, if(social) likes else null, comments?.size.takeIf { commentsOn && social })
                 StoreSectionDivider()
             }
             if(!available || (bundled && bundledReady)) item(key = "store-availability") {
@@ -173,7 +176,8 @@ internal val LikeRed = Color(0xFFE5484D)
                 if(songId in installedIds) PremiumNote(openPremium, tr("این محتوا پریمیومه", "This is premium content"), lockedContentText())
                 else PremiumNote(openPremium)
             }
-            item(key = "store-likes") {
+            // Hidden, not removed: «پسندها و نظرها» is a server feature and no server ships yet.
+            if(com.hydro.reedance.domain.ServerFeatures.Comments) item(key = "store-likes") {
                 LikesAndComments(likes, comments, commentsOn, commentsConfig, store.toggleLike,
                     seeAll = seeAll, write = write, subjectFa = "این آهنگ", subjectEn = "this song")
             }
