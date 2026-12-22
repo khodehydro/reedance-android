@@ -317,23 +317,33 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
 }
 
 /** One cell of the facts row: caption, a large value and a small line under it; [divider] before all but the first. */
-@Composable internal fun FactCell(divider: Boolean, caption: String, sub: String, description: String, value: @Composable () -> Unit) {
-    Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+@Composable internal fun FactCell(divider: Boolean, caption: String, sub: String, description: String,
+    modifier: Modifier = Modifier, compact: Boolean = false, value: @Composable () -> Unit) {
+    Row(modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
         if(divider) VerticalDivider(Modifier.fillMaxHeight().padding(vertical = 18.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f))
-        Column(Modifier.widthIn(min = 92.dp).padding(horizontal = 12.dp, vertical = 12.dp).semantics(mergeDescendants = true) { contentDescription = description },
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Box(Modifier.heightIn(min = 26.dp), contentAlignment = Alignment.Center) { value() }
-            Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        // Compact: the cell shares the row's width with the others (store strip); normal: at least 92dp (the film page).
+        val column = if(compact) Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 10.dp)
+            else Modifier.widthIn(min = 92.dp).padding(horizontal = 12.dp, vertical = 12.dp)
+        Column(column.semantics(mergeDescendants = true) { contentDescription = description },
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if(compact) 2.dp else 4.dp)) {
+            Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.heightIn(min = if(compact) 22.dp else 26.dp), contentAlignment = Alignment.Center) { value() }
+            Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-@Composable internal fun FactValue(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
-    Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+@Composable internal fun FactValue(text: String, color: Color = MaterialTheme.colorScheme.onSurface, compact: Boolean = false) {
+    Text(text, style = if(compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** The App Store facts strip: likes, comments, free / premium, level, language, duration, words. */
+/**
+ * The App Store facts strip: likes, comments, free / premium, level, language, duration, words and grammar. Every cell
+ * takes an equal share of the screen width, so the row always fills it and never scrolls sideways.
+ */
 @Composable private fun StoreFacts(song: JsonObject, premium: Boolean, subscribed: Boolean, likes: ContentLikes?, commentCount: Int?) {
     val fa = LocalFa.current
     val colors = MaterialTheme.colorScheme
@@ -342,44 +352,58 @@ internal class StoreSocial(val likes: ContentLikes?, val comments: List<Comment>
     val level = song.s("level")
     val language = song.s("language")
     val duration = song.s("duration")
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).height(IntrinsicSize.Min),
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically) {
         likes?.let { liked ->
             val count = compactCount(liked.count, fa)
-            FactCell(false, tr("پسندها", "Likes"), tr("از کاربران", "from users"), tr("$count پسند", "$count likes")) {
+            FactCell(false, tr("پسندها", "Likes"), tr("از کاربران", "from users"), tr("$count پسند", "$count likes"),
+                Modifier.weight(1f), compact = true) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FactValue(count)
+                    FactValue(count, compact = true)
                     AppIcon(UiIcons.HeartFilled, null, Modifier.size(16.dp), LikeRed)
                 }
             }
         }
         commentCount?.let { comments ->
             val count = compactCount(comments, fa)
-            FactCell(likes != null, tr("نظرها", "Comments"), tr("نظر و پاسخ", "and replies"), tr("$count نظر", "$count comments")) {
+            FactCell(likes != null, tr("نظرها", "Comments"), tr("نظر و پاسخ", "and replies"), tr("$count نظر", "$count comments"),
+                Modifier.weight(1f), compact = true) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FactValue(count)
+                    FactValue(count, compact = true)
                     AppIcon(UiIcons.CommentFilled, null, Modifier.size(16.dp), colors.primary)
                 }
             }
         }
-        FactCell(likes != null || commentCount != null, tr("دسترسی", "Access"), accessSub, "$accessName، $accessSub") {
+        FactCell(likes != null || commentCount != null, tr("دسترسی", "Access"), accessSub, "$accessName، $accessSub",
+            Modifier.weight(1f), compact = true) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if(premium) AppIcon(UiIcons.CrownFilled, null, Modifier.size(18.dp), PremiumGold)
-                Text(accessName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if(premium) PremiumGold else FreeGreen)
+                Text(accessName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    color = if(premium) PremiumGold else FreeGreen, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if(level.isNotBlank()) FactCell(true, tr("سطح", "Level"), "CEFR", tr("سطح $level", "Level $level")) { FactValue(level) }
+        if(level.isNotBlank()) FactCell(true, tr("سطح", "Level"), "CEFR", tr("سطح $level", "Level $level"),
+            Modifier.weight(1f), compact = true) { FactValue(level, compact = true) }
         if(language.isNotBlank()) {
             val name = languageDisplayName(language)
             val emoji = targetLanguageOf(language)?.emoji.orEmpty()
-            FactCell(true, tr("زبان", "Language"), name, name) {
-                Text(emoji.ifBlank { language.uppercase() }, style = MaterialTheme.typography.titleLarge)
+            FactCell(true, tr("زبان", "Language"), name, name, Modifier.weight(1f), compact = true) {
+                Text(emoji.ifBlank { language.uppercase() }, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
             }
         }
-        if(duration.isNotBlank()) FactCell(true, tr("زمان", "Duration"), tr("دقیقه", "minutes"), duration) { FactValue(JalaliText.digits(duration, fa)) }
+        if(duration.isNotBlank()) FactCell(true, tr("زمان", "Duration"), tr("دقیقه", "minutes"), duration,
+            Modifier.weight(1f), compact = true) { FactValue(JalaliText.digits(duration, fa), compact = true) }
         if(song.has("vocabularyCount")) {
             val words = JalaliText.digits(song.n("vocabularyCount").toInt(), fa)
-            FactCell(true, tr("لغت", "Words"), tr("واژهٔ آموزشی", "to learn"), tr("$words لغت", "$words words")) { FactValue(words) }
+            FactCell(true, tr("لغت", "Words"), tr("واژه", "words"), tr("$words لغت", "$words words"),
+                Modifier.weight(1f), compact = true) { FactValue(words, compact = true) }
+        }
+        // The grammar points were missing next to the words, which left the row looking empty there.
+        if(song.has("grammarCount")) {
+            val points = JalaliText.digits(song.n("grammarCount").toInt(), fa)
+            FactCell(true, tr("گرامر", "Grammar"), tr("نکته", "points"), tr("$points نکتهٔ گرامری", "$points grammar points"),
+                Modifier.weight(1f), compact = true) { FactValue(points, compact = true) }
         }
     }
 }

@@ -250,6 +250,26 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_the_store_facts_row_fills_the_width_and_shows_the_grammar(self):
+        # The store's facts strip lost its sideways scroll: every cell takes an equal share of the width, and the
+        # grammar points sit next to the words (that slot used to be the empty one at the end of the row).
+        page = (ASSETS / 'main/java/com/hydro/reedance/ui/SongDownloadScreen.kt').read_text()
+        facts = page.split('@Composable private fun StoreFacts(')[1].split('\n}\n')[0]
+        self.assertNotIn('horizontalScroll', facts)
+        self.assertIn('Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(IntrinsicSize.Min),', facts)
+        self.assertIn('FactCell(true, tr("گرامر", "Grammar"), tr("نکته", "points")', facts)
+        self.assertIn('song.has("grammarCount")', facts)
+        # Eight cells in code — likes and comments drop out on their own while the app has no server.
+        self.assertEqual(8, facts.count('Modifier.weight(1f), compact = true)'))
+        # The compact cell is a share of the row and ellipsises rather than pushing the row wider.
+        self.assertIn('modifier: Modifier = Modifier, compact: Boolean = false, value: @Composable () -> Unit) {',
+                      page)
+        self.assertIn('val column = if(compact) Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 10.dp)', page)
+        self.assertIn('Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,\n                maxLines = 1, overflow = TextOverflow.Ellipsis)', page)
+        # The film page keeps the wide, at-least-92dp cells it had.
+        film = (ASSETS / 'main/java/com/hydro/reedance/ui/ReeViewCatalog.kt').read_text()
+        self.assertIn('if(size != null) FactCell(true, tr("حجم", "Size")', film)
+
     def test_demo_builds_open_premium_and_release_never_does(self):
         # The user tests on a demo install with no server to buy a subscription from: `debug` and `fastDemo` open every
         # Premium lesson, `release` never does. One choke point: PremiumEntitlement.active, which the whole app reads.
