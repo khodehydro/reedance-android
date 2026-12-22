@@ -250,6 +250,19 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_a_lyric_word_and_its_meaning_share_one_centre(self):
+        # Word-by-word lyrics: the meaning sits exactly in the middle of its word (and the word in the middle of the
+        # meaning), in the list too — the pair reads as one stack instead of drifting to one edge.
+        line = (ASSETS / 'main/java/com/hydro/reedance/ui/LyricLine.kt').read_text()
+        tokens = line.split('line.a("tokens").forEach { token ->')[1]
+        self.assertIn('Column(action.then(mark).padding(horizontal = 3.dp, vertical = 8.dp),\n                                horizontalAlignment = Alignment.CenterHorizontally) {', tokens)
+        self.assertNotIn('if(single) Alignment.CenterHorizontally else Alignment.Start', tokens)
+        self.assertIn('Text(token.s("surface"), style = if(important) keyStyle else baseStyle, textAlign = TextAlign.Center)', tokens)
+        self.assertIn('if(mode == 2) Text(token.tr("translation", fa), textAlign = TextAlign.Center,', tokens)
+        # The film page's word-by-word lines already did this; the lyrics follow the same rule now.
+        film = (ASSETS / 'main/java/com/hydro/reedance/ui/ReeViewCard.kt').read_text()
+        self.assertIn('horizontalAlignment = if(mode == LinesWordByWord) Alignment.CenterHorizontally else Alignment.Start', film)
+
     def test_the_store_facts_row_fills_the_width_and_shows_the_grammar(self):
         # The store's facts strip lost its sideways scroll: every cell takes an equal share of the width, and the
         # grammar points sit next to the words (that slot used to be the empty one at the end of the row).

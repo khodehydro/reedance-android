@@ -64,9 +64,13 @@ import java.util.Locale
                             val important = isBoldLyricToken(token, highlighted, foreign)
                             val action = if(onToken == null) Modifier else Modifier.clickable(onClickLabel = tr("معنی واژه", "Word meaning")) { onToken(token) }
                             val mark = if(!important) Modifier else Modifier.semantics { stateDescription = importantLabel }
-                            Column(action.then(mark).padding(horizontal = 3.dp, vertical = 8.dp), horizontalAlignment = if(single) Alignment.CenterHorizontally else Alignment.Start) {
-                                Text(token.s("surface"), style = if(important) keyStyle else baseStyle)
-                                if(mode == 2) Text(token.tr("translation", fa), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            // A word and its meaning are one stack: both are centred on the same axis (in the list too), so the
+                            // narrower one sits exactly in the middle of the wider one and the pairs never drift apart.
+                            Column(action.then(mark).padding(horizontal = 3.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(token.s("surface"), style = if(important) keyStyle else baseStyle, textAlign = TextAlign.Center)
+                                if(mode == 2) Text(token.tr("translation", fa), textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
