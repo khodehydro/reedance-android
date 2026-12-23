@@ -255,6 +255,34 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_the_lyrics_carry_a_premium_invitation_for_non_subscribers(self):
+        # A small Premium card between the lyric lines, for learners without a subscription: every sixth line, at most
+        # three times in a song, so it nudges without taking the page over.
+        java = ASSETS / 'main/java/com/hydro/reedance'
+        premium = (java / 'ui/Premium.kt').read_text()
+        self.assertIn('internal const val LyricPromoEvery = 6', premium)
+        self.assertIn('internal const val LyricPromoLimit = 3', premium)
+        self.assertIn('internal fun lyricPromoAfterLine(index: Int): Boolean =\n'
+                      '    (index + 1) % LyricPromoEvery == 0 && (index + 1) / LyricPromoEvery <= LyricPromoLimit', premium)
+        # The rhythm itself: a sixty-line song gets three invitations, five or more lines apart, none in the first lines.
+        every = int(re.search(r'LyricPromoEvery = (\d+)', premium).group(1))
+        limit = int(re.search(r'LyricPromoLimit = (\d+)', premium).group(1))
+        after = [i for i in range(60) if (i + 1) % every == 0 and (i + 1) // every <= limit]
+        self.assertEqual(3, len(after))
+        self.assertEqual([5, 11, 17], after)
+        self.assertTrue(all(b - a > 5 for a, b in zip(after, after[1:])))
+        # The card: crown, two lines, and a tap that opens the subscription sheet.
+        promo = premium.split('@Composable internal fun LyricPremiumPromo(')[1].split('@Composable internal fun PremiumSheet(')[0]
+        for token in ['AppIcon(UiIcons.CrownFilled', 'tr("پریمیوم ری‌دنس", "Reedance Premium")',
+                      'tr("همهٔ آهنگ‌ها و تمرین‌ها باز می‌شن", "Every song and practice, unlocked")',
+                      'Surface(onClick = openPremium']:
+            self.assertIn(token, promo)
+        # Only for readers without a subscription, and only inside the lyrics list (not the focused single line).
+        song = (java / 'ui/Song.kt').read_text()
+        self.assertIn('if(!subscribed && lyricPromoAfterLine(index)) Column(Modifier.fillMaxWidth(),', song)
+        self.assertIn('LyricPremiumPromo { subscriptionInfo = true }', song)
+        self.assertEqual(1, song.count('LyricPremiumPromo {'))
+
     def test_a_lyric_word_and_its_meaning_share_one_centre(self):
         # Word-by-word lyrics: the meaning sits exactly in the middle of its word (and the word in the middle of the
         # meaning), in the list too — the pair reads as one stack instead of drifting to one edge.

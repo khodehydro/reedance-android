@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -52,6 +54,37 @@ import kotlinx.coroutines.CancellationException
             }
         }
         Text(tr("ادامهٔ آموزش با اشتراک", "More learning with a subscription"), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/**
+ * The lyrics' Premium invitation: after every sixth line, at most three times in one song, and never for a learner who
+ * already has a subscription. Small on purpose — a nudge between the lines, not an ad that takes the page over.
+ */
+internal const val LyricPromoEvery = 6
+internal const val LyricPromoLimit = 3
+
+/** True for the line after which the invitation goes: lines 6, 12 and 18 of the list (0-based: 5, 11, 17). */
+internal fun lyricPromoAfterLine(index: Int): Boolean =
+    (index + 1) % LyricPromoEvery == 0 && (index + 1) / LyricPromoEvery <= LyricPromoLimit
+
+/** One compact Premium card between two lyric lines; tapping it opens the subscription sheet. */
+@Composable internal fun LyricPremiumPromo(openPremium: () -> Unit) {
+    val label = tr("پریمیوم ری‌دنس", "Reedance Premium")
+    Surface(onClick = openPremium, modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+        shape = GroupedCardShape, color = PremiumGold.copy(alpha = .14f)) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(PremiumGold), contentAlignment = Alignment.Center) {
+                AppIcon(UiIcons.CrownFilled, null, Modifier.size(20.dp), tint = Color.White)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(tr("همهٔ آهنگ‌ها و تمرین‌ها باز می‌شن", "Every song and practice, unlocked"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(tr("دیدن", "See"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = PremiumGold)
+        }
     }
 }
 

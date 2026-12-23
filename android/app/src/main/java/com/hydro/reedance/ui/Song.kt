@@ -380,8 +380,17 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
                                 }
                             } else {
                                 itemsIndexed(lines, key = { _, line -> "lyric-${line.s("id")}" }, contentType = { _, _ -> "lyric" }) { index, line ->
-                                    if(index < access.limit("lyrics")) renderLine(line)
-                                    else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { renderLine(line) }
+                                    val lineContent: @Composable () -> Unit = {
+                                        if(index < access.limit("lyrics")) renderLine(line)
+                                        else LockedLessonItem(onUnlock = { subscriptionInfo = true }) { renderLine(line) }
+                                    }
+                                    // A Premium invitation between the lines, for learners without a subscription: after
+                                    // the 6th, 12th and 18th line, never more (ui/Premium.kt: lyricPromoAfterLine).
+                                    if(!subscribed && lyricPromoAfterLine(index)) Column(Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                                        lineContent()
+                                        LyricPremiumPromo { subscriptionInfo = true }
+                                    } else lineContent()
                                 }
                             }
                             if(lines.size > access.limit("lyrics")) item(key = "lyrics-preview") { PremiumPreview() }
