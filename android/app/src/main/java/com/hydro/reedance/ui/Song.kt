@@ -636,16 +636,20 @@ private val CompactPlayerMargin = 20.dp
     Surface(Modifier.fillMaxWidth().padding(horizontal = CompactPlayerMargin, vertical = 4.dp), shape = InsetControlShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest, contentColor = MaterialTheme.colorScheme.onSurface) {
         Box {
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).clickable(onClick = expand).padding(horizontal = 8.dp)) {
-                    Text(data.s("title"), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-                    Text(clock(position), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
-                }
-                PressIconButton({ model.seek(position - 10000) }) {
-                    AppIcon(UiIcons.Replay10, tr("۱۰ ثانیه عقب", "Back 10 seconds"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
-                }
-                PressIconButton(model::togglePlay) {
-                    AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, tr("پخش یا مکث", "Play or pause"), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+            // The mini player keeps the expanded player's reading order: the title and time on the left, the buttons on
+            // the right — in Persian too, where the row would otherwise mirror them (the song's own text is LTR).
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).clickable(onClick = expand).padding(horizontal = 8.dp)) {
+                        Text(data.s("title"), maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                        Text(clock(position), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    PressIconButton({ model.seek(position - 10000) }) {
+                        AppIcon(UiIcons.Replay10, tr("۱۰ ثانیه عقب", "Back 10 seconds"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                    PressIconButton(model::togglePlay) {
+                        AppIcon(if(playing) UiIcons.PauseFilled else UiIcons.PlayFilled, tr("پخش یا مکث", "Play or pause"), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+                    }
                 }
             }
         }

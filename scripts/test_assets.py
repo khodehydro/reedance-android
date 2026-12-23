@@ -255,6 +255,22 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_the_minimized_song_player_puts_the_text_left_and_the_buttons_right(self):
+        # Minimized, the player keeps the expanded player's order: title and time on the left, replay and play/pause on
+        # the right — also in Persian, where the row would otherwise mirror (text right, buttons left).
+        song = (ASSETS / 'main/java/com/hydro/reedance/ui/Song.kt').read_text()
+        compact = song.split('@Composable private fun CompactSongController')[1].split('@Composable private fun SentenceKindChips')[0]
+        self.assertIn('CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {\n'
+                      '                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)', compact)
+        text = compact.index('Column(Modifier.weight(1f).clickable(onClick = expand)')
+        replay = compact.index('PressIconButton({ model.seek(position - 10000) })')
+        play = compact.index('PressIconButton(model::togglePlay)')
+        self.assertLess(text, replay)
+        self.assertLess(replay, play)
+        # The expanded player does the same, so the two states read alike.
+        full = song.split('@Composable private fun PlayerPanel')[1].split('@Composable private fun CompactSongController')[0]
+        self.assertIn('CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr)', full)
+
     def test_the_lyrics_carry_a_premium_invitation_for_non_subscribers(self):
         # A small Premium card between the lyric lines, for learners without a subscription: every sixth line, at most
         # three times in a song, so it nudges without taking the page over.
