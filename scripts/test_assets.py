@@ -28,9 +28,18 @@ def studio_key_hex(name):
     source = (ASSETS / 'main/java/com/hydro/reedance/install/StudioEmbeddedKeys.kt').read_text()
     return re.search(r'private const val %s = "([0-9a-f]{64})"' % name, source).group(1)
 
-# Ed Sheeran lessons that share one cover: the first song's picture (…/songs/en/02/01/01.png).
-ED_SHARED_COVER = {"A Little More", "Azizam", "Camera", "Don’t Look Down", "Freedom", "Heaven",
-                   "In Other Words", "Old Phone", "Sapphire", "Satellite", "Skeletons", "Symmetry"}
+# Ed Sheeran lessons that share one cover, and which picture they share: the first song of each group.
+ED_SHARED_COVERS = {
+    'https://dl.reedance.ir/songs/en/02/01/01.png': {"A Little More", "Azizam", "Camera", "Don’t Look Down", "Freedom",
+                                                     "Heaven", "In Other Words", "Old Phone", "Sapphire", "Satellite",
+                                                     "Skeletons", "Symmetry"},
+    'https://dl.reedance.ir/songs/en/02/09/09.png': {"Castle on the Hill", "Galway Girl", "Happier", "Perfect",
+                                                     "Shape of You", "Supermarket Flowers"},
+}
+
+
+def ed_shared_cover(title):
+    return next((url for url, titles in ED_SHARED_COVERS.items() if title in titles), None)
 
 class AssetTests(unittest.TestCase):
 
@@ -435,9 +444,9 @@ class AssetTests(unittest.TestCase):
             numbers[int(match.group(1))] = song['title']
             self.assertEqual('en', distribution[song['id']]['language'])
             # The cover is normally the song's own number… (a song may share another's picture, see below).
-            if song['title'] not in ED_SHARED_COVER:
-                self.assertEqual('https://dl.reedance.ir/songs/en/02/%s/%s.png' % (match.group(1), match.group(2)),
-                                 song['coverUrl'], song['title'])
+            shared_cover = ed_shared_cover(song['title'])
+            self.assertEqual(shared_cover or 'https://dl.reedance.ir/songs/en/02/%s/%s.png' % (match.group(1), match.group(2)),
+                             song['coverUrl'], song['title'])
             # The song page's info block reads these from the catalog: all of it comes from the song's own draft.
             self.assertEqual('en', song['language'])
             self.assertIn(song['level'], ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
@@ -460,14 +469,16 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(len(set(numbers.values())), 43)
         for number, title in expected.items():
             self.assertEqual(title, numbers[number], number)
-        # These twelve lessons use one picture — the first song's — instead of twelve different links: the same file is
-        # fetched once (RemoteCover caches by URL) and the rows all show the same artwork.
-        self.assertEqual(12, len(ED_SHARED_COVER))
-        shared = [song for song in songs if song['title'] in ED_SHARED_COVER]
-        self.assertEqual(12, len(shared))
-        for song in shared:
-            self.assertEqual('https://dl.reedance.ir/songs/en/02/01/01.png', song['coverUrl'], song['title'])
-        self.assertIn('A Little More', ED_SHARED_COVER)
+        # Two groups share one picture each — the first song's of their group — instead of one link per lesson: the file
+        # is fetched once (RemoteCover caches by URL) and every row of a group shows the same artwork.
+        self.assertEqual(18, sum(len(titles) for titles in ED_SHARED_COVERS.values()))
+        for url, titles in ED_SHARED_COVERS.items():
+            shared = [song for song in songs if song['title'] in titles]
+            self.assertEqual(len(titles), len(shared), url)
+            for song in shared:
+                self.assertEqual(url, song['coverUrl'], song['title'])
+        self.assertIn('A Little More', ED_SHARED_COVERS['https://dl.reedance.ir/songs/en/02/01/01.png'])
+        self.assertIn('Perfect', ED_SHARED_COVERS['https://dl.reedance.ir/songs/en/02/09/09.png'])
 
     def test_selena_gomez_songs_install_straight_from_their_pack_without_manifests(self):
         # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.<image ext> and NN.rdpack. Since Studio
