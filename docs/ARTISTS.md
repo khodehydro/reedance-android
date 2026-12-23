@@ -123,6 +123,11 @@ Premium (`access: "paid"`, which is the catalog's word for `premium`: `domain/Pa
 | 42 Visiting Hours | `visiting-hours` | B1 | …/02/42/42.png | `…/02/42/42.rdpack` |
 | 43 You Need Me, I Don't Need You | `you-need-me-i-don-t-need-you` | B1 | …/02/43/43.png | `…/02/43/43.rdpack` |
 
+**Updating one lesson in place:** artist 02's links are the fixed `NN.rdpack` names, so a new Studio export replaces the
+old file under the same name — the app pins no version anywhere, reads `release.contentVersionCode` from inside the pack
+and shows «به‌روزرسانی» as soon as the host's `Last-Modified`/`ETag`/length says the file changed (installing a lower
+version than the one on the phone is refused). *A Little More* is at **pack version 3**; the app needs no change for it.
+
 † These twelve lessons (**A Little More, Azizam, Camera, Don't Look Down, Freedom, Heaven, In Other Words,
 Old Phone, Sapphire, Satellite, Skeletons, Symmetry**) share one cover — the first song's `…/02/01/01.png` — instead
 of twelve separate files. `ui/RemoteCover.kt` caches by URL, so the picture is downloaded once and every row shows it.
