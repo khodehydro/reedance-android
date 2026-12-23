@@ -41,6 +41,10 @@ ED_SHARED_COVERS = {
 def ed_shared_cover(title):
     return next((url for url, titles in ED_SHARED_COVERS.items() if title in titles), None)
 
+# The bar's tabs, in pager order (MainTabSwipe.kt): the ReeView slot is Explore's while ReeView is hidden
+# (ui/ReeViewVisibility.kt), and the same switch gives ReeView the slot back.
+TAB_ROUTES = 'listOf(PlayerRoute, if(ReeViewVisible) ReeViewRoute else "explore", "home", StudyHubRoute, AccountRoute)'
+
 class AssetTests(unittest.TestCase):
 
     def test_directory_sync_uses_public_android_sdk_and_checks_descriptor(self):
@@ -1068,8 +1072,10 @@ class AssetTests(unittest.TestCase):
     def test_main_navigation_has_a_colour_per_tab(self):
         nav = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/FloatingNavigation.kt').read_text(encoding='utf-8')
         tints = nav[nav.index('internal fun navigationTint(id: String): Color'):]
-        for token in ['"home" -> UiTint.Blue', '"explore" -> UiTint.Orange', 'ReeViewRoute -> UiTint.Red', 'StudyHubRoute -> UiTint.Green',
-                      'AccountRoute -> UiTint.Purple']:
+        # Explore is the tab beside Home now (ReeView is hidden), with a colour of its own: the Player's orange would
+        # have put two orange circles next to each other.
+        for token in ['"home" -> UiTint.Blue', 'PlayerRoute -> UiTint.Orange', '"explore" -> UiTint.Pink',
+                      'ReeViewRoute -> UiTint.Red', 'StudyHubRoute -> UiTint.Green', 'AccountRoute -> UiTint.Purple']:
             self.assertIn(token, tints)
         bar = nav[nav.index('@Composable fun FloatingNavigation('):]
         # Floating and detached: a white card with big rounded corners and a bump in its top edge, on a soft shadow,
@@ -1095,12 +1101,14 @@ class AssetTests(unittest.TestCase):
         # The bump follows the slot in the reading direction (Persian: the first slot is on the right).
         self.assertIn('val cx = if(layoutDirection == LayoutDirection.Rtl) w - fromStart else fromStart', nav)
         self.assertNotIn('capsule', bar)
-        # Player and ReeView together on one side, Learn and Account on the other; the pager has the same order.
-        self.assertLess(bar.index('Destination(PlayerRoute'), bar.index('Destination(ReeViewRoute'))
+        # Player and the slot beside Home (Explore now, ReeView when its switch is on) on one side, Learn and Account
+        # on the other; the pager has the same order.
+        self.assertLess(bar.index('Destination(PlayerRoute'), bar.index('if(ReeViewVisible) Destination(ReeViewRoute'))
+        self.assertLess(bar.index('if(ReeViewVisible) Destination(ReeViewRoute'), bar.index('else Destination("explore"'))
         self.assertLess(bar.index('val end = listOf('), bar.index('Destination(StudyHubRoute'))
         self.assertLess(bar.index('Destination(StudyHubRoute'), bar.index('Destination(AccountRoute'))
         swipe = (ROOT / 'android/app/src/main/java/com/hydro/reedance/ui/MainTabSwipe.kt').read_text(encoding='utf-8')
-        self.assertIn('listOf(PlayerRoute, ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
+        self.assertIn(TAB_ROUTES, swipe)
 
     def test_song_player_seek_bar_in_the_app_look(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
@@ -3172,17 +3180,17 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('gulum', path.read_text().lower(), path.name)
 
     def test_player_tab_replaces_explore_with_downloaded_and_phone_songs(self):
-        # Explore is not a tab any more: a page of its own from Home's «همه ›»; the Player tab takes its place in the bar.
+        # The Player tab sits first in the bar (where Explore was before it became one); Explore itself now follows it,
+        # in the slot beside Home that ReeView used to hold (ReeViewVisibility.kt).
         ui = ASSETS / 'main/java/com/hydro/reedance/ui'
         swipe = (ui / 'MainTabSwipe.kt').read_text()
-        self.assertIn('listOf(PlayerRoute, ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
-        self.assertNotIn('"explore"', swipe.split('internal val mainTabRoutes')[1])
+        self.assertIn(TAB_ROUTES, swipe)
         nav = (ui / 'FloatingNavigation.kt').read_text()
         self.assertIn('Destination(PlayerRoute, tr("پلیر", "Player"), UiIcons.MusicNote, UiIcons.MusicNoteFilled)', nav)
-        self.assertNotIn('Destination("explore"', nav)
+        self.assertIn('else Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled)', nav)
         app = (ui / 'App.kt').read_text()
         for token in ['PlayerRoute -> MusicPlayerScreen(model, targetLanguage, openSong, openPremium) { navigate("explore") }',
-                      '"explore" -> exploreReturnPage', 'if(to == "explore" && page != "explore") { exploreReturnPage = page;',
+                      '"explore" -> "home"', 'if(to == "explore" && page != "explore") exploreArtistDirect =',
                       '"explore" -> tr("کشف", "Explore")', 'val miniSong = activePlayback.takeIf { started }',
                       'model.requestPlayerFull()', 'navigateAction(PlayerRoute)']:
             self.assertIn(token, app)
@@ -4238,7 +4246,8 @@ class AssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text()
         for token in ['AccountRoute -> AccountTabScreen(model, targetLanguage, openCollection, openPremium, openSongs = { navigate(DownloadedSongsRoute) })',
                       'CollectionRoute, DownloadedSongsRoute -> AccountRoute',
-                      'page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)',
+                      # Explore is a tab now: only the artist page inside it is a page of its own.
+                      'val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)',
                       'openCollection = openCollectionAction', 'DownloadedSongsRoute -> DownloadedSongsScreen(model, targetLanguage, openSong)',
                       'DownloadedSongsRoute -> tr("آهنگ‌های دانلودشده", "Downloaded songs")']:
             self.assertIn(token, app)
@@ -4502,8 +4511,9 @@ class AssetTests(unittest.TestCase):
         app = (ASSETS / 'main/java/com/hydro/reedance/ui/App.kt').read_text()
         self.assertIn('CompositionLocalProvider(LocalOverlayBottomInset provides padding.calculateBottomPadding())', app)
         self.assertNotIn('Box(Modifier.padding(padding)', app)
-        # Profile is an independent page (no bar over it); the starter screen is gone.
-        self.assertIn('page in listOf("explore", "quiz", "profile",', app)
+        # Profile is an independent page (no bar over it); the starter screen is gone. Explore is not: it is a tab.
+        self.assertIn('page in listOf("quiz", "profile",', app)
+        self.assertNotIn('page in listOf("explore",', app)
         for name in ['Catalog.kt','Library.kt']:
             self.assertIn('LocalOverlayBottomInset.current', (ASSETS / ('main/java/com/hydro/reedance/ui/' + name)).read_text())
         styles = ET.parse(ASSETS / 'main/res/values/styles.xml')
@@ -4900,6 +4910,51 @@ class ReeViewAssetTests(unittest.TestCase):
         self.assertIn('ReeViewSceneThumb(clip, frameMs,', catalog)
         self.assertIn('getScaledFrameAtTime(', visuals)
 
+    def test_reeview_is_hidden_and_explore_takes_its_tab(self):
+        # The user's request: the film-learning section (ReeView) is hidden — only hidden, never deleted — until a later
+        # release unveils it, and the Explore fragment sits beside Home in its place.
+        ui = ASSETS / 'main/java/com/hydro/reedance/ui'
+        flag = (ui / 'ReeViewVisibility.kt').read_text(encoding='utf-8')
+        self.assertIn('internal const val ReeViewVisible = false', flag)
+        for kept in ('ReeViewScreen', 'ReeViewHome', 'install/', 'turning this to `true`'):
+            self.assertIn(kept, flag.lower() if kept == 'turning this to `true`' else flag)
+        # The bar walks Player ⇄ Explore ⇄ Home ⇄ Learn ⇄ Account: Explore is in ReeView's slot and no tab shows ReeView.
+        swipe = (ui / 'MainTabSwipe.kt').read_text(encoding='utf-8')
+        self.assertIn(TAB_ROUTES, swipe)
+        nav = (ui / 'FloatingNavigation.kt').read_text(encoding='utf-8')
+        start = nav.split('val start = listOf(')[1].split('val end = listOf(')[0]
+        self.assertIn('if(ReeViewVisible) Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)', start)
+        self.assertIn('else Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled)', start)
+        # Five slots: two before Home (the Player, and the one that is ReeView's or Explore's), Home itself and two
+        # after it — so the bar always has five equal slots.
+        self.assertEqual(3, start.count('Destination('))
+        end = nav.split('val end = listOf(')[1].split('val destinations =')[0]
+        self.assertEqual(2, end.count('Destination('))
+        self.assertIn('Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled)', nav)
+        self.assertIn('"explore" -> UiTint.Pink', nav)
+        # Explore is a tab now: it keeps the bar and the swiping, and back from it returns to Home.
+        app = (ui / 'App.kt').read_text(encoding='utf-8')
+        self.assertNotIn('page in listOf("explore",', app)
+        self.assertIn('"explore" -> "home"', app)
+        self.assertIn('else if(artistDetail) { exploreArtistKey = null; exploreArtistDirect = false; navigate("home") }', app)
+        self.assertIn('StatusBarWash { if(reeViewIndex < 0) 1f else', app)
+        # Nothing else offers films: Home has no films section, Settings no ReeView questions, Premium no films row.
+        catalog = (ui / 'Catalog.kt').read_text(encoding='utf-8')
+        self.assertIn('val homeFilms = if(home && ReeViewVisible) rememberHomeFilms(model, targetLanguage) else emptyList()', catalog)
+        faq = (ui / 'SettingsFaq.kt').read_text(encoding='utf-8')
+        self.assertIn('FaqTopics.filter { it.key != "reeview" || ReeViewVisible }', faq)
+        account = (ui / 'AccountTab.kt').read_text(encoding='utf-8')
+        self.assertIn('if(ReeViewVisible) {', account)
+        self.assertIn('UiIcons.FilmFilled, UiTint.Indigo', account)
+        # Explore draws its own top edge now (the tab has no app header): its content starts below the status bar.
+        self.assertIn('Column(Modifier.fillMaxSize().padding(top = LocalOverlayTopInset.current)) {', catalog)
+        for name in ('uicon_explore.xml', 'uicon_explore_filled.xml'):
+            self.assertTrue((ASSETS / 'main/res/drawable' / name).exists(), name)
+        # The hidden page itself is untouched: its screen, home, catalog and player still branch from the route.
+        self.assertIn('ReeViewRoute -> key(targetLanguage) { ReeViewDarkTheme {', app)
+        for name in ('ReeViewHome.kt', 'ReeViewCatalog.kt', 'ReeViewCard.kt', 'ReeViewVisuals.kt'):
+            self.assertTrue((ui / name).exists(), name)
+
     def test_reeview_is_a_main_tab_with_its_own_home(self):
         ui = ROOT / 'android/app/src/main/java/com/hydro/reedance/ui'
         swipe = (ui / 'MainTabSwipe.kt').read_text(encoding='utf-8')
@@ -4908,9 +4963,10 @@ class ReeViewAssetTests(unittest.TestCase):
         app = (ui / 'App.kt').read_text(encoding='utf-8')
         home = (ui / 'ReeViewHome.kt').read_text(encoding='utf-8')
         catalog = (ui / 'ReeViewCatalog.kt').read_text(encoding='utf-8')
-        # Beside the Player tab, out of Learn; Home in the middle of the bar (the account tab follows Learn).
-        self.assertIn('listOf(PlayerRoute, ReeViewRoute, "home", StudyHubRoute, AccountRoute)', swipe)
-        self.assertIn('Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)', nav)
+        # ReeView's own slot in the bar and the pager, beside the Player, out of Learn; Home in the middle (the account
+        # tab follows Learn). The slot is Explore's for now — ReeView is hidden, the switch gives it this slot back.
+        self.assertIn(TAB_ROUTES, swipe)
+        self.assertIn('if(ReeViewVisible) Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)', nav)
         self.assertNotIn('ReeViewRoute,', study.split('studySectionRoutes =')[1].split('\n\n')[0])
         self.assertNotIn('loadReeViewFilms', study)
         for name in ('uicon_film.xml', 'uicon_film_filled.xml'):

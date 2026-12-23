@@ -579,9 +579,12 @@ internal fun inviteShareText(code: String?, fa: Boolean): String = if(fa)
             GroupedDivider()
             GroupedRow(UiIcons.VolumeFilled, UiTint.Teal, tr("پخش در پس‌زمینه", "Background playback"), chevron = false,
                 trailing = { PremiumCheck(active) })
-            GroupedDivider()
-            GroupedRow(UiIcons.FilmFilled, UiTint.Indigo, tr("دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو", "Full access to ReeView films and animations"),
-                chevron = false, trailing = { PremiumCheck(active) })
+            // ReeView is hidden for now (ui/ReeViewVisibility.kt): Premium does not offer films it cannot show yet.
+            if(ReeViewVisible) {
+                GroupedDivider()
+                GroupedRow(UiIcons.FilmFilled, UiTint.Indigo, tr("دسترسی کامل به فیلم‌ها و انیمیشن‌های ری‌ویو", "Full access to ReeView films and animations"),
+                    chevron = false, trailing = { PremiumCheck(active) })
+            }
             Box(Modifier.padding(16.dp)) {
                 PressButton(openPremium, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = InsetControlShape,
                     colors = if(active) ButtonDefaults.buttonColors(containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer)

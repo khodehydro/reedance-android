@@ -125,9 +125,9 @@ import com.hydro.reedance.domain.VocabBook
     var collectionKind by rememberSaveable { mutableStateOf(com.hydro.reedance.domain.CollectionKind.Words.key) }
     var collectionVisit by rememberSaveable { mutableIntStateOf(0) }
     var studyReturnPage by rememberSaveable { mutableStateOf(StudyHubRoute) }
-    // Explore is a page of its own (not a tab): back returns where it was opened from (Home's «همه ›», an artist card,
-    // Gym or SpellPad). An artist opened straight from Home goes back to Home, not to Explore's list.
-    var exploreReturnPage by rememberSaveable { mutableStateOf("home") }
+    // Explore is the tab beside Home (ReeView's old slot; see ui/ReeViewVisibility.kt). An artist page inside it is a
+    // page of its own whose back returns to the Explore list — or, for an artist opened straight from Home's cards and
+    // «همه ›», all the way back to Home.
     var exploreArtistDirect by rememberSaveable { mutableStateOf(false) }
     val currentPage by rememberUpdatedState(page)
     val context = LocalContext.current
@@ -174,7 +174,7 @@ import com.hydro.reedance.domain.VocabBook
         // Back from Settings returns where Settings was opened from, never to one of its own pages (equalizer, floating
         // lyrics, storage): their back leads to Settings, so recording them would trap back between the two.
         if(to == "profile" && page != to && page !in settingsPages) profileReturnPage = page
-        if(to == "explore" && page != "explore") { exploreReturnPage = page; exploreArtistDirect = exploreArtistKey != null }
+        if(to == "explore" && page != "explore") exploreArtistDirect = exploreArtistKey != null
         if(to == "quiz") model.pause()
         if(to in mainPageTypes) {
             // Most recent last. Only the last few pages away from the tabs stay composed: each one kept alive costs
@@ -259,14 +259,17 @@ import com.hydro.reedance.domain.VocabBook
     // The next main-tab change jumps instead of sliding (Home ⇄ a film page: no slide through Explore).
     val mainJump = remember { booleanArrayOf(false) }
     val reeViewPage = page == ReeViewRoute && reeViewDeep
-    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("explore", "quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)
+    // Explore is a main tab now, so it takes the bar and the swiping like Home; only an artist page inside it is a page
+    // of its own (with its own back and no bar).
+    val independent = artistDetail || songPage || studySection || reeViewPage || page in listOf("quiz", "profile", EqualizerRoute, FloatingLyricsRoute, StorageRoute, CollectionRoute, DownloadedSongsRoute)
     fun goBack() {
         // Back from the Library with its search open closes the search first, never the page.
         if(page == "library" && librarySearch.open) librarySearch.close()
         else if(artistDetail && !exploreArtistDirect) exploreArtistKey = null
-        else if(artistDetail) { exploreArtistKey = null; exploreArtistDirect = false; navigate(exploreReturnPage) }
+        // An artist opened straight from Home: back leaves Explore and lands on Home, where the tap came from.
+        else if(artistDetail) { exploreArtistKey = null; exploreArtistDirect = false; navigate("home") }
         else navigate(when(page) {
-            "explore" -> exploreReturnPage
+            "explore" -> "home"
             "song-download", "song-playback" -> songReturnPage
             "quiz" -> "song-playback"
             "profile" -> profileReturnPage
@@ -519,8 +522,10 @@ import com.hydro.reedance.domain.VocabBook
       // Edge to edge on the main tabs: a soft wash of the page colour under the status bar keeps the clock readable over
       // content scrolled behind it; it fades out as the (always dark) ReeView tab slides in, following the finger.
       if(onMainTab) {
+          // Full while no always-dark tab is in the pager: with ReeView hidden (ReeViewVisibility.kt) there is nothing
+          // to fade the wash for; when it comes back, the wash fades out as its dark page slides in.
           val reeViewIndex = mainTabRoutes.indexOf(ReeViewRoute)
-          StatusBarWash { (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f) }
+          StatusBarWash { if(reeViewIndex < 0) 1f else (1f - kotlin.math.abs(mainPager.currentPage + mainPager.currentPageOffsetFraction - reeViewIndex)).coerceIn(0f, 1f) }
       }
       // Sign-in (ورود با شمارهٔ موبایل) slides up over every page when a download needs an account.
       AccountSync()

@@ -141,8 +141,9 @@ private const val HomeSongsBeforePremium = 4
         }
     }.let { if(home) latestSongs(it) else it } }
     val entitlementState by com.hydro.reedance.domain.PremiumEntitlement.state.collectAsStateWithLifecycle()
-    // Home: the ReeView films of this language (an empty list hides the section).
-    val homeFilms = if(home) rememberHomeFilms(model, targetLanguage) else emptyList()
+    // Home: the ReeView films of this language (an empty list hides the section). ReeView is hidden for now
+    // (ui/ReeViewVisibility.kt), so Home keeps its songs and artists and the films section waits with the tab.
+    val homeFilms = if(home && ReeViewVisible) rememberHomeFilms(model, targetLanguage) else emptyList()
     // Home: pull down to refresh (new songs and artists once the content server is connected).
     val refreshing by model.refreshing.collectAsStateWithLifecycle()
     val refreshState = rememberPullToRefreshState()
@@ -286,7 +287,9 @@ private val artistSpace = Regex("\\s+")
         return
     }
 
-    Column(Modifier.fillMaxSize()) {
+    // Explore is a main tab (the bar's slot beside Home), so it draws under the status bar itself and starts its content
+    // below it, like Home; as a page under the plain header the inset is 0 and nothing changes.
+    Column(Modifier.fillMaxSize().padding(top = LocalOverlayTopInset.current)) {
         AnimatedVisibility(
             visible = !compact,
             enter = fadeIn(tween(170)) + expandVertically(tween(190)),

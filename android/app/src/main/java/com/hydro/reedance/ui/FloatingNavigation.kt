@@ -44,7 +44,8 @@ import kotlin.math.roundToInt
 private data class Destination(val id: String, val label: String, val outline: Int, val filled: Int)
 
 internal val navigationMenuHorizontalInset = 12.dp
-// Five equal slots (Player, ReeView, Home in the middle, Learn, Account), each with its icon and name; the mini player matches it.
+// Five equal slots (Player, Explore, Home in the middle, Learn, Account), each with its icon and name; the mini player
+// matches it.
 internal fun navigationMenuWidth(compact: Boolean) = if(compact) 228.dp else 372.dp
 
 // Clamp the requested floating bar width to the available space.
@@ -57,7 +58,9 @@ internal fun Modifier.navigationBarWidth(width: () -> Dp): Modifier = layout { m
 /** Each main tab's own colour (the colour-chip look, ColorTabs.kt): its filled icon and its name. */
 internal fun navigationTint(id: String): Color = when(id) {
     "home" -> UiTint.Blue
-    PlayerRoute, "explore" -> UiTint.Orange
+    PlayerRoute -> UiTint.Orange
+    // Explore, the tab beside Home (ReeView is hidden: ReeViewVisibility.kt): its own colour, not the Player's orange.
+    "explore" -> UiTint.Pink
     ReeViewRoute -> UiTint.Red
     StudyHubRoute -> UiTint.Green
     AccountRoute -> UiTint.Purple
@@ -111,7 +114,7 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
 
 /**
  * The main bar, floating and detached: a white card with large rounded corners on a soft shadow (no border on white),
- * five equal slots with an icon and a small name: Player and ReeView on one side, Home in the middle, Learn and Account
+ * five equal slots with an icon and a small name: Player and Explore on one side, Home in the middle, Learn and Account
  * on the other (the pager follows the same order, MainTabSwipe.kt). The open tab is a raised round button in its own
  * colour, sitting in a soft bump of the bar's top edge; when another tab opens, the circle and the bump slide over to
  * it together (a soft spring; instant with reduced motion) and the circle's colour and icon change on the way. The open
@@ -134,9 +137,12 @@ internal class NavigationBarShape(private val rise: Dp, private val corner: Dp, 
     val outlineVariant = lerp(theme.outlineVariant, CharcoalDarkColors.outlineVariant, night)
     val dark = surface.luminance() < .5f
     val home = Destination("home", tr("خانه", "Home"), UiIcons.Home, UiIcons.HomeFilled)
+    // ReeView is hidden for now (ReeViewVisibility.kt): Explore — a page of its own until now — takes its slot beside
+    // the Player and Home, in the same list order as mainTabRoutes (MainTabSwipe.kt).
     val start = listOf(
         Destination(PlayerRoute, tr("پلیر", "Player"), UiIcons.MusicNote, UiIcons.MusicNoteFilled),
-        Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)
+        if(ReeViewVisible) Destination(ReeViewRoute, tr("ری‌ویو", "ReeView"), UiIcons.Film, UiIcons.FilmFilled)
+        else Destination("explore", tr("کشف", "Explore"), UiIcons.Explore, UiIcons.ExploreFilled)
     )
     val end = listOf(
         Destination(StudyHubRoute, studySectionTitle(StudyHubRoute), UiIcons.Library, UiIcons.LibraryFilled),

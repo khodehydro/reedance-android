@@ -206,7 +206,9 @@ internal val FaqTopics: List<FaqTopic> = listOf(
     var openQuestion by rememberSaveable { mutableStateOf(-1) }
     SettingsSection(tr("سؤال‌های پرتکرار", "Frequently asked questions"),
         tr("روی هر موضوع بزن تا سؤال‌هاش باز بشه.", "Tap a topic to see its questions.")) {
-        FaqTopics.forEachIndexed { index, topic ->
+        // ReeView's questions are about a tab that is hidden for now (ui/ReeViewVisibility.kt); they come back with it.
+        val topics = remember { FaqTopics.filter { it.key != "reeview" || ReeViewVisible } }
+        topics.forEachIndexed { index, topic ->
             if(index > 0) GroupedDivider()
             val expanded = openTopic == topic.key
             FaqTopicRow(topic, expanded) {
