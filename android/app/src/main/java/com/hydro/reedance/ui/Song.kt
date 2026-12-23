@@ -219,32 +219,35 @@ fun clock(ms: Long): String = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     Column(Modifier.fillMaxSize()) {
         HeaderSurface {
             Column {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
-                    if(showShortcut) Spacer(Modifier.width(48.dp))
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        SongArtwork(songId, song.s("title"), coverPath, Modifier.size(40.dp).clip(CircleShape), coverUrl = song.s("coverUrl"))
-                    }
-                    if(showShortcut) {
-                        PressIconButton({
-                            if(!preparingShortcut) {
-                                preparingShortcut = true
-                                scope.launch {
-                                    try {
-                                        val artwork = songShortcutArtwork(shortcutContext.applicationContext, songId, coverPath, song.s("coverUrl"))
-                                        if(shortcutPageActive && !SongShortcut.request(shortcutContext, songId, shortcutTitle, artwork)) {
-                                            model.showNotice(shortcutFailed)
-                                        }
-                                    } finally { preparingShortcut = false }
+                // The cover sits in the middle of the bar itself, not of the space the buttons leave: an unequal number
+                // of them on the two ends (back here, shortcut / bookmark / ⋯ there) can never push it aside.
+                Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
+                    SongArtwork(songId, song.s("title"), coverPath, Modifier.size(40.dp).clip(CircleShape).align(Alignment.Center),
+                        coverUrl = song.s("coverUrl"))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        PressIconButton(back) { AppIcon(UiIcons.Back, tr("بازگشت", "Back")) }
+                        Spacer(Modifier.weight(1f))
+                        if(showShortcut) {
+                            PressIconButton({
+                                if(!preparingShortcut) {
+                                    preparingShortcut = true
+                                    scope.launch {
+                                        try {
+                                            val artwork = songShortcutArtwork(shortcutContext.applicationContext, songId, coverPath, song.s("coverUrl"))
+                                            if(shortcutPageActive && !SongShortcut.request(shortcutContext, songId, shortcutTitle, artwork)) {
+                                                model.showNotice(shortcutFailed)
+                                            }
+                                        } finally { preparingShortcut = false }
+                                    }
                                 }
-                            }
-                        }, enabled = !preparingShortcut) { AppIcon(UiIcons.AddToHome, shortcutLabel) }
+                            }, enabled = !preparingShortcut) { AppIcon(UiIcons.AddToHome, shortcutLabel) }
+                        }
+                        // The bookmark before ⋯, so the menu sits at the far end of the bar (as on iOS).
+                        BookmarkButton(bookmarks.any { it.songId == songId && it.itemType == "song" && it.itemId == songId }) {
+                            model.toggleBookmark("song", songId, songId)
+                        }
+                        SongMediaMenu(model, songId, lesson?.takeIf { it.s("songId") == songId })
                     }
-                    // The bookmark before ⋯, so the menu sits at the far end of the bar (as on iOS).
-                    BookmarkButton(bookmarks.any { it.songId == songId && it.itemType == "song" && it.itemId == songId }) {
-                        model.toggleBookmark("song", songId, songId)
-                    }
-                    SongMediaMenu(model, songId, lesson?.takeIf { it.s("songId") == songId })
                 }
                 if(commentsOn) LessonSectionSwitch(sectionPager.targetPage, rememberCommentCount(commentThread), { section = it }, tr("پخش و درس", "Playback"),
                     Modifier.padding(start = CompactPlayerMargin, end = CompactPlayerMargin, bottom = 8.dp))

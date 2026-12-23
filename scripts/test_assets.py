@@ -255,6 +255,22 @@ class AssetTests(unittest.TestCase):
             self.assertNotIn('restoreDemo', text)
             self.assertNotIn('midnight-avenue', text)
 
+    def test_the_song_header_cover_is_centred_on_the_bar_itself(self):
+        # The header's circular cover is centred on the whole bar, in its own layer, so the unequal buttons at the two
+        # ends (one back button here, shortcut / bookmark / ⋯ there) cannot push it off-centre.
+        song = (ASSETS / 'main/java/com/hydro/reedance/ui/Song.kt').read_text()
+        header = song.split('// The cover sits in the middle of the bar itself')[1].split('if(commentsOn) LessonSectionSwitch')[0]
+        self.assertIn('Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {', header)
+        self.assertIn('Modifier.size(40.dp).clip(CircleShape).align(Alignment.Center)', header)
+        # The buttons live in their own full-width row with one weighted gap, so the cover is not a sibling that they size.
+        self.assertIn('Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {\n'
+                      '                        PressIconButton(back)', header)
+        self.assertIn('Spacer(Modifier.weight(1f))', header)
+        self.assertNotIn('Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {', header)
+        # Everything that was on the bar is still there.
+        for token in ['PressIconButton(back)', 'AppIcon(UiIcons.AddToHome, shortcutLabel)', 'BookmarkButton(', 'SongMediaMenu(model, songId']:
+            self.assertIn(token, header)
+
     def test_the_minimized_song_player_puts_the_text_left_and_the_buttons_right(self):
         # Minimized, the player keeps the expanded player's order: title and time on the left, replay and play/pause on
         # the right — also in Persian, where the row would otherwise mirror (text right, buttons left).
