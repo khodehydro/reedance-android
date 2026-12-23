@@ -28,7 +28,12 @@ def studio_key_hex(name):
     source = (ASSETS / 'main/java/com/hydro/reedance/install/StudioEmbeddedKeys.kt').read_text()
     return re.search(r'private const val %s = "([0-9a-f]{64})"' % name, source).group(1)
 
+# Ed Sheeran lessons that share one cover: the first song's picture (…/songs/en/02/01/01.png).
+ED_SHARED_COVER = {"A Little More", "Azizam", "Camera", "Don’t Look Down", "Freedom", "Heaven",
+                   "In Other Words", "Old Phone", "Sapphire", "Satellite", "Skeletons", "Symmetry"}
+
 class AssetTests(unittest.TestCase):
+
     def test_directory_sync_uses_public_android_sdk_and_checks_descriptor(self):
         # Source regression guard only; native compilation/device fsync need Android CI.
         source = (ASSETS / 'main/java/com/hydro/reedance/install/PackInstaller.kt').read_text()
@@ -363,13 +368,16 @@ class AssetTests(unittest.TestCase):
         expected = {1: 'A Little More', 29: 'Perfect', 41: 'Thinking out Loud', 43: "You Need Me, I Don't Need You"}
         numbers = {}
         for song in songs:
-            match = re.fullmatch(r'https://dl[.]reedance[.]ir/songs/en/02/(\d{2})/(\d{2})[.](?i:png|jpe?g|webp)', song['coverUrl'])
-            self.assertIsNotNone(match, song['coverUrl'])
+            match = re.fullmatch(r'https://dl[.]reedance[.]ir/songs/en/02/(\d{2})/(\d{2})[.]rdpack',
+                                 distribution[song['id']]['packageUrl'])
+            self.assertIsNotNone(match, distribution[song['id']])
             self.assertEqual(match.group(1), match.group(2))
             numbers[int(match.group(1))] = song['title']
-            # The same number on the pack link.
-            base = 'https://dl.reedance.ir/songs/en/02/%s/%s' % (match.group(1), match.group(2))
-            self.assertEqual({'language': 'en', 'packageUrl': base + '.rdpack'}, distribution[song['id']])
+            self.assertEqual('en', distribution[song['id']]['language'])
+            # The cover is normally the song's own number… (a song may share another's picture, see below).
+            if song['title'] not in ED_SHARED_COVER:
+                self.assertEqual('https://dl.reedance.ir/songs/en/02/%s/%s.png' % (match.group(1), match.group(2)),
+                                 song['coverUrl'], song['title'])
             # The song page's info block reads these from the catalog: all of it comes from the song's own draft.
             self.assertEqual('en', song['language'])
             self.assertIn(song['level'], ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
@@ -392,6 +400,14 @@ class AssetTests(unittest.TestCase):
         self.assertEqual(len(set(numbers.values())), 43)
         for number, title in expected.items():
             self.assertEqual(title, numbers[number], number)
+        # These twelve lessons use one picture — the first song's — instead of twelve different links: the same file is
+        # fetched once (RemoteCover caches by URL) and the rows all show the same artwork.
+        self.assertEqual(12, len(ED_SHARED_COVER))
+        shared = [song for song in songs if song['title'] in ED_SHARED_COVER]
+        self.assertEqual(12, len(shared))
+        for song in shared:
+            self.assertEqual('https://dl.reedance.ir/songs/en/02/01/01.png', song['coverUrl'], song['title'])
+        self.assertIn('A Little More', ED_SHARED_COVER)
 
     def test_selena_gomez_songs_install_straight_from_their_pack_without_manifests(self):
         # Selena Gomez is artist 01: song NN lives at songs/en/01/NN/NN.<image ext> and NN.rdpack. Since Studio
